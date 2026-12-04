@@ -11,7 +11,7 @@ const logger = createLogger('reservation-offers');
 
 export type AppliedOffer = { readonly campaignId: string; readonly name: string; readonly discountCents: number };
 
-// Counts the use of the automatic offer the quote applied, under its own order (so a stacked coupon can use the reservation order).
+// Counts the use of the automatic offer the quote applied, under its own order (kept apart from the reservation order the coupon uses).
 // The offer ran out or changed between the quote and the hold: the guest sees the new price instead of paying a different one.
 export async function redeemQuotedOffer(params: {
   readonly campaigns: Pick<CampaignSiteService, 'redeemForBooking' | 'releaseBooking'>; readonly tenantId: string; readonly offer: NonNullable<ReservationHoldTerms['offer']>;

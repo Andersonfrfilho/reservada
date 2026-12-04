@@ -162,7 +162,7 @@ beforeEach(async () => { await deactivateAll(); });
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('decideDiscounts (pure)', () => {
-  const offer = (overrides: Partial<OfferMatch> = {}): OfferMatch => ({ campaignId: 'c1', name: 'Oferta', discountCents: 40_000, stacksWithCoupon: false, ...overrides });
+  const offer = (overrides: Partial<OfferMatch> = {}): OfferMatch => ({ campaignId: 'c1', name: 'Oferta', discountCents: 40_000, ...overrides });
 
   test('nothing, one of them, the bigger one, a tie goes to the offer', () => {
     expect(decideDiscounts({ listPriceCents: 200_000, offer: null, couponDiscountCents: null })).toMatchObject({ winner: DISCOUNT_WINNER.NONE, totalCents: 200_000 });
@@ -173,13 +173,13 @@ describe('decideDiscounts (pure)', () => {
     expect(decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents: 40_000 })).toMatchObject({ winner: DISCOUNT_WINNER.OFFER, isCouponSuperseded: true });
   });
 
-  test('stacking adds both and the total never goes below zero', () => {
-    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true }), couponDiscountCents: 16_000 })).toMatchObject({ winner: DISCOUNT_WINNER.BOTH, totalCents: 144_000 });
-    const overshoot = decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true, discountCents: 500_000 }), couponDiscountCents: 90_000 });
+  test('never adds both, and the total never goes below zero', () => {
+    for (const couponDiscountCents of [16_000, 40_000, 90_000]) {
+      const decision = decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents });
+      expect(decision.offerDiscountCents === 0 || decision.couponDiscountCents === 0).toBe(true);
+    }
+    const overshoot = decideDiscounts({ listPriceCents: 200_000, offer: offer({ discountCents: 500_000 }), couponDiscountCents: 90_000 });
     expect(overshoot).toMatchObject({ offerDiscountCents: 200_000, couponDiscountCents: 0, totalCents: 0 });
-    const capped = decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true, discountCents: 150_000 }), couponDiscountCents: 90_000 });
-    expect(capped.totalCents).toBe(0);
-    expect(capped.offerDiscountCents + capped.couponDiscountCents).toBe(200_000);
   });
 });
 
@@ -238,17 +238,13 @@ describe('quote: automatic offer', () => {
     expect(offerWins.reasons).toEqual(expect.arrayContaining([expect.stringContaining('os dois não somam')]));
   });
 
-  test('offer that stacks: both apply (the coupon over the price after the offer) and the total is never below zero', async () => {
+  test('one discount per booking: the old "stacks with coupon" setting no longer adds the coupon to the offer', async () => {
     const offerId = await saveCampaign(OFFER_20);
     await saveCampaign(COUPON_10);
     await stackOffer(offerId);
-    const both = await quoted({ couponCode: 'CUPOM10' });
-    expect(both).toMatchObject({ discountCents: 40_000 + 16_000, totalCents: 144_000, coupon: { status: 'applied', discountCents: 16_000 } });
-    expect(both.offer?.discountCents).toBe(40_000);
-    await saveCampaign({ ...OFFER_20, percent: 100 });
-    const free = await quoted({ couponCode: 'CUPOM10' });
-    expect(free.totalCents).toBeGreaterThanOrEqual(0);
-    expect(free.totalCents + free.discountCents).toBe(LIST_CENTS);
+    const single = await quoted({ couponCode: 'CUPOM10' });
+    expect(single).toMatchObject({ discountCents: 40_000, totalCents: 160_000, coupon: { status: 'superseded', discountCents: 0 } });
+    expect(single.offer?.discountCents).toBe(40_000);
   });
 
   test('offer expired, not started, switched off, for another package or past its limit does not apply', async () => {
@@ -278,16 +274,16 @@ describe('hold: the offer used is recorded and its use follows the hold', () => 
     expect(await useOf({ name: OFFER_20.name, reservationId })).toBe('redeemed');
   });
 
-  test('offer plus a typed coupon that stack: both are redeemed and both are in the snapshot', async () => {
+  test('offer plus a typed coupon, even with the old stacking setting: only the bigger discount is stored and redeemed', async () => {
     const offerId = await saveCampaign(OFFER_20);
     await saveCampaign(COUPON_10);
     await stackOffer(offerId);
     const reservationId = await placeHold(holdParams('CUPOM10'));
     expect(await rowOf(reservationId)).toMatchObject({
-      couponCode: 'CUPOM10', couponDiscountPercent: 10, offerDiscountCents: 40_000, couponDiscountCents: 16_000, discountedPriceCents: 144_000, paymentTotalCents: 144_000,
+      couponCode: null, couponDiscountCents: null, offerDiscountCents: 40_000, discountedPriceCents: 160_000, paymentTotalCents: 160_000,
     });
     expect(await useOf({ name: OFFER_20.name, reservationId })).toBe('redeemed');
-    expect(await useOf({ name: COUPON_10.name, reservationId })).toBe('redeemed');
+    expect(await useOf({ name: COUPON_10.name, reservationId })).toBeUndefined();
   });
 
   test('a coupon that lost to the offer is not stored and not redeemed; one that won leaves the offer unused', async () => {

@@ -492,7 +492,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mailJobs = new MailJobs(database, mail, params.now);
   const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
-  const campaigns = new CampaignSiteService(coupons, database);
+  const campaigns = new CampaignSiteService(coupons);
   campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;

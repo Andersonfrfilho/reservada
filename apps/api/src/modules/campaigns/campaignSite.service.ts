@@ -5,10 +5,7 @@ import {
 } from '@adatechnology/coupon-contracts';
 import type { CouponModule } from '@adatechnology/coupon-module';
 
-import { and, eq } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
-import { campaignOfferSettings } from '@/infra/database/schema';
 import { ValidationError } from '@/shared/errors/AppError';
 
 import { CAMPAIGN_UNAVAILABLE_MESSAGE, COUPON_PROBE_ITEM, BOOKING_ORDER_KIND, DEFAULT_CAMPAIGN_NAME, DEFAULT_LEAD_TAG, INVALID_COUPON_MESSAGE, LEAD_CONSENT_TEXT, OFFER_ORDER_KIND, OFFER_FALLBACK_NAME } from './campaign.constant';
@@ -75,7 +72,7 @@ function toPackView(campaign: Campaign, timezone: string): PackCampaignView {
 export type BookingCouponTarget = { readonly couponCode: string | null; readonly campaignId?: string | undefined };
 
 export type BookingCouponParams = {
-  // Where the use is counted: the booking itself (default) or, for an automatic offer stacked with a typed coupon, its own order so both can live on one reservation.
+  // Where the use is counted: the booking itself (default) or, for an automatic offer, its own order (kept apart from a coupon use).
   readonly orderKind?: string | undefined;
   readonly tenantId: string;
   readonly coupon: BookingCouponTarget;
@@ -110,8 +107,7 @@ function toValidationError(error: unknown): unknown {
 
 // The app's view of the coupon module: the site and the booking keep their percent-and-dates vocabulary, the module keeps the data.
 export class CampaignSiteService {
-  // `database` only serves the Reservada-only offer settings; without it every offer reads as not stacking.
-  constructor(private readonly coupons: CouponModule, private readonly database?: Database) {}
+  constructor(private readonly coupons: CouponModule) {}
 
   // The campaign the site banner shows: open, a percent offer, preferring the one that collects contacts; undefined while none is open.
   async findPublic(params: { readonly tenantId: string; readonly timezone: string }): Promise<SiteCampaign | undefined> {
@@ -184,17 +180,7 @@ export class CampaignSiteService {
       companyId: params.tenantId, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })], ...(params.at ? { at: params.at } : {}), ...(params.customerRef ? { customerRef: params.customerRef } : {}),
     });
     if (!found || found.validation.discountCents <= 0) return undefined;
-    return {
-      campaignId: found.campaign.id, name: found.campaign.title || OFFER_FALLBACK_NAME, discountCents: found.validation.discountCents,
-      stacksWithCoupon: await this.readStacksWithCoupon({ tenantId: params.tenantId, campaignId: found.campaign.id }),
-    };
-  }
-
-  private async readStacksWithCoupon(params: { readonly tenantId: string; readonly campaignId: string }): Promise<boolean> {
-    if (!this.database) return false;
-    const [row] = await this.database.select({ stacksWithCoupon: campaignOfferSettings.stacksWithCoupon }).from(campaignOfferSettings)
-      .where(and(eq(campaignOfferSettings.tenantId, params.tenantId), eq(campaignOfferSettings.campaignId, params.campaignId)));
-    return row?.stacksWithCoupon ?? false;
+    return { campaignId: found.campaign.id, name: found.campaign.title || OFFER_FALLBACK_NAME, discountCents: found.validation.discountCents };
   }
 
   // The estimate after an edit, from the module's own rules (cap, minimum subtotal). Null when the module does not price it (e.g. its own use already filled the limit).

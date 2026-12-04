@@ -45,7 +45,8 @@
     "eventDate": "Data do evento",
     "option": "Opção",
     "bringingPet": "Vou levar pet",
-    "cpfHint": "para você acompanhar a reserva"
+    "cpfHint": "para você acompanhar a reserva",
+    "reserveAndPay": "Reservar e pagar o sinal"
   },
   "quote": {
     "title": "Pedir orçamento",

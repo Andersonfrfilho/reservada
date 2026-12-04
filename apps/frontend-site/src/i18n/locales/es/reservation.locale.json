@@ -45,7 +45,8 @@
     "eventDate": "Fecha del evento",
     "option": "Opción",
     "bringingPet": "Llevaré mascota",
-    "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)"
+    "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)",
+    "reserveAndPay": "Reservar y pagar la seña"
   },
   "quote": {
     "title": "Pedir presupuesto",

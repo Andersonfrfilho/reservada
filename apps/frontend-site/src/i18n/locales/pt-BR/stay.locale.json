@@ -93,7 +93,7 @@
     "priceChildren": "{count, plural, =1 {Criança} other {# crianças}}",
     "priceBabies": "{count, plural, =1 {Bebê (berço)} other {# bebês (berço)}}",
     "priceTotal": "Total",
-    "priceAdjustment": "Ajuste de diárias",
+    "priceAdjustment": "Ajuste pelas noites da estadia",
     "pricePet": "Taxa pet (mimo)",
     "profileNoMatch": "Para essa composição, fale com a equipe",
     "startOnlyLodging": "A entrada do pacote {packageName} é só em: {weekdays}",

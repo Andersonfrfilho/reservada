@@ -93,7 +93,7 @@
     "priceChildren": "{count, plural, =1 {Child} other {# children}}",
     "priceBabies": "{count, plural, =1 {Baby (crib)} other {# babies (crib)}}",
     "priceTotal": "Total",
-    "priceAdjustment": "Nightly adjustment",
+    "priceAdjustment": "Adjustment for the nights of the stay",
     "pricePet": "Pet fee (treat)",
     "profileNoMatch": "For this group size, please talk to our team",
     "startOnlyLodging": "Arrival for the {packageName} package is only on: {weekdays}",

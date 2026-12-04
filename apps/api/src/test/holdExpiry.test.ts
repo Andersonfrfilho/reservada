@@ -163,6 +163,29 @@ describe('expire_hold on a hold past its deadline', () => {
     await run(handlerWith(recordingNotifier().notifier), await expireHoldJobOf(reservationId));
     expect(await couponStatusOf(reservationId)).toBe('released');
   });
+
+  test('the same person can use the coupon again after the hold expired, and only once', async () => {
+    const first = holdParams({ couponCode: COUPON_CODE });
+    const expiredId = await placeHold(first);
+    await makeDueByDatabaseClock(expiredId);
+    await run(handlerWith(recordingNotifier().notifier), await expireHoldJobOf(expiredId));
+    const again = { ...first, input: { ...first.input, ...nextDates() } };
+    const secondId = await placeHold(again);
+    expect(await couponStatusOf(secondId)).toBe('redeemed');
+    expect((await rowOf(secondId))?.couponDiscountPercent).toBe(10);
+    const third = { ...first, input: { ...first.input, ...nextDates() } };
+    await expect(context.application.services.placeHold.holdOrRequest(third)).rejects.toThrow();
+  });
+
+  test('a late payment that reopens the expired hold takes the coupon use again', async () => {
+    const reservationId = await placeHold(holdParams({ couponCode: COUPON_CODE }));
+    await makeDueByDatabaseClock(reservationId);
+    await run(handlerWith(recordingNotifier().notifier), await expireHoldJobOf(reservationId));
+    expect(await couponStatusOf(reservationId)).toBe('released');
+    const { changed } = await context.application.services.reservationsService.setStatusBySystem({ tenantId, reservationId, from: ['expired'], to: 'confirmed', origin: 'asaas', reason: 'late payment' });
+    expect(changed).toBe(true);
+    expect(await couponStatusOf(reservationId)).toBe('redeemed');
+  });
 });
 
 describe('expire_hold re-reads the status and does nothing when there is nothing to do', () => {

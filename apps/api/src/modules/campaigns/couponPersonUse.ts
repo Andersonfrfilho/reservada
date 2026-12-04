@@ -9,7 +9,8 @@ import { canonicalPhone } from '@/shared/text/formatters';
 
 import { COUPON_ALREADY_USED_BY_PERSON_MESSAGE } from './campaign.constant';
 
-const RELEASED_STATUSES = ['cancelled', 'refused'];
+// The same statuses whose use the coupon module got back (an expired hold is released by its timer).
+const RELEASED_STATUSES = ['cancelled', 'refused', 'expired'];
 
 export class CouponAlreadyUsedByPersonError extends DomainError {
   constructor() {
@@ -24,7 +25,7 @@ function phoneKey(phone: string): string {
 }
 
 // One use per person (a typed coupon, the legacy automatic campaign or a quoted automatic offer alike): the same phone (ninth digit indifferent), e-mail (any case) or CPF already holding an open redemption.
-// A refused or cancelled reservation gave its use back, and a request without a price estimate never redeemed, so neither counts.
+// A refused, cancelled or expired reservation gave its use back, and a request without a price estimate never redeemed, so neither counts.
 export async function hasPersonUsedCoupon(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly person: PersonIdentity }): Promise<boolean> {
   const { person } = params;
   const email = person.email?.trim().toLowerCase() || undefined;

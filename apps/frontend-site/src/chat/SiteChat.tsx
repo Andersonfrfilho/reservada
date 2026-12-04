@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useIsSiteChatEnabled, useSite } from '../context/SiteContext';
 import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
+import { ChatPeek } from './ChatPeek';
 import './chatWidgetElement';
 import { useFramedAvatar } from './useFramedAvatar';
 import '../styles/site-chat.css';
@@ -18,6 +19,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
   const isEnabled = useIsSiteChatEnabled();
   const avatar = useFramedAvatar(site ? (site.brand.assistantAvatarUrl ?? site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined) : undefined);
   const [isLoaded, setIsLoaded] = useState(false);
+  const hostRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!isEnabled) return;
@@ -28,7 +30,9 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
 
   if (!site || !isEnabled || !isLoaded || !avatar.isReady) return null;
   return (
+    <>
     <ada-chat-widget
+      ref={hostRef}
       key={sessionId ?? 'visitor'}
       class="site-chat"
       api-base={window.location.origin}
@@ -39,5 +43,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
       {...(avatar.src ? { 'avatar-src': avatar.src } : {})}
       {...(sessionId ? { 'session-id': sessionId } : {})}
     />
+    <ChatPeek key={`peek-${sessionId ?? 'visitor'}`} hostRef={hostRef} />
+    </>
   );
 }

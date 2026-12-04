@@ -21,3 +21,14 @@ ada-chat-widget.site-chat {
 @media (max-width: 640px) {
   ada-chat-widget.site-chat { right: 12px; bottom: 12px; }
 }
+/* The assistant's figure peeking over the chat button (same look as it had on the WhatsApp button, `fab-peek.css`):
+   a fixed box laid exactly over the SDK's launcher, just under it, so the figure rises from behind the button. */
+.showcase .chat-peek { position: fixed; z-index: 1449; pointer-events: none; }
+.showcase .chat-peek[data-peek] .fab-peek img { transform: translateY(8%); }
+.showcase .chat-peek[data-peek] .fab-peek-bubble { opacity: 1; transform: none; }
+@media (hover: none), (max-width: 860px) {
+  .showcase .chat-peek[data-peek] .fab-peek img { transform: translateX(6%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase .chat-peek[data-peek] .fab-peek img { opacity: 1; }
+}

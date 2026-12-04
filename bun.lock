@@ -12,7 +12,7 @@
         "@adatechnology/beds24-channel-provider": "0.1.0",
         "@adatechnology/catalog-contracts": "0.4.0",
         "@adatechnology/catalog-module": "0.5.0",
-        "@adatechnology/channel-sync-module": "0.1.0",
+        "@adatechnology/channel-sync-module": "0.2.0",
         "@adatechnology/content-contracts": "0.6.0",
         "@adatechnology/content-module": "0.6.0",
         "@adatechnology/coupon-contracts": "0.2.0",
@@ -142,7 +142,7 @@
 
     "@adatechnology/catalog-module": ["@adatechnology/catalog-module@0.5.0", "", { "dependencies": { "@adatechnology/catalog-contracts": "0.4.0", "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-fdCNxu2+hA4X4WX3ekmnT7Nh23dwxZANM9+DozDgtjt2mrTfAGteMJtHhC1Si8L2m+cX88WicjFSg3v4lTb1Dw=="],
 
-    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.1.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0" } }, "sha512-jQ1RfujO+5/eYI2QU0QAx+1IiP+QJsfhOnynmpXIJy6jThEf3EyzeOpjZYYE2pgdnaXMKB9i6tBFSOU+b4VByQ=="],
+    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0" } }, "sha512-yzMaDDFGOvpTXaBEhBTKD0AOp01i6s8WL335KE0wvTMV3UKAhL4gkTZ1GbbwTttjyWpu3CWiH0HbzLm63QKGwA=="],
 
     "@adatechnology/content-contracts": ["@adatechnology/content-contracts@0.6.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-uRqdaszhH1sUVXH+2AvODERkFSUy9MinFxdevt6ZxtrtkhsGiGBGxs6X0jYLm/+JRZUpSoNQEErBeB7vjtPHWg=="],
 

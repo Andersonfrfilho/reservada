@@ -4,7 +4,7 @@ import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 
 import { CHANNEL_JOB_REFERENCE_TYPE, CHANNEL_PUSH_COALESCE_SECONDS, CHANNEL_PUSH_MAX_ATTEMPTS } from './channelConnection.constant';
-import { nextPushWindow } from './channelSync.plan';
+import { nextPushWindow } from '@adatechnology/channel-sync-module';
 
 export type ChannelPushScheduler = {
   // Every change of the same minute lands on one job (the key is the minute bucket) that runs when the minute is over.

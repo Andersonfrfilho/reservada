@@ -17,7 +17,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { insertWithUniqueCode, isUniqueViolationOf } from '@/shared/text/publicCode';
 
 import { CHANNEL_GUEST_NAME_PREFIX, CHANNEL_PLACEHOLDER_PHONE, CHANNEL_PORTAL_LABEL, CHANNEL_PROVIDER } from './channelConnection.constant';
-import { planBookingSync, type BookingSyncAction, type KnownChannelBooking } from './channelSync.plan';
+import { planBookingSync, type BookingSyncAction, type KnownChannelBooking } from '@adatechnology/channel-sync-module';
 
 const logger = createLogger('channel-bookings');
 const EXTERNAL_UNIQUE_CONSTRAINT = 'reservations_tenant_external_unique';

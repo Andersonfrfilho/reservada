@@ -15,3 +15,12 @@
 .connection-traffic h3 { margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
 .connection-count { font-size: 2rem; color: var(--teal-dark); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .connection-grid { grid-template-columns: minmax(0, 1fr); } }
+.evolution-line .btn, .evolution-line .chip { flex: none; }
+.evolution-new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.evolution-new .field { flex: 1 1 240px; min-width: 0; }
+.evolution-qr { display: grid; gap: 14px; justify-items: center; text-align: left; }
+.evolution-qr-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; justify-self: stretch; }
+.evolution-qr-frame { display: grid; place-items: center; width: 280px; max-width: 100%; aspect-ratio: 1; padding: 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--white); }
+.evolution-qr-frame img { width: 100%; height: auto; }
+.evolution-qr-code { font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.08em; }
+@media (max-width: 640px) { .evolution-line { flex-wrap: wrap; } .evolution-line > span { flex: 1 1 100%; } .evolution-line .btn { margin-left: auto; } .evolution-new .btn { width: 100%; } }

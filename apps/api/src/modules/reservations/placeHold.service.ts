@@ -104,6 +104,13 @@ export class PlaceHoldService {
     return { reservation: view, isHold: true, ...(payment ? { payment } : {}) };
   }
 
+  // The ways the guest can pay this stay, when it would become a paid hold whose charge the company makes (the robot asks before placing it). Undefined otherwise.
+  async paymentMethodsFor(params: PlaceHoldParams): Promise<readonly PaymentMethod[] | undefined> {
+    const isCharging = (await this.dependencies.charges?.isEnabled(params.tenantId)) ?? false;
+    if (!isCharging) return undefined;
+    return (await this.quoteIfHoldable(params))?.paymentMethods;
+  }
+
   // A quote request is never priced here: no strict package rules, no stored price or discount, no redeemed use. The team sets the price when it converts the request to a hold.
   async requestQuote(params: PlaceHoldParams): Promise<ReservationView> {
     return this.dependencies.reservationsService.create({ ...withoutHoldFields(params), requestType: 'quote' });

@@ -41,7 +41,7 @@ export type BotFlowServices = {
   // Late-bound: the campaigns service is built after the robot.
   readonly campaigns: () => Pick<CampaignSiteService, 'findAutomatic' | 'findPublic' | 'resolveCoupon'> | undefined;
   // Late-bound: built after the robot. Turns a stay into a paid hold when the company takes them, otherwise the usual request.
-  readonly placeHold: () => Pick<PlaceHoldService, 'holdOrRequest'> | undefined;
+  readonly placeHold: () => Pick<PlaceHoldService, 'holdOrRequest' | 'paymentMethodsFor'> | undefined;
   // Late-bound: built after the robot. The same quote the site and the hold use, so the summary shows the same discounts.
   readonly quotes: () => Pick<QuoteService, 'quoteStay'> | undefined;
   readonly packagesService: PackagesService;

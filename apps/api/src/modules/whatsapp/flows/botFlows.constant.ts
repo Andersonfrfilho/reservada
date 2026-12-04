@@ -64,6 +64,7 @@ export const FLOW_ACTION = {
   LOAD_LOCATION: 'load_location',
   CHECK_TABLE_OFFER: 'check_table_offer',
   CHECK_MEALS_OFFER: 'check_meals_offer',
+  CHECK_PAYMENT_METHODS: 'check_payment_methods',
   START_TABLE_BOOKING: 'start_table_booking',
   CHECK_TABLE_TIME: 'check_table_time',
   BUILD_TABLE_TIMES_HINT: 'build_table_times_hint',
@@ -202,6 +203,9 @@ export const CONTEXT_KEY = {
   HAS_PAYMENT_PIX: 'hasPaymentPix',
   HAS_PAYMENT_CARD: 'hasPaymentCard',
   HAS_SECURITY_DEPOSIT: 'hasSecurityDeposit',
+  // The way the guest picked to pay the paid pre-reservation (pix | card | boleto), and whether boleto fits this stay.
+  PAYMENT_METHOD_CHOICE: 'paymentMethodChoice',
+  HAS_BOLETO_OPTION: 'hasBoletoOption',
   // The deposit text, rendered by the action with its amount (Robô > Textos, "Pré-reserva: termo de caução").
   SECURITY_DEPOSIT_TEXT: 'securityDepositText',
   GUEST_EMAIL_ASKED: 'guestEmailAsked',

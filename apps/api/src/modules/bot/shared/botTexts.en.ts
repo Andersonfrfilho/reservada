@@ -69,6 +69,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   table_ask_time: 'At what time? 🕐 You can write it like this: *12:30*',
   table_time_closed: 'The restaurant is not open at that time 😕 Could you pick another? E.g.: *12:30*',
   table_confirmed: 'Table request noted! 🍽️ The code is in the message below 👇\n\nOur team will confirm with you here.',
+  reservation_ask_payment_method: 'How would you like to pay? 💳',
   reservation_pay_pix: 'To pay by Pix, copy the code in the next message and paste it in your bank app (Pix copy and paste) 👇',
   reservation_pay_card: 'Pay by card through the secure link 👇',
   reservation_security_deposit: 'This reservation is inside the cancellation period and has a *security deposit of {{securityDepositAmount}}*, charged separately and returned after check-out. To finish, read and accept the terms in your guest area 👇',

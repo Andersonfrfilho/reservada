@@ -31,6 +31,7 @@ import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
 import { holdPaymentContext } from './holdPaymentContext';
+import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
 import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
 import { buildHoldTextVariables } from './holdConfirmation';
 import { partyOfContext } from './partyActions';
@@ -346,26 +347,20 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       });
       return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: receipt } };
     },
+    // Before the hold: when the stay becomes a paid pre-reservation that the company charges and more than one way to pay fits it, the guest picks (Pix, card, boleto).
+    [FLOW_ACTION.CHECK_PAYMENT_METHODS]: async ({ session, context }) => {
+      const reservationParams = reservationParamsOf({ session, context });
+      const methods = reservationParams ? await services.placeHold()?.paymentMethodsFor(reservationParams) : undefined;
+      const isChoice = methods !== undefined && methods.length > 1;
+      return { context: {
+        [CONTEXT_KEY.CHECK_PASSED]: isChoice, [CONTEXT_KEY.PAYMENT_METHOD_CHOICE]: isChoice ? null : methods?.[0] ?? null,
+        [CONTEXT_KEY.HAS_BOLETO_OPTION]: methods?.includes(PAYMENT_METHOD.BOLETO) ?? false,
+      } };
+    },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
-      const kind = kindOf(context);
-      const parsed = reservationRequestInputSchema.safeParse({
-        checkIn: readText(context, CONTEXT_KEY.CHECK_IN), checkOut: kind === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) ?? null : null,
-        guests: readNumber(context, CONTEXT_KEY.GUESTS), guestName: readText(context, CONTEXT_KEY.GUEST_NAME), notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
-      });
-      if (!parsed.success) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
-      const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
-      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
-      const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
+      const reservationParams = reservationParamsOf({ session, context });
+      if (!reservationParams) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const placeHold = services.placeHold();
-      const reservationParams = {
-        tenantId: session.companyId, channel: 'whatsapp' as const, locale: currentBotLocale(),
-        input: {
-          kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
-          // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-          guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
-          ...occasionOfContext(context),
-        },
-      };
       // A company that takes paid pre-reservations holds the dates for a priced stay; everything else stays the usual request.
       const { reservation, isHold, payment } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false, payment: undefined };
       // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
@@ -386,6 +381,33 @@ export function createReservationActions(services: BotFlowServices): FlowActions
           tenantId: session.companyId, key: 'reservation_security_deposit', variables: { securityDepositAmount: String(paymentContext.securityDepositAmount) },
         }) } : {}),
       } };
+    },
+  };
+}
+
+const PAYMENT_METHOD_VALUES: ReadonlySet<string> = new Set(Object.values(PAYMENT_METHOD));
+
+// What the robot collected, as the hold (or the request) takes it; undefined when something required is missing. The chosen way to pay rides along when there is one.
+function reservationParamsOf(params: { readonly session: { readonly companyId: string; readonly whatsappNumber: string }; readonly context: Record<string, unknown> }) {
+  const { session, context } = params;
+  const kind = kindOf(context);
+  const parsed = reservationRequestInputSchema.safeParse({
+    checkIn: readText(context, CONTEXT_KEY.CHECK_IN), checkOut: kind === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) ?? null : null,
+    guests: readNumber(context, CONTEXT_KEY.GUESTS), guestName: readText(context, CONTEXT_KEY.GUEST_NAME), notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
+  });
+  if (!parsed.success) return undefined;
+  const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
+  const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
+  const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
+  const chosenMethod = readText(context, CONTEXT_KEY.PAYMENT_METHOD_CHOICE);
+  return {
+    tenantId: session.companyId, channel: 'whatsapp' as const, locale: currentBotLocale(),
+    ...(chosenMethod && PAYMENT_METHOD_VALUES.has(chosenMethod) ? { paymentMethod: chosenMethod as PaymentMethod } : {}),
+    input: {
+      kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
+      // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
+      guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
+      ...occasionOfContext(context),
     },
   };
 }

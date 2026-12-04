@@ -417,6 +417,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Pedido de mesa anotado! 🍽️ O código vem na mensagem abaixo 👇\n\nNossa equipe confirma com você por aqui.',
     placeholders: [],
   },
+  reservation_ask_payment_method: {
+    label: 'Pré-reserva paga: forma de pagamento',
+    description: 'Depois de confirmar o resumo, quando a pré-reserva é paga e cabe mais de uma forma (Pix, cartão de crédito e, com antecedência suficiente, boleto).',
+    defaultBody: 'Como prefere pagar? 💳',
+    placeholders: [],
+  },
   reservation_pay_pix: {
     label: 'Pré-reserva paga: Pix',
     description: 'Logo depois do código da pré-reserva paga, quando a cobrança saiu por Pix. O código Pix copia e cola vai sozinho na mensagem seguinte, para copiar.',

@@ -22,7 +22,7 @@ let ownerToken = '';
 let packageId = '';
 const openChat = createChatOpener({ getContext: () => context, phonePrefix: '55009952' });
 
-async function reserveThroughTheBot(): Promise<string> {
+async function reserveThroughTheBot(paymentChoice?: string): Promise<string> {
   const chat = openChat();
   await chat.text('oi');
   await chat.tap('lodging_packages', 'list');
@@ -37,7 +37,8 @@ async function reserveThroughTheBot(): Promise<string> {
   await chat.tap('skip');
   await chat.tap('skip');
   await chat.tap('no');
-  return bodiesOf(await chat.tap('confirm'));
+  const afterConfirm = bodiesOf(await chat.tap('confirm'));
+  return paymentChoice ? `${afterConfirm}\n${bodiesOf(await chat.tap(paymentChoice))}` : afterConfirm;
 }
 
 beforeAll(async () => {
@@ -83,12 +84,24 @@ describe('bot channel', () => {
     expect((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).status).toBe(200);
     const rules = { isPrepaidBookingEnabled: true, securityDeposit: { mode: 'required', defaultAmountCents: 50_000, cancellationDeadlineDays: 7, guestRules: '' } };
     expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: rules })).status).toBe(200);
-    const answer = await reserveThroughTheBot();
+    const answer = await reserveThroughTheBot('pix');
+    expect(answer).toContain('Como prefere pagar?');
     expect(answer).toContain('Para pagar por Pix, copie o código da próxima mensagem');
     expect(answer).toContain(FAKE_PIX_PAYLOAD);
     expect(answer).toContain('caução de R$ 500,00');
     expect(answer).not.toContain('{{');
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
     expect(row?.securityDepositCents).toBe(50_000);
+  });
+
+  test('the guest who picks the credit card gets the Asaas card link as a button, and no Pix code', async () => {
+    await database.delete(reservations).where(eq(reservations.packageId, packageId));
+    fakeAsaas.clear();
+    const answer = await reserveThroughTheBot('card');
+    expect(answer).toContain('Pague com cartão pelo link seguro');
+    expect(answer).not.toContain(FAKE_PIX_PAYLOAD);
+    const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
+    expect(row?.paymentMethod).toBe('card');
+    expect(fakeAsaas.countOf('POST', '/paymentLinks')).toBeGreaterThan(0);
   });
 });

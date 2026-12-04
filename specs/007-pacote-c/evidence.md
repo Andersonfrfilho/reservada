@@ -741,3 +741,4 @@ estadias, a ocupação, os dias fechados e as folgas de saída. `channelInventor
 - `paymentsDashboard.test.ts`: boleto pela Minha conta só do dono da reserva (404 para outro hóspede), CPF inválido = 400, boleto gerado com o CPF digitado e nada guardado na reserva; aviso de estorno por WhatsApp sai dentro da janela e não sai fora dela.
 - `paymentWebhook.test.ts`: o estorno põe um job `aviso_estorno_pagamento` na fila durável; a contestação não.
 - Regressão do robô: botFlows, botLanguage, botLinksAndLocation, botParty, botSummaryAndFix, botCoupon, botTableCrossSell e botMyReservation verdes.
+- Forma de pagamento no robô (mesmo dia, pedido do Anderson): `placeHoldBot.test.ts` 4/4 (pergunta "Como prefere pagar?"; Pix manda o código; cartão manda o link do Asaas e grava `paymentMethod: card`); regressão do robô verde (botFlows, botSummaryAndFix, botCoupon, botParty, botMyReservation, botLanguage, botPackageRules, botSeason, placeHold).

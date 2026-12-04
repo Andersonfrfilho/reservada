@@ -69,6 +69,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   table_ask_time: '¿A qué hora? 🕐 Puedes escribirla así: *12:30*',
   table_time_closed: 'A esa hora el restaurante no atiende 😕 ¿Puedes elegir otra? Ej.: *12:30*',
   table_confirmed: '¡Solicitud de mesa anotada! 🍽️ El código viene en el mensaje de abajo 👇\n\nNuestro equipo lo confirmará contigo por aquí.',
+  reservation_ask_payment_method: '¿Cómo prefieres pagar? 💳',
   reservation_pay_pix: 'Para pagar por Pix, copia el código del próximo mensaje y pégalo en la app de tu banco (Pix copia y pega) 👇',
   reservation_pay_card: 'Paga con tarjeta por el enlace seguro 👇',
   reservation_security_deposit: 'Esta reserva está dentro del plazo de cancelación y tiene un *depósito de garantía de {{securityDepositAmount}}*, cobrado aparte y devuelto después de la salida. Para terminar, lee y acepta el término en tu área de huésped 👇',

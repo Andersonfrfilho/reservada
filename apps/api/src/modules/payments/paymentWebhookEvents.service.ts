@@ -1,12 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ChargeModule } from '@adatechnology/payment-module';
 import { WEBHOOK_EVENT_STATUS, paymentWebhookEvents } from '@adatechnology/payment-module';
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { escapeLike } from '@/shared/text/escapeLike';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -38,6 +40,14 @@ export type WebhookEventView = {
   readonly processedAt: string | null;
 };
 
+// The SDK's notices screen (`WebhookEventsPanel`): its own fields, plus the plain reason and the reservation code (never the stored error text).
+export type WebhookNotice = {
+  readonly id: string; readonly provider: string; readonly eventId: string; readonly type: string; readonly providerEventType: string; readonly reference: string | null;
+  readonly amountCents: number | null; readonly currency: string | null; readonly status: string; readonly attempts: number; readonly lastError: null; readonly lastErrorCode: string;
+  readonly occurredAt: string; readonly receivedAt: string; readonly reason: string; readonly canReprocess: boolean; readonly reservationCode: string | null;
+};
+export type WebhookNoticePageParams = { readonly tenantId: string; readonly page: number; readonly pageSize: number; readonly search?: string | undefined; readonly statuses?: readonly string[] | undefined };
+
 export const REPROCESS_OUTCOME = { SETTLED: 'settled', NOT_SETTLED: 'not_settled', NOT_FOUND: 'not_found' } as const;
 export type ReprocessOutcome = (typeof REPROCESS_OUTCOME)[keyof typeof REPROCESS_OUTCOME];
 export type ReprocessItemResult = { readonly eventId: string; readonly outcome: ReprocessOutcome; readonly state: WebhookEventState | undefined; readonly reason: string };
@@ -53,6 +63,16 @@ function toView(row: EventRow): WebhookEventView {
   };
 }
 
+function toNotice(params: { readonly row: EventRow; readonly code: string | null }): WebhookNotice {
+  const { row } = params;
+  const described = describeWebhookEvent(row);
+  return {
+    id: row.id, provider: row.provider, eventId: row.eventId, type: row.type, providerEventType: row.providerEventType, reference: row.reference, amountCents: row.amountCents, currency: row.currency,
+    status: row.status, attempts: row.attempts, lastError: null, lastErrorCode: described.state.toUpperCase(), occurredAt: row.occurredAt.toISOString(), receivedAt: row.receivedAt.toISOString(),
+    reason: described.reason, canReprocess: described.canReprocess, reservationCode: params.code,
+  };
+}
+
 // What the team sees and does about payment notices that did not settle. Every read and write is scoped by the company in the token; the stored error text never leaves (a plain-language reason does).
 export class PaymentWebhookEventsService {
   constructor(private readonly dependencies: { readonly database: Database; readonly charges: Pick<ChargeModule['useCases'], 'reprocessWebhookEvent'> }) {}
@@ -62,6 +82,28 @@ export class PaymentWebhookEventsService {
       .where(and(eq(events.tenantKey, params.tenantId), params.scope === WEBHOOK_EVENT_SCOPE.ATTENTION ? isUnresolved : undefined))
       .orderBy(desc(events.receivedAt)).limit(params.limit);
     return rows.map(toView);
+  }
+
+  // By page on the server, newest first; search by the provider's event id or the reservation code.
+  async page(params: WebhookNoticePageParams): Promise<{ readonly data: WebhookNotice[]; readonly pagination: { readonly total: number; readonly page: number; readonly pageSize: number; readonly totalPages: number } }> {
+    const { database } = this.dependencies;
+    const reservationId = sql`substring(${events.reference} from ${'reservation:'.length + 1})`;
+    const filters: SQL[] = [eq(events.tenantKey, params.tenantId)];
+    if (params.statuses?.length) filters.push(inArray(events.status, [...params.statuses]));
+    const search = params.search?.trim();
+    if (search) {
+      const pattern = `%${escapeLike(search)}%`;
+      const byCode = sql`${reservationId} IN (SELECT ${reservations.id}::text FROM ${reservations} WHERE ${reservations.tenantId}::text = ${params.tenantId} AND ${reservations.code} ILIKE ${pattern})`;
+      filters.push(or(ilike(events.eventId, pattern), byCode) as SQL);
+    }
+    const where = and(...filters);
+    const [rows, totals] = await Promise.all([
+      database.select({ event: events, code: reservations.code }).from(events).leftJoin(reservations, sql`${reservations.id}::text = ${reservationId}`)
+        .where(where).orderBy(desc(events.receivedAt), desc(events.id)).limit(params.pageSize).offset((params.page - 1) * params.pageSize),
+      database.select({ total: count() }).from(events).where(where),
+    ]);
+    const total = totals[0]?.total ?? 0;
+    return { data: rows.map(({ event, code }) => toNotice({ row: event, code })), pagination: { total, page: params.page, pageSize: params.pageSize, totalPages: Math.max(1, Math.ceil(total / params.pageSize)) } };
   }
 
   async reprocessOne(params: ActorParams & { readonly eventId: string }): Promise<ReprocessItemResult> {

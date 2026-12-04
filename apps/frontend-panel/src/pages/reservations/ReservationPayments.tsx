@@ -3,7 +3,9 @@ import { ChargeDetail, ChargesTable, PaymentsProvider, type PaymentsLabels, type
 import '@adatechnology/payments-ui/styles.css';
 import { useState, type ReactNode } from 'react';
 
+import { errorMessage } from '@/api/http';
 import { paymentsAdminApi } from '@/api/paymentsAdminApi';
+import { retryReservationCharge } from '@/api/paymentSummaryApi';
 import { useAuth } from '@/auth/AuthContext';
 import { getReservationPayment } from '@/api/reservationsApi';
 import { useResource } from '@/hooks/useResource';
@@ -12,6 +14,7 @@ import { CHARGE_PROVIDER_LABEL, CHARGE_PURPOSE_LABEL, describeChargeFailure, PAY
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
 import { SelectMenu } from '@/ui/SelectMenu';
+import { useToast } from '@/ui/Toast';
 
 import '@/styles/payments.css';
 
@@ -29,6 +32,8 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
   const payment = useResource(() => getReservationPayment(reservationId), [reservationId]);
   const [openChargeId, setOpenChargeId] = useState<string | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const toast = useToast();
   const view = payment.data ? PAYMENT_STATE_VIEW[payment.data.state] : undefined;
   const creation = payment.data?.creation;
   const { staff, can } = useAuth();
@@ -38,6 +43,19 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
     actor: (actorId) => (actorId === staff?.id ? 'Você' : 'Outra pessoa da equipe'),
     provider: (providerId) => CHARGE_PROVIDER_LABEL[providerId] ?? 'Provedor de pagamento',
   };
+
+  async function handleRetry(): Promise<void> {
+    setIsRetrying(true);
+    try {
+      await retryReservationCharge(reservationId);
+      toast.success('Cobrança gerada de novo.');
+      handleChanged();
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsRetrying(false);
+    }
+  }
 
   function handleChanged(): void {
     setReloadKey((key) => key + 1);
@@ -54,7 +72,12 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
           {creation ? <span className="muted">Tentativa {creation.attempts} de {creation.maxAttempts}{creation.nextAttemptAt ? `, próxima às ${formatDateTime(creation.nextAttemptAt)}` : ''}</span> : null}
         </p>
       ) : null}
-      {payment.data?.state === 'charge_failed' ? <p className="payment-failure" role="status"><Icon name="alert" />{describeChargeFailure(payment.data.failureReason)}</p> : null}
+      {payment.data?.state === 'charge_failed' ? (
+        <div className="payment-failure-block">
+          <p className="payment-failure" role="status"><Icon name="alert" />{describeChargeFailure(payment.data.failureReason)}</p>
+          <button type="button" className="btn btn-secondary" aria-busy={isRetrying} disabled={isRetrying} onClick={() => void handleRetry()}><Icon name="check" />{isRetrying ? 'Gerando…' : 'Gerar a cobrança de novo'}</button>
+        </div>
+      ) : null}
       <SecurityDepositBlock reservationId={reservationId} reloadKey={reloadKey} onChanged={handleChanged} />
       {can('company:manage') ? <DisputeEvidenceButton reservationId={reservationId} /> : null}
       <div className="reservada-payments">

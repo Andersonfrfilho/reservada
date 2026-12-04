@@ -44,3 +44,18 @@
 .stay-records .stay-record-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .stay-records > .btn { min-height: 40px; }
 @media (max-width: 760px) { .stay-records > .btn { min-height: 44px; } }
+/* Panel > Pagamentos: the owner's summary cards above the SDK's charges and notices. */
+.payment-summary .payment-summary-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.payment-summary { margin-bottom: 24px; }
+.payment-summary .payment-summary-head h2 { margin: 0; font-size: 1.3rem; font-weight: 500; color: var(--ink); }
+.payment-summary .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.payment-summary .summary-card { display: grid; align-content: start; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.payment-summary .summary-card h3 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
+.payment-summary .summary-value { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+.payment-summary .summary-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.payment-summary .summary-list li { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-soft); }
+.payment-summary .summary-list strong { color: var(--ink); }
+.payments-page .detail-section + .detail-section { margin-top: 16px; }
+.reservation-payments .payment-failure-block { display: grid; justify-items: start; gap: 8px; margin: 0 0 12px; }
+.reservation-payments .payment-failure-block .payment-failure { margin: 0; }
+.reservation-payments .payment-failure-block .btn { min-height: 40px; }

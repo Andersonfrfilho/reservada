@@ -8,6 +8,7 @@ import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle
 import type { Database } from '@/infra/database/connection';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { ChargeNotCancellableError, NotFoundError } from '@/shared/errors/AppError';
+import { escapeLike } from '@/shared/text/escapeLike';
 
 import { toStoredChargeFromRow } from './chargeRow.mapper';
 import { RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
@@ -33,10 +34,6 @@ const CANCELLED_REASON = 'cancelled';
 type StaffActor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
 type StoredChargeOf = Awaited<ReturnType<ChargeModule['useCases']['getCharge']>>;
 type Dependencies = { readonly database: Database; readonly charges: Pick<ChargeModule['useCases'], 'getCharge' | 'listRefunds' | 'cancelCharge'> };
-
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
 
 function filtersOf(params: ListStaffChargesParams): SQL[] {
   const filters: SQL[] = [eq(charges.tenantKey, params.tenantId)];

@@ -7,6 +7,7 @@ export type NavGroupConfig = { readonly id: string; readonly label: string; read
 export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'operation', label: 'Operação', entries: [
     { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
+    { to: '/pagamentos', label: 'Pagamentos', icon: 'download', permission: 'reservations:manage', keywords: 'cobrança pix cartão boleto caução estorno asaas avisos recebido conversão' },
     { to: '/agenda', label: 'Agenda', icon: 'calendar', permission: 'reservations:manage', keywords: 'unidades dias grade ocupação pré-reserva bloqueio feriado portal' },
     { to: '/visitas', label: 'Visitas', icon: 'calendar', permission: 'reservations:manage', keywords: 'visita espaço eventos disponibilidade casamento' },
     { to: '/calendario', label: 'Calendário e temporadas', icon: 'calendar', permission: 'catalog:manage', keywords: 'temporada verão férias folga feriado bloqueio datas' },

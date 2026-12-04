@@ -89,7 +89,18 @@
     "holidayLegend": "Feriado",
     "tapDate": "Toca la fecha",
     "clear": "Limpiar",
-    "done": "Listo"
+    "done": "Listo",
+    "typeIn": "Escribir la entrada",
+    "typeOut": "Escribir la salida",
+    "typeDate": "Escribir la fecha",
+    "typeUntil": "Escribir el final",
+    "typeHint": "dd/mm/aaaa",
+    "typeFormat": "Usa el formato dd/mm/aaaa, con una fecha real.",
+    "typePast": "Esa fecha ya pasó.",
+    "typeHeld": "Hay días ocupados en ese período.",
+    "typeNeedsIn": "Escribe primero la entrada.",
+    "typeEndAfterIn": "La salida debe ser después de la entrada.",
+    "typeClosed": "No atendemos en esa fecha."
   },
   "dishes": {
     "ageRule": "Solo para mayores de {age}",

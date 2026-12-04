@@ -14,6 +14,8 @@ export type StartRule = {
   // Undefined = the guest picks the end for that start.
   readonly endFor: (start: Date) => Date | undefined;
   readonly isEndAllowed: (start: Date, end: Date) => boolean;
+  // Why a typed start (or, with `end`, a typed period) is refused, in the guest's language; undefined = accepted.
+  readonly refusalOf: (start: Date, end?: Date) => string | undefined;
   // True when no start can choose its own end (the quick picks are hidden then).
   readonly isAlwaysFixed: boolean;
   readonly isClosed: (date: Date) => boolean;
@@ -59,6 +61,12 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     },
     endFor,
     isEndAllowed: (start, end) => periodOf(start, end).violation === undefined,
+    refusalOf: (start, end) => {
+      const refusal = resolveStayRules({ target, date: toIso(start), calendar, translate: t }).refusal;
+      if (refusal !== undefined) return refusal;
+      const fixedEnd = endFor(start);
+      return periodOf(start, end ?? fixedEnd).violation;
+    },
     isAlwaysFixed: isPackageFixed && calendar.seasons.every((season) => season.endWeekday !== null || season.nights !== null),
     isClosed: (date) => isClosedDay({ target, calendar, date }),
     describeDay: (date) => describeCalendarDay({ target, calendar, date }),
@@ -73,4 +81,31 @@ export function fixedEndCorrection(params: { readonly startRule: StartRule | und
   if (fixedEnd === undefined) return undefined;
   const current = toIso(params.checkOut ?? params.checkIn);
   return toIso(fixedEnd) === current ? undefined : toIso(fixedEnd);
+}
+
+
+const AUTO_PICK_HORIZON_DAYS = 400;
+const AUTO_PICK_NIGHTS = [2, 3, 1, 4, 5, 6, 7] as const;
+
+// The first period the package sells, counted from tomorrow: an allowed start, the end its fixed length implies (or the
+// shortest free length the company calendar accepts) and no held day in between. Undefined without rules to follow or when
+// nothing fits within the horizon.
+export function firstAvailableStay(params: { readonly startRule: StartRule | undefined; readonly from: Date; readonly blocked: BlockedDays; readonly isInclusive: boolean; readonly isSingleDate: boolean }): { readonly checkIn: Date; readonly checkOut: Date | undefined } | undefined {
+  const { startRule, blocked, isInclusive } = params;
+  if (startRule === undefined) return undefined;
+  for (let offset = 0; offset < AUTO_PICK_HORIZON_DAYS; offset += 1) {
+    const start = new Date(params.from.getFullYear(), params.from.getMonth(), params.from.getDate() + offset);
+    if (!startRule.isAllowed(start)) continue;
+    if (params.isSingleDate) {
+      if (!crossesBlockedDays({ checkIn: start, checkOut: undefined, blocked, isInclusive })) return { checkIn: start, checkOut: undefined };
+      continue;
+    }
+    const fixedEnd = startRule.endFor(start);
+    if (fixedEnd !== undefined) return { checkIn: start, checkOut: fixedEnd };
+    for (const nights of AUTO_PICK_NIGHTS) {
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + nights);
+      if (startRule.isEndAllowed(start, end) && !crossesBlockedDays({ checkIn: start, checkOut: end, blocked, isInclusive })) return { checkIn: start, checkOut: end };
+    }
+  }
+  return undefined;
 }

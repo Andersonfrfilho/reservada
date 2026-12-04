@@ -89,7 +89,18 @@
     "holidayLegend": "Holiday",
     "tapDate": "Tap the date",
     "clear": "Clear",
-    "done": "Done"
+    "done": "Done",
+    "typeIn": "Type check-in",
+    "typeOut": "Type check-out",
+    "typeDate": "Type the date",
+    "typeUntil": "Type the end",
+    "typeHint": "dd/mm/yyyy",
+    "typeFormat": "Use the format dd/mm/yyyy, with a real date.",
+    "typePast": "That date has passed.",
+    "typeHeld": "Some days in that period are taken.",
+    "typeNeedsIn": "Type the check-in first.",
+    "typeEndAfterIn": "Check-out must be after check-in.",
+    "typeClosed": "We are closed on that date."
   },
   "dishes": {
     "ageRule": "Only for guests over {age}",

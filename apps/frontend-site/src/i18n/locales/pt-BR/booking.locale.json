@@ -89,7 +89,18 @@
     "holidayLegend": "Feriado",
     "tapDate": "Toque na data",
     "clear": "Limpar",
-    "done": "Pronto"
+    "done": "Pronto",
+    "typeIn": "Digitar a entrada",
+    "typeOut": "Digitar a saída",
+    "typeDate": "Digitar a data",
+    "typeUntil": "Digitar o fim",
+    "typeHint": "dd/mm/aaaa",
+    "typeFormat": "Use o formato dd/mm/aaaa, com uma data que exista.",
+    "typePast": "Essa data já passou.",
+    "typeHeld": "Há dias ocupados nesse período.",
+    "typeNeedsIn": "Digite primeiro a entrada.",
+    "typeEndAfterIn": "A saída precisa ser depois da entrada.",
+    "typeClosed": "Não atendemos nessa data."
   },
   "dishes": {
     "ageRule": "Só para maiores de {age}",

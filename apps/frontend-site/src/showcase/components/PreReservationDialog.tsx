@@ -21,8 +21,8 @@ import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
-import { parseIso, toIso } from '../stayDates';
-import { buildStartRule, fixedEndCorrection } from '../packageCalendar';
+import { addDays, parseIso, toIso, today } from '../stayDates';
+import { buildStartRule, firstAvailableStay, fixedEndCorrection } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { DraftRestoredNote } from './DraftRestoredNote';
@@ -111,6 +111,19 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     const correctedCheckOut = fixedEndCorrection({ startRule, checkIn, checkOut });
     if (correctedCheckOut !== undefined) setField('checkOut', correctedCheckOut);
   }, [blockedDays, range, isInclusive, startRule, setField]);
+  // Opening with no dates (the detail page's "Reservar") starts on the first period the package sells; it follows the held days
+  // and the company calendar as they load, and stops the moment the guest picks or types dates of their own.
+  const isDatesTouched = useRef(request.checkIn !== undefined);
+  const autoPicked = useRef('');
+  useEffect(() => {
+    if (isDatesTouched.current || selected === undefined || (values.checkIn !== '' && values.checkIn !== autoPicked.current)) return;
+    const first = firstAvailableStay({ startRule, from: addDays(today(), 1), blocked: blockedDays, isInclusive, isSingleDate: values.kind === 'event' });
+    const nextCheckOut = first?.checkOut === undefined ? '' : toIso(first.checkOut);
+    if (first === undefined || (values.checkIn === toIso(first.checkIn) && values.checkOut === nextCheckOut)) return;
+    autoPicked.current = toIso(first.checkIn);
+    setField('checkIn', toIso(first.checkIn));
+    setField('checkOut', nextCheckOut);
+  }, [selected, startRule, blockedDays, isInclusive, values.kind, values.checkIn, values.checkOut, setField]);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -170,7 +183,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   </PortalField>
                   <div className="form-field">
                     <DateRangePicker id="portalDates" label={t(values.kind === 'event' ? 'reservation.preReservation.eventDate' : 'reservation.common.dates')} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact startRule={startRule}
-                      onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
+                      onChange={(next) => { isDatesTouched.current = true; form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>
                   </div>

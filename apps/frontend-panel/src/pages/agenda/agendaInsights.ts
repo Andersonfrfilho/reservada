@@ -28,11 +28,28 @@ export function periodOccupancy(days: readonly TimelineDayOccupancy[]): PeriodOc
 
 export type SpecialDate = { readonly date: string; readonly markers: readonly TimelineMarkerRow[] };
 
+const SEASON_KIND: TimelineMarkerKind = 'season';
+
 // One entry per day that has something to say, in date order (markers keep the server's order: strongest first).
+// Seasons cover long stretches: they come apart, as ranges (`seasonRanges`), so they never flood the list.
 export function specialDates(markers: readonly TimelineMarkerRow[]): SpecialDate[] {
   const byDate = new Map<string, TimelineMarkerRow[]>();
-  for (const marker of markers) byDate.set(marker.date, [...(byDate.get(marker.date) ?? []), marker]);
+  for (const marker of markers.filter((item) => item.kind !== SEASON_KIND)) byDate.set(marker.date, [...(byDate.get(marker.date) ?? []), marker]);
   return [...byDate.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([date, dayMarkers]) => ({ date, markers: dayMarkers }));
+}
+
+export type SeasonRange = { readonly label: string; readonly start: string; readonly end: string };
+
+// Consecutive days of the same season in the window become one range (`end` = its last day shown).
+export function seasonRanges(markers: readonly TimelineMarkerRow[]): SeasonRange[] {
+  const ranges: SeasonRange[] = [];
+  const sorted = markers.filter((item) => item.kind === SEASON_KIND).sort((left, right) => left.label.localeCompare(right.label) || left.date.localeCompare(right.date));
+  for (const marker of sorted) {
+    const last = ranges[ranges.length - 1];
+    if (last && last.label === marker.label && daysBetween({ from: last.end, to: marker.date }) === 1) ranges[ranges.length - 1] = { ...last, end: marker.date };
+    else ranges.push({ label: marker.label, start: marker.date, end: marker.date });
+  }
+  return ranges.sort((left, right) => left.start.localeCompare(right.start));
 }
 
 export function countDaysOfKinds(params: { readonly markers: readonly TimelineMarkerRow[]; readonly kinds: readonly TimelineMarkerKind[] }): number {

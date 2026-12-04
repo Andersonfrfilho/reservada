@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import type { AgendaOverviewEntry } from '@/api/reservationTimelineApi';
 
 import {
-  countDaysOfKinds, describeHoldDeadline, describePortal, describeRelativeDay, describeShortDate, describeStay, periodOccupancy, specialDates,
+  countDaysOfKinds, describeHoldDeadline, describePortal, describeRelativeDay, describeShortDate, describeStay, periodOccupancy, seasonRanges, specialDates,
 } from './agendaInsights';
 import { movementsOf } from './agendaMovements';
 
@@ -62,5 +62,20 @@ describe('agenda insights', () => {
       departures: [entry({ code: 'OUT', reservationId: 'r2', checkIn: '2026-12-01', checkOut: '2026-12-05' }), entry({ code: 'OUT0', reservationId: 'r3', checkOut: '2026-12-04' })],
     });
     expect(moves.map((move) => `${move.kind}:${move.entry.code}`)).toEqual(['departure:OUT0', 'departure:OUT', 'arrival:IN']);
+  });
+});
+
+describe('season ranges', () => {
+  test('consecutive days of a season become one range and leave the day list', () => {
+    const markers = [
+      { date: '2026-12-01', kind: 'season', label: 'Temporada: Verão' },
+      { date: '2026-12-02', kind: 'season', label: 'Temporada: Verão' },
+      { date: '2026-12-05', kind: 'season', label: 'Temporada: Verão' },
+      { date: '2026-12-02', kind: 'holiday', label: 'Feriado' },
+    ] as const;
+    expect(seasonRanges(markers)).toEqual([
+      { label: 'Temporada: Verão', start: '2026-12-01', end: '2026-12-02' }, { label: 'Temporada: Verão', start: '2026-12-05', end: '2026-12-05' },
+    ]);
+    expect(specialDates(markers).map((day) => day.date)).toEqual(['2026-12-02']);
   });
 });

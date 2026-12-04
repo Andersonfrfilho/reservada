@@ -6,7 +6,7 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
 import { ChatPeek } from './ChatPeek';
 import './chatWidgetElement';
-import { useFramedAvatar } from './useFramedAvatar';
+import { useAvatarFrameStyle } from './useAvatarFrameStyle';
 import '../styles/site-chat.css';
 
 type SiteChatProps = { readonly sessionId?: string | undefined };
@@ -17,9 +17,10 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
   const state = useSite();
   const site = state.status === 'ready' ? state.site : undefined;
   const isEnabled = useIsSiteChatEnabled();
-  const avatar = useFramedAvatar(site ? (site.brand.assistantAvatarUrl ?? site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined) : undefined);
+  const avatarSrc = site ? (site.brand.assistantAvatarUrl ?? site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined) : undefined;
   const [isLoaded, setIsLoaded] = useState(false);
   const hostRef = useRef<HTMLElement>(null);
+  useAvatarFrameStyle(hostRef, isEnabled && isLoaded);
 
   useEffect(() => {
     if (!isEnabled) return;
@@ -28,7 +29,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
     return () => { isActive = false; };
   }, [isEnabled]);
 
-  if (!site || !isEnabled || !isLoaded || !avatar.isReady) return null;
+  if (!site || !isEnabled || !isLoaded) return null;
   return (
     <>
     <ada-chat-widget
@@ -40,7 +41,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
       header-title={site.assistant?.name || site.name}
       subtitle={t('site.chat.subtitle')}
       launcher-label={t('site.chat.open')}
-      {...(avatar.src ? { 'avatar-src': avatar.src } : {})}
+      {...(avatarSrc ? { 'avatar-src': avatarSrc } : {})}
       {...(sessionId ? { 'session-id': sessionId } : {})}
     />
     <ChatPeek key={`peek-${sessionId ?? 'visitor'}`} hostRef={hostRef} />

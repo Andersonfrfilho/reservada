@@ -16,7 +16,7 @@ let context: TestContext;
 let ownerToken = '';
 
 // The Evolution server, answered in memory: create (global key), connection state, QR, owner and logout (instance token).
-const evolutionFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+const evolutionFetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   const apiKey = new Headers(init?.headers).get('apikey') ?? '';
   server.calls.push({ path: url.pathname, apiKey });

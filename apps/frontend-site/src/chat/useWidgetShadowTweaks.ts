@@ -23,17 +23,48 @@ const WIDGET_CSS = `.mascot img {
   overscroll-behavior: contain;
   padding-top: 10px;
   border-top: 1px solid var(--ada-border, rgba(0, 0, 0, 0.08));
+}
+@media (max-height: 560px) {
+  .transcript { min-height: 64px; }
+  .options { max-height: 28%; }
 }`;
 
 const NEAR_END_PIXELS = 48;
+const USER_SCROLL_EVENTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
 
-function keepEndInView(transcript: HTMLElement): () => void {
-  let isAtEnd = true;
-  const onScroll = (): void => { isAtEnd = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop <= NEAR_END_PIXELS; };
-  const observer = new ResizeObserver(() => { if (isAtEnd) transcript.scrollTop = transcript.scrollHeight; });
+// The conversation stays pinned to its end (the last message fully visible) until the visitor scrolls up on purpose. Only the
+// visitor's own gestures can unpin it: scroll events caused by the page (a resize, the SDK redrawing) never do, which is what
+// let the options cover the last message before.
+function keepEndInView(transcript: HTMLElement, options: HTMLElement | null): () => void {
+  let isPinned = true;
+  let isUserScrolling = false;
+  let frame = 0;
+  const pin = (): void => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { if (isPinned) transcript.scrollTop = transcript.scrollHeight; });
+  };
+  const onUser = (): void => { isUserScrolling = true; };
+  const onScroll = (): void => {
+    if (!isUserScrolling) return;
+    isPinned = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop <= NEAR_END_PIXELS;
+    isUserScrolling = false;
+  };
+  const resizes = new ResizeObserver(pin);
+  const changes = new MutationObserver(pin);
+  resizes.observe(transcript);
+  if (options) resizes.observe(options);
+  changes.observe(transcript, { childList: true });
+  if (options) changes.observe(options, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  for (const name of USER_SCROLL_EVENTS) transcript.addEventListener(name, onUser, { passive: true });
   transcript.addEventListener('scroll', onScroll, { passive: true });
-  observer.observe(transcript);
-  return () => { transcript.removeEventListener('scroll', onScroll); observer.disconnect(); };
+  pin();
+  return () => {
+    cancelAnimationFrame(frame);
+    for (const name of USER_SCROLL_EVENTS) transcript.removeEventListener(name, onUser);
+    transcript.removeEventListener('scroll', onScroll);
+    resizes.disconnect();
+    changes.disconnect();
+  };
 }
 
 export function useWidgetShadowTweaks(hostRef: RefObject<HTMLElement | null>, isActive: boolean): void {
@@ -51,7 +82,7 @@ export function useWidgetShadowTweaks(hostRef: RefObject<HTMLElement | null>, is
       sheet.replaceSync(WIDGET_CSS);
       shadowRoot.adoptedStyleSheets = [...shadowRoot.adoptedStyleSheets, sheet];
       const transcript = shadowRoot.querySelector<HTMLElement>('.transcript');
-      if (transcript) stopKeeping = keepEndInView(transcript);
+      if (transcript) stopKeeping = keepEndInView(transcript, shadowRoot.querySelector<HTMLElement>('.options'));
     };
     attach();
     return () => {

@@ -144,7 +144,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 5 — Pós-venda (M5)
 > 🤖 Modelo: `sonnet`
 
-- [ ] T5.1 Linhas Evolution por empresa (teste/produção), conexão por QR no painel, estado da linha visível.
+- [x] T5.1 Linhas Evolution por empresa (teste/produção), conexão por QR no painel, estado da linha visível. (2026-12-04: tela em WhatsApp → Conexão; servidor Evolution do staging no projeto do Railway. Pendência de SDK: `createInstance`/`logout`/dono da instância no `evolution-whatsapp-provider`, hoje no adaptador do produto, como no TransportAdA.)
 - [ ] T5.2 Marcos agendados por reserva (lembrete D-N, boas-vindas, despedida, avaliação, pesquisa, cupom de retorno)
   com textos no módulo de notificação; liga/desliga por marco. Aceite: reserva cancelada cancela os marcos; opt-out.
 - [ ] T5.3 Pesquisa de satisfação com resultado no painel; histórico do hóspede (estadias, pagamentos, notas).

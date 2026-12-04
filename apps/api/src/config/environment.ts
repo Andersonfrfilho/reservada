@@ -32,6 +32,9 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+  // Post-sale lines on the company's own Evolution API server (T5.1); without both, the panel says the server is not set.
+  EVOLUTION_BASE_URL: z.string().url().optional(),
+  EVOLUTION_GLOBAL_API_KEY: z.string().min(16).optional(),
     // WhatsApp Business Account: with it the panel offers only the templates Meta approved; without it, every template of the catalog.
     META_WABA_ID: z.string().regex(/^\d{5,20}$/).optional(),
     // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.

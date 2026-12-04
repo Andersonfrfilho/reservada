@@ -4,7 +4,7 @@
 -- ROLLBACK:
 --   DROP TRIGGER channel_push_signal ON reservations, blocked_dates, booking_seasons, staff_days_off, package_resources, tenant_holidays, channel_room_links (one DROP per table);
 --   DROP FUNCTION channel_push_signal(); DROP TABLE channel_push_signals, channel_room_links, channel_connections;
---   Then delete the journal entry and snapshot of 0056.
+--   Then delete the journal entry and snapshot of 0057.
 CREATE TABLE "channel_connections" (
 	"tenant_id" uuid PRIMARY KEY NOT NULL,
 	"provider" varchar(30) NOT NULL,

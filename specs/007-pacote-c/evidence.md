@@ -746,10 +746,12 @@ estadias, a ocupação, os dias fechados e as folgas de saída. `channelInventor
 - Minha conta ao vivo (2026-12-04): `siteBookings.test.ts` 10/10 (lista só os pedidos do próprio hóspede, com itens e situação, sem contato; 401 sem sessão); `guestLiveChanges.test.ts`; tela em 1366/375 por script: pedidos com itens/total/situação, troca de situação anunciada sem recarregar e pílulas com brilho, sem rolagem lateral.
 
 - Push do hóspede com o site fechado (2026-12-04): `guestPush.test.ts` 1/1 (chave pública exposta; 401 sem sessão; 400 com endpoint sem https; confirmar a reserva entrega exatamente um push ao aparelho do hóspede); site `bun test` 249/249; typecheck api e site; `googleTagCsp.test.ts` com o `worker-src 'self'` novo.
+- T5.1 Linhas de pós-venda por QR (2026-12-04): `evolutionLines.test.ts` 1/1 (criação com a chave global, token da instância guardado cifrado, QR e código de pareamento com o token da instância, estado Conectada com o final do número, desconectar, 404 para linha inexistente). Tela em 1366/768/375 contra servidor Evolution simulado: QR abre e cabe na tela, fecha sozinho quando o celular conecta, sem sobreposição nem rolagem lateral, alvos ≥ 44 px.
+
 
 ## T4.2–T4.4 Beds24 no ar: envio automático e reservas do portal (2026-12-04)
 
-- Migration `0056_channel_sync` (aditiva; reversão escrita no cabeçalho): `channel_connections` (token e segredo do webhook selados com o secret-envelope, AAD por empresa+campo), `channel_room_links`, `channel_push_signals` e a função/triggers `channel_push_signal`.
+- Migration `0057_channel_sync` (aditiva; reversão escrita no cabeçalho): `channel_connections` (token e segredo do webhook selados com o secret-envelope, AAD por empresa+campo), `channel_room_links`, `channel_push_signals` e a função/triggers `channel_push_signal`.
 - Testes (`bun test`, banco próprio `reservada_test_beds24sync`, porta falsa, a Beds24 nunca é chamada): `channelSync.test.ts` 16/16 e `channelPlan.test.ts` 4/4. Conexão: resposta e auditoria sem token, linha selada que não abre em outra empresa nem no outro campo,
   credencial recusada não é guardada, convite trocado no servidor e nunca devolvido, ligações recusam quarto/unidade inexistente e duplicata. Envio: mudanças do mesmo minuto = 1 sinal = 1 job (chave por balde); handler manda 1 chamada com os 2 quartos,
   365 dias, noite tomada com `available 0`; temporário volta para a fila, cota agenda job novo no horário do provider, recusa marca `error` e avisa; preço de pacote também gera sinal; empresa sem conexão não gera sinal. Reservas do portal: entra 1×, alteração move datas,

@@ -92,6 +92,9 @@ import { buildLinkHubHttp, createReservadaLinkHubModule } from '@/modules/linkHu
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
 import { readQueueHealth } from '@/modules/whatsapp/resilience/queueHealth';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
+import { createEvolutionGateway } from '@/modules/whatsapp/evolution/evolutionGateway';
+import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { EvolutionLinesService } from '@/modules/whatsapp/evolution/evolutionLines.service';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
 import { buildCustomerSearchRoutes } from '@/modules/customers/customerSearch.routes';
@@ -264,6 +267,8 @@ export type CreateApplicationParams = {
   // The channel manager (Beds24): tests plug a fake port (or a fake transport); Beds24 itself is never called in tests.
   readonly channelProviderFactory?: ChannelProviderFactory;
   readonly channelProviderFetch?: FetchLike;
+  // Tests answer for the Evolution server; without it the real server from the environment is used.
+  readonly evolutionFetch?: typeof fetch;
 };
 
 export type Application = {
@@ -334,6 +339,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const paymentConnection = new PaymentConnectionService(database, createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), params.paymentProviderFetch, params.now);
   const botSettings = new BotSettingsService(database);
+  const evolutionLines = new EvolutionLinesService({
+    database, vaultKey: { keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }, instancePrefix: `reservada-${resolveAppEnvironment(environment)}`,
+    gateway: environment.EVOLUTION_BASE_URL && environment.EVOLUTION_GLOBAL_API_KEY
+      ? createEvolutionGateway({ baseUrl: environment.EVOLUTION_BASE_URL, globalApiKey: environment.EVOLUTION_GLOBAL_API_KEY, ...(params.evolutionFetch ? { fetch: params.evolutionFetch } : {}) }) : undefined,
+  });
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
   const deliveryQueue = createDeliveryQueue({ database });
   // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
@@ -619,6 +629,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildFlowsRoutes({ whatsapp }),
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
+    ...buildEvolutionLinesRoutes({ evolutionLines }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),

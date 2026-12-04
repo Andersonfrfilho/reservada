@@ -21,6 +21,7 @@
         "@adatechnology/customer-module": "0.1.3",
         "@adatechnology/document-intake": "0.2.0",
         "@adatechnology/email-provider": "0.3.0",
+        "@adatechnology/evolution-whatsapp-provider": "0.3.0",
         "@adatechnology/exchange-rates-contracts": "0.2.0",
         "@adatechnology/exchange-rates-module": "0.2.0",
         "@adatechnology/holidays": "0.1.0",
@@ -167,6 +168,8 @@
     "@adatechnology/document-intake": ["@adatechnology/document-intake@0.2.0", "", {}, "sha512-/MH+IOBbIe8IdPK7XFlvkFuxr+9VTd5RVZSuzKChTeIbtGpq1KuNkkjsxX3OGxhD+9NJJ0vRN5n0lmkPKkJUMQ=="],
 
     "@adatechnology/email-provider": ["@adatechnology/email-provider@0.3.0", "", { "dependencies": { "@adatechnology/notification-contracts": "0.8.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": ">=3 <4", "nodemailer": ">=6.9.0 <10", "resend": ">=4 <7" }, "optionalPeers": ["@aws-sdk/client-sesv2", "nodemailer", "resend"] }, "sha512-6L5KGIESVCztOK58UXxUaWqqGe+9iOHSDmIBvNC4HCwndyPqZBiQvU+Asi3ZUXmfeGaLSSYFZ01L902AWBOp+A=="],
+
+    "@adatechnology/evolution-whatsapp-provider": ["@adatechnology/evolution-whatsapp-provider@0.3.0", "", {}, "sha512-Q3F5GIzvxoZvJ3vr9NWpSwS5tu30Pzj4BSyMMaYm0ZiLOkkfoRy8PoTVfy+Hp2+UuVj41+i8UpjdcZE7upwVGw=="],
 
     "@adatechnology/exchange-rates-contracts": ["@adatechnology/exchange-rates-contracts@0.2.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-wwleBpxuY9ObuGwe1Wyr9mj5zFnap2QIOHPG9xeg3XYZ6x2RoN5Y5hc529DMqQpucG2BiyfWJ5EiG0cdduJx2g=="],
 

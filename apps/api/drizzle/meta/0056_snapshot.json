@@ -1,5 +1,5 @@
 {
-  "id": "25a8b8e7-00cf-4c80-918a-2a24d71783d6",
+  "id": "f72cfce4-9c95-4e87-9dcb-86bb137272ee",
   "prevId": "1e4a7d47-0372-498c-a924-fdffcbe2eaeb",
   "version": "7",
   "dialect": "postgresql",
@@ -6305,93 +6305,62 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.channel_connections": {
-      "name": "channel_connections",
+    "public.evolution_lines": {
+      "name": "evolution_lines",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "tenant_id": {
           "name": "tenant_id",
           "type": "uuid",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
-        "provider": {
-          "name": "provider",
+        "label": {
+          "name": "label",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
           "type": "varchar(30)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'post_sale'"
         },
-        "property_id": {
-          "name": "property_id",
-          "type": "integer",
+        "instance_name": {
+          "name": "instance_name",
+          "type": "varchar(80)",
           "primaryKey": false,
           "notNull": true
         },
-        "sealed_refresh_token": {
-          "name": "sealed_refresh_token",
+        "sealed_token": {
+          "name": "sealed_token",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "sealed_webhook_secret": {
-          "name": "sealed_webhook_secret",
-          "type": "text",
+        "number_last_digits": {
+          "name": "number_last_digits",
+          "type": "varchar(4)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "status": {
-          "name": "status",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'active'"
-        },
-        "last_push_at": {
-          "name": "last_push_at",
+        "connected_at": {
+          "name": "connected_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "last_pull_at": {
-          "name": "last_pull_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error": {
-          "name": "last_error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error_at": {
-          "name": "last_error_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_push_summary": {
-          "name": "last_push_summary",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "next_pull_at": {
-          "name": "next_pull_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "next_full_push_at": {
-          "name": "next_full_push_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_by": {
-          "name": "updated_by",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -6411,55 +6380,9 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {
-        "channel_connections_tenant_id_tenants_id_fk": {
-          "name": "channel_connections_tenant_id_tenants_id_fk",
-          "tableFrom": "channel_connections",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.channel_push_signals": {
-      "name": "channel_push_signals",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
       "indexes": {
-        "channel_push_signals_tenant_idx": {
-          "name": "channel_push_signals_tenant_idx",
+        "evolution_lines_tenant_idx": {
+          "name": "evolution_lines_tenant_idx",
           "columns": [
             {
               "expression": "tenant_id",
@@ -6474,70 +6397,10 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.channel_room_links": {
-      "name": "channel_room_links",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "package_id": {
-          "name": "package_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "external_room_id": {
-          "name": "external_room_id",
-          "type": "varchar(40)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "channel_room_links_room_unique": {
-          "name": "channel_room_links_room_unique",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "external_room_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
       "foreignKeys": {
-        "channel_room_links_tenant_id_tenants_id_fk": {
-          "name": "channel_room_links_tenant_id_tenants_id_fk",
-          "tableFrom": "channel_room_links",
+        "evolution_lines_tenant_id_tenants_id_fk": {
+          "name": "evolution_lines_tenant_id_tenants_id_fk",
+          "tableFrom": "evolution_lines",
           "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
@@ -6545,20 +6408,20 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "channel_room_links_tenant_id_package_id_pk": {
-          "name": "channel_room_links_tenant_id_package_id_pk",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "evolution_lines_instance_name_unique": {
+          "name": "evolution_lines_instance_name_unique",
+          "nullsNotDistinct": false,
           "columns": [
-            "tenant_id",
-            "package_id"
+            "instance_name"
           ]
         }
       },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

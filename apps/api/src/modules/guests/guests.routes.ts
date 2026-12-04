@@ -230,6 +230,18 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         return { status: 201, data: created.result, ...(cookies ? { cookies } : {}) };
       },
     }),
+    // The guest's orders (meals for the stay, table orders), newest first: what was asked, for when, and where it stands. Never the team's notes or the contact data.
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/guests/me/orders', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Meus pedidos, com os itens e a situação',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        const { items } = await siteBookingsService.ordersOfGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
+        return { data: items.map((order) => ({
+          code: order.code, reservationCode: order.reservationCode, scheduledFor: order.scheduledFor, scheduledTime: order.scheduledTime, people: order.people, status: order.status,
+          totalCents: order.totalCents, createdAt: order.createdAt, items: order.items.map((item) => ({ name: item.name, quantity: item.quantity, unitPriceCents: item.unitPriceCents, note: item.note })),
+        })) };
+      },
+    }),
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/orders', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido antecipado de quem está hospedado',
       bodySchema: stayOrderSchema,

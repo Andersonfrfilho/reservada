@@ -68,6 +68,26 @@
       "payTitle": "预订付款",
       "nothingDue": "目前无需付款。",
       "refresh": "刷新"
+    },
+    "orders": {
+      "title": "本次住宿的点单",
+      "for": "{date} {time} · {people} 人",
+      "total": "合计",
+      "status": {
+        "pending": "已收到",
+        "confirmed": "已确认",
+        "delivered": "已送达",
+        "cancelled": "已取消"
+      }
+    },
+    "live": {
+      "reservation": "预订 {code}：{status}",
+      "order": "点单 {code}：{status}",
+      "dismiss": "关闭提醒",
+      "notifyOn": "在浏览器中提醒我",
+      "notifyOff": "浏览器提醒已开启",
+      "notifyBlocked": "浏览器已阻止提醒",
+      "updated": "刚刚更新"
     }
   },
   "calendar": {

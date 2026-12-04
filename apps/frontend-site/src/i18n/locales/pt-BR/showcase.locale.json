@@ -68,6 +68,26 @@
       "payTitle": "Pagamento da reserva",
       "nothingDue": "Nada a pagar agora.",
       "refresh": "Atualizar"
+    },
+    "orders": {
+      "title": "Pedidos desta estadia",
+      "for": "Para {date} às {time} · {people, plural, one {# pessoa} other {# pessoas}}",
+      "total": "Total",
+      "status": {
+        "pending": "Recebido",
+        "confirmed": "Confirmado",
+        "delivered": "Entregue",
+        "cancelled": "Cancelado"
+      }
+    },
+    "live": {
+      "reservation": "Reserva {code}: {status}",
+      "order": "Pedido {code}: {status}",
+      "dismiss": "Fechar aviso",
+      "notifyOn": "Avisar no navegador",
+      "notifyOff": "Avisos no navegador ligados",
+      "notifyBlocked": "O navegador bloqueou os avisos",
+      "updated": "Atualizado agora"
     }
   },
   "calendar": {

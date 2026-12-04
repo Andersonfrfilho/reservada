@@ -155,6 +155,19 @@ describe('advance order from the guest area', () => {
     expect(orders.find((item) => item.code === orderCode)).toMatchObject({ channel: 'site', reservationCode: stayCode });
   });
 
+  test('the guest area lists the guest\'s own orders with the items and the status; another guest sees none of them', async () => {
+    const { cookie, stayCode } = await signedInStay();
+    const other = await signedInStay();
+    const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/orders`, headers: { cookie }, ip: 'stay-order-list', body: orderBody(stayCode, { notes: 'sem cebola' }) });
+    const { orderCode } = dataOf<{ orderCode: string }>(created.body);
+    const listed = dataOf<{ code: string; reservationCode: string; status: string; items: { name: string; quantity: number }[] }[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/orders`, headers: { cookie } })).body);
+    expect(listed.find((order) => order.code === orderCode)).toMatchObject({ reservationCode: stayCode, status: 'pending', items: [{ name: 'Feijoada', quantity: 1 }] });
+    expect(JSON.stringify(listed)).not.toContain('contactPhone');
+    const others = dataOf<{ code: string }[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/orders`, headers: { cookie: other.cookie } })).body);
+    expect(others.map((order) => order.code)).not.toContain(orderCode);
+    expect((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/orders` })).status).toBe(401);
+  });
+
   test('refuses a day outside the stay, someone else\'s stay, no dishes and a signed-out caller', async () => {
     const { cookie, stayCode } = await signedInStay();
     const other = await signedInStay();

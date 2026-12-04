@@ -68,6 +68,26 @@
       "payTitle": "Reservation payment",
       "nothingDue": "Nothing to pay right now.",
       "refresh": "Refresh"
+    },
+    "orders": {
+      "title": "Orders for this stay",
+      "for": "For {date} at {time} · {people, plural, one {# person} other {# people}}",
+      "total": "Total",
+      "status": {
+        "pending": "Received",
+        "confirmed": "Confirmed",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      }
+    },
+    "live": {
+      "reservation": "Reservation {code}: {status}",
+      "order": "Order {code}: {status}",
+      "dismiss": "Close notice",
+      "notifyOn": "Notify me in the browser",
+      "notifyOff": "Browser notices on",
+      "notifyBlocked": "The browser blocked notices",
+      "updated": "Updated just now"
     }
   },
   "calendar": {

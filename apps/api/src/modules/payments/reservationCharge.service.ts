@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomUUID } from 'node:crypto';
+
 import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
 import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer } from '@adatechnology/payment-contracts';
 import { ChargeInvalidStateError, toChargeDto, type ChargeModule } from '@adatechnology/payment-module';
@@ -10,10 +12,11 @@ import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
+import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
-import { NotFoundError } from '@/shared/errors/AppError';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -78,6 +81,21 @@ export class ReservationChargeService {
     await this.dependencies.scheduler.schedule({
       kind: RESERVATION_JOB_KIND.CREATE_SECURITY_DEPOSIT_CHARGE, tenantId: params.tenantId, reservationId: params.reservationId, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: params.suffix,
     }, { transaction: params.transaction });
+  }
+
+  // "Gerar a cobrança de novo" (§18): a hold still waiting whose charge was not made gets a new durable job, run now; the guest's deadline does not move.
+  async retryCreation(params: { readonly actor: { readonly tenantId: string; readonly actorId: string; readonly ip: string }; readonly reservationId: string }): Promise<StaffPaymentView> {
+    const { actor } = params;
+    const view = await this.staffView({ tenantId: actor.tenantId, reservationId: params.reservationId });
+    if (view.state !== RESERVATION_PAYMENT_STATE.CHARGE_FAILED) throw new ValidationError('Só uma cobrança que não foi gerada pode ser gerada de novo');
+    const row = await this.findRow({ tenantId: actor.tenantId, reservationId: params.reservationId });
+    if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) throw new ValidationError('O prazo desta pré-reserva acabou: gere uma nova pré-reserva');
+    await this.dependencies.database.transaction(async (transaction) => {
+      await this.dependencies.scheduler.schedule({ kind: RESERVATION_JOB_KIND.CREATE_CHARGE, tenantId: actor.tenantId, reservationId: row.id, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: randomUUID() }, { transaction });
+      await recordAudit({ executor: transaction, tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, action: AUDIT_ACTION.RESERVATION_CHARGE_RETRIED, targetKind: 'reservation', targetId: row.id, metadata: { origin: 'panel' } });
+    });
+    await this.tryCreateNow({ tenantId: actor.tenantId, reservationId: row.id });
+    return this.staffView({ tenantId: actor.tenantId, reservationId: row.id });
   }
 
   // Same promise as `tryCreateNow`: a failure is left to the durable job and never fails the guest's request.

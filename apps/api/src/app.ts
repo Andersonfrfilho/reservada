@@ -63,6 +63,8 @@ import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.s
 import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
+import { buildPaymentSummaryRoutes } from '@/modules/payments/paymentSummary.routes';
+import { PaymentSummaryService } from '@/modules/payments/paymentSummary.service';
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
 import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.routes';
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
@@ -589,6 +591,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
     ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
+    ...buildPaymentSummaryRoutes({ summary: new PaymentSummaryService(database) }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),

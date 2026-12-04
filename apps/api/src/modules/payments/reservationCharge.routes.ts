@@ -10,8 +10,12 @@ const TAG = 'Pagamentos';
 const readLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 
 // Both reads prove the reservation belongs to the caller (the token's company, or the signed-in guest) before the charge module is asked for anything.
-export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView'> }): RouteDefinition[] {
+export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView' | 'retryCreation'> }): RouteDefinition[] {
   return [
+    defineRoute({
+      method: 'POST', path: '/v1/reservations/:id/payment/retry', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: TAG, summary: 'Gerar de novo a cobrança que não foi gerada (pré-reserva ainda no prazo)',
+      handler: async (context) => ({ data: await charges.retryCreation({ actor: actorOf(context), reservationId: context.params['id'] ?? '' }) }),
+    }),
     defineRoute({
       method: 'GET', path: '/v1/reservations/:id/payment', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: TAG, summary: 'Cobranças da reserva e status da geração da cobrança',
       handler: async (context) => ({ data: await charges.staffView({ tenantId: actorOf(context).tenantId, reservationId: context.params['id'] ?? '' }) }),

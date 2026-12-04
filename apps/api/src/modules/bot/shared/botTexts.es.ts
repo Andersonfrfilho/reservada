@@ -54,6 +54,8 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   coupon_invalid: 'No pude validar ese cupón 😕 ¿Quieres probar otro código o seguir sin cupón?',
   coupon_already_used: 'Este descuento ya fue usado por ti en otra reserva. Sigo sin el cupón 💛',
   ask_email: '¿Quieres recibir la confirmación por correo y el acceso a tu área de huésped? Escribe tu correo aquí, o toca *Omitir*. ✉️',
+  ask_contact_phone: '¿Cuál es tu WhatsApp, con código de área? Por ahí el equipo confirma la reserva contigo. 📱',
+  invalid_contact_phone: 'Ese número no parece correcto 🤔 ¿Puedes escribirlo con el código de área, así: *+55 34 99999-1234*?',
   invalid_email: 'Ese correo no parece correcto 🤔 ¿Puedes escribirlo de nuevo, así: *nombre@ejemplo.com*? O toca *Omitir*.',
   reservation_ask_notes: '¿Quieres contarnos algo más? Mascota, cumpleaños, alguna necesidad especial… Si no, toca *Sin notas*.',
   reservation_confirmed: '¡Listo! 🎉 Tu solicitud de reserva quedó anotada. El código viene en el mensaje de abajo 👇\n\nNuestro equipo comprobará la disponibilidad y te responderá por aquí. La fecha solo queda garantizada después de nuestra confirmación.',

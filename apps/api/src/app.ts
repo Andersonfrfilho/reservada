@@ -98,6 +98,9 @@ import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/i
 import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
 import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
+import { SiteChatService } from '@/modules/siteChat/siteChat.service';
+import { isSiteChatEnabled } from '@/modules/tenants/companySwitches';
 import { EvolutionLinesService } from '@/modules/whatsapp/evolution/evolutionLines.service';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
@@ -613,6 +616,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     return [...new Set(aggregate.phones.map((phone) => canonicalPhone(phone.number)))];
   };
   const conversationsService = new ConversationsService({ database, whatsapp });
+  const siteChat = new SiteChatService({ database, whatsapp, conversations: conversationsService, signingSecret: environment.JWT_SECRET, now: params.now });
   const approvedTemplates = createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION });
   const isGuestDeliveryEnabled = isGuestMessagingDelivered(environment.APP_ENV);
   const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
@@ -644,6 +648,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
+    ...buildSiteChatRoutes({
+      siteChat, defaultTenantId: async () => (await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG)).id,
+      isEnabled: async (tenantId) => isSiteChatEnabled(await tenantsService.getSiteSettings(tenantId)),
+    }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),
@@ -709,7 +717,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => [
+      ...buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }),
+      ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
+    ], guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

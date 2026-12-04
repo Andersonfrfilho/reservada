@@ -59,5 +59,9 @@
   "whatsapp": {
     "greeting": "你好！",
     "codeSuffix": "（代码 {code}）"
+  },
+  "chat": {
+    "open": "与我们聊天",
+    "subtitle": "即时回复"
   }
 }

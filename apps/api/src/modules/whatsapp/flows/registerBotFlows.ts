@@ -17,6 +17,7 @@ import { createWelcomeStickerAction } from './welcomeStickerAction';
 import { createMyReservationActions, createMyReservationProviders } from './myReservationActions';
 import { createMyRescheduleActions } from './myRescheduleActions';
 import { createOnCallActions } from './onCallActions';
+import { createContactPhoneActions } from './contactPhoneActions';
 import { createEmailActions } from './emailActions';
 import { createReservationActions, createReservationProviders } from './reservationActions';
 
@@ -68,6 +69,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createOrderActions(services),
     ...createReservationActions(services),
     ...createEmailActions(services),
+    ...createContactPhoneActions(services),
     ...createOnCallActions(services),
     ...createPeopleActions(services),
     ...createPartyActions(services),

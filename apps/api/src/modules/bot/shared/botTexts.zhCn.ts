@@ -54,6 +54,8 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   coupon_invalid: '无法验证这张优惠券 😕 要再试一个代码，还是不使用优惠券继续？',
   coupon_already_used: '您已在另一笔预订中使用过此折扣。我将不使用优惠券继续 💛',
   ask_email: '想通过邮箱收到确认信息，并获得您的住客专区入口吗？请在这里输入您的邮箱，或点击 *跳过*。✉️',
+  ask_contact_phone: '请问您的 WhatsApp 号码（含区号）是多少？团队会通过它与您确认预订。📱',
+  invalid_contact_phone: '这个号码看起来不对 🤔 可以带区号重新输入吗，例如：*+55 34 99999-1234*？',
   invalid_email: '这个邮箱看起来不对 🤔 可以重新输入吗，例如：*name@example.com*？或点击 *跳过*。',
   reservation_ask_notes: '还有什么想告诉我们的吗？比如宠物、生日、特殊需求……没有的话，请点击 *无备注*。',
   reservation_confirmed: '搞定！🎉 您的预订请求已记录。编号在下面这条消息里 👇\n\n团队会核实空位并在这里回复您。日期须经我们确认后才算保留成功。',

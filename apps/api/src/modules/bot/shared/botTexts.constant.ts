@@ -291,6 +291,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Quer receber a confirmação por e-mail e o acesso à sua área do hóspede? Escreva o seu e-mail aqui, ou toque em *Pular*. ✉️',
     placeholders: [],
   },
+  ask_contact_phone: {
+    label: 'WhatsApp de contato (chat do site)',
+    description: 'Só no chat do site: antes do resumo, pede o WhatsApp de quem está reservando, para a equipe e a confirmação. No WhatsApp e na área do hóspede o número já é conhecido.',
+    defaultBody: 'Qual é o seu WhatsApp, com DDD? É por ele que a equipe confirma a reserva com você. 📱',
+    placeholders: [],
+  },
+  invalid_contact_phone: {
+    label: 'WhatsApp de contato inválido',
+    description: 'Quando o número escrito no chat do site não parece um celular com DDD.',
+    defaultBody: 'Esse número não parece certo 🤔 Pode escrever com o DDD, assim: *(34) 99999-1234*?',
+    placeholders: [],
+  },
   invalid_email: {
     label: 'E-mail inválido',
     description: 'Quando o que a pessoa escreveu não parece um e-mail.',

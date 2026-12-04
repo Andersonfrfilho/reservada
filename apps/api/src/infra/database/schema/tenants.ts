@@ -195,6 +195,8 @@ export type SiteSettings = {
   readonly welcomeSurprise?: { readonly isEnabled?: boolean | undefined } | undefined;
   // `isUndecidedAllowed` false (default true): the guest must pick a package, with no "Ainda não sei" option on the site and in the robot.
   readonly packageChoice?: { readonly isUndecidedAllowed?: boolean | undefined } | undefined;
+  // The robot's chat on the site and in the guest area (off until the company turns it on).
+  readonly siteChat?: { readonly isEnabled?: boolean | undefined } | undefined;
   // Messages the platform sends to the guest by itself; each flag is on unless the company turned it off.
   readonly guestNotifications?: { readonly isSiteRequestWhatsAppEnabled?: boolean | undefined } | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).

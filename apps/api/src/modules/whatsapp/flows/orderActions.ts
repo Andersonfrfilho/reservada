@@ -17,6 +17,7 @@ import { loadOccasions } from './dateActions';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { loadTenantPlace } from './locationActions';
 import { buildOrderSummaryText } from './summaryBuilders';
+import { contactPhoneOf } from './contactPhoneActions';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
 
@@ -129,7 +130,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       const { scheduledFor, scheduledTime, people, customerName, notes, lines } = parsed.data;
       const stayReservationId = readText(context, CONTEXT_KEY.ORDER_RESERVATION_ID);
       const contact = await contactsRepository.upsert({
-        executor: database, tenantId: session.companyId, phone: session.whatsappNumber, isInternationalDigits: true,
+        executor: database, tenantId: session.companyId, phone: contactPhoneOf({ whatsappNumber: session.whatsappNumber, context }), isInternationalDigits: true,
       });
       const whenFailed = String(node.actionParams?.['whenFailed'] ?? '');
       const order = await advanceOrdersService.create({

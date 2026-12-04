@@ -2,7 +2,7 @@
 import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 
 import { CONTEXT_KEY, FLOW_ACTION, NAV_OPTION } from './botFlows.constant';
-import { actionNode, checkNode, choiceNode, messageNode, retryNode, setContextNode, type BotTexts } from './flowNodes';
+import { actionNode, checkNode, choiceNode, messageNode, questionNode, retryNode, setContextNode, type BotTexts } from './flowNodes';
 
 // The optional e-mail question before the summary: skipped when the contact already has an address on file, "Pular" leaves it empty, a typo asks again.
 // `isFix` is the entry from the summary's "Corrigir": it always asks (no lookup) and goes back to `next`.
@@ -10,7 +10,15 @@ export function emailQuestionNodes(params: { readonly id: string; readonly texts
   const { id, next } = params;
   return {
     ...(params.isFix ? {} : {
-      [id]: actionNode({ id, kind: FLOW_ACTION.RESOLVE_GUEST_EMAIL, next: `${id}_known` }),
+      // The site chat has no phone of its own: the WhatsApp of the guest is asked first (WhatsApp and the guest area pass straight through).
+      [id]: actionNode({ id, kind: FLOW_ACTION.RESOLVE_CONTACT_PHONE, next: `${id}_phone_known` }),
+      [`${id}_phone_known`]: checkNode({ id: `${id}_phone_known`, whenPassed: `${id}_lookup`, whenFailed: `${id}_phone_ask` }),
+      [`${id}_phone_ask`]: questionNode({ id: `${id}_phone_ask`, questionType: 'text', contextKey: CONTEXT_KEY.CONTACT_PHONE, question: params.texts.ask_contact_phone, validation: { minLength: 8, maxLength: 30 }, next: `${id}_phone_check` }),
+      [`${id}_phone_check`]: actionNode({ id: `${id}_phone_check`, kind: FLOW_ACTION.CHECK_CONTACT_PHONE, next: `${id}_phone_ok` }),
+      [`${id}_phone_ok`]: checkNode({ id: `${id}_phone_ok`, whenPassed: `${id}_lookup`, whenFailed: `${id}_phone_retry` }),
+      [`${id}_phone_retry`]: retryNode({ id: `${id}_phone_retry`, retry: `${id}_phone_invalid` }),
+      [`${id}_phone_invalid`]: messageNode({ id: `${id}_phone_invalid`, text: params.texts.invalid_contact_phone, next: `${id}_phone_ask` }),
+      [`${id}_lookup`]: actionNode({ id: `${id}_lookup`, kind: FLOW_ACTION.RESOLVE_GUEST_EMAIL, next: `${id}_known` }),
       [`${id}_known`]: checkNode({ id: `${id}_known`, whenPassed: next, whenFailed: `${id}_ask` }),
     }),
     [`${id}_ask`]: choiceNode({

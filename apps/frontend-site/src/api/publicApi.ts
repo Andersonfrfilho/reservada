@@ -120,6 +120,7 @@ export const publicApi = {
   fetchPushPublicKey: (): Promise<{ readonly key: string | null }> => basePath().then((base) => request<{ key: string | null }>(`${base}/push/vapid-public-key`)),
   registerPushDevice: (subscription: string): Promise<unknown> =>
     basePath().then((base) => request<unknown>(`${base}/guests/me/push-devices`, { method: 'POST', body: { subscription } })),
+  startGuestChat: (): Promise<{ readonly sessionId: string }> => basePath().then((base) => request<{ sessionId: string }>(`${base}/guests/me/chat-session`, { method: 'POST' })),
   fetchGuestInvoices: (code: string): Promise<GuestInvoice[]> => basePath().then((base) => request<GuestInvoice[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/invoices`)),
   fetchGuestOrders: (): Promise<GuestOrder[]> => basePath().then((base) => request<GuestOrder[]>(`${base}/guests/me/orders`)),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>

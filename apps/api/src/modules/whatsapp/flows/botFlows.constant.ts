@@ -79,6 +79,8 @@ export const FLOW_ACTION = {
   CHECK_MY_RESCHEDULE_SLOT: 'check_my_reschedule_slot',
   APPLY_MY_RESCHEDULE: 'apply_my_reschedule',
   RESOLVE_GUEST_EMAIL: 'resolve_guest_email',
+  RESOLVE_CONTACT_PHONE: 'resolve_contact_phone',
+  CHECK_CONTACT_PHONE: 'check_contact_phone',
   CHECK_GUEST_EMAIL: 'check_guest_email',
 } as const;
 
@@ -196,6 +198,8 @@ export const CONTEXT_KEY = {
   ORDER_STAY_DAYS: 'orderStayDays',
   ORDER_RESERVATION_ID: 'orderReservationId',
   GUEST_EMAIL: 'guestEmail',
+  // The WhatsApp typed in the site chat (digits with 55); in WhatsApp itself the sender's number is the phone.
+  CONTACT_PHONE: 'contactPhone',
   ACCOUNT_LINKED: 'accountLinked',
   // The paid pre-reservation's charge, read right after the hold: the Pix copy-and-paste or the card link, and the security deposit the guest still has to accept.
   PAYMENT_PIX_CODE: 'paymentPixCode',

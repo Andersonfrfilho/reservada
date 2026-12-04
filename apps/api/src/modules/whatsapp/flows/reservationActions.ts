@@ -42,6 +42,7 @@ import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
 import { fitsRequest, periodOf, startDaysText, stayPeriodOf } from './packageFit';
+import { contactPhoneOf } from './contactPhoneActions';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow, type SummaryDiscount } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
@@ -406,7 +407,7 @@ function reservationParamsOf(params: { readonly session: { readonly companyId: s
     input: {
       kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
       // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-      guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
+      guestPhone: `+${contactPhoneOf({ whatsappNumber: session.whatsappNumber, context })}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
       ...occasionOfContext(context),
     },
   };

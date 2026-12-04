@@ -116,6 +116,7 @@
         "@adatechnology/link-hub-ui": "0.1.0",
         "@adatechnology/payments-ui": "0.1.0",
         "@adatechnology/site-preview-ui": "0.1.0",
+        "@adatechnology/web-chat-widget": "0.1.0",
         "@sentry/react": "11.21.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -242,6 +243,8 @@
     "@adatechnology/user-module": ["@adatechnology/user-module@0.7.0", "", { "dependencies": { "@adatechnology/login-lockout": "0.2.0", "@adatechnology/module-http": "0.4.0", "@adatechnology/user-contracts": "0.7.0", "jose": "^5.9.6", "zod": "^3.24.1" }, "optionalDependencies": { "@adatechnology/auth-keycloak": "1.0.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-5SHUiCyXmF/mpOikqgkDa8kLfq/U+DoEBXjjGxManBp9CKnVk5iZXrZVJUGOHJWK59yB4UnYlq77iyc+nfnlEQ=="],
 
     "@adatechnology/user-ui": ["@adatechnology/user-ui@0.8.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-3DJBXGoWpfOLC/ORQBzoem+eILnola8FN8FoBhGaqmusHxUNYh0jmWamr88AnKKxM9ap+vusly2FrwiyMwIvNg=="],
+
+    "@adatechnology/web-chat-widget": ["@adatechnology/web-chat-widget@0.1.0", "", {}, "sha512-EA9+4X3+BypACGRa/QocVihC2M288WyZ4NPZVhquZOVR2xoLnC5W+8dLeItCqMsjRGTb/cXzwKBavmmL1GY9QQ=="],
 
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 

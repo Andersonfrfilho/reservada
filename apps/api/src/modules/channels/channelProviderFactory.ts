@@ -3,11 +3,14 @@ import { BEDS24_API_URL, createBeds24ChannelProvider, type FetchLike } from '@ad
 import type { ChannelSyncPort } from '@adatechnology/scheduling-contracts';
 import { z } from 'zod';
 
+import type { ChannelNewRoom } from './beds24RoomCreator';
 import { ChannelConnectionInvalidError } from './channelConnection.errors';
 
 export type ChannelProviderConfig = { readonly refreshToken: string; readonly propertyId: number; readonly webhookSecret: string };
 // The seam for tests: the app builds the Beds24 provider, the suite plugs a fake port (Beds24 is never called in tests).
 export type ChannelProviderFactory = (config: ChannelProviderConfig) => ChannelSyncPort;
+// The seam for the one write the provider package does not cover (creating rooms); tests plug a fake that adds to the fake account.
+export type ChannelRoomCreator = (params: { readonly refreshToken: string; readonly propertyId: number; readonly rooms: readonly ChannelNewRoom[] }) => Promise<void>;
 
 const SETUP_PATH = '/authentication/setup';
 const SETUP_TIMEOUT_MS = 20_000;

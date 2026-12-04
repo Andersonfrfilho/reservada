@@ -4,7 +4,7 @@ import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notificatio
 import { sql } from 'drizzle-orm';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
-import type { ChannelProviderFactory } from '@/modules/channels/channelProviderFactory';
+import type { ChannelProviderFactory, ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -150,7 +150,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -183,6 +183,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     // Never reach Beds24 from a test: without a fake port every call fails like a network error.
     channelProviderFetch: async () => { throw new TypeError('no network in tests'); },
     ...(options.channelProviderFactory ? { channelProviderFactory: options.channelProviderFactory } : {}),
+    ...(options.channelRoomCreator ? { channelRoomCreator: options.channelRoomCreator } : {}),
   });
   await application.initialize();
   application.notificationRuntime.start();

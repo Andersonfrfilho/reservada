@@ -107,7 +107,8 @@ function nightsOf(stay: { readonly checkIn: string; readonly checkOut: string | 
   return stay.checkOut === null ? 0 : Math.round((Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86_400_000);
 }
 
-const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused']);
+// An expired hold gave its use back too (the expire_hold timer releases it), so a late payment that reopens it takes the use again.
+const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
 const logger = createLogger('reservations');
 
 type TenantReservation = { readonly tenantId: string; readonly reservationId: string };
@@ -251,7 +252,7 @@ export class ReservationsService {
     }
   }
 
-  // Refused or cancelled gives the use back; reopening takes it again. The team is the authority on a reopen, so a coupon that no longer redeems is logged, not refused.
+  // Refused, cancelled or expired gives the use back; reopening (a late payment included) takes it again. The team is the authority on a reopen, so a coupon that no longer redeems is logged, not refused.
   private async syncCouponWithStatus(params: { readonly tenantId: string; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
     const { campaigns } = this;
     const { before, after } = params;

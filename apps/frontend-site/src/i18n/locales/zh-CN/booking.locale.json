@@ -89,7 +89,18 @@
     "holidayLegend": "节假日",
     "tapDate": "点击日期",
     "clear": "清除",
-    "done": "完成"
+    "done": "完成",
+    "typeIn": "输入入住日期",
+    "typeOut": "输入退房日期",
+    "typeDate": "输入日期",
+    "typeUntil": "输入结束日期",
+    "typeHint": "日/月/年",
+    "typeFormat": "请按 日/月/年（dd/mm/yyyy）输入真实日期。",
+    "typePast": "该日期已过。",
+    "typeHeld": "该时段内有日期已被占用。",
+    "typeNeedsIn": "请先输入入住日期。",
+    "typeEndAfterIn": "退房日期必须晚于入住日期。",
+    "typeClosed": "该日期不营业。"
   },
   "dishes": {
     "ageRule": "仅限 {age} 岁以上",

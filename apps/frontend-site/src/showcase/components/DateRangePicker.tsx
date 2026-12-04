@@ -10,11 +10,15 @@ import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, toIso, today } from '../stayDates';
 import type { StartRule } from '../packageCalendar';
+import { applyTypedDate, isTypedDateComplete, maskTypedDate } from '../typedDates';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
 const WIDE_QUERY = '(min-width: 860px)';
 const CLOSE_DELAY_MS = 260;
+function typedTextOf(date: Date | undefined): string {
+  return date === undefined ? '' : `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
 const KEY_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 type DateRangePickerProps = {
@@ -78,6 +82,35 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   useEffect(() => {
     if (openSignal > 0) openPopover();
   }, [openSignal, openPopover]);
+
+  // Typing dates: the same rules as the calendar, with the reason when one is refused. The fields follow the calendar picks.
+  const [typed, setTyped] = useState({ in: typedTextOf(checkIn), out: typedTextOf(checkOut) });
+  const [typedError, setTypedError] = useState('');
+  useEffect(() => {
+    setTyped({ in: typedTextOf(checkIn), out: typedTextOf(checkOut) });
+    setTypedError('');
+  }, [checkIn, checkOut]);
+
+  function handleTyped(edgeKey: 'in' | 'out', raw: string): void {
+    const text = maskTypedDate(raw);
+    setTyped((current) => ({ ...current, [edgeKey]: text }));
+    if (!isTypedDateComplete(text)) {
+      setTypedError('');
+      return;
+    }
+    const outcome = applyTypedDate({ edge: edgeKey, text, context: { range, today: today(), blocked: blockedDays, isInclusive: isCheckOutOptional, isSingleDate, isDayClosed, startRule } });
+    if (outcome.error !== undefined) {
+      setTypedError(outcome.error);
+      return;
+    }
+    setTypedError('');
+    const next = outcome.range;
+    const shown = next.checkIn ?? today();
+    setFocusDate(shown);
+    setViewMonth(startOfMonth(edgeKey === 'out' ? next.checkOut ?? shown : shown));
+    setEdge(edgeKey === 'in' && next.checkOut === undefined && !isSingleDate ? 'out' : 'in');
+    onChange(next);
+  }
 
   function isHeld(date: Date): boolean {
     return blockedDays.has(toIso(date));
@@ -204,6 +237,21 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
               <button type="button" className="icon-button" aria-label={t('booking.dates.previousMonth')} disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
               <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
             </div>
+          </div>
+          <div className="typed-dates">
+            <label className="typed-date">
+              <span>{isSingleDate ? t('booking.dates.typeDate') : isCheckOutOptional ? t('booking.dates.typeDate') : t('booking.dates.typeIn')}</span>
+              <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.in} aria-invalid={typedError !== '' && typed.in.length === 10 && edge === 'in'}
+                onChange={(event) => handleTyped('in', event.target.value)} />
+            </label>
+            {!isSingleDate && (
+              <label className="typed-date">
+                <span>{isCheckOutOptional ? t('booking.dates.typeUntil') : t('booking.dates.typeOut')}</span>
+                <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.out} disabled={checkIn === undefined}
+                  onChange={(event) => handleTyped('out', event.target.value)} />
+              </label>
+            )}
+            <p className="typed-date-error" role="alert">{typedError}</p>
           </div>
           {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {picks.map((pick) => {

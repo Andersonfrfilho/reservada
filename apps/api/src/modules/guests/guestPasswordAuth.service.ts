@@ -13,7 +13,7 @@ import { describeDuration } from '@/modules/mail/mailText';
 import { maskPhone } from '@/shared/logging/redact';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
-import { GuestCredentialsError, GuestEmailAlreadyUsedError, GuestIdentityConflictError, GuestPasswordSetupRequiredError, InvalidOrExpiredLinkError, WeakPasswordError } from './guests.errors';
+import { GuestCredentialsError, GuestEmailAlreadyUsedError, GuestIdentityConflictError, GuestPasswordLinkSentError, GuestPasswordSetupRequiredError, InvalidOrExpiredLinkError, WeakPasswordError } from './guests.errors';
 import { PASSWORD_PROBLEM_MESSAGE, findPasswordProblem, hashGuestPassword, verifyGuestPassword } from './guestPassword';
 import { canonicalGuestPhone } from './guestIdentity';
 import { toGuestMe, type GuestMe, type GuestRow, type GuestsService } from './guests.service';
@@ -45,7 +45,8 @@ export class GuestPasswordAuthService {
   async login(params: PasswordLoginParams): Promise<GuestSessionResult> {
     const { subject, row } = await this.findForLogin(params);
     await this.guests.lockout.assertNotLocked(subject);
-    if (row && !row.passwordHash && subject.identifier === row.phone) throw new GuestPasswordSetupRequiredError();
+    // By phone or by e-mail, an account with no password yet (made by a reservation) is told to create it instead of a plain "does not match".
+    if (row && !row.passwordHash) throw new GuestPasswordSetupRequiredError();
     const isValid = await verifyGuestPassword({ password: params.password, hash: row?.passwordHash ?? await this.missingAccountHash });
     if (!row || !row.passwordHash || !isValid) return this.fail({ subject, row, ip: params.ip });
     await this.guests.lockout.clear(subject);
@@ -58,8 +59,13 @@ export class GuestPasswordAuthService {
     const phone = canonicalGuestPhone(params.phone);
     this.assertPassword({ password: params.password, phone, email });
     const [emailOwner] = await this.database.select({ id: guestAccounts.id }).from(guestAccounts).where(and(eq(guestAccounts.tenantId, params.tenantId), eq(guestAccounts.email, email)));
-    const { guest } = await this.guests.linkAccount({ tenantId: params.tenantId, name: params.name, phone: params.phone, cpf: params.cpf, ip: params.ip, locale: params.locale });
+    const { guest, isNew } = await this.guests.linkAccount({ tenantId: params.tenantId, name: params.name, phone: params.phone, cpf: params.cpf, ip: params.ip, locale: params.locale });
     if (guest.hasPassword) throw new GuestIdentityConflictError();
+    // An account made earlier by a booking, already with its own e-mail: signing up with its phone + CPF never sets the password nor swaps the e-mail; the link goes to that address.
+    if (!isNew && guest.email) {
+      await this.requestPasswordLink({ tenantId: params.tenantId, identifier: guest.email, locale: params.locale });
+      throw new GuestPasswordLinkSentError();
+    }
     if (emailOwner && emailOwner.id !== guest.id) throw new GuestEmailAlreadyUsedError();
     return this.setPasswordAndOpen({ tenantId: params.tenantId, guestId: guest.id, password: params.password, email, name: params.name });
   }
@@ -72,7 +78,12 @@ export class GuestPasswordAuthService {
     if (!row || row.passwordHash || !this.guests.matches(row, identity)) return this.fail({ subject: identity.subject, row, ip: params.ip });
     await this.guests.lockout.clear(identity.subject);
     await this.guests.followSiteLanguage({ row, locale: params.locale });
-    const email = (params.email ?? row.email ?? '').trim().toLowerCase();
+    // Phone + CPF alone may be known to someone else: an account that has an e-mail creates its password only from the link sent there.
+    if (row.email) {
+      await this.requestPasswordLink({ tenantId: params.tenantId, identifier: row.email, locale: params.locale });
+      throw new GuestPasswordLinkSentError();
+    }
+    const email = (params.email ?? '').trim().toLowerCase();
     if (!email) throw new ValidationError('Informe um e-mail para recuperar a senha quando precisar', { field: 'email' });
     this.assertPassword({ password: params.password, phone: row.phone, email });
     await this.assertEmailFree({ tenantId: params.tenantId, email, guestId: row.id });
@@ -123,11 +134,9 @@ export class GuestPasswordAuthService {
   async passwordSetupLink(params: { readonly tenantId: string; readonly guestId: string; readonly email?: string | undefined; readonly channel: PasswordSetupChannel }): Promise<string | undefined> {
     const [row] = await this.database.select().from(guestAccounts).where(and(eq(guestAccounts.id, params.guestId), eq(guestAccounts.tenantId, params.tenantId)));
     if (!row || row.passwordHash) return undefined;
-    const email = params.email?.trim().toLowerCase();
-    if (!row.email && email) {
-      const [owner] = await this.database.select({ id: guestAccounts.id }).from(guestAccounts).where(and(eq(guestAccounts.tenantId, params.tenantId), eq(guestAccounts.email, email)));
-      if (!owner) await this.database.update(guestAccounts).set({ email, emailVerifiedAt: null }).where(and(eq(guestAccounts.id, row.id), eq(guestAccounts.tenantId, params.tenantId)));
-    }
+    // By e-mail, only to the account's own address: a booking made with someone else's phone and CPF and the booker's own e-mail
+    // must never mail a link that opens that account (nor give the account the booker's address).
+    if (params.channel === PASSWORD_SETUP_CHANNEL.EMAIL && (!row.email || row.email !== params.email?.trim().toLowerCase())) return undefined;
     const kind = params.channel === PASSWORD_SETUP_CHANNEL.WHATSAPP ? AUTH_TOKEN_KIND.GUEST_PASSWORD_SETUP_WHATSAPP : AUTH_TOKEN_KIND.GUEST_PASSWORD_SETUP;
     const token = await this.tokens.issue({ tenantId: params.tenantId, kind, subjectId: row.id, ttlSeconds: PASSWORD_SETUP_TTL_SECONDS });
     return this.passwordLink({ token, isSetup: true });

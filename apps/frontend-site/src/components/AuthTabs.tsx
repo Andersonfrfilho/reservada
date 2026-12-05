@@ -39,7 +39,7 @@ export function AuthTabs(): ReactNode {
         {mode === 'login' && <LoginForm onForgotPassword={() => setMode('forgot')} onPasswordSetupRequired={handlePasswordSetupRequired} />}
         {mode === 'register' && <RegisterForm initialEmail={hint.email} />}
         {mode === 'forgot' && <ForgotPasswordForm onBack={() => setMode('login')} />}
-        {mode === 'setup' && <PasswordSetupForm initialPhone={setupIdentifier} onBack={() => setMode('login')} />}
+        {mode === 'setup' && <PasswordSetupForm initialIdentifier={setupIdentifier} onBack={() => setMode('login')} />}
       </div>
     </div>
   );

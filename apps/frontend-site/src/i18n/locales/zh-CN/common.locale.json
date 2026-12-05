@@ -25,6 +25,7 @@
     "INVALID_CREDENTIALS": "邮箱、电话或密码不正确。",
     "GUEST_IDENTITY_CONFLICT": "无法使用这些信息完成。如果您已有账户，请用电话和证件号码登录住客专区；如果没有，请核对电话并使用其他邮箱。",
     "GUEST_PASSWORD_SETUP_REQUIRED": "请先创建密码后继续，我们只需确认一次您的 CPF。",
+    "GUEST_PASSWORD_LINK_SENT": "我们已向您账户的电子邮箱发送了创建密码的链接，有效期 72 小时。",
     "GUEST_EMAIL_ALREADY_USED": "该邮箱已注册。请使用密码登录，或点击“忘记密码”。",
     "INVALID_OR_EXPIRED_LINK": "此链接已失效，请重新申请。",
     "CURRENT_PASSWORD_INVALID": "当前密码不正确。",

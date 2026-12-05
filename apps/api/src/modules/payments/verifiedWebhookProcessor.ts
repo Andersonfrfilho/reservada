@@ -9,7 +9,7 @@ import type { ReservationsService } from '@/modules/reservations/reservations.se
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
-import type { AsaasPaymentVerifier } from './asaasPaymentVerifier';
+import type { PaymentVerifier } from './providerPaymentVerifier';
 import { ASAAS_NOTICE, EXPECTED_PAYMENT_STATE, type ExpectedPaymentState } from './paymentVerification.constant';
 import { PaymentNotConfirmedError, reservationIdOfReference, type PaymentSettlementService } from './paymentSettlement.service';
 
@@ -29,7 +29,7 @@ const NOT_YET_APPLIED: ReadonlySet<string> = new Set([WEBHOOK_EVENT_STATUS.RECEI
 
 type Dependencies = {
   readonly charges: Pick<ChargeModule, 'store' | 'jobHandlers'> & { readonly useCases: Pick<ChargeModule['useCases'], 'processWebhookEvent' | 'reprocessWebhookEvent'> };
-  readonly verifier: Pick<AsaasPaymentVerifier, 'verify'>;
+  readonly verifier: PaymentVerifier;
   readonly settlement: Pick<PaymentSettlementService, 'settleCleared'>;
   readonly reservationsService: Pick<ReservationsService, 'findRow'>;
   readonly notifyStaff: NotifyStaff;

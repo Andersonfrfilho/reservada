@@ -106,3 +106,9 @@
   .showcase .saved-cards-actions .btn { flex: 1 1 100%; justify-content: center; }
 }
 .showcase .card-pay-saved-note { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-soft); }
+
+/* Stripe Payment Element (card, Apple Pay, Google Pay): the fields live in Stripe's own frames. */
+.stripe-pay { display: grid; gap: 14px; }
+.stripe-pay-element { min-height: 120px; }
+.stripe-pay .btn { width: 100%; justify-content: center; }
+.stripe-pay-secure { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }

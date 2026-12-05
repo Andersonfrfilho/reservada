@@ -14,7 +14,12 @@ export type GuestChargeView = {
   readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
   readonly paymentUrl: string | null;
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode: string | null } | null;
+  // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay); null for every other kind.
+  readonly embedded: EmbeddedPaymentView | null;
 };
+
+// The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.
+export type EmbeddedPaymentView = { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string };
 
 // `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.
 export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly securityDeposit: GuestChargeView | null };

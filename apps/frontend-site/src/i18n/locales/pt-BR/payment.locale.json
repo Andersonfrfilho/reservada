@@ -102,5 +102,14 @@
     "submitSaved": "Pagar {amount} com o final {last4}",
     "savedNow": "Cartão salvo. Na próxima compra ele já vem selecionado.",
     "otherCardOption": "Outro cartão"
+  },
+  "stripe": {
+    "title": "Pague com cartão, Apple Pay ou Google Pay",
+    "pay": "Pagar agora",
+    "processing": "Processando o pagamento…",
+    "approved": "Pagamento recebido. Estamos confirmando sua reserva.",
+    "loadFailed": "Não conseguimos abrir o pagamento agora. Recarregue a página ou fale com a equipe.",
+    "refused": "O pagamento não foi aprovado. Confira os dados ou tente outro cartão.",
+    "secure": "Os dados do cartão vão direto para a Stripe, que processa o pagamento; nós nunca vemos o número."
   }
 }

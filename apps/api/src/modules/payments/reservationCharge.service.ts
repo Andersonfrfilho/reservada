@@ -21,27 +21,32 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { chargeFailureReasonOf } from './chargeFailureReason';
-import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
+import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER, STRIPE_METHOD, type PaymentProviderName, type StripeMethod } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
+import type { StripeConnectionService } from './stripeConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
   RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
-import type { EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+import type { EmbeddedPaymentView, EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 import { isValidPaymentStatusToken } from './paymentStatusToken';
 import { OPEN_JOB_STATUSES, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
 
 const logger = createLogger('reservation-charge');
 const MILLISECONDS_PER_DAY = 86_400_000;
 const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.PAYMENT_LINK, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
+const STRIPE_KIND_OF_METHOD: Readonly<Record<StripeMethod, ChargeKind>> = { [STRIPE_METHOD.CARD]: CHARGE_KIND.EMBEDDED, [STRIPE_METHOD.PIX]: CHARGE_KIND.PIX, [STRIPE_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
+type ChargeRoute = { readonly provider: PaymentProviderName; readonly kind: ChargeKind };
 const CLOSED_RESERVATION_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
 const OPEN_CHARGE_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.PENDING, CHARGE_STATUS.AUTHORIZED]);
 const MILLISECONDS_PER_HOUR = 3_600_000;
 
 type Dependencies = {
   readonly database: Database;
-  readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference' | 'cancelCharge'>;
+  readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference' | 'cancelCharge'> & Partial<Pick<ChargeModule['useCases'], 'resumeEmbeddedCharge'>>;
   readonly connection: Pick<PaymentConnectionService, 'getSummary'>;
+  // The company's Stripe account, when it has one: the methods listed there are charged through Stripe, the rest through Asaas.
+  readonly stripe?: Pick<StripeConnectionService, 'activeMethods' | 'getSummary'> | undefined;
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly scheduler: ReservationJobScheduler;
   readonly queue: Pick<JobQueuePort, 'listByReference'>;
@@ -64,10 +69,29 @@ export class ReservationChargeService {
   }
 
   async isEnabled(tenantId: string): Promise<boolean> {
-    const summary = await this.dependencies.connection.getSummary(tenantId);
-    // Without the webhook token the provider is not usable (and a payment would never be noticed): the company is not charging yet.
-    if (!summary.isConfigured || summary.lastTestStatus !== PAYMENT_CONNECTION_TEST_STATUS.VALID || !summary.hasWebhookToken) return false;
+    // Without the webhook token (or secret) a provider is not usable (a payment would never be noticed): with neither ready, the company is not charging yet.
+    const [isAsaasReady, stripeMethods] = await Promise.all([this.isAsaasReady(tenantId), this.stripeMethodsOf(tenantId)]);
+    if (!isAsaasReady && stripeMethods.length === 0) return false;
     return resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules).isPrepaidBookingEnabled;
+  }
+
+  private async isAsaasReady(tenantId: string): Promise<boolean> {
+    const summary = await this.dependencies.connection.getSummary(tenantId);
+    return summary.isConfigured && summary.lastTestStatus === PAYMENT_CONNECTION_TEST_STATUS.VALID && summary.hasWebhookToken;
+  }
+
+  private async stripeMethodsOf(tenantId: string): Promise<readonly StripeMethod[]> {
+    return (await this.dependencies.stripe?.activeMethods(tenantId)) ?? [];
+  }
+
+  // Gradual migration: a method the company moved to Stripe goes there; the rest stays with Asaas. A company with only Stripe ready charges what Stripe can there.
+  async routeOf(params: { readonly tenantId: string; readonly method: PaymentMethod }): Promise<ChargeRoute> {
+    const stripeMethods = await this.stripeMethodsOf(params.tenantId);
+    const stripeMethod = params.method as StripeMethod;
+    const asaasRoute = { provider: PAYMENT_PROVIDER.ASAAS, kind: CHARGE_KIND_OF_METHOD[params.method] };
+    if (stripeMethods.includes(stripeMethod)) return { provider: PAYMENT_PROVIDER.STRIPE, kind: STRIPE_KIND_OF_METHOD[stripeMethod] };
+    if (stripeMethods.length === 0 || (await this.isAsaasReady(params.tenantId))) return asaasRoute;
+    return params.method === PAYMENT_METHOD.BOLETO ? asaasRoute : { provider: PAYMENT_PROVIDER.STRIPE, kind: STRIPE_KIND_OF_METHOD[stripeMethod] };
   }
 
   // Born with the hold, in its transaction: a hold whose charge could not be made right away never loses it. Ids only in the payload.
@@ -119,10 +143,10 @@ export class ReservationChargeService {
     if (!(await this.isEnabled(tenantId))) return CHARGE_CREATION_OUTCOME.DISABLED;
     const chosen = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
     const method = chosen === PAYMENT_METHOD.BOLETO && !params.payerDocument ? PAYMENT_METHOD.PIX : chosen;
-    const kind = CHARGE_KIND_OF_METHOD[method];
+    const { provider, kind } = await this.routeOf({ tenantId, method });
     const purpose = RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT;
     const { created } = await this.dependencies.charges.createCharge({
-      tenantKey: tenantId, provider: PAYMENT_PROVIDER.ASAAS, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
+      tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
       description: `${CHARGE_DESCRIPTION.SECURITY_DEPOSIT} ${row.code}`, idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose }), expiresAt: this.securityDepositExpiryOf({ kind, row }),
       ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
     });
@@ -162,9 +186,9 @@ export class ReservationChargeService {
     if (amountCents <= 0) return CHARGE_CREATION_OUTCOME.CLOSED;
     const purpose = (row.balanceCents ?? 0) > 0 ? RESERVATION_CHARGE_PURPOSE.DEPOSIT : RESERVATION_CHARGE_PURPOSE.FULL;
     const method = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
-    const kind = CHARGE_KIND_OF_METHOD[method];
+    const { provider, kind } = await this.routeOf({ tenantId, method });
     const { created } = await this.dependencies.charges.createCharge({
-      tenantKey: tenantId, provider: PAYMENT_PROVIDER.ASAAS, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
+      tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
       description: `${purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
       idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose }), expiresAt: this.expiryOf({ kind, row }),
       ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
@@ -205,7 +229,29 @@ export class ReservationChargeService {
 
   // The hold response: the same guest that just made the request. Every other read goes through a method that proves ownership.
   async guestViewOfHold(params: { readonly tenantId: string; readonly reservationId: string }): Promise<GuestPaymentView> {
-    return toGuestView(await this.snapshotOf(await this.findRow(params)));
+    return this.guestViewOf(await this.findRow(params));
+  }
+
+  // The guest's view, plus what the browser needs to pay a Stripe charge in the page (the Payment Element: card, Apple Pay, Google Pay). The client secret is asked
+  // to the provider on every read and never stored; it only lets the browser confirm this one PaymentIntent.
+  private async guestViewOf(row: ReservationRow): Promise<GuestPaymentView> {
+    const snapshot = await this.snapshotOf(row);
+    const embedded = new Map<string, EmbeddedPaymentView>();
+    const open = snapshot.charges.filter((charge) => charge.kind === CHARGE_KIND.EMBEDDED && charge.status === CHARGE_STATUS.PENDING);
+    const resume = this.dependencies.charges.resumeEmbeddedCharge;
+    if (open.length > 0 && resume && this.dependencies.stripe) {
+      const summary = await this.dependencies.stripe.getSummary(row.tenantId);
+      if (summary.isConfigured) {
+        for (const charge of open) {
+          const result = await resume({ chargeId: charge.id, tenantKey: row.tenantId }).catch((error: unknown) => {
+            logger.warn('embedded charge could not be resumed', { reservationId: row.id, chargeId: charge.id, error: describeError(error) });
+            return undefined;
+          });
+          if (result) embedded.set(charge.id, { provider: PAYMENT_PROVIDER.STRIPE, publishableKey: summary.publishableKey, clientSecret: result.clientSecret });
+        }
+      }
+    }
+    return toGuestView(snapshot, embedded);
   }
 
   // The boleto the hold could not issue (it needs the CPF, never stored, and the retry job has none): the guest types it in "Minha conta" and the charge is made now,
@@ -218,7 +264,7 @@ export class ReservationChargeService {
     const payerDocument = params.cpf.replace(/\D/g, '');
     await this.ensureCharge({ tenantId: params.tenantId, reservationId: row.id, payerDocument });
     await this.ensureSecurityDepositCharge({ tenantId: params.tenantId, reservationId: row.id, payerDocument });
-    return toGuestView(await this.snapshotOf(row));
+    return this.guestViewOf(row);
   }
 
   // The status the site polls right after the hold, with no login: the signed token (made for this one reservation) is the proof; anything else is a 404 that says nothing.
@@ -233,7 +279,7 @@ export class ReservationChargeService {
     const [row] = await this.dependencies.database.select().from(reservations)
       .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code), eq(reservations.guestAccountId, params.guestAccountId)));
     if (!row) throw new NotFoundError('Reserva');
-    return toGuestView(await this.snapshotOf(row));
+    return this.guestViewOf(row);
   }
 
   async staffView(params: { readonly tenantId: string; readonly reservationId: string }): Promise<StaffPaymentView> {

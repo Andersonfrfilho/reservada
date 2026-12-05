@@ -3,7 +3,8 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'x-frame-options': 'DENY',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  // `payment`: Apple Pay and Google Pay run the Payment Request API inside Stripe's frame; blocked anywhere else.
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
 };
 
@@ -42,6 +43,10 @@ export function buildSiteContentSecurityPolicy(params: { readonly panelOrigin?: 
 }
 
 const TURNSTILE_SOURCES = 'https://challenges.cloudflare.com';
+// Stripe.js and its Payment Element (card, Apple Pay, Google Pay): loaded only on a page with a Stripe charge to pay; the card fields live in these frames.
+const STRIPE_SCRIPT_SOURCES = 'https://js.stripe.com https://*.js.stripe.com';
+const STRIPE_FRAME_SOURCES = 'https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com';
+const STRIPE_CONNECT_SOURCES = 'https://api.stripe.com';
 
 export const SITE_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -50,9 +55,9 @@ export const SITE_CONTENT_SECURITY_POLICY = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // Cloudflare Turnstile (optional captcha on the booking form): its script and its iframe.
-  `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${TURNSTILE_SOURCES}`,
-  `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${GOOGLE_ADS_SOURCES} ${SENTRY_INGEST_SOURCES}`,
-  `frame-src https://maps.google.com https://www.google.com ${TURNSTILE_SOURCES}`,
+  `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${TURNSTILE_SOURCES} ${STRIPE_SCRIPT_SOURCES}`,
+  `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${GOOGLE_ADS_SOURCES} ${SENTRY_INGEST_SOURCES} ${STRIPE_CONNECT_SOURCES}`,
+  `frame-src https://maps.google.com https://www.google.com ${TURNSTILE_SOURCES} ${STRIPE_FRAME_SOURCES}`,
   "worker-src 'self'",
   "frame-ancestors 'self'",
   "base-uri 'self'",

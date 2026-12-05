@@ -345,10 +345,12 @@ export type ReservationHold = {
 };
 // What the guest needs to pay one charge: no provider ids. A paid charge carries no codes.
 export type GuestCharge = {
-  readonly purpose: string; readonly kind: 'pix' | 'payment_link' | 'boleto'; readonly status: string; readonly amountCents: number; readonly currency: string; readonly dueAt: string | null;
+  readonly purpose: string; readonly kind: 'pix' | 'payment_link' | 'boleto' | 'embedded'; readonly status: string; readonly amountCents: number; readonly currency: string; readonly dueAt: string | null;
   readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
   readonly paymentUrl: string | null;
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode?: string | null } | null;
+  // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay). The client secret only confirms this one payment.
+  readonly embedded?: { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {

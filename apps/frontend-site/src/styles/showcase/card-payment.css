@@ -80,3 +80,9 @@
   .showcase .card-visual.is-flipped .card-visual-back { transform: none; }
   .showcase .card-pay-check circle, .showcase .card-pay-check path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Stripe Payment Element (card, Apple Pay, Google Pay): the fields live in Stripe's own frames. */
+.stripe-pay { display: grid; gap: 14px; }
+.stripe-pay-element { min-height: 120px; }
+.stripe-pay .btn { width: 100%; justify-content: center; }
+.stripe-pay-secure { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }

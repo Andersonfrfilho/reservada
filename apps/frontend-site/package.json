@@ -18,6 +18,8 @@
     "@adatechnology/site-preview-ui": "0.2.0",
     "@adatechnology/web-chat-widget": "0.2.0",
     "@sentry/react": "11.21.0",
+    "@stripe/stripe-js": "10.5.0",
+    "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

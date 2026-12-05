@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { PayerPaymentCard, PaymentsProvider, type PaymentsMessages } from '@adatechnology/payments-ui';
 import '@adatechnology/payments-ui/styles.css';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import type { GuestCharge, GuestPayment, ReservationHold } from '../../api/types';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
+import { pixQrBase64Of } from '../../payments/pixQrCode';
+import { StripePaymentForm } from '../../payments/StripePaymentForm';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
 import { BoletoPanel } from './BoletoPanel';
@@ -56,16 +58,20 @@ function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly p
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const isCardHere = charge.kind === 'payment_link' && payer !== undefined;
+  const embedded = charge.embedded ?? null;
+  // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
+  const pixQr = useMemo(() => (charge.pix === null ? null : charge.pix.qrCodeBase64 ?? pixQrBase64Of(charge.pix.copyPaste)), [charge.pix]);
   const messages = copy?.pendingText ? { ...PAYER_MESSAGES, payerPendingText: t(copy.pendingText) } : PAYER_MESSAGES;
   return (
     <div className="guest-payment">
       <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
         <PayerPaymentCard
           amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.dueAt}
-          pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64, ticketUrl: null }}
-          paymentUrl={isCardHere ? null : charge.paymentUrl} boleto={null}
+          pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
+          paymentUrl={isCardHere || embedded !== null ? null : charge.paymentUrl} boleto={null}
         />
       </PaymentsProvider>
+      {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} />}
       {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} /> : null}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>

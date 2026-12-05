@@ -91,5 +91,14 @@
     "invalidPostalCode": "邮编无效",
     "invalidAddressNumber": "请输入门牌号",
     "invalidEmail": "邮箱无效"
+  },
+  "stripe": {
+    "title": "使用银行卡、Apple Pay 或 Google Pay 支付",
+    "pay": "立即支付",
+    "processing": "正在处理付款…",
+    "approved": "已收到付款，我们正在确认您的预订。",
+    "loadFailed": "暂时无法打开付款，请刷新页面或联系工作人员。",
+    "refused": "付款未获批准，请检查信息或换一张卡。",
+    "secure": "银行卡信息直接发送给处理付款的 Stripe，我们看不到卡号。"
   }
 }

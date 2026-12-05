@@ -91,5 +91,14 @@
     "invalidPostalCode": "Invalid postal code",
     "invalidAddressNumber": "Enter the number",
     "invalidEmail": "Invalid e-mail"
+  },
+  "stripe": {
+    "title": "Pay with card, Apple Pay or Google Pay",
+    "pay": "Pay now",
+    "processing": "Processing the payment…",
+    "approved": "Payment received. We are confirming your booking.",
+    "loadFailed": "We could not open the payment right now. Reload the page or contact the team.",
+    "refused": "The payment was not approved. Check the details or try another card.",
+    "secure": "Your card details go straight to Stripe, which processes the payment; we never see the number."
   }
 }

@@ -24,3 +24,13 @@ export function describeCandidateTestStatus(status: PaymentConnectionTestStatus)
 export function describeTestStatus(status: PaymentConnectionTestStatus | null): TestOutcome | undefined {
   return status ? TEST_OUTCOME[status] : undefined;
 }
+
+const STRIPE_TEST_OUTCOME: Readonly<Record<PaymentConnectionTestStatus, TestOutcome>> = {
+  valid: { isOk: true, message: 'A Stripe aceitou a chave.' },
+  rejected: { isOk: false, message: 'A Stripe recusou a chave. Confira se ela é da conta certa e do modo certo (teste ou produção).' },
+  unreachable: { isOk: false, message: 'Não foi possível falar com a Stripe agora. Tente de novo em instantes.' },
+};
+
+export function describeStripeTestStatus(status: PaymentConnectionTestStatus | null): TestOutcome | undefined {
+  return status ? STRIPE_TEST_OUTCOME[status] : undefined;
+}

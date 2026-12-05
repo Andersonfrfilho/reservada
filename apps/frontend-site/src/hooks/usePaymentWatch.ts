@@ -15,8 +15,9 @@ export function watchOutcomeOf(status: string): PaymentWatch {
 }
 
 // While the Pix is on screen, ask the server every few seconds (only with the tab in front) whether the money arrived; stops at the first answer that settles it.
-export function usePaymentWatch(params: { readonly code: string; readonly token: string | undefined; readonly isActive: boolean }): PaymentWatch {
+export function usePaymentWatch(params: { readonly code: string; readonly token: string | undefined; readonly isActive: boolean }): { readonly outcome: PaymentWatch; readonly status: string | undefined } {
   const [outcome, setOutcome] = useState<PaymentWatch>('waiting');
+  const [status, setStatus] = useState<string | undefined>(undefined);
   const { code, token, isActive } = params;
   useEffect(() => {
     if (!isActive || token === undefined || outcome !== 'waiting') return undefined;
@@ -24,8 +25,9 @@ export function usePaymentWatch(params: { readonly code: string; readonly token:
     async function check(): Promise<void> {
       if (document.visibilityState === 'hidden') return;
       try {
-        const answer = watchOutcomeOf((await publicApi.fetchReservationRequestStatus({ code, token: token as string })).status);
-        if (!isStopped && answer !== 'waiting') setOutcome(answer);
+        const reported = (await publicApi.fetchReservationRequestStatus({ code, token: token as string })).status;
+        const answer = watchOutcomeOf(reported);
+        if (!isStopped && answer !== 'waiting') { setStatus(reported); setOutcome(answer); }
       } catch {
         // A failed check is just "not yet": the next one tries again.
       }
@@ -35,5 +37,5 @@ export function usePaymentWatch(params: { readonly code: string; readonly token:
     document.addEventListener('visibilitychange', onVisible);
     return () => { isStopped = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [code, token, isActive, outcome]);
-  return outcome;
+  return { outcome, status };
 }

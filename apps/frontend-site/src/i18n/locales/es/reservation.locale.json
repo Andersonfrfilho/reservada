@@ -132,6 +132,10 @@
   "paymentWatch": {
     "paidTitle": "¡Pago confirmado!",
     "paidText": "Recibimos el pago de la seña y tu reserva está confirmada. Enviamos los detalles por e-mail y puedes seguir todo en Mi cuenta.",
-    "expiredText": "El plazo de esta prerreserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva."
+    "expiredText": "El plazo de esta prerreserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva.",
+    "paidTextFull": "Recibimos el pago y tu reserva está confirmada, sin saldo pendiente. Enviamos los detalles por correo y puedes seguirlo todo en Mi cuenta.",
+    "clearingText": "Recibimos el aviso de tu pago y estamos confirmando la reserva. Puedes seguirla en Mi cuenta.",
+    "paidBalance": "Saldo restante: {balance}.",
+    "paidBalanceDue": "Saldo restante de {balance}, con vencimiento el {date}."
   }
 }

@@ -132,6 +132,10 @@
   "paymentWatch": {
     "paidTitle": "付款已确认！",
     "paidText": "我们已收到定金，您的预订已确认。详情已通过邮件发送，您可在“我的账户”中查看。",
-    "expiredText": "此预订已过期或已关闭。如仍需这些日期，请重新预订。"
+    "expiredText": "此预订已过期或已关闭。如仍需这些日期，请重新预订。",
+    "paidTextFull": "我们已收到付款，您的预订已确认，无需再付余款。详情已通过电子邮件发送，您可在“我的账户”中查看。",
+    "clearingText": "我们已收到付款通知，正在确认预订。您可在“我的账户”中查看进度。",
+    "paidBalance": "剩余余款：{balance}。",
+    "paidBalanceDue": "剩余余款 {balance}，到期日 {date}。"
   }
 }

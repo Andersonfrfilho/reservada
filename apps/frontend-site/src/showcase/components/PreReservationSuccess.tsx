@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
+import { formatDate } from '../../lib/format';
 import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { journeyInputOfPayment } from '../../lib/reservationJourney';
 import type { GuestPayment, ReservationHold } from '../../api/types';
@@ -22,8 +23,14 @@ const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep'))
 export function PreReservationSuccess({ code, title, hold, payment, statusToken, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
   const timeZone = useCompanyTimeZone();
   const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
-  const watch = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
+  const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
   const isPaid = watch === 'paid';
+  const isConfirmed = isPaid && settledStatus === 'confirmed';
+  const balanceCents = hold?.balanceCents ?? 0;
+  // Paid: only the settled words, never the hold's deadline or the wait for the money.
+  const paidText = !isPaid ? undefined : !isConfirmed ? t('reservation.paymentWatch.clearingText')
+    : balanceCents > 0 && hold !== undefined ? `${t('reservation.paymentWatch.paidText')} ${hold.balanceDueOn === null ? t('reservation.paymentWatch.paidBalance', { balance: formatCurrencyCents(balanceCents) }) : t('reservation.paymentWatch.paidBalanceDue', { balance: formatCurrencyCents(balanceCents), date: formatDate(hold.balanceDueOn) })}`
+    : t(hold !== undefined && balanceCents === 0 ? 'reservation.paymentWatch.paidTextFull' : 'reservation.paymentWatch.paidText');
   return (
     <div className="success-panel" role="status">
       <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
@@ -32,7 +39,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       </svg>
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
-      <p className="portal-note">
+      {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>
           {hold === undefined || deadline === undefined
@@ -40,10 +47,10 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
             : hold.balanceCents === 0 ? t('reservation.preReservation.heldFull', { deadline, total: formatCurrencyCents(hold.totalCents) })
             : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
-      </p>
-      {isPaid ? <p className="portal-note" role="status"><Icon name="check" /><span>{t('reservation.paymentWatch.paidText')}</span></p> : null}
+      </p>}
+      {paidText === undefined ? null : <p className="portal-note" role="status"><Icon name="check" /><span>{paidText}</span></p>}
       {watch === 'expired' ? <p className="portal-note is-refused" role="status"><Icon name="message" /><span>{t('reservation.paymentWatch.expiredText')}</span></p> : null}
-      <ReservationJourney {...journeyInputOfPayment({ hold: hold !== undefined, payment })} paymentMethod={hold?.paymentMethod} deadline={deadline} />
+      <ReservationJourney {...(isPaid && hold !== undefined ? { status: isConfirmed ? 'confirmed' as const : 'payment_confirming' as const, isPrepaid: true, paymentOutcome: 'received' as const } : journeyInputOfPayment({ hold: hold !== undefined, payment }))} paymentMethod={hold?.paymentMethod} deadline={isPaid ? undefined : deadline} />
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
       {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} /></Suspense></PaymentStepBoundary>}
       <div className="checkout-actions">

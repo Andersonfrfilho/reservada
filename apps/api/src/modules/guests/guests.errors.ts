@@ -23,6 +23,13 @@ export class GuestPasswordSetupRequiredError extends DomainError {
   }
 }
 
+// The account already has an e-mail: the password is created only through the link sent to that address, never by phone + CPF alone.
+export class GuestPasswordLinkSentError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.GUEST_PASSWORD_LINK_SENT, message: 'Enviamos para o e-mail da sua conta um link para criar a senha. Ele vale por 72 horas.', status: 409 });
+  }
+}
+
 const EMAIL_USED_MESSAGE = 'Este e-mail já tem cadastro. Entre com a sua senha ou use "Esqueci minha senha".';
 
 export class GuestEmailAlreadyUsedError extends DomainError {

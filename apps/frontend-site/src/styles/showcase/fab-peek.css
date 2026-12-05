@@ -24,3 +24,9 @@
 @media (prefers-reduced-motion: reduce) and (hover: hover) {
   .showcase .whatsapp-fab:hover .fab-peek img { opacity: 1; }
 }
+
+/* While a dialog is open (reserve, order, gallery, menu…) nothing floating may cover its action row: chat button, the figure
+   peeking over it and the WhatsApp button wait hidden and come back when it closes (`lib/modalOpenFlag.ts`). */
+html[data-modal-open] ada-chat-widget.site-chat,
+html[data-modal-open] .chat-peek,
+html[data-modal-open] .whatsapp-fab { display: none !important; }

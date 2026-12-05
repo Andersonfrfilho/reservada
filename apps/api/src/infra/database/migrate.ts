@@ -3,6 +3,7 @@ import { runMetaWhatsAppMigrations } from '@adatechnology/meta-whatsapp-module';
 import { runCatalogMigrations } from '@adatechnology/catalog-module';
 import { runCouponMigrations } from '@adatechnology/coupon-module';
 import { runContentMigrations } from '@adatechnology/content-module';
+import { runExpenseMigrations } from '@adatechnology/expense-module';
 import { runExchangeRatesMigrations } from '@adatechnology/exchange-rates-module';
 import { runJobQueueMigrations } from '@adatechnology/job-queue-module';
 import { runLinkHubMigrations } from '@adatechnology/link-hub-module';
@@ -31,6 +32,7 @@ export async function runMigrations(): Promise<void> {
   await runCustomerMigrations({ db: database, migrate });
   await runCouponMigrations({ db: database, migrate });
   await runRecipeMigrations({ db: database, migrate });
+  await runExpenseMigrations({ db: database, migrate });
   await runJobQueueMigrations({ db: database, migrate });
   await runPaymentMigrations({ db: database, migrate });
   await migrate(database, { migrationsFolder: MIGRATIONS_FOLDER });

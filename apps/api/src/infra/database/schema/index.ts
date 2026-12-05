@@ -33,3 +33,4 @@ export * from './serviceInvoices';
 export * from './siteChat';
 export * from './postSale';
 export * from './rateLimits';
+export * from './expenseAttachments';

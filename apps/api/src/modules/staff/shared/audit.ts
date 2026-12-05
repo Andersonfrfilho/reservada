@@ -119,6 +119,10 @@ export const AUDIT_ACTION = {
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',
+  // Accounts to pay: metadata keeps only the attachment id, type and size, never the file name or content.
+  EXPENSE_ATTACHMENT_ADDED: 'expense_attachment.added',
+  EXPENSE_ATTACHMENT_REMOVED: 'expense_attachment.removed',
+  EXPENSE_ATTACHMENT_OPENED: 'expense_attachment.opened',
 } as const;
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 

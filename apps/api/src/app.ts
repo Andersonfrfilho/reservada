@@ -20,6 +20,12 @@ import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
+import { buildExpenseAttachmentRoutes } from '@/modules/expenses/expenseAttachments.routes';
+import { ExpenseAttachmentsService } from '@/modules/expenses/expenseAttachments.service';
+import { buildExpensesHttp, createReservadaExpenseModule } from '@/modules/expenses/expensesModule';
+import type { ExpenseModule } from '@adatechnology/expense-module';
+import { buildFinanceResultRoutes } from '@/modules/finance/financeResult.routes';
+import { FinanceResultService } from '@/modules/finance/financeResult.service';
 import { buildRecipesHttp, createReservadaRecipeModule } from '@/modules/recipes/recipesModule';
 import { buildCouponsHttp, createReservadaCouponModule } from '@/modules/campaigns/couponsModule';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
@@ -349,6 +355,7 @@ export type Application = {
     readonly loadSiteBootstrap: (tenant: Tenant, locale?: SiteLocale) => Promise<SiteBootstrap>;
     readonly translationsService: TranslationsService;
     readonly exchangeRatesJob: ExchangeRatesRefreshJob | undefined;
+    readonly expenses: ExpenseModule;
   };
 };
 
@@ -511,6 +518,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const campaigns = new CampaignSiteService(coupons);
   campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
+  const expenses = createReservadaExpenseModule({ database });
   reservationsService.campaigns = campaigns;
   reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
@@ -578,6 +586,12 @@ export function createApplication(params: CreateApplicationParams): Application 
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
   const paymentSummary = new PaymentSummaryService(database);
+  const paymentClosing = new PaymentClosingService({ database, summary: paymentSummary });
+  // Revenue of the result = the financial closing of the period: sales net of offers and coupons, and what was actually received.
+  const financeResult = new FinanceResultService({ expenses, revenueOf: async (period) => {
+    const closing = await paymentClosing.close({ ...period, groupBy: 'month' });
+    return { basis: 'closing', grossCents: closing.sales.grossCents, discountCents: closing.sales.offerDiscountCents + closing.sales.couponDiscountCents, netCents: closing.sales.netCents, receivedCents: closing.received.totalCents };
+  } });
   const channelNow = params.now ?? (() => new Date());
   const channelConnections = new ChannelConnectionService(
     database, createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }),
@@ -757,7 +771,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildServiceInvoiceRoutes({ database, fiscalSettings, invoices: serviceInvoices, signingSecret: environment.JWT_SECRET, now: params.now }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildPaymentSummaryRoutes({ summary: paymentSummary }),
-    ...buildPaymentClosingRoutes({ closing: new PaymentClosingService({ database, summary: paymentSummary }), database }),
+    ...buildPaymentClosingRoutes({ closing: paymentClosing, database }),
+    ...buildExpenseAttachmentRoutes({ attachments: new ExpenseAttachmentsService({ database, storage: getObjectStorage(), expenses, signingSecret: environment.JWT_SECRET }), database, now: params.now }),
+    ...buildFinanceResultRoutes({ result: financeResult }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),
@@ -798,7 +814,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
       buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, communityAuthor, database }),
       buildLinkHubHttp({ linkHub, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
-      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database }), buildRecipesHttp({ recipes, userModule })]),
+      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database }), buildRecipesHttp({ recipes, userModule }), buildExpensesHttp({ expenses, userModule })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
@@ -824,7 +840,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

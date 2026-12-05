@@ -31,6 +31,7 @@
     "name": "Pão de Queijo (porção com 5)",
     "description": "Pãezinhos quentinhos, assados a cada meia hora.",
     "priceCents": 1400,
+    "serves": 2,
     "position": 1
   },
   {

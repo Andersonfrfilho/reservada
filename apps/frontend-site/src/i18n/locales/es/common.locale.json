@@ -48,6 +48,7 @@
     "extraFooter": "Acompañamiento extra: {price} cada uno, solo con un plato.",
     "extraFooterNoPrice": "El acompañamiento extra se cobra aparte, solo con un plato.",
     "included": "Incluido en el plato",
+    "serves": "{count, plural, one {Sirve a # persona} other {Sirve a # personas}}",
     "extraPrice": "extra {price}"
   }
 }

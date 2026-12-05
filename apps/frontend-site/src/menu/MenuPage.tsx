@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { BrandImage } from '../components/BrandImage';
@@ -38,8 +38,18 @@ function MenuBody(): ReactNode {
   const sections = useMemo(() => filterMenuSections({ sections: allSections, query }), [allSections, query]);
   const anchors = sections.map((section) => toSectionAnchor(section.name));
   const active = useActiveSection(anchors);
+  const tabsRef = useRef<HTMLElement>(null);
   const hasPhotoColumn = allSections.some((section) => section.items.some((dish) => dish.photoUrl !== null));
   const stripPhotos = (photos.restaurant.length > 0 ? photos.restaurant : photos.gallery).slice(0, PHOTO_STRIP_LIMIT);
+
+  // On a phone the sections are one scrollable row: keep the current one in view (horizontally only, the page does not move).
+  useEffect(() => {
+    const nav = tabsRef.current;
+    const tab = nav?.querySelector<HTMLElement>('a.is-active');
+    if (!nav || !tab || nav.scrollWidth <= nav.clientWidth) return;
+    const left = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }, [active]);
 
   useEffect(() => {
     document.title = t('menu.documentTitle', { siteName });
@@ -68,7 +78,7 @@ function MenuBody(): ReactNode {
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('menu.searchPlaceholder')} autoComplete="off" />
         </label>
         {sections.length > 0 && (
-          <nav className="table-menu-tabs" aria-label={t('menu.sectionsLabel')}>
+          <nav ref={tabsRef} className="table-menu-tabs" aria-label={t('menu.sectionsLabel')}>
             {sections.map((section) => {
               const anchor = toSectionAnchor(section.name);
               return <a key={anchor} href={`#${anchor}`} className={anchor === active ? 'is-active' : undefined} aria-current={anchor === active ? 'true' : undefined}>{section.name}</a>;

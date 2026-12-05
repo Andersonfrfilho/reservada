@@ -12,3 +12,4 @@
 .showcase .summary-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.92rem; }
 .showcase .summary-list .icon { flex: none; color: var(--teal-deep); }
 .showcase .menu-dish small.menu-accompaniments { font-style: italic; }
+.showcase .menu-dish small.menu-serves { color: var(--teal-deep); font-weight: 700; }

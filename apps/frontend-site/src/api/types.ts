@@ -398,6 +398,7 @@ export type ShowcaseMenuItem = {
   // How many sides the dish includes, and whether the item is a side only sold with such a dish; absent on an older API.
   readonly includedSides?: number;
   readonly isSoldWithDish?: boolean;
+  readonly serves?: number;
 };
 
 // An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.

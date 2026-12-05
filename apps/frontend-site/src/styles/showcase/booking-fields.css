@@ -63,9 +63,11 @@
 .showcase .day > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
 .showcase .day:disabled, .showcase .day.is-refused { color: var(--disabled-fg); cursor: not-allowed; }
-.showcase .day:disabled > span, .showcase .day.is-refused > span { text-decoration: line-through; }
+.showcase .day:disabled > span { text-decoration: line-through; }
+.showcase .day.is-refused { opacity: 0.5; }
+.showcase .day.is-refused > span { text-decoration: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { text-decoration: none; }
-.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 600; text-decoration: line-through; color: var(--disabled-fg); }
+.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--disabled-fg); opacity: 0.5; }
 .showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
 .showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
@@ -138,3 +140,8 @@
   .showcase .quick-picks { display: grid; grid-template-columns: 1fr; width: 100%; min-width: 0; overflow: visible; margin: 0 0 14px; padding: 2px 0 4px; }
   .showcase .quick-pick { width: 100%; box-sizing: border-box; }
 }
+
+/* Rótulos acima dos campos digitados, em duas colunas alinhadas, sem quebra. */
+.showcase .typed-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.showcase .typed-dates .typed-date { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
+.showcase .typed-dates .typed-date > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

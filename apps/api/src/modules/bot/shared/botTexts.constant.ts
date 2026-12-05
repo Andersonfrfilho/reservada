@@ -519,6 +519,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Não temos um pacote que comporte esse número de pessoas 😕 Quer falar com a equipe para ver o que dá para fazer?',
     placeholders: [],
   },
+  package_none_fit_alternative: {
+    label: 'Pacotes: nenhum comporta (alternativa)',
+    description: 'Antes de oferecer a equipe, quando o grupo é maior que qualquer pacote livre nas datas. {{packageName}} e {{capacity}} são o maior pacote livre; {{guests}} é o grupo.',
+    defaultBody: 'Nessas datas o maior pacote livre é o {{packageName}}, para até {{capacity}} pessoas. Para {{guests}} pessoas, a equipe pode ver se dá para combinar mais de um pacote 💛',
+    placeholders: ['{{packageName}}', '{{capacity}}', '{{guests}}'],
+  },
   menu_site_link: {
     label: 'Ver no site',
     description: 'Resposta da opção "Ver no site" do menu. {{catalogUrl}} vira o link da vitrine.',

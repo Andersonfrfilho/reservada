@@ -27,6 +27,7 @@ export const FLOW_ACTION = {
   CHECK_TEXT_LENGTH: 'check_text_length',
   NORMALIZE_ORDER_TIME: 'normalize_order_time',
   DESCRIBE_PACKAGE: 'describe_package',
+  DESCRIBE_NO_FIT: 'describe_no_fit',
   SEND_PACKAGE_PHOTO: 'send_package_photo',
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',
@@ -262,6 +263,9 @@ export const HANDOFF_PHRASES = [
   'atendente', 'humano', 'humana', 'falar com uma pessoa', 'falar com pessoa', 'falar com alguem', 'falar com a equipe', 'falar com o pessoal', 'pessoa de verdade', 'ser humano',
   'talk to a person', 'talk to someone', 'speak to a person', 'speak to someone', 'real person', 'talk to the team', 'hablar con una persona', 'hablar con alguien', 'hablar con el equipo', 'persona real', '转人工', '找人工', '联系团队',
 ];
+// Whole-word "no" / "yes" answers to a yes-or-no question asked with buttons ("Não", "nao quero", "no thanks", "好的"): the menu matcher normalises accents and case.
+export const NO_KEYWORDS = ['nao', 'nao quero', 'nao obrigado', 'nao obrigada', 'nao precisa', 'nada', 'no', 'no thanks', 'nope', 'no gracias', '不', '不用', '不要', '不需要'];
+export const YES_KEYWORDS = ['sim', 'quero', 'pode', 'yes', 'yeah', 'si', 'claro', '是', '好', '好的', '要'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes', 'start', 'options', 'home', 'opciones', 'comenzar', '菜单', '开始', '选项'];
 // Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
 export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar', 'cancel', 'exit', 'quit', 'stop', 'salir', '取消', '退出'];
@@ -279,5 +283,6 @@ export const SEND_RETRY = { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 5000 }
 
 // Nodes that ask a stay arrival (a departure typed with it is taken too) and the other date questions of the robot.
 export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['checkin', 'fix_checkin', 'rs_checkin']);
+export const STAY_DEPARTURE_NODES: ReadonlySet<string> = new Set(['checkout', 'fix_checkout', 'rs_checkout']);
 export const SINGLE_DATE_NODES: ReadonlySet<string> = new Set(['event_date', 'fix_event_date']);
 export const DATE_QUESTION_NODES: ReadonlySet<string> = new Set([...STAY_ARRIVAL_NODES, ...SINGLE_DATE_NODES, 'checkout', 'fix_checkout', 'rs_checkout']);

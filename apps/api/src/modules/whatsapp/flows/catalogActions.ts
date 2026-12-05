@@ -16,6 +16,7 @@ import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import { isLocationFaq } from './frontDeskFlows';
 import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf } from './packageFit';
 import { fillScheduleVariables } from './scheduleVariables';
+import { botTextVariable } from '@/modules/notification/templates.constant';
 import { categoriesOf, listRow, pageOf, readNumber, readText } from './flowContext';
 
 const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '🏡', event: '🎉' };
@@ -128,6 +129,23 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
         [CONTEXT_KEY.PACKAGE_URL]: `${services.siteUrl}/detalhe?id=${encodeURIComponent(item.id)}`,
         [CONTEXT_KEY.PACKAGE_DETAILS]: [describePackage({ item, quoteOnlyText }), await describeSmallerParty({ services, tenantId: session.companyId, item, guests: readNumber(context, CONTEXT_KEY.GUESTS) })].filter(Boolean).join('\n\n'),
       } };
+    },
+    // No package takes the group: when the dates have a free package that is simply too small, say which one so the guest sees an alternative.
+    [FLOW_ACTION.DESCRIBE_NO_FIT]: async ({ node, session, context }) => {
+      const category = node.actionParams?.['category'] === 'event' ? 'event' : 'lodging';
+      const guests = readNumber(context, CONTEXT_KEY.GUESTS);
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
+      const [items, calendar] = await Promise.all([
+        packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
+        loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
+      ]);
+      const free = await filterAvailable({ services, tenantId: session.companyId, items: items.filter((item) => fitsRequest({ item, guests: undefined, checkIn, checkOut, calendar })), checkIn, checkOut, calendar });
+      const largest = free.map((item) => ({ item, capacity: guestLimitOfPackage(item) })).filter((entry): entry is { item: PackageView; capacity: number } => entry.capacity !== undefined)
+        .sort((left, right) => right.capacity - left.capacity)[0];
+      if (!largest || guests === undefined || guests <= largest.capacity) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      const text = await botTexts.renderBotText({ tenantId: session.companyId, key: 'package_none_fit_alternative', variables: { packageName: largest.item.name, capacity: String(largest.capacity), guests: String(guests) } });
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: true, [botTextVariable('package_none_fit_alternative')]: text } };
     },
     [FLOW_ACTION.DESCRIBE_MENU_CATEGORY]: async ({ node, session, context }) => {
       const category = readText(context, CONTEXT_KEY.MENU_CATEGORY);

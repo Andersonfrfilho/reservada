@@ -8,6 +8,7 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { TenantsService } from '@/modules/tenants/tenants.service';
@@ -1089,6 +1090,28 @@ describe('guest e-mails of a paid pre-reservation', () => {
   const formatted = (cents: number): string => `R$ ${(cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d),)/g, '.')}`;
   const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const guestEmailOf = async (reservationId: string): Promise<string> => (await rowOf(reservationId))?.guestEmail ?? '';
+
+  test('two settlements of one reservation at once queue one confirmation, and its password link is the one that works', async () => {
+    const hold = await placeHold();
+    const email = await guestEmailOf(hold.reservationId);
+    const { mailService: mail } = context.application.services;
+    const send = () => mail.sendGuestReservationMailOrThrow({
+      tenantId, reservationId: hold.reservationId, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, dedupeSuffix: 'confirmed-race', buttons: 'location',
+    });
+    const issued = () => database.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM auth_tokens WHERE kind = 'guest_password_setup'`).then((rows) => rows[0]?.total ?? 0);
+    const before = await issued();
+    // The second settlement arrives once the first has issued its link but not yet queued the mail: the worst moment.
+    const first = send();
+    const deadline = Date.now() + 5_000;
+    while (await issued() === before && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 2));
+    await Promise.all([first, send()]);
+    const confirmed = await waitForMail((candidate) => candidate.toAddress === email && candidate.subject.includes(`Reserva ${hold.code} confirmada`));
+    await settleMail();
+    expect((await listOutbox()).filter((candidate) => candidate.toAddress === email && candidate.subject.includes(`Reserva ${hold.code} confirmada`)).length).toBe(1);
+    const token = /token=([A-Za-z0-9_-]+)/.exec(confirmed.html)?.[1] ?? '';
+    const response = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-reset/confirm`, ip: `race-${hold.code}`, body: { token, password: 'Senha-Nova-2033!' } });
+    expect(response.status).toBe(204);
+  });
 
   test('the request says what to pay and until when; the cleared payment sends "payment received" once and the confirmation brings the link to create the password', async () => {
     const hold = await placeHold();

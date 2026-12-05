@@ -318,12 +318,12 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
               <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onRefused={handleRefusedDay} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
-                {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay } : {})} />
+                {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay, previewEnd: startRule.endFor } : {})} />
             ))}
           </div>
           {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="struck-sample">1</i>{t('booking.dates.struckLegend')}</span>}</div>
+            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="startable-sample">1</i>{t('booking.dates.startableLegend')}</span>}{startRule !== undefined && <span className="weekend-legend"><i className="struck-sample">1</i>{t('booking.dates.struckLegend')}</span>}</div>
             <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>{t('booking.dates.clear')}</button>

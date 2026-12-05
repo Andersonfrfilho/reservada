@@ -64,10 +64,12 @@
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
 .showcase .day:disabled, .showcase .day.is-refused { color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
-.showcase .day.is-refused { opacity: 0.5; }
+.showcase .day.is-refused { opacity: 1; color: color-mix(in srgb, var(--ink) 48%, var(--surface, #fff)); font-weight: 500; }
+.showcase .day.is-startable > span { background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 800; color: var(--ink); }
 .showcase .day.is-refused > span { text-decoration: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { text-decoration: none; }
-.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--disabled-fg); opacity: 0.5; }
+.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 500; color: color-mix(in srgb, var(--ink) 48%, var(--surface, #fff)); }
+.showcase .startable-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--ink); background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); }
 .showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
 .showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }

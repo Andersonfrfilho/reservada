@@ -58,7 +58,7 @@ async function estimateOf(params: {
   try {
     return priceStay({
       pricing: resolution.pricing, isSeasonal: resolution.pricing !== item.details.pricing, holidayRule: resolution.pricing.holiday ?? item.details.pricing.holiday,
-      kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, calendar: holidays,
+      kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, basePriceCents: item.priceCents, calendar: holidays,
       ...(params.party ? { party: params.party } : {}),
     })?.subtotalCents;
   } catch (error) {

@@ -48,6 +48,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     isPrepaid: isPrepaidSite && quote.willHold,
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
+  const isPaymentMissing = isPrepaidSite && quote?.status === 'on_request';
   if (schedule === '' && estimate === undefined) return null;
   const discountCents = estimate === undefined ? 0 : Math.max(0, estimate.totalCents - estimate.finalCents);
   const guests = party === undefined ? '' : [t('reservation.packageSummary.table.adults', { n: party.adults }), party.children > 0 ? t('reservation.packageSummary.table.children', { n: party.children }) : ''].filter((part) => part !== '').join(' · ');
@@ -61,6 +62,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     <div className="portal-note package-summary" role="status">
       <Icon name="clock" />
       <div className="summary-table-wrap">
+        {isPaymentMissing ? <p className="summary-table-note is-reason" role="note">{t('reservation.packageSummary.noPaymentReason')}</p> : null}
         <table className="summary-table">
           <tbody>
             {schedule === '' ? null : <tr><th scope="row">{t('reservation.packageSummary.table.period')}</th><td>{schedule}</td></tr>}

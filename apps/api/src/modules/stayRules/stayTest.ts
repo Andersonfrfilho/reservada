@@ -37,7 +37,7 @@ export function testStayDate(params: { readonly item: PackageView; readonly cale
   const estimate = refusal === null && (target.kind !== 'lodging' || period.checkOut !== null) ? priceStay({
     pricing: resolution.pricing, isSeasonal: resolution.pricing !== params.item.details.pricing, holidayRule: resolution.pricing.holiday ?? params.item.details.pricing.holiday,
     kind: target.kind, checkIn: period.checkIn, checkOut: period.checkOut,
-    optionKey: resolution.pricing.profiles[0]?.key ?? null, baseNights: params.item.details.booking.nights, calendar: params.holidays,
+    optionKey: resolution.pricing.profiles[0]?.key ?? null, baseNights: params.item.details.booking.nights, basePriceCents: params.item.priceCents, calendar: params.holidays,
   }) : undefined;
   return {
     packageName: params.item.name, date: params.date, isArrivalAllowed: resolution.refusal === undefined, refusal,

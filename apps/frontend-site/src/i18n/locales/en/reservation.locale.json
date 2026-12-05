@@ -28,7 +28,8 @@
       "payBy": "Pay by",
       "noteFull": "Paying in full now, there is no balance left.",
       "paidNow": "Total paid now"
-    }
+    },
+    "noPaymentReason": "This package has no calculated price for these dates, so there is no online payment: the team sends the price and the payment link after your request."
   },
   "common": {
     "close": "Close",

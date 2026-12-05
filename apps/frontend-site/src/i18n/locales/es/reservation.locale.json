@@ -28,7 +28,8 @@
       "payBy": "Plazo para pagar",
       "noteFull": "Pagando todo ahora, no queda saldo.",
       "paidNow": "Total a pagar ahora"
-    }
+    },
+    "noPaymentReason": "Este paquete no tiene un valor calculado para estas fechas, por lo que no hay pago en línea: el equipo envía el valor y el enlace de pago después de tu solicitud."
   },
   "common": {
     "close": "Cerrar",

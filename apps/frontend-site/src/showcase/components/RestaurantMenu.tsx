@@ -21,7 +21,7 @@ export function RestaurantMenu({ sections }: { readonly sections: readonly Offer
           <ul className="menu-list">
             {section.items.map((dish) => (
               <li key={dish.id}>
-                <span className="menu-dish"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}{dish.accompaniments !== '' && <small className="menu-accompaniments">{t('offers.restaurant.accompanies', { items: dish.accompaniments })}</small>}</span>
+                <span className="menu-dish"><strong>{dish.name}</strong>{dish.serves > 0 && <small className="menu-serves">{t('common.menuSides.serves', { count: dish.serves })}</small>}{dish.description !== '' && <small>{dish.description}</small>}{dish.accompaniments !== '' && <small className="menu-accompaniments">{t('offers.restaurant.accompanies', { items: dish.accompaniments })}</small>}</span>
                 <span className={dish.isSoldWithDish ? 'menu-price is-included' : 'menu-price'}>{dish.isSoldWithDish ? t('common.menuSides.included') : <Price cents={dish.priceCents} />}</span>
               </li>
             ))}

@@ -465,7 +465,10 @@ describe('A2.1 A7 catalog and site settings', () => {
     );
     expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
     expect(showcase.menu.sections.length).toBeGreaterThan(0);
-    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'includedSides', 'isSoldWithDish', 'minimumAge', 'name', 'photoUrl', 'priceCents']);
+    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'includedSides', 'isSoldWithDish', 'minimumAge', 'name', 'photoUrl', 'priceCents', 'serves']);
+    const dishes = showcase.menu.sections.flatMap((section) => section.items);
+    expect(dishes.find((dish) => dish['name'] === 'Pão de Queijo (porção com 5)')?.['serves']).toBe(2);
+    expect(dishes.find((dish) => dish['name'] === 'Café Coado')?.['serves']).toBe(0);
     expect((await context.request({ method: 'GET', path: '/v1/public/nao-existe/showcase' })).status).toBe(404);
   });
 

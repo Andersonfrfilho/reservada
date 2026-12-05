@@ -48,6 +48,7 @@
     "extraFooter": "额外配菜：每份{price}，仅限搭配主菜点选。",
     "extraFooterNoPrice": "额外配菜另行收费，仅限搭配主菜点选。",
     "included": "含在主菜内",
+    "serves": "{count, plural, other {可供 # 人食用}}",
     "extraPrice": "额外 {price}"
   }
 }

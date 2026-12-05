@@ -48,6 +48,7 @@
     "extraFooter": "Extra side: {price} each, only with a dish.",
     "extraFooterNoPrice": "Extra sides are charged separately, only with a dish.",
     "included": "Included with the dish",
+    "serves": "{count, plural, one {Serves # person} other {Serves # people}}",
     "extraPrice": "extra {price}"
   }
 }

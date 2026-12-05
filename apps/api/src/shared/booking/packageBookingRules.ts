@@ -304,6 +304,8 @@ export function estimatePrice(params: {
   // Who comes and whether a pet does: priced by `pricing.composition` when the package has it.
   readonly party?: PartyComposition | undefined;
   readonly translate?: BookingTranslate | undefined;
+  // The package's own price (catalog). A lodging with a single price and a fixed length (`baseNights`) is priced by it: the price is for that length, pro rata per night for another.
+  readonly basePriceCents?: number | null | undefined;
 }): PriceEstimate | undefined {
   const { pricing } = params;
   if (pricing.composition) {
@@ -324,6 +326,11 @@ export function estimatePrice(params: {
       total += band.priceCents;
     }
     return { totalCents: total, optionKey: null, optionLabel: null, extraCents: 0 };
+  }
+  const { basePriceCents, baseNights } = params;
+  if (params.kind === 'lodging' && basePriceCents != null && basePriceCents > 0 && baseNights != null && baseNights > 0) {
+    const nights = chargedDays(params).length;
+    return { totalCents: nights === baseNights ? basePriceCents : Math.round((basePriceCents * nights) / baseNights), optionKey: null, optionLabel: null, extraCents: 0 };
   }
   return undefined;
 }

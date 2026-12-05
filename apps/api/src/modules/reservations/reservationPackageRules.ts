@@ -90,7 +90,7 @@ export async function preparePackageBooking(params: {
     ? await params.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: dates.checkIn, to: dates.checkOut ?? dates.checkIn }) : undefined;
   const estimate = priceStay({
     pricing, isSeasonal: pricing !== details.pricing, holidayRule: pricing.holiday ?? details.pricing.holiday, kind: input.kind, ...dates, optionKey, party,
-    baseNights: details.booking.nights, calendar: holidays,
+    baseNights: details.booking.nights, basePriceCents: row.priceInCents, calendar: holidays,
   });
   return {
     packageName: row.name, ...dates,

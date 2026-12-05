@@ -32,6 +32,8 @@ export type PriceStayParams = {
   readonly checkOut: string | null;
   readonly optionKey?: string | null | undefined;
   readonly baseNights?: number | null | undefined;
+  // The package's catalog price: prices a single-price lodging whose length is fixed (not for a season's own pricing).
+  readonly basePriceCents?: number | null | undefined;
   readonly party?: PartyComposition | undefined;
   readonly translate?: BookingTranslate | undefined;
   // Absent = no holiday is known and every night keeps its base price.
@@ -63,6 +65,7 @@ export function priceStay(params: PriceStayParams): StayPricing | undefined {
   const estimate = estimatePrice({
     pricing: params.pricing, kind: params.kind, checkIn: params.checkIn, checkOut: params.checkOut, optionKey: params.optionKey,
     baseNights: params.baseNights, party: params.party, translate: params.translate,
+    basePriceCents: params.isSeasonal ? null : params.basePriceCents,
   });
   if (!estimate) return undefined;
   const days = chargedDays(params);

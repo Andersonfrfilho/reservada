@@ -330,7 +330,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
       const stayPricing = chosen && checkIn && pricing ? priceStay({
         pricing, isSeasonal: pricing !== chosen.details.pricing, holidayRule: pricing.holiday ?? chosen.details.pricing.holiday, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
-        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, translate: botBookingTranslate(),
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, basePriceCents: chosen.priceCents, translate: botBookingTranslate(),
         calendar: await findCalendarOrUndefined({ provider: services.holidayCalendars, tenantId, from: checkIn, to: period?.checkOut ?? checkIn }),
       }) : undefined;
       const estimate = stayPricing ? toPriceEstimate(stayPricing, botBookingTranslate()) : undefined;

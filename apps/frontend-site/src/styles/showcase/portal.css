@@ -160,3 +160,4 @@
 .showcase .pay-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface); }
 .showcase .pay-choice label.is-selected { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
 .showcase .pay-choice input { margin: 0; accent-color: var(--teal-dark); }
+.showcase .summary-table-note.is-reason { margin: 0 0 8px; opacity: 1; font-size: 0.84rem; font-weight: 600; }

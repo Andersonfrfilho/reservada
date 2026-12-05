@@ -27,7 +27,13 @@
       "balanceDue": "Saldo restante · vence el {date}",
       "payBy": "Plazo para pagar",
       "noteFull": "Pagando todo ahora, no queda saldo.",
-      "paidNow": "Total a pagar ahora"
+      "paidNow": "Total a pagar ahora",
+      "methodLegend": "Forma de pago",
+      "method": {
+        "pix": "Pix",
+        "card": "Tarjeta de crédito",
+        "boleto": "Boleto"
+      }
     },
     "noPaymentReason": "Este paquete no tiene un valor calculado para estas fechas, por lo que no hay pago en línea: el equipo envía el valor y el enlace de pago después de tu solicitud."
   },
@@ -67,9 +73,9 @@
     "option": "Opción",
     "bringingPet": "Llevaré mascota",
     "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)",
-    "reserveAndPay": "Reservar y pagar la seña",
+    "reserveAndPay": "Reservar y pagar",
     "heldFull": "Fechas reservadas para ti hasta {deadline}. Pago total de {total}. Cuando se pague, la reserva queda garantizada y sin saldo; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
-    "reserveAndPayFull": "Reservar y pagar todo"
+    "generatingPayment": "Generando tu pago…"
   },
   "quote": {
     "title": "Pedir presupuesto",
@@ -126,6 +132,10 @@
   "paymentWatch": {
     "paidTitle": "¡Pago confirmado!",
     "paidText": "Recibimos el pago de la seña y tu reserva está confirmada. Enviamos los detalles por e-mail y puedes seguir todo en Mi cuenta.",
-    "expiredText": "El plazo de esta prerreserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva."
+    "expiredText": "El plazo de esta prerreserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva.",
+    "paidTextFull": "Recibimos el pago y tu reserva está confirmada, sin saldo pendiente. Enviamos los detalles por correo y puedes seguirlo todo en Mi cuenta.",
+    "clearingText": "Recibimos el aviso de tu pago y estamos confirmando la reserva. Puedes seguirla en Mi cuenta.",
+    "paidBalance": "Saldo restante: {balance}.",
+    "paidBalanceDue": "Saldo restante de {balance}, con vencimiento el {date}."
   }
 }

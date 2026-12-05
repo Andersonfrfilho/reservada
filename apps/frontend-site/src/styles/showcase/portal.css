@@ -161,3 +161,6 @@
 .showcase .pay-choice label.is-selected { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
 .showcase .pay-choice input { margin: 0; accent-color: var(--teal-dark); }
 .showcase .summary-table-note.is-reason { margin: 0 0 8px; opacity: 1; font-size: 0.84rem; font-weight: 600; }
+.showcase .pay-methods { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.showcase .pay-methods label { min-width: 0; }
+.showcase .pay-methods .icon { flex: none; width: 18px; height: 18px; }

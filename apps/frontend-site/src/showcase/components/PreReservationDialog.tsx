@@ -235,13 +235,13 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} isBoletoAllowed={guest === undefined} />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
                       <Icon name="check" />
-                      <span>{t(form.isSubmitting ? 'reservation.common.sending' : holdOutcome === 'hold' ? (values.payInFull ? 'reservation.preReservation.reserveAndPayFull' : 'reservation.preReservation.reserveAndPay') : 'reservation.common.sendRequest')}</span>
+                      <span>{t(form.isSubmitting ? (holdOutcome === 'hold' ? 'reservation.preReservation.generatingPayment' : 'reservation.common.sending') : holdOutcome === 'hold' ? 'reservation.preReservation.reserveAndPay' : 'reservation.common.sendRequest')}</span>
                     </button>
                   </div>
                 </form>

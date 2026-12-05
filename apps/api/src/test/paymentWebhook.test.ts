@@ -1084,3 +1084,58 @@ describe('money taken at the front desk (T3.6)', () => {
     expect(history.map((row) => row.method)).toEqual(['transfer']);
   });
 });
+
+describe('guest e-mails of a paid pre-reservation', () => {
+  const formatted = (cents: number): string => `R$ ${(cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d),)/g, '.')}`;
+  const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const guestEmailOf = async (reservationId: string): Promise<string> => (await rowOf(reservationId))?.guestEmail ?? '';
+
+  test('the request says what to pay and until when; the cleared payment sends "payment received" once and the confirmation brings the link to create the password', async () => {
+    const hold = await placeHold();
+    const email = await guestEmailOf(hold.reservationId);
+    const request = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Recebemos seu pedido de reserva ${hold.code}`));
+    expect(textOf(request.html)).toContain('A pagar agora');
+    expect(textOf(request.html)).toContain(formatted(hold.depositCents));
+    await sendOk(hold);
+    await runWorker();
+    await sendOk(hold);
+    await runWorker();
+    const received = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Pagamento recebido da reserva ${hold.code}`));
+    expect(textOf(received.html)).toContain('Valor pago');
+    expect(textOf(received.html)).toContain(formatted(hold.depositCents));
+    expect(textOf(received.html)).toContain('Saldo restante');
+    const confirmed = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Reserva ${hold.code} confirmada`));
+    expect(confirmed.html).toContain('Criar minha senha');
+    expect(confirmed.html).toMatch(/redefinir-senha\?token=[A-Za-z0-9_-]+&amp;modo=criar/);
+    await settleMail();
+    expect((await listOutbox()).filter((mail) => mail.toAddress === email && mail.subject.includes('Pagamento recebido')).length).toBe(1);
+    const token = /token=([A-Za-z0-9_-]+)/.exec(confirmed.html)?.[1] ?? '';
+    const stored = await database.execute<{ kind: string; token_hash: string }>(sql`SELECT kind, token_hash FROM auth_tokens WHERE kind = 'guest_password_setup' ORDER BY created_at DESC LIMIT 1`);
+    expect(stored[0]?.token_hash).not.toBe(token);
+    const setPassword = (value: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-reset/confirm`, ip: `setup-${hold.code}`, body: { token, password: value } });
+    const first = await setPassword('Senha-Nova-2033!');
+    expect(first.status).toBe(204);
+    expect((await setPassword('Senha-Nova-2033!')).status).toBe(400);
+    const login = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: `setup-login-${hold.code}`, body: { identifier: email, password: 'Senha-Nova-2033!' } });
+    expect(login.status).toBe(200);
+  });
+
+  test('a new link is asked by e-mail or phone with the same answer for anyone; it replaces the old one', async () => {
+    const hold = await placeHold();
+    const email = await guestEmailOf(hold.reservationId);
+    await sendOk(hold);
+    await runWorker();
+    const confirmed = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Reserva ${hold.code} confirmada`));
+    const firstToken = /token=([A-Za-z0-9_-]+)/.exec(confirmed.html)?.[1] ?? '';
+    const ask = (identifier: string, ip: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-link/request`, ip, body: { identifier } });
+    const known = await ask(email, `link-known-${hold.code}`);
+    const unknown = await ask(`ninguem-${hold.code}@example.invalid`, `link-unknown-${hold.code}`);
+    expect(known.status).toBe(202);
+    expect(unknown.status).toBe(202);
+    expect(known.body).toEqual(unknown.body);
+    const fresh = await waitForMail((mail) => mail.toAddress === email && mail.html.includes('Criar minha senha') && !mail.html.includes(firstToken) && mail.subject.includes('senha'));
+    const confirm = (token: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-reset/confirm`, ip: `link-confirm-${hold.code}`, body: { token, password: 'Outra-Senha-2033!' } });
+    expect((await confirm(firstToken)).status).toBe(400);
+    expect((await confirm(/token=([A-Za-z0-9_-]+)/.exec(fresh.html)?.[1] ?? '')).status).toBe(204);
+  });
+});

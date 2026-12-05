@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { authTokens } from '@/infra/database/schema';
@@ -25,6 +25,13 @@ export class AuthTokensService {
       });
     });
     return token;
+  }
+
+  // Every open link of these kinds stops working (a new password link replaces the e-mail and WhatsApp ones alike).
+  async invalidate(params: { readonly tenantId: string; readonly subjectId: string; readonly kinds: readonly AuthTokenKind[] }): Promise<void> {
+    if (params.kinds.length === 0) return;
+    await this.database.update(authTokens).set({ usedAt: new Date() })
+      .where(and(eq(authTokens.tenantId, params.tenantId), eq(authTokens.subjectId, params.subjectId), inArray(authTokens.kind, [...params.kinds]), isNull(authTokens.usedAt)));
   }
 
   // Unknown, expired, used and other-tenant tokens answer the same: undefined.

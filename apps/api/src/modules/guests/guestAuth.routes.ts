@@ -104,6 +104,19 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
       },
     }),
     defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/password-link/request', auth: ROUTE_AUTH.PUBLIC, tag: TAG,
+      summary: 'Pedir um novo link para criar ou redefinir a senha, por e-mail ou telefone (sempre responde 202; o link vai só para o e-mail da conta)',
+      bodySchema: z.object({ identifier: z.string().trim().min(3).max(200) }),
+      handler: async (context) => {
+        floodLimiter.consume(context.ip);
+        mailLimiter.consume(`${context.ip}:${context.body.identifier.toLowerCase()}`);
+        identifierLimiter.consume(`link:${context.body.identifier.toLowerCase().replace(/[^a-z0-9@.]/g, '')}`);
+        const tenant = await tenantOf(context);
+        await passwordAuth.requestPasswordLink({ tenantId: tenant.id, identifier: context.body.identifier, locale: readRequestLocale(context.url) });
+        return { status: 202 };
+      },
+    }),
+    defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/password-reset/confirm', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Definir a nova senha com o link recebido',
       bodySchema: z.object({ token: tokenSchema, password: passwordSchema }),
       handler: async (context) => {

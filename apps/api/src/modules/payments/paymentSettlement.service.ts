@@ -23,6 +23,9 @@ const KEPT_TIMER_KINDS = Object.values(RESERVATION_JOB_KIND).filter((kind) => !T
 export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', BALANCE_PAID: 'balance_paid', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', UNRELATED: 'unrelated' } as const;
 export type SettlementOutcome = (typeof SETTLEMENT_OUTCOME)[keyof typeof SETTLEMENT_OUTCOME];
 
+// The money cleared and the reservation stands: the guest hears about the payment (a closed or taken reservation is the team's to explain).
+const PAID_OUTCOMES: ReadonlySet<SettlementOutcome> = new Set([SETTLEMENT_OUTCOME.CONFIRMED, SETTLEMENT_OUTCOME.REOPENED, SETTLEMENT_OUTCOME.ALREADY_CONFIRMED]);
+
 const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNoticeKind>>> = {
   confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, already_confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, confirming: PAYMENT_NOTICE_KIND.CONFIRMING, already_confirming: PAYMENT_NOTICE_KIND.CONFIRMING, reopened_confirming: PAYMENT_NOTICE_KIND.REOPENED_CONFIRMING, reopened: PAYMENT_NOTICE_KIND.REOPENED,
   dates_taken: PAYMENT_NOTICE_KIND.DATES_TAKEN, not_waiting: PAYMENT_NOTICE_KIND.NOT_WAITING, cleared_on_closed: PAYMENT_NOTICE_KIND.CLEARED_ON_CLOSED,
@@ -48,6 +51,8 @@ type Dependencies = {
   readonly notifyGuestOfRefund: (params: { readonly row: ReservationRow; readonly eventId: string }) => Promise<void>;
   // The balance timers of a reservation the deposit just confirmed (idempotent: a repeated notice schedules the same jobs).
   readonly scheduleBalance: (params: { readonly tenantId: string; readonly reservationId: string }) => Promise<void>;
+  // The guest's "payment received" e-mail (amount paid, balance left and its due date); deduped per charge, so a repeated notice sends nothing new.
+  readonly notifyGuestOfPayment?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
   // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
   readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
@@ -72,7 +77,10 @@ export class PaymentSettlementService {
   private async settleApprovedCharge(params: ChargeHookParams): Promise<SettlementOutcome> {
     const { charge } = params;
     const reservationId = reservationIdOfReference(charge.reference);
-    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) return this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID });
+    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) {
+      await this.tellGuestOfPayment({ tenantId: charge.tenantKey, reservationId, charge });
+      return this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID });
+    }
     // The security deposit never confirms the stay (it is not the stay's money): the team is told and the screens refresh.
     if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT) {
       await this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.SECURITY_DEPOSIT_PAID });
@@ -83,6 +91,7 @@ export class PaymentSettlementService {
     const isSettled = await this.dependencies.isSettledApproval({ charge, eventId: params.eventId });
     const { outcome, row } = isSettled ? await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id }) : await this.moveToConfirming({ tenantId, reservationId, chargeId: charge.id });
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
+    if (PAID_OUTCOMES.has(outcome)) await this.tellGuestOfPayment({ tenantId, reservationId, charge });
     await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
     return outcome;
   }
@@ -96,6 +105,7 @@ export class PaymentSettlementService {
     const tenantId = charge.tenantKey;
     const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
     logger.info('cleared payment settled', { reservationId, chargeId: charge.id, outcome });
+    if (PAID_OUTCOMES.has(outcome)) await this.tellGuestOfPayment({ tenantId, reservationId, charge });
     await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
     return outcome;
   }
@@ -111,6 +121,11 @@ export class PaymentSettlementService {
     // Money that was approved but never cleared and is now gone: the reservation keeps its dates (no rule cancels by itself), so the team must be told to act.
     const kind = row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? PAYMENT_NOTICE_KIND.REFUNDED_CONFIRMING : PAYMENT_NOTICE_KIND.REFUNDED;
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));
+  }
+
+  // Best effort: a mail that cannot be queued never holds the settlement (the module would repeat the hook and the team notice).
+  private async tellGuestOfPayment(params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }): Promise<void> {
+    await this.dependencies.notifyGuestOfPayment?.(params).catch((error: unknown) => logger.warn('payment received e-mail not queued', { reservationId: params.reservationId, error: error instanceof Error ? error.name : 'unknown' }));
   }
 
   // The balance (or the security deposit) is paid beside the stay's payment: nothing changes in the reservation, the team is told once per charge and the guest's screens refresh.

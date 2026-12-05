@@ -62,6 +62,8 @@ export const publicApi = {
     basePath().then((base) => request<void>(`${base}/guests/me/email/resend`, { method: 'POST' })),
   requestGuestPasswordReset: (email: string): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/password-reset/request`, { method: 'POST', body: { email } })),
+  requestGuestPasswordLink: (identifier: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/password-link/request`, { method: 'POST', body: { identifier } })),
   confirmGuestPasswordReset: (body: PasswordResetBody): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/password-reset/confirm`, { method: 'POST', body })),
   logoutGuest: (): Promise<void> => basePath().then((base) => request<void>(`${base}/guests/logout`, { method: 'POST' })),

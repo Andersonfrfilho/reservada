@@ -158,12 +158,14 @@ import { createChannelState } from '@/modules/channels/channelState';
 import { createChannelSyncWorker, type ChannelSyncWorker } from '@/modules/channels/channelSync.worker';
 import { buildChannelWebhookRoutes } from '@/modules/channels/channelWebhook.routes';
 import { describeChargePurpose, describeDay, describePriceFrom } from '@/modules/mail/mailText';
+import { describeReceivedPayment } from '@/modules/mail/mailPaymentDetails';
+import { RESERVATION_CHARGE_PURPOSE } from '@/modules/payments/reservationCharge.constant';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
 import { formatIsoDateBr } from '@/shared/time/dates';
-import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
+import { GuestPasswordAuthService, PASSWORD_SETUP_CHANNEL } from '@/modules/guests/guestPasswordAuth.service';
 import { GuestActivationBot } from '@/modules/guests/guestActivationBot.service';
 import { createTwilioSender, createWhatsappTemplateSender } from '@/modules/guests/guestVerificationSenders';
 import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
@@ -186,6 +188,8 @@ import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.const
 import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
+import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
+import { ACCOUNT_LINK_NOTICE, createAccountLinkSender, enqueueAccountLinkWhatsApp } from '@/modules/whatsapp/guestAccountLinkWhatsApp';
 import { createPaymentRefundedSender, enqueuePaymentRefundedWhatsApp, PAYMENT_REFUNDED_NOTICE } from '@/modules/whatsapp/guestRefundWhatsApp';
 import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
 import type { JobHandler } from '@adatechnology/job-queue-contracts';
@@ -469,7 +473,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({
     database, notification, tenants: tenantsService, staff: staffUsersService, environment, claims: reservationClaimsService,
-    findLogoMime: async ({ tenantId }) => (await findEmailLogo({ tenantsService, mediaStore, tenantId }))?.mime,
+    findLogo: async ({ tenantId }) => {
+      const found = await findEmailLogo({ tenantsService, mediaStore, tenantId });
+      return found ? { mime: found.mime, width: found.width, height: found.height } : undefined;
+    },
     describeMealsOffer: async ({ tenantId, menuUrl, guestAreaUrl }) => {
       if ((await menuItemsService.list({ tenantId, onlyAvailable: true })).length === 0) return undefined;
       return botTexts.renderBotText({ tenantId, key: 'meals_offer', variables: { menuUrl, guestAreaUrl } });
@@ -520,6 +527,13 @@ export function createApplication(params: CreateApplicationParams): Application 
       if (failure) throw failure.reason;
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+    notifyGuestOfPayment: async ({ tenantId, reservationId, charge }) => {
+      const row = await reservationsService.findRow({ tenantId, reservationId });
+      await mail.sendGuestReservationMail({
+        tenantId, reservationId, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_RECEIVED, dedupeSuffix: `payment-received:${charge.id}`, buttons: 'account',
+        extra: (locale) => describeReceivedPayment({ row, paidCents: charge.amountCents, isBalance: charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE, locale }),
+      });
+    },
   });
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
@@ -581,6 +595,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   registerMailEvents({
     mail, database, reservationsService, rescheduleService, advanceOrdersService, realtimeHub,
     loadReservation: async (reservationId) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0],
+    onConfirmed: (row) => (row.guestAccountId && !isDemoPhoneNumber(row.guestPhone) ? enqueueAccountLinkWhatsApp({ outbound: whatsapp.outbound, tenantId: row.tenantId, reservationId: row.id }) : Promise.resolve()),
   });
   // The guest's phone or browser hears about the reservation and its orders too (registered in "Minha conta"); the e-mails above keep their own listener.
   const guestPush = new GuestPushService({ database, notification, isPushEnabled: pushDriver !== undefined });
@@ -609,6 +624,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   registerVisitNotifications({ visitsService, notifyStaff: staffNotifier.notifyStaff, mail });
   registerStaffAccountMail({ database, mail, panelOrigin: environment.PANEL_ORIGIN });
   const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
+  mail.passwordSetupLinkOf = ({ tenantId, guestId, email }) => passwordAuth.passwordSetupLink({ tenantId, guestId, email, channel: PASSWORD_SETUP_CHANNEL.EMAIL });
   const guestChallenges = new GuestChallengesService(database);
   const guestActivation = new GuestActivationService(database, tenantsService);
   const phoneVerification = new GuestPhoneVerificationService(database, guestChallenges, tenantsService, environment.GUEST_IDENTITY_PEPPER ?? environment.JWT_SECRET);
@@ -642,8 +658,14 @@ export function createApplication(params: CreateApplicationParams): Application 
   const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
   const sendHoldExpired = createHoldExpiredSender({ database, conversationsService, botTexts, approvedTemplates, bookingUrl: () => mail.siteUrl('/'), isDeliveryEnabled: isGuestDeliveryEnabled });
   const sendPaymentRefunded = createPaymentRefundedSender({ database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled });
+  const sendAccountLink = createAccountLinkSender({
+    database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled,
+    passwordSetupLink: ({ tenantId, guestId }) => passwordAuth.passwordSetupLink({ tenantId, guestId, channel: PASSWORD_SETUP_CHANNEL.WHATSAPP }),
+    sendFromPostSaleLine: (message) => evolutionLines.sendFromLine(message),
+  });
   whatsapp.outbound.guestTemplateSender = (job) => {
     if (job.templateName === HOLD_EXPIRED_TEMPLATE) return sendHoldExpired(job);
+    if (job.templateName === ACCOUNT_LINK_NOTICE) return sendAccountLink(job);
     return job.templateName === PAYMENT_REFUNDED_NOTICE ? sendPaymentRefunded(job) : sendGuestTemplate(job);
   };
   expireHoldRef.current = createExpireHoldHandler({

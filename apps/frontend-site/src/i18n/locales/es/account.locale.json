@@ -92,7 +92,10 @@
     "repeat": "Repite la contraseña",
     "mismatch": "Las dos contraseñas deben ser iguales.",
     "done": "Contraseña cambiada. Entra con la nueva contraseña.",
-    "save": "Guardar nueva contraseña"
+    "save": "Guardar nueva contraseña",
+    "createHeading": "Crea tu contraseña",
+    "createSave": "Crear contraseña",
+    "createDone": "Contraseña creada. Entra con tu correo o teléfono y la nueva contraseña."
   },
   "activation": {
     "emailSent": "Enviamos un enlace a tu correo. Si no lo encuentras, revisa también el spam.",
@@ -180,5 +183,14 @@
     "done": "Listo. Ya no recibirás estos mensajes.",
     "invalidLink": "Este enlace ya no es válido. Habla con el equipo si quieres dejar de recibir estos mensajes.",
     "backToSite": "Volver a la web"
+  },
+  "newLink": {
+    "title": "Recibir un enlace nuevo",
+    "lead": "Este enlace ya no vale: caduca y solo se puede usar una vez. Indica tu correo o teléfono y enviaremos uno nuevo al correo de tu cuenta.",
+    "identifier": "Correo o teléfono",
+    "submit": "Recibir enlace nuevo",
+    "sent": "Si hay una cuenta con estos datos y un correo registrado, el enlace nuevo llega en unos minutos. Revisa también la carpeta de spam.",
+    "offer": "¿Prefieres recibir un enlace por correo para crear la contraseña?",
+    "offerButton": "Recibir enlace por correo"
   }
 }

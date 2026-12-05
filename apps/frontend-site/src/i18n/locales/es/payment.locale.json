@@ -90,6 +90,17 @@
     "invalidDocument": "CPF o CNPJ inválido",
     "invalidPostalCode": "Código postal inválido",
     "invalidAddressNumber": "Indica el número",
-    "invalidEmail": "Correo inválido"
+    "invalidEmail": "Correo inválido",
+    "saveCard": "Guardar esta tarjeta para las próximas compras",
+    "saveCardHint": "Guardamos solo la marca, los últimos dígitos y un código de la operadora. Nunca el número completo ni el código de seguridad.",
+    "savedTitle": "Tus tarjetas guardadas",
+    "savedEnding": "{brand} terminada en {last4}",
+    "savedExpiry": "vence {month}/{year}",
+    "savedDefault": "Predeterminada",
+    "savedExpired": "Vencida",
+    "useSavedCard": "Usar una tarjeta guardada",
+    "submitSaved": "Pagar {amount} con la tarjeta terminada en {last4}",
+    "savedNow": "Tarjeta guardada. En la próxima compra ya vendrá seleccionada.",
+    "otherCardOption": "Otra tarjeta"
   }
 }

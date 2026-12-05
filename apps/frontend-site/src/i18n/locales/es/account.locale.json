@@ -192,5 +192,17 @@
     "sent": "Si hay una cuenta con estos datos y un correo registrado, el enlace nuevo llega en unos minutos. Revisa también la carpeta de spam.",
     "offer": "¿Prefieres recibir un enlace por correo para crear la contraseña?",
     "offerButton": "Recibir enlace por correo"
+  },
+  "savedCards": {
+    "title": "Tarjetas guardadas",
+    "empty": "No hay tarjetas guardadas. Al pagar con tarjeta, marca \"Guardar esta tarjeta\" para usarla de nuevo.",
+    "makeDefault": "Usar como predeterminada",
+    "remove": "Eliminar",
+    "confirmRemove": "¿Eliminar la tarjeta terminada en {last4}?",
+    "confirm": "Sí, eliminar",
+    "cancel": "Cancelar",
+    "removed": "Tarjeta eliminada.",
+    "defaultChanged": "Tarjeta predeterminada actualizada.",
+    "note": "Guardamos solo la marca, los últimos dígitos y un código de la operadora."
   }
 }

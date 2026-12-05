@@ -7,7 +7,8 @@ import { isValidCnpj } from '@/shared/text/cnpj';
 import { isValidCpf } from '@/shared/text/cpf';
 
 import { isLuhnValid } from './cardNumber';
-import type { CardPaymentService } from './cardPayment.service';
+import type { CardPaymentInput, CardPaymentService } from './cardPayment.service';
+import { NotFoundError } from '@/shared/errors/AppError';
 
 const TAG = 'Pagamentos';
 // Card testing is the attack here: few attempts per IP and per reservation, counted in Postgres (every instance sees the same total).
@@ -30,6 +31,8 @@ const cardBodySchema = z.object({
   postalCode: z.string().max(10).transform(digits).refine((value) => value.length === 8, 'CEP inválido'),
   addressNumber: z.string().trim().min(1, 'Informe o número do endereço').max(10),
   email: z.preprocess((value) => (value === '' ? undefined : value), z.string().trim().email('E-mail inválido').max(200).optional()),
+  // Only honoured for a logged-in guest paying their own reservation.
+  saveCard: z.boolean().optional(),
 }).refine((body) => {
   const now = new Date();
   const year = Number(body.card.expiryYear);
@@ -37,36 +40,83 @@ const cardBodySchema = z.object({
   return year > now.getUTCFullYear() || (year === now.getUTCFullYear() && month >= now.getUTCMonth() + 1);
 }, { message: 'Cartão vencido', path: ['card', 'expiryMonth'] });
 type CardBody = z.infer<typeof cardBodySchema>;
+const savedCardBodySchema = z.object({ token: z.string().max(200).optional(), purpose: z.string().max(40).optional(), savedCardId: z.string().uuid('Cartão salvo inválido') });
+type SavedCardBody = z.infer<typeof savedCardBodySchema>;
+const cardIdSchema = z.string().uuid();
 
-const inputOf = (body: CardBody) => ({ card: body.card, document: body.document, postalCode: body.postalCode, addressNumber: body.addressNumber, email: body.email, purpose: body.purpose });
+const inputOf = (body: CardBody): CardPaymentInput => ({ kind: 'typed', card: body.card, document: body.document, postalCode: body.postalCode, addressNumber: body.addressNumber, email: body.email, saveCard: body.saveCard, purpose: body.purpose });
+const savedInputOf = (body: SavedCardBody): CardPaymentInput => ({ kind: 'saved', savedCardId: body.savedCardId, purpose: body.purpose });
+
+// Without a session a saved card simply does not exist: the guest is optional on the token route.
+async function optionalGuest(guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>, context: RequestContext<unknown, unknown>): Promise<GuestPrincipal | undefined> {
+  return guestOf(context).catch(() => undefined);
+}
 
 export function buildCardPaymentRoutes(dependencies: {
-  readonly cardPayments: Pick<CardPaymentService, 'payByToken' | 'payAsGuest'>;
+  readonly cardPayments: Pick<CardPaymentService, 'payByToken' | 'payAsGuest' | 'listCards' | 'setDefaultCard' | 'removeCard'>;
   readonly tenantOf: (context: RequestContext<unknown, unknown>) => Promise<{ readonly id: string }>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
   readonly secret: string;
 }): RouteDefinition[] {
   const { cardPayments, tenantOf, guestOf, secret } = dependencies;
+  const byToken = async (context: RequestContext<unknown, unknown>, token: string | undefined, input: CardPaymentInput) => {
+    const code = context.params['code'] ?? '';
+    await ipLimiter.consume(context.ip);
+    await reservationLimiter.consume(code);
+    const tenant = await tenantOf(context);
+    const guest = await optionalGuest(guestOf, context);
+    return { data: await cardPayments.payByToken({ tenantId: tenant.id, code, token: token ?? '', secret, ip: context.ip, sessionGuestId: guest?.guestId, input }) };
+  };
+  const asGuest = async (context: RequestContext<unknown, unknown>, input: CardPaymentInput) => {
+    const code = context.params['code'] ?? '';
+    const principal = await guestOf(context);
+    await ipLimiter.consume(context.ip);
+    await reservationLimiter.consume(`${principal.tenantId}:${code}`);
+    return { data: await cardPayments.payAsGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code, ip: context.ip, input }) };
+  };
+  const cardIdOf = (context: RequestContext<unknown, unknown>): string => {
+    const parsed = cardIdSchema.safeParse(context.params['cardId']);
+    if (!parsed.success) throw new NotFoundError('Cartão salvo');
+    return parsed.data;
+  };
   return [
     // Right after the hold: the status token from the booking response is the proof.
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/reservation-requests/:code/payment/card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com cartão no site, logo depois da pré-reserva', bodySchema: cardBodySchema,
-      handler: async (context) => {
-        const code = context.params['code'] ?? '';
-        await ipLimiter.consume(context.ip);
-        await reservationLimiter.consume(code);
-        const tenant = await tenantOf(context);
-        return { data: await cardPayments.payByToken({ tenantId: tenant.id, code, token: context.body.token ?? '', secret, ip: context.ip, input: inputOf(context.body) }) };
-      },
+      handler: (context) => byToken(context, context.body.token, inputOf(context.body)),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/reservation-requests/:code/payment/saved-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com um cartão salvo logo depois da pré-reserva (hóspede logado)', bodySchema: savedCardBodySchema,
+      handler: (context) => byToken(context, context.body.token, savedInputOf(context.body)),
     }),
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com cartão a minha reserva', bodySchema: cardBodySchema,
+      handler: (context) => asGuest(context, inputOf(context.body)),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/saved-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar a minha reserva com um cartão salvo', bodySchema: savedCardBodySchema,
+      handler: (context) => asGuest(context, savedInputOf(context.body)),
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/guests/me/cards', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Meus cartões salvos (bandeira e final, nunca o número)',
       handler: async (context) => {
-        const code = context.params['code'] ?? '';
         const principal = await guestOf(context);
-        await ipLimiter.consume(context.ip);
-        await reservationLimiter.consume(`${principal.tenantId}:${code}`);
-        return { data: await cardPayments.payAsGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code, ip: context.ip, input: inputOf(context.body) }) };
+        return { data: await cardPayments.listCards({ tenantId: principal.tenantId, guestAccountId: principal.guestId }) };
+      },
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/public/:slug/guests/me/cards/:cardId/default', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Usar este cartão salvo por padrão',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        return { data: await cardPayments.setDefaultCard({ tenantId: principal.tenantId, guestAccountId: principal.guestId, cardId: cardIdOf(context) }) };
+      },
+    }),
+    defineRoute({
+      method: 'DELETE', path: '/v1/public/:slug/guests/me/cards/:cardId', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Remover um cartão salvo',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        await cardPayments.removeCard({ tenantId: principal.tenantId, guestAccountId: principal.guestId, cardId: cardIdOf(context), ip: context.ip });
+        return { status: 204 };
       },
     }),
   ];

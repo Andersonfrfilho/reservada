@@ -51,7 +51,45 @@
     "acceptedOn": "Terms accepted on {when}. The deposit shows under Payment."
   },
   "boleto": {
-    "askCpf": "The boleto needs the payer's CPF. It only goes to the bank to issue the boleto and is not stored.",
-    "issue": "Issue the boleto"
+    "title": "Pay by boleto",
+    "hint": "In your bank app, scan the bar code or paste the payment line.",
+    "barcodeAlt": "Boleto bar code",
+    "line": "Payment line",
+    "copy": "Copy payment line",
+    "copied": "Copied!",
+    "copyFailed": "Could not copy. Select the line and copy it.",
+    "pdf": "Download the boleto (PDF)"
+  },
+  "card": {
+    "title": "Pay by credit card",
+    "number": "Card number",
+    "name": "Name on the card",
+    "expiry": "Expiry",
+    "cvv": "CVV",
+    "holderTitle": "Cardholder details",
+    "document": "Cardholder CPF or CNPJ",
+    "postalCode": "Postal code (CEP)",
+    "addressNumber": "Address number",
+    "email": "Payer e-mail",
+    "submit": "Pay {amount}",
+    "processing": "Processing the payment…",
+    "approvedTitle": "Payment approved!",
+    "approvedText": "We are confirming your reservation. The confirmation arrives by e-mail shortly.",
+    "analysisTitle": "Payment under review",
+    "analysisText": "The card company is reviewing the payment. We will let you know once it is approved.",
+    "refusedTitle": "Payment not approved",
+    "retry": "Try again",
+    "otherCard": "Use another card",
+    "secure": "Card details go straight to the card company and are not stored.",
+    "namePlaceholder": "NAME AS ON CARD",
+    "validThru": "valid thru",
+    "invalidNumber": "Check the card number",
+    "invalidName": "Enter the name as on the card",
+    "invalidExpiry": "Invalid or expired date",
+    "invalidCvv": "Invalid security code",
+    "invalidDocument": "Invalid CPF or CNPJ",
+    "invalidPostalCode": "Invalid postal code",
+    "invalidAddressNumber": "Enter the number",
+    "invalidEmail": "Invalid e-mail"
   }
 }

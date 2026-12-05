@@ -51,7 +51,45 @@
     "acceptedOn": "Término aceptado el {when}. El depósito aparece en Pago."
   },
   "boleto": {
-    "askCpf": "El boleto necesita el CPF de quien paga. Solo va al banco para emitir el boleto y no se guarda.",
-    "issue": "Generar el boleto"
+    "title": "Paga con boleto",
+    "hint": "En la app de tu banco, lee el código de barras o pega la línea digitable.",
+    "barcodeAlt": "Código de barras del boleto",
+    "line": "Línea digitable",
+    "copy": "Copiar línea digitable",
+    "copied": "¡Copiado!",
+    "copyFailed": "No se pudo copiar. Selecciona la línea y cópiala.",
+    "pdf": "Descargar el boleto (PDF)"
+  },
+  "card": {
+    "title": "Paga con tarjeta de crédito",
+    "number": "Número de la tarjeta",
+    "name": "Nombre impreso en la tarjeta",
+    "expiry": "Vencimiento",
+    "cvv": "CVV",
+    "holderTitle": "Datos del titular de la tarjeta",
+    "document": "CPF o CNPJ del titular",
+    "postalCode": "Código postal (CEP)",
+    "addressNumber": "Número de la dirección",
+    "email": "Correo de quien paga",
+    "submit": "Pagar {amount}",
+    "processing": "Procesando el pago…",
+    "approvedTitle": "¡Pago aprobado!",
+    "approvedText": "Estamos confirmando tu reserva. La confirmación llega por correo en instantes.",
+    "analysisTitle": "Pago en análisis",
+    "analysisText": "La operadora está analizando el pago. Te avisamos en cuanto se apruebe.",
+    "refusedTitle": "Pago no aprobado",
+    "retry": "Intentar de nuevo",
+    "otherCard": "Usar otra tarjeta",
+    "secure": "Los datos de la tarjeta van directo a la operadora y no se guardan.",
+    "namePlaceholder": "NOMBRE COMO EN LA TARJETA",
+    "validThru": "vence",
+    "invalidNumber": "Revisa el número de la tarjeta",
+    "invalidName": "Escribe el nombre como está en la tarjeta",
+    "invalidExpiry": "Fecha inválida o vencida",
+    "invalidCvv": "Código de seguridad inválido",
+    "invalidDocument": "CPF o CNPJ inválido",
+    "invalidPostalCode": "Código postal inválido",
+    "invalidAddressNumber": "Indica el número",
+    "invalidEmail": "Correo inválido"
   }
 }

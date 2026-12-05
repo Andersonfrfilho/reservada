@@ -32,7 +32,10 @@
     "PHONE_INVALID": "Enter a mobile number with area code, e.g. (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "This code is no longer valid. Please request a new one.",
     "GUEST_ACTIVATION_REQUIRED": "Confirm your email and mobile number to do this. The step is at the top of your account.",
-    "COUPON_ALREADY_USED_BY_PERSON": "You have already used this discount on another booking."
+    "COUPON_ALREADY_USED_BY_PERSON": "You have already used this discount on another booking.",
+    "CARD_PAYMENT_REFUSED": "The payment was not approved. Check the card details or use another card.",
+    "CARD_PAYMENT_UNAVAILABLE": "We could not reach the card company right now. Wait a moment and try again; if the amount already went through, you will not be charged twice.",
+    "CARD_PAYMENT_IN_PROGRESS": "A payment for this reservation is already being processed. Please wait a moment."
   },
   "priceOnRequest": "On request",
   "timeRange": "{opensAt} to {closesAt}",

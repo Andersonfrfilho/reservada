@@ -348,7 +348,7 @@ export type GuestCharge = {
   readonly purpose: string; readonly kind: 'pix' | 'payment_link' | 'boleto'; readonly status: string; readonly amountCents: number; readonly currency: string; readonly dueAt: string | null;
   readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
   readonly paymentUrl: string | null;
-  readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode?: string | null } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {

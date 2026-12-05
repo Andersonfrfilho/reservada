@@ -32,7 +32,10 @@
     "PHONE_INVALID": "Indica un celular con código de área, p. ej.: (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "Este código ya no es válido. Solicita uno nuevo.",
     "GUEST_ACTIVATION_REQUIRED": "Confirma tu correo y tu celular para hacer esto. El paso está en la parte superior de tu cuenta.",
-    "COUPON_ALREADY_USED_BY_PERSON": "Ya usaste este descuento en otra reserva."
+    "COUPON_ALREADY_USED_BY_PERSON": "Ya usaste este descuento en otra reserva.",
+    "CARD_PAYMENT_REFUSED": "El pago no fue aprobado. Revisa los datos de la tarjeta o usa otra tarjeta.",
+    "CARD_PAYMENT_UNAVAILABLE": "No pudimos comunicarnos con la operadora ahora. Espera un momento e inténtalo de nuevo; si el importe ya se cobró, no se cobra dos veces.",
+    "CARD_PAYMENT_IN_PROGRESS": "Ya estamos procesando un pago de esta reserva. Espera un momento."
   },
   "priceOnRequest": "Consultar precio",
   "timeRange": "{opensAt} a {closesAt}",

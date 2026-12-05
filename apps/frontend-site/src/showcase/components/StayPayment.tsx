@@ -46,7 +46,7 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
           {isNothingDue && <p className="portal-note" role="status">{t('showcase.stays.payment.nothingDue')}</p>}
           {isBoletoWaiting && <BoletoCpfForm code={stay.code} onIssued={setPayment} />}
           {payment !== undefined && !isNothingDue && !isBoletoWaiting && (
-            <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={stay.paymentMethod ?? undefined} /></Suspense></PaymentStepBoundary>
+            <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={stay.paymentMethod ?? undefined} payer={{ mode: 'guest', code: stay.code }} /></Suspense></PaymentStepBoundary>
           )}
           <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>
             <Icon name="clock" /><span>{t('showcase.stays.payment.refresh')}</span>

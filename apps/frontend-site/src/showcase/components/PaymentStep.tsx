@@ -8,11 +8,15 @@ import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
+import { BoletoPanel } from './BoletoPanel';
+import { CardPaymentForm, type CardPayer } from './CardPaymentForm';
 import { Icon } from './Icon';
 
 import '../../styles/showcase/payment.css';
+import '../../styles/showcase/card-payment.css';
 
-type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined };
+// `payer`: who may pay the card here (the hold's token or the signed-in guest); without it the card keeps the provider's link.
+type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly payer?: CardPayer | undefined };
 
 // Description and waiting text by purpose.
 const CHARGE_COPY: Readonly<Record<string, { readonly description: string; readonly pendingText?: string }>> = {
@@ -29,27 +33,29 @@ const PAYER_MESSAGES = Object.fromEntries(PAYER_MESSAGE_KEYS.map((key) => [key, 
 
 // The payment right after the hold: Pix code and QR (with copy), the card link or the boleto, from the house payments component.
 // A stay booked inside the cancellation deadline also shows the security deposit's own card, apart from the stay's money.
-export function PaymentStep({ payment, method }: PaymentStepProps): ReactNode {
+export function PaymentStep({ payment, method, payer }: PaymentStepProps): ReactNode {
   const view = paymentStepOf(payment, method);
   const deposit = payment?.securityDeposit?.status === 'pending' ? payment.securityDeposit : undefined;
   if (view.kind === 'hidden' && deposit === undefined) return null;
   return (
     <>
-      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} /> : (
+      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} payer={payer} /> : (
         <p className="portal-note" role="status">
           <Icon name="message" />
           <span>{t(NOTE_MESSAGE[view.kind])}</span>
         </p>
       )}
-      {deposit === undefined ? null : <PayerCard charge={deposit} />}
+      {deposit === undefined ? null : <PayerCard charge={deposit} payer={payer} />}
     </>
   );
 }
 
 // One charge to pay; the balance and the security deposit have their own description and waiting text.
-function PayerCard({ charge }: { readonly charge: GuestCharge }): ReactNode {
+// The card is typed and paid right here; the boleto shows its bar code and line here; the Pix code and QR come from the house component.
+function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly payer: CardPayer | undefined }): ReactNode {
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
+  const isCardHere = charge.kind === 'payment_link' && payer !== undefined;
   const messages = copy?.pendingText ? { ...PAYER_MESSAGES, payerPendingText: t(copy.pendingText) } : PAYER_MESSAGES;
   return (
     <div className="guest-payment">
@@ -57,9 +63,11 @@ function PayerCard({ charge }: { readonly charge: GuestCharge }): ReactNode {
         <PayerPaymentCard
           amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.dueAt}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64, ticketUrl: null }}
-          paymentUrl={charge.paymentUrl} boleto={charge.boleto === null ? null : { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: null }}
+          paymentUrl={isCardHere ? null : charge.paymentUrl} boleto={null}
         />
       </PaymentsProvider>
+      {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} /> : null}
+      {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>
   );
 }

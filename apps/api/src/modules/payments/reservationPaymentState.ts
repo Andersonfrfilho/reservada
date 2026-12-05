@@ -57,7 +57,8 @@ function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null): Gu
     purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
     // A paid charge has nothing left to pay: its codes are not handed out again.
     pix: !isPaid && charge.pix ? { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64 } : null,
-    paymentUrl: isPaid ? null : charge.paymentUrl,
-    boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField } : null,
+    // Only the card link: a Pix or boleto's own Asaas invoice page is not a way to pay by card (the site shows the code, the line and the bar code itself).
+    paymentUrl: isPaid || charge.kind !== 'payment_link' ? null : charge.paymentUrl,
+    boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: charge.boleto.barCode } : null,
   };
 }

@@ -42,6 +42,8 @@ import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesD
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
+import { buildCardPaymentRoutes } from '@/modules/payments/cardPayment/cardPayment.routes';
+import type { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { buildGuestSecurityDepositRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
 
 import { buildGuestPushRoutes } from './guestPush.routes';
@@ -141,6 +143,8 @@ export type GuestsRoutesDependencies = {
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
+  // The card typed on the site, paid there (no Asaas page).
+  readonly cardPayments?: Pick<CardPaymentService, 'payByToken' | 'payAsGuest'> | undefined;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
   readonly vapidPublicKey: string | undefined;
@@ -351,6 +355,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
+    ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),
     ...(dependencies.guestInvoiceRoutes?.(guestOf) ?? []),

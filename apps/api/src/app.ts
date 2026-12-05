@@ -74,6 +74,7 @@ import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.rou
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
@@ -592,6 +593,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   packagesService.onChanged = (tenantId) => requestChannelPush({ database, tenantId });
   const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: verifiedWebhooks.useCases, notifyStaff: staffNotifier.notifyStaff });
+  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now });
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
   placeHoldRef.current = placeHold;
@@ -775,7 +777,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => [
       ...buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }),
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

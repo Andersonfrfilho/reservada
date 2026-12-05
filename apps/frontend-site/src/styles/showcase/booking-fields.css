@@ -55,6 +55,17 @@
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
 .showcase .day:disabled { color: color-mix(in srgb, var(--ink) 35%, var(--surface, #fff)); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
+/* Entry day while choosing the arrival: a green circle. */
+.showcase .day.is-startable > span { background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 800; color: var(--ink); }
+/* Not an entry day but inside a stay that some entry day starts (the nights and the departure): part of the package. */
+.showcase .day.is-package-day { color: var(--ink); cursor: default; }
+.showcase .day.is-package-day > span { text-decoration: none; font-weight: 500; background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -3px; }
+.showcase .day.is-refused { color: var(--ink); }
+.showcase .day.is-refused > span { text-decoration: none; font-weight: 500; }
+.showcase .startable-sample, .showcase .package-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; color: var(--ink); }
+.showcase .startable-sample { font-weight: 800; background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); }
+.showcase .package-sample { font-weight: 500; background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -2px; }
+.showcase .day.is-start > span, .showcase .day.is-end > span { text-decoration: none; }
 .showcase .quick-pick:disabled { opacity: 0.45; cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 .showcase .day.is-weekend::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--amber); }
@@ -109,3 +120,4 @@
 }
 .showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--teal-deep); }
 .showcase .profile-choice { display: grid; gap: 10px; }
+.showcase .day[data-start-label]::after { content: attr(data-start-label); position: absolute; left: 50%; bottom: -2px; z-index: 2; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: var(--ink); color: var(--surface, #fff); font-size: 0.58rem; font-weight: 800; line-height: 1.4; white-space: nowrap; pointer-events: none; }

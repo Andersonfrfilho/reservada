@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { ShowcasePackage } from '../api/types';
 import { buildOffers } from './buildOffers';
-import { buildStartRule } from './packageCalendar';
+import { buildStartRule, packageDaysIn } from './packageCalendar';
 import { priceStay } from './pages/landing/availabilityPricing';
 import { parseIso, toIso } from './stayDates';
 
@@ -54,5 +54,12 @@ describe('package rules on the site (spec 006)', () => {
       .toMatchObject({ action: 'quote', note: 'entrada só sexta' });
     expect(priceStay({ offer, checkIn: parseIso('2026-12-11') ?? new Date(), checkOut: parseIso('2026-12-13') ?? new Date() }))
       .toMatchObject({ action: 'book', caption: 'A partir de' });
+  });
+
+  test('the nights after an entry day and the departure read as part of the package; other days do not', () => {
+    const rule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set() });
+    if (rule === undefined) throw new Error('rule missing');
+    const days = packageDaysIn({ startRule: rule, from: parseIso('2027-01-03') ?? new Date(), to: parseIso('2027-01-16') ?? new Date(), isStartOk: rule.isAllowed });
+    expect([...days].sort()).toEqual(['2027-01-03', '2027-01-09', '2027-01-10', '2027-01-16']);
   });
 });

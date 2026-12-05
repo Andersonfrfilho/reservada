@@ -88,7 +88,11 @@
     "holidayLegend": "Holiday",
     "tapDate": "Tap the date",
     "clear": "Clear",
-    "done": "Done"
+    "done": "Done",
+    "startLabel": "check-in",
+    "endLabel": "check-out",
+    "startableLegend": "Check-in day",
+    "packageLegend": "Part of the package (stay and check-out)"
   },
   "dishes": {
     "ageRule": "Only for guests over {age}",

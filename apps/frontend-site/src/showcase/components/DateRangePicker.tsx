@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react';
 
+import { formatDateValue } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
 import { crossesBlockedDays, lastSelectableEnd, NO_BLOCKED_DAYS, type BlockedDays } from '../bookedNights';
 import { chooseQuickPicks, listQuickPicks, type QuickPick } from '../dateRangeQuickPicks';
@@ -17,6 +18,7 @@ import { Icon } from './Icon';
 const WIDE_QUERY = '(min-width: 860px)';
 // A single date closes on its own once picked; a range stays open so the guest sees entrada, saída and the nights, and closes with "Pronto".
 const CLOSE_DELAY_MS = 700;
+const SWIPE_MIN_PX = 48;
 function typedTextOf(date: Date | undefined): string {
   return date === undefined ? '' : `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
@@ -63,6 +65,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const swipeRef = useRef<{ x: number; y: number } | undefined>(undefined);
   const popover = usePopover(rootRef);
   const openPopover = popover.open;
   const isWide = useMediaQuery(WIDE_QUERY);
@@ -222,6 +225,23 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
     setViewMonth((current) => addMonths(current, delta));
   }
 
+  // Phone: a horizontal swipe over the month turns the page, like the arrows.
+  function handleSwipeStart(event: TouchEvent<HTMLDivElement>): void {
+    const touch = event.touches[0];
+    swipeRef.current = touch === undefined ? undefined : { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleSwipeEnd(event: TouchEvent<HTMLDivElement>): void {
+    const start = swipeRef.current;
+    const touch = event.changedTouches[0];
+    swipeRef.current = undefined;
+    if (start === undefined || touch === undefined) return;
+    const deltaX = touch.clientX - start.x;
+    if (Math.abs(deltaX) < SWIPE_MIN_PX || Math.abs(deltaX) < Math.abs(touch.clientY - start.y) * 1.5) return;
+    if (deltaX < 0) handleNavigate(1);
+    else if (viewMonth > startOfMonth(today())) handleNavigate(-1);
+  }
+
   function handleClear(): void {
     setHover(undefined);
     setEdge('in');
@@ -310,7 +330,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
             </p>
           )}
           {startRule !== undefined && startRule.summary !== '' && <p className="date-note" role="note"><Icon name="calendar" />{startRule.summary}</p>}
-          {fixedEndNote !== undefined && <p className="date-note" role="status"><Icon name="calendar" />{fixedEndNote}</p>}
+          {fixedEndNote !== undefined && <p className="date-note is-end-note" role="status"><Icon name="calendar" />{fixedEndNote}</p>}
           {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {chooseQuickPicks(picks, (pick) => !isPickBlocked(pick)).map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
@@ -322,7 +342,12 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
               );
             })}
           </div>}
-          <div className="months" onMouseLeave={() => setHover(undefined)}>
+          <div className="month-bar">
+            <button type="button" className="icon-button" aria-label={t('booking.dates.previousMonth')} disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
+            <strong aria-live="polite">{formatDateValue(viewMonth, { month: 'long', year: 'numeric' })}</strong>
+            <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
+          </div>
+          <div className="months" onMouseLeave={() => setHover(undefined)} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
               <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onRefused={handleRefusedDay} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
                 {...(isPackageDay ? { isPackageDay } : {})}
@@ -330,6 +355,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
             ))}
           </div>
           {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
+          <div className="legends is-inline"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="startable-sample">1</i>{t('booking.dates.startableLegend')}</span>}{packageDays !== undefined && packageDays.size > 0 && <span className="weekend-legend"><i className="package-sample">1</i>{t('booking.dates.packageLegend')}</span>}</div>
           <div className="popover-foot">
             <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="startable-sample">1</i>{t('booking.dates.startableLegend')}</span>}{packageDays !== undefined && packageDays.size > 0 && <span className="weekend-legend"><i className="package-sample">1</i>{t('booking.dates.packageLegend')}</span>}</div>
             <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>

@@ -628,7 +628,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const savedCards = createSavedCardsModule({
     store: new DrizzleSavedCardStore(database), tokenCipher: createSavedCardVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), clock: params.now ? { now: params.now } : undefined,
   });
-  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now });
+  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now,
+    isCardElsewhere: async (tenantId) => (await stripeConnection.activeMethods(tenantId)).includes('card'),
+  });
   dataDeletionService.eraseOnRequest = async (account) => {
     await cardPayments.removeAllCards(account);
   };

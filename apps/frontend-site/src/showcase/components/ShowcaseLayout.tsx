@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { AmbientSoundToggle } from "../../ambient/AmbientSoundToggle";
@@ -8,6 +8,7 @@ import { CampaignProvider } from "../../campaign/CampaignContext";
 import { CampaignStrip } from "../../campaign/CampaignStrip";
 import { SiteOverlays } from "../../components/SiteOverlays";
 import { t } from "../../i18n/messages";
+import { watchOpenModals } from "../../lib/modalOpenFlag";
 import { BookingProvider } from "../BookingContext";
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 import { useScrollToHash } from "../hooks/useScrollToHash";
@@ -21,6 +22,7 @@ export function ShowcaseLayout(): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const isLanding = useLocation().pathname === "/";
   useRevealOnScroll(rootRef);
+  useEffect(() => watchOpenModals(), []);
   useScrollToHash(useShowcase().status !== "loading");
   return (
     <CampaignProvider>

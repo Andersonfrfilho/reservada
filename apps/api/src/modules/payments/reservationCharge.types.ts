@@ -13,7 +13,7 @@ export type GuestChargeView = {
   readonly dueAt: string | null;
   readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
   readonly paymentUrl: string | null;
-  readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode: string | null } | null;
 };
 
 // `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.

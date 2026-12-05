@@ -9,6 +9,8 @@ type StoredPayment = { id: string; status: string; value: number; billingType: s
 type StoredLink = { id: string; url: string; billingType: string; value: number; endDate: string; externalReference: string };
 
 export const FAKE_PIX_PAYLOAD = '00020126580014br.gov.bcb.pix0136FAKE-PIX-COPY-AND-PASTE-FOR-TESTS5204000053039865802BR';
+// A Luhn-valid number the fake card network refuses (the refusal text carries digits, which must never reach the guest).
+export const FAKE_REFUSED_CARD = '4000000000000002';
 export const FAKE_BOLETO_LINE = '34191.79001 01043.510047 91020.150008 5 99990000100000';
 const JSON_HEADERS = { 'content-type': 'application/json;charset=utf-8' };
 
@@ -91,9 +93,11 @@ export function startFakeAsaas() {
       return Response.json({ id: `cus_fake_${customerCounter}` });
     }
     if (pathname === '/payments') {
+      const card = body['creditCard'] as Record<string, unknown> | undefined;
+      if (card && card['number'] === FAKE_REFUSED_CARD) return Response.json({ errors: [{ code: 'invalid_creditCard', description: 'Transação não autorizada. Cartão 4000 0000 0000 0002 recusado pelo emissor.' }] }, { status: 400 });
       const id = `pay_fake_${payments.size + 1}`;
       const payment: StoredPayment = {
-        id, status: 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
+        id, status: card ? 'CONFIRMED' : 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
         invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf`,
       };
       payments.set(id, payment);

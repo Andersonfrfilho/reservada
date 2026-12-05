@@ -51,7 +51,45 @@
     "acceptedOn": "已于 {when} 接受条款。押金显示在“付款”中。"
   },
   "boleto": {
-    "askCpf": "Boleto 需要付款人的 CPF。它只用于银行开具 boleto，不会被保存。",
-    "issue": "生成 boleto"
+    "title": "Boleto 支付",
+    "hint": "在银行应用中扫描条形码或粘贴缴费码。",
+    "barcodeAlt": "Boleto 条形码",
+    "line": "缴费码",
+    "copy": "复制缴费码",
+    "copied": "已复制！",
+    "copyFailed": "无法复制，请选中缴费码后复制。",
+    "pdf": "下载 Boleto (PDF)"
+  },
+  "card": {
+    "title": "信用卡支付",
+    "number": "卡号",
+    "name": "卡面姓名",
+    "expiry": "有效期",
+    "cvv": "CVV",
+    "holderTitle": "持卡人信息",
+    "document": "持卡人 CPF 或 CNPJ",
+    "postalCode": "邮编 (CEP)",
+    "addressNumber": "门牌号",
+    "email": "付款人邮箱",
+    "submit": "支付 {amount}",
+    "processing": "正在处理付款…",
+    "approvedTitle": "付款成功！",
+    "approvedText": "我们正在确认您的预订，确认邮件稍后发送。",
+    "analysisTitle": "付款审核中",
+    "analysisText": "发卡机构正在审核付款，通过后我们会通知您。",
+    "refusedTitle": "付款未通过",
+    "retry": "重试",
+    "otherCard": "使用其他卡",
+    "secure": "卡片信息直接发送给发卡机构，不会被保存。",
+    "namePlaceholder": "卡面姓名",
+    "validThru": "有效期",
+    "invalidNumber": "请检查卡号",
+    "invalidName": "请输入卡面姓名",
+    "invalidExpiry": "有效期无效或已过期",
+    "invalidCvv": "安全码无效",
+    "invalidDocument": "CPF 或 CNPJ 无效",
+    "invalidPostalCode": "邮编无效",
+    "invalidAddressNumber": "请输入门牌号",
+    "invalidEmail": "邮箱无效"
   }
 }

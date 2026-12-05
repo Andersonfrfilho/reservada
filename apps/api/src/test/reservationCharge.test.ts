@@ -15,7 +15,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { buildValidCpf } from './cpfFixture';
-import { FAKE_BOLETO_LINE, FAKE_PIX_PAYLOAD, startFakeAsaas } from './fakeAsaas';
+import { FAKE_BOLETO_LINE, FAKE_PIX_PAYLOAD, FAKE_REFUSED_CARD, startFakeAsaas } from './fakeAsaas';
 import { buildExtraTenantParams, createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
@@ -495,5 +495,56 @@ describe('the team reads and cancels the company charges (T3.8)', () => {
     const again = await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/cancel`, token: ownerToken });
     expect(again.status).toBe(409);
     expect((again.body as { error: { code: string } }).error.code).toBe('CHARGE_NOT_CANCELLABLE');
+  });
+});
+
+describe('card typed on the site: paid there, never stored', () => {
+  const APPROVED_CARD = '5162306219378829';
+  const cardBody = (params: { readonly token: string; readonly number: string }) => ({
+    token: params.token, card: { holderName: 'TITULAR FICTICIO', number: params.number, expiryMonth: '12', expiryYear: '2035', cvv: '123' }, document: buildValidCpf(901), postalCode: '01001-000', addressNumber: '10',
+  });
+
+  test('a refusal says why (without digits) and leaves the charge open; the approved card pays the same charge once, removes the link and never lands in the database', async () => {
+    await connectAsaas();
+    const placed = await siteHold({ method: 'card' });
+    const { body, reservationId } = await holdOf(placed);
+    const token = (dataOf<{ statusToken: string }>(placed.body)).statusToken;
+    const path = `/v1/public/${SLUG}/reservation-requests/${body.code}/payment/card`;
+    expect((await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token: 'x', number: APPROVED_CARD }) })).status).toBe(404);
+    const invalid = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: '4111111111111112' }) });
+    expect(invalid.status).toBe(400);
+    const refused = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: FAKE_REFUSED_CARD }) });
+    expect(refused.status).toBe(402);
+    const refusal = (refused.body as { error: { code: string; message: string } }).error;
+    expect(refusal.code).toBe('CARD_PAYMENT_REFUSED');
+    expect(refusal.message).toContain('Transação não autorizada');
+    expect(refusal.message).not.toMatch(/\d{4}/);
+    expect((await chargesOf(reservationId))[0]?.status).toBe('pending');
+    fakeAsaas.clear();
+    const approved = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) });
+    expect(approved.status).toBe(200);
+    expect(dataOf<{ outcome: string }>(approved.body)).toEqual({ outcome: 'approved' });
+    const [charge] = await chargesOf(reservationId);
+    const sent = fakeAsaas.lastBodyOf('/payments');
+    expect(sent).toMatchObject({ billingType: 'CREDIT_CARD', value: (charge?.amount_cents ?? 0) / 100, externalReference: `reservation:${reservationId}#${charge?.idempotency_key}`, remoteIp: 'card-1' });
+    expect(fakeAsaas.deletedIds).toContain((charge?.provider_charge_id ?? '').replace('link:', ''));
+    // A repeat (lost answer, double click) finds the payment instead of charging again.
+    fakeAsaas.clear();
+    expect((await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) })).status).toBe(200);
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
+    const audit = await database.execute<{ metadata: unknown }>(sql`SELECT metadata FROM audit_events WHERE target_id = ${reservationId} AND action = 'reservation.card_payment_on_site' ORDER BY created_at`);
+    expect(audit.map((row) => row.metadata)).toEqual([{ outcome: 'refused' }, { outcome: 'approved' }, { outcome: 'approved' }]);
+    const leaks = await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM audit_events WHERE metadata::text LIKE ${`%${APPROVED_CARD.slice(-8)}%`}`);
+    expect(leaks[0]?.count).toBe(0);
+  });
+
+  test('a Pix reservation has no card to pay; the boleto view brings its bar code and no Asaas page', async () => {
+    const pix = await siteHold({ method: 'pix' });
+    const { body } = await holdOf(pix);
+    const token = (dataOf<{ statusToken: string }>(pix.body)).statusToken;
+    const response = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${body.code}/payment/card`, ip: 'card-2', body: cardBody({ token, number: APPROVED_CARD }) });
+    expect(response.status).toBe(400);
+    const boleto = await holdOf(await siteHold({ method: 'boleto' }));
+    expect(boleto.body.payment?.charges[0]).toMatchObject({ kind: 'boleto', paymentUrl: null, boleto: { barCode: expect.stringMatching(/^\d{44}$/) } });
   });
 });

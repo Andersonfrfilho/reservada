@@ -14,7 +14,18 @@ export type LoginGuestBody = { identifier: string; password: string };
 export type PasswordSetupBody = { phone: string; cpf: string; password: string; email: string };
 export type PasswordResetBody = { token: string; password: string };
 
+// The card typed on the site: sent once, straight to the server that hands it to the provider; never kept by the site.
+export type CardPaymentBody = {
+  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
+  readonly card: { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
+};
+export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis' };
+
 export const publicApi = {
+  payCardWithToken: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
+    basePath().then((base) => request<CardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
+  payCardAsGuest: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
+    basePath().then((base) => request<CardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),
   fetchCampaign: (): Promise<PublicCampaign | null> => basePath().then((base) => request<PublicCampaign | null>(`${base}/campaign`)),
   requestCoupon: (body: CouponLeadBody): Promise<CouponGrant> =>

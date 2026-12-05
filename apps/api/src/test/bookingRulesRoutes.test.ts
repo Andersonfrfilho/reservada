@@ -46,11 +46,11 @@ describe('booking rules routes', () => {
   });
 
   test('PUT saves, GET returns it again, and the audit keeps before and after', async () => {
-    const body = { ...dataOf<BookingRules>((await read(ownerToken)).body), isPrepaidBookingEnabled: true, depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] };
+    const body = { ...dataOf<BookingRules>((await read(ownerToken)).body), isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] };
     const saved = await context.request({ method: 'PUT', path: PATH, token: ownerToken, body });
     expect(saved.status).toBe(200);
     expect(await readPublicPrepaidFlag()).toBe(true);
-    expect(dataOf<BookingRules>((await read(ownerToken)).body)).toMatchObject({ isPrepaidBookingEnabled: true, depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] });
+    expect(dataOf<BookingRules>((await read(ownerToken)).body)).toMatchObject({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] });
     const [event] = await database.select().from(auditEvents).where(eq(auditEvents.action, 'company.booking_rules_changed'));
     const metadata = event?.metadata as { before: BookingRules; after: BookingRules };
     expect(metadata.before.depositPercent).toBe(50);

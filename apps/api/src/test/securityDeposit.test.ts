@@ -82,7 +82,7 @@ beforeAll(async () => {
   expect(dataOf<{ lastTestStatus: string }>((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).body).lastTestStatus).toBe('valid');
   const rules = await context.request({
     method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken,
-    body: { isPrepaidBookingEnabled: true, securityDeposit: { mode: 'required', defaultAmountCents: DEPOSIT_CENTS, cancellationDeadlineDays: DEADLINE_DAYS, guestRules: GUEST_RULES } },
+    body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', securityDeposit: { mode: 'required', defaultAmountCents: DEPOSIT_CENTS, cancellationDeadlineDays: DEADLINE_DAYS, guestRules: GUEST_RULES } },
   });
   expect(rules.status).toBe(200);
 }, HOOK_TIMEOUT_MILLISECONDS);

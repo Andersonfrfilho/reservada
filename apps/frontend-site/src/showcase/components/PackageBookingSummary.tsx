@@ -60,9 +60,10 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const discountCents = estimate === undefined ? 0 : Math.max(0, estimate.totalCents - estimate.finalCents);
   const guests = party === undefined ? '' : [t('reservation.packageSummary.table.adults', { n: party.adults }), party.children > 0 ? t('reservation.packageSummary.table.children', { n: party.children }) : ''].filter((part) => part !== '').join(' · ');
   const canChoose = estimate !== undefined && estimate.isPrepaid && estimate.finalCents > estimate.depositCents;
-  const isFull = isPayingInFull && canChoose;
+  // The company charges the whole total when booking (no deposit): the same lines as paying in full, with no choice to make.
+  const isFull = (isPayingInFull && canChoose) || (estimate !== undefined && estimate.isPrepaid && estimate.finalCents <= estimate.depositCents);
   const notes = estimate === undefined ? [] : [
-    isFull ? t('reservation.packageSummary.table.noteFull') : estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
+    isFull && canChoose ? t('reservation.packageSummary.table.noteFull') : estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
     ...(discountCents > 0 && estimate.isPrepaid ? [t('reservation.packageSummary.table.noteCoupon')] : []),
   ];
   return (

@@ -399,6 +399,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Sua pré-reserva foi registrada e *as datas ficam reservadas para você até {{holdDeadline}}*.\n\nSinal: *{{depositAmount}}* (valor total: {{totalAmount}}). O código vem na mensagem abaixo 👇\n\nA reserva fica garantida quando o pagamento do sinal for confirmado. Sem pagamento até o prazo, as datas voltam a ficar livres.',
     placeholders: ['{{holdDeadline}}', '{{depositAmount}}', '{{totalAmount}}'],
   },
+  reservation_hold_confirmed_full: {
+    label: 'Pré-reserva paga registrada (valor total)',
+    description: 'No lugar de "Pré-reserva paga registrada" quando a empresa cobra o valor total na reserva (sem sinal). {{holdDeadline}} é o prazo para pagar; {{totalAmount}} o valor total.',
+    defaultBody: 'Prontinho! 🎉 Sua pré-reserva foi registrada e *as datas ficam reservadas para você até {{holdDeadline}}*.\n\nValor total: *{{totalAmount}}*. O código vem na mensagem abaixo 👇\n\nA reserva fica garantida quando o pagamento for confirmado. Sem pagamento até o prazo, as datas voltam a ficar livres.',
+    placeholders: ['{{holdDeadline}}', '{{totalAmount}}'],
+  },
   payment_refunded: {
     label: 'Pagamento estornado',
     description: 'Enviado ao hóspede quando um estorno da reserva é confirmado pelo Asaas, só dentro das 24 horas desde a última mensagem dele (fora disso vai só o e-mail). {{reservationCode}} é o código da reserva.',
@@ -413,7 +419,7 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   reservation_hold_expired: {
     label: 'Pré-reserva paga: prazo encerrado',
-    description: 'Enviado uma vez ao hóspede quando o prazo do sinal termina sem pagamento e as datas voltam a ficar livres. {{reservationCode}} é o código da reserva; {{bookingUrl}}, o link do site para reservar de novo.',
+    description: 'Enviado uma vez ao hóspede quando o prazo para pagar a pré-reserva termina sem pagamento e as datas voltam a ficar livres. {{reservationCode}} é o código da reserva; {{bookingUrl}}, o link do site para reservar de novo.',
     defaultBody: 'O prazo da sua pré-reserva *{{reservationCode}}* terminou e as datas voltaram a ficar livres 🕒\n\nSe ainda quiser, é só reservar de novo por aqui: {{bookingUrl}} — ou responda esta mensagem que a gente te ajuda.',
     placeholders: ['{{reservationCode}}', '{{bookingUrl}}'],
   },

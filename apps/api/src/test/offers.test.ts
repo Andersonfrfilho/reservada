@@ -153,7 +153,7 @@ beforeAll(async () => {
   context = await createTestContext({ now: () => NOW });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
-  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
   packageId = await createPackage('Chalé das ofertas');
   otherPackageId = await createPackage('Chalé sem oferta');
 }, 60_000);

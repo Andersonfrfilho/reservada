@@ -46,7 +46,7 @@
     },
     "statusHint": {
       "pending": "A equipe ainda vai confirmar este pedido.",
-      "awaiting_payment": "As datas estão reservadas até o prazo para pagar o sinal.",
+      "awaiting_payment": "As datas estão reservadas até o prazo para pagar.",
       "payment_confirming": "O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.",
       "confirmed": "Reserva confirmada.",
       "expired": "O prazo para pagar terminou e as datas foram liberadas.",
@@ -107,7 +107,7 @@
     "seeDates": "Ver datas e reservar",
     "otherDates": "Outras datas: pedir orçamento",
     "requestQuote": "Pedir orçamento",
-    "eventContractNote": "A data fica confirmada com o sinal pago e o contrato assinado: a equipe combina o contrato com você.",
+    "eventContractNote": "A data fica confirmada com o pagamento feito e o contrato assinado: a equipe combina o contrato com você.",
     "hint": "Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede."
   },
   "carousel": {

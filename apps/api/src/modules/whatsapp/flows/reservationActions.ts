@@ -369,7 +369,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
       const { hold } = reservation;
       const confirmation = await botTexts.renderBotText({
-        tenantId: session.companyId, key: isHold && hold?.expiresAt ? 'reservation_hold_confirmed' : 'reservation_confirmed',
+        tenantId: session.companyId, key: isHold && hold?.expiresAt ? (hold.balanceCents <= 0 ? 'reservation_hold_confirmed_full' : 'reservation_hold_confirmed') : 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
       const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment });

@@ -79,7 +79,7 @@ beforeAll(async () => {
     tenantId, input: { category: 'lodging', name: 'Chalé do estado', priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
   })).id;
   expect((await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } })).status).toBe(204);
-  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
   expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
   expect(dataOf<{ lastTestStatus: string }>((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).body).lastTestStatus).toBe('valid');
   guestCookie = await signUpGuest({ context, slug: SLUG, phone: GUEST_PHONE, cpf: buildValidCpf(950), ip: 'guest-state-signup', name: 'Hóspede Estado Fictício' });

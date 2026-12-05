@@ -8,7 +8,7 @@ import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL }
 
 const NOW = new Date('2030-06-15T15:00:00Z');
 const TODAY = '2030-06-15';
-const RULES = resolveBookingRules({ isPrepaidBookingEnabled: true, depositPercent: 30, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 10, holdMinutesByChannel: { whatsapp: 120, site: 1440, panel: 600 } });
+const RULES = resolveBookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 30, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 10, holdMinutesByChannel: { whatsapp: 120, site: 1440, panel: 600 } });
 const terms = (overrides: Partial<Parameters<typeof buildPaymentTerms>[0]> = {}) => buildPaymentTerms({
   totalCents: 100_000, rules: RULES, checkIn: '2030-08-02', today: TODAY, now: NOW, channel: QUOTE_CHANNEL.SITE, ...overrides,
 });
@@ -26,6 +26,15 @@ describe('buildPaymentTerms', () => {
   test('a package percent replaces the company one', () => {
     expect(terms({ depositPercentOverride: 50 })).toMatchObject({ depositPercent: 50, depositCents: 50_000, balanceCents: 50_000 });
     expect(terms({ depositPercentOverride: 100 })).toMatchObject({ depositCents: 100_000, balanceCents: 0, balanceDueOn: null, isFullPaymentDue: false });
+  });
+
+  test('full plan (the product default): the whole total now, no balance, whatever the company or package deposit', () => {
+    const full = resolveBookingRules({ isPrepaidBookingEnabled: true, depositPercent: 30 });
+    expect(full.paymentPlan).toBe('full');
+    expect(terms({ rules: full, depositPercentOverride: 50 })).toMatchObject({ depositPercent: 100, depositCents: 100_000, balanceCents: 0, balanceDueOn: null, isFullPaymentDue: false });
+    // Inside what would be the balance window nothing changes: there is no balance and no "balance date has passed" reason.
+    expect(terms({ rules: full, checkIn: '2030-06-18' })).toMatchObject({ depositCents: 100_000, balanceCents: 0, balanceDueOn: null, isFullPaymentDue: false });
+    expect(terms({ rules: full }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO]);
   });
 
   test('deposit + balance is always the total, whatever the rounding', () => {
@@ -56,7 +65,7 @@ describe('buildPaymentTerms', () => {
   });
 
   test('boleto stays available when the whole total is due, as long as check-in is far enough', () => {
-    const near = resolveBookingRules({ isPrepaidBookingEnabled: true, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 3 });
+    const near = resolveBookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 3 });
     const result = terms({ rules: near, checkIn: '2030-06-20' });
     expect(result.isFullPaymentDue).toBe(true);
     expect(result.paymentMethods).toContain(PAYMENT_METHOD.BOLETO);

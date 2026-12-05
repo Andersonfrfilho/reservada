@@ -3,10 +3,13 @@ import { request } from './http';
 
 // `required`: whoever books inside the cancellation deadline pays the deposit and accepts its term (any payment method).
 export type SecurityDepositMode = 'none' | 'required';
+// `full`: the whole total is charged when booking; `deposit`: a deposit now and the balance before the check-in.
+export type PaymentPlan = 'full' | 'deposit';
 export type CancellationBand = { minDaysBeforeCheckIn: number; refundPercent: number };
 
 export type BookingRules = {
   isPrepaidBookingEnabled: boolean;
+  paymentPlan: PaymentPlan;
   holdMinutesByChannel: { whatsapp: number; site: number; panel: number };
   boletoExtraBusinessDays: number;
   boletoMinDaysBeforeCheckIn: number;

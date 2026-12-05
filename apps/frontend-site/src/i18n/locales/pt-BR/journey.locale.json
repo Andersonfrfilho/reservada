@@ -20,8 +20,8 @@
   },
   "hint": {
     "request": "Recebemos o seu pedido. A equipe confirma pelo WhatsApp e a reserva muda para Confirmada.",
-    "held": "As suas datas ficam reservadas até o prazo para pagar o sinal.",
-    "payment": "Pague o sinal para garantir a reserva. Assim que o pagamento for aprovado, seguimos para a confirmação.",
+    "held": "As suas datas ficam reservadas até o prazo para pagar.",
+    "payment": "Faça o pagamento para garantir a reserva. Assim que o pagamento for aprovado, seguimos para a confirmação.",
     "clearing": "O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas e você não precisa fazer nada.",
     "confirmed": "Tudo certo: a sua reserva está garantida.",
     "expired": "O prazo para pagar terminou e as datas foram liberadas. Para reservar de novo, faça um novo pedido ou fale com a equipe.",

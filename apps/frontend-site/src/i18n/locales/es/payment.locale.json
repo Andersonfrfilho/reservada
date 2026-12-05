@@ -1,6 +1,7 @@
 {
   "description": "Seña de la reserva",
-  "creating": "Estamos preparando el pago de la seña. Si hay algún problema, se avisa al equipo y se pone en contacto; las fechas siguen reservadas hasta el plazo.",
+  "descriptionFull": "Pago de la reserva",
+  "creating": "Estamos preparando el pago. Si hay algún problema, se avisa al equipo y se pone en contacto; las fechas siguen reservadas hasta el plazo.",
   "failed": "No pudimos generar el pago ahora. Se avisó al equipo y se pondrá en contacto; las fechas siguen reservadas hasta el plazo.",
   "clearing": "El pago fue aprobado y espera la acreditación. Las fechas siguen reservadas; te avisamos cuando se confirme la reserva.",
   "boletoLater": "El boleto aún no está listo. Estará en Mi cuenta en cuanto se genere; si no aparece en unos minutos, inténtelo de nuevo allí o hable con el equipo. Las fechas siguen reservadas hasta el plazo.",

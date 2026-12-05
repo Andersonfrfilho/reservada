@@ -71,7 +71,7 @@ const jobsOf = (reservationId: string) => context.application.reservationJobs.qu
 const rowOf = async (reservationId: string) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0];
 
 async function enablePrepaid(body: Record<string, unknown> = {}): Promise<void> {
-  const response = await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, ...body } });
+  const response = await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', ...body } });
   expect(response.status).toBe(200);
 }
 

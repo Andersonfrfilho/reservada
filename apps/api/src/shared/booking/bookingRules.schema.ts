@@ -27,6 +27,7 @@ export const bookingRulesSchema = z.object({
   }).prefault({}),
   boletoExtraBusinessDays: boundedInteger({ range: LIMITS.boletoExtraBusinessDays, fallback: DEFAULTS.boletoExtraBusinessDays }),
   boletoMinDaysBeforeCheckIn: boundedInteger({ range: LIMITS.boletoMinDaysBeforeCheckIn, fallback: DEFAULTS.boletoMinDaysBeforeCheckIn }),
+  cardMinDaysBeforeCheckIn: boundedInteger({ range: LIMITS.cardMinDaysBeforeCheckIn, fallback: DEFAULTS.cardMinDaysBeforeCheckIn }),
   depositPercent: boundedInteger({ range: LIMITS.depositPercent, fallback: DEFAULTS.depositPercent }),
   balanceDueDaysBeforeCheckIn: boundedInteger({ range: LIMITS.balanceDueDaysBeforeCheckIn, fallback: DEFAULTS.balanceDueDaysBeforeCheckIn }),
   balanceReminderDaysBeforeDue: boundedInteger({ range: LIMITS.balanceReminderDaysBeforeDue, fallback: DEFAULTS.balanceReminderDaysBeforeDue }),

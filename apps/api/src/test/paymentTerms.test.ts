@@ -58,6 +58,14 @@ describe('buildPaymentTerms', () => {
     expect(terms({ checkIn: '2030-06-24' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD]);
   });
 
+  test('check-in closer than the card minimum: only Pix', () => {
+    expect(terms({ checkIn: '2030-06-17' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX]);
+    expect(terms({ checkIn: '2030-06-15' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX]);
+    expect(terms({ checkIn: '2030-06-18' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD]);
+    const always = resolveBookingRules({ isPrepaidBookingEnabled: true, cardMinDaysBeforeCheckIn: 0 });
+    expect(terms({ rules: always, checkIn: '2030-06-16' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD]);
+  });
+
   test('the hold expires by channel, from the injected clock (the bot uses the WhatsApp time)', () => {
     expect(terms({ channel: QUOTE_CHANNEL.BOT }).holdExpiresAt).toBe('2030-06-15T17:00:00.000Z');
     expect(terms({ channel: QUOTE_CHANNEL.SITE }).holdExpiresAt).toBe('2030-06-16T15:00:00.000Z');

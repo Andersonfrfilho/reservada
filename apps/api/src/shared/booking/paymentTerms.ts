@@ -53,6 +53,16 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MILLISECONDS_PER_DAY);
 }
 
+// Pix always; card and boleto only with the check-in far enough (each with its own minimum days).
+function paymentMethodsFor(params: { readonly daysUntilCheckIn: number; readonly rules: BookingRules }): PaymentMethod[] {
+  const { daysUntilCheckIn, rules } = params;
+  return [
+    PAYMENT_METHOD.PIX,
+    ...(daysUntilCheckIn >= rules.cardMinDaysBeforeCheckIn ? [PAYMENT_METHOD.CARD] : []),
+    ...(daysUntilCheckIn >= rules.boletoMinDaysBeforeCheckIn ? [PAYMENT_METHOD.BOLETO] : []),
+  ];
+}
+
 export function buildPaymentTerms(params: {
   readonly totalCents: number;
   readonly rules: BookingRules;
@@ -83,7 +93,7 @@ export function buildPaymentTerms(params: {
   const holdMinutes = rules.holdMinutesByChannel[params.channel === QUOTE_CHANNEL.BOT ? 'whatsapp' : params.channel];
   return {
     isPrepaidBookingEnabled: true, depositPercent, depositCents, balanceCents, balanceDueOn: balanceCents > 0 ? balanceDueOn : null, isFullPaymentDue,
-    paymentMethods: daysUntilCheckIn >= rules.boletoMinDaysBeforeCheckIn ? [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO] : [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD],
+    paymentMethods: paymentMethodsFor({ daysUntilCheckIn, rules }),
     holdExpiresAt: holdDeadlineOf({ now: params.now, holdMinutes, daysUntilCheckIn, checkIn: params.checkIn }).toISOString(),
   };
 }

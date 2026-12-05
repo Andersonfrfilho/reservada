@@ -12,6 +12,7 @@ export const BOOKING_RULES_LIMITS = {
   holdMinutes: { minimum: 15, maximum: 10_080 },
   boletoExtraBusinessDays: { minimum: 0, maximum: 10 },
   boletoMinDaysBeforeCheckIn: { minimum: 0, maximum: 365 },
+  cardMinDaysBeforeCheckIn: { minimum: 0, maximum: 365 },
   depositPercent: { minimum: 1, maximum: 100 },
   balanceDueDaysBeforeCheckIn: { minimum: 0, maximum: 90 },
   balanceReminderDaysBeforeDue: { minimum: 0, maximum: 30 },
@@ -30,6 +31,8 @@ export const BOOKING_RULES_DEFAULTS = {
   holdMinutesByChannel: { whatsapp: 120, site: 1440, panel: 1440 },
   boletoExtraBusinessDays: 3,
   boletoMinDaysBeforeCheckIn: 10,
+  // Check-in closer than this: only Pix (a card paid at the last minute is the riskiest to be disputed). 0 = card always.
+  cardMinDaysBeforeCheckIn: 3,
   // A package may override the deposit later (details.pricing); until then every package uses this one.
   depositPercent: 50,
   balanceDueDaysBeforeCheckIn: 7,

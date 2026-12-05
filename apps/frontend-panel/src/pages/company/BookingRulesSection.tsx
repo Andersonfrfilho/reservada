@@ -91,6 +91,8 @@ export function BookingRulesSection(): ReactNode {
         <Stepper label="Lembrete do saldo" hint="Quantos dias antes do vencimento o hóspede é lembrado." value={rules.balanceReminderDaysBeforeDue} minimum={0} maximum={30}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceReminderDaysBeforeDue) => change({ balanceReminderDaysBeforeDue })} />
         </>}
+        <Stepper label="Cartão: antecedência mínima" hint="Com a entrada mais perto do que isso, só Pix (cartão pago em cima da hora é o mais contestado). 0 = cartão sempre." value={rules.cardMinDaysBeforeCheckIn} minimum={0} maximum={365}
+          unit={(value) => `${daysUnit(value)} antes`} onChange={(cardMinDaysBeforeCheckIn) => change({ cardMinDaysBeforeCheckIn })} />
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}

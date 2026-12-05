@@ -505,7 +505,7 @@ describe('the provider has the last word on every payment', () => {
 });
 
 describe('card link: the payment that paid is not the charge, and the link ties them together', () => {
-  test('the notice carries pay_… and the link: it matches the charge, confirms, and stores the payment id', async () => {
+  test('the notice carries pay_… and the link: it matches the charge, confirms at the card approval, and stores the payment id', async () => {
     const hold = await placeHold(nextDates(), 'card');
     expect(hold.paymentId).toStartWith('link:');
     const linkId = hold.paymentId.slice('link:'.length);
@@ -513,9 +513,10 @@ describe('card link: the payment that paid is not the charge, and the link ties 
     const body = { id: `evt_link_${Date.now()}`, event: 'PAYMENT_CONFIRMED', dateCreated: '2033-01-01 10:00:00', payment: { id: paymentId, value: hold.depositCents / 100, billingType: 'CREDIT_CARD', paymentLink: linkId } };
     expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
     await runWorker();
-    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    // Owner decision 2026-12-05: the card's approval confirms the stay at once; the money clearing later changes nothing.
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved', provider_payment_id: paymentId });
-    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
     fakeAsaas.markPaid(paymentId, 'RECEIVED');
     expect((await send({ body: { ...body, id: `evt_link_received_${Date.now()}`, event: 'PAYMENT_RECEIVED' }, token: WEBHOOK_TOKEN })).status).toBe(200);
     await runWorker();

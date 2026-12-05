@@ -1106,7 +1106,7 @@ describe('guest e-mails of a paid pre-reservation', () => {
     expect(textOf(received.html)).toContain('Saldo restante');
     const confirmed = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Reserva ${hold.code} confirmada`));
     expect(confirmed.html).toContain('Criar minha senha');
-    expect(confirmed.html).toMatch(/redefinir-senha\?token=[A-Za-z0-9_-]+&amp;modo=criar/);
+    expect(confirmed.html).toMatch(/redefinir-senha\?token=[A-Za-z0-9_-]+&amp;acao=criar/);
     await settleMail();
     expect((await listOutbox()).filter((mail) => mail.toAddress === email && mail.subject.includes('Pagamento recebido')).length).toBe(1);
     const token = /token=([A-Za-z0-9_-]+)/.exec(confirmed.html)?.[1] ?? '';

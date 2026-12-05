@@ -19,8 +19,8 @@ const INVALID_LINK = 'INVALID_OR_EXPIRED_LINK';
 export function ResetPasswordPage(): ReactNode {
   const [parameters] = useSearchParams();
   const token = parameters.get('token') ?? '';
-  // The link of a confirmed reservation creates the first password ("modo=criar"); the reset link changes it.
-  const isCreate = parameters.get('modo') === 'criar';
+  // The link of a confirmed reservation creates the first password ("acao=criar"; "modo" is taken and stripped by lib/claimToken.ts); the reset link changes it.
+  const isCreate = parameters.get('acao') === 'criar';
   const [isLinkDead, setIsLinkDead] = useState(token === '');
   const siteName = useSiteName();
   const [password, setPassword] = useState('');

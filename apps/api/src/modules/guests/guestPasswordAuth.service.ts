@@ -21,7 +21,8 @@ import { toGuestMe, type GuestMe, type GuestRow, type GuestsService } from './gu
 const CONFIRM_EMAIL_PATH = '/conta/confirmar-email';
 const RESET_PASSWORD_PATH = '/conta/redefinir-senha';
 const TOKEN_QUERY = 'token';
-const MODE_QUERY = 'modo';
+// Not "modo": the site strips that name from every URL on load (account invite hint, lib/claimToken.ts).
+const MODE_QUERY = 'acao';
 const CREATE_MODE = 'criar';
 export const PASSWORD_SETUP_CHANNEL = { EMAIL: 'email', WHATSAPP: 'whatsapp' } as const;
 export type PasswordSetupChannel = (typeof PASSWORD_SETUP_CHANNEL)[keyof typeof PASSWORD_SETUP_CHANNEL];

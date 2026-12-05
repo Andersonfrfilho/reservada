@@ -31,6 +31,8 @@ type DateRangeMonthProps = {
   readonly describeDay?: (date: Date) => string | undefined;
   // Fixed-length packages: the end a start implies, so hovering a start day previews the whole stay (Friday to Sunday).
   readonly previewEnd?: (date: Date) => Date | undefined;
+  // Days a valid arrival covers (the nights after an entry day and the departure): shown as part of the package, not greyed out.
+  readonly isPackageDay?: (date: Date) => boolean;
 };
 
 function isSameDay(first: Date | undefined, second: Date | undefined): boolean {
@@ -69,7 +71,7 @@ function buildTip(date: Date, isHeld: boolean, note: string | undefined): string
   return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
-function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
+function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd, isPackageDay }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
   const { checkIn, checkOut, hover, focusDate } = selection;
   const hoverEnd = checkIn === undefined && hover !== undefined && previewEnd !== undefined && hover >= today() && !(isHeld?.(hover) ?? false) && !(isClosed?.(hover) ?? false) && !(isBlocked?.(hover) ?? false) ? previewEnd(hover) : undefined;
   const bandStart = checkIn ?? (hoverEnd === undefined ? undefined : hover);
@@ -83,9 +85,10 @@ function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBloc
   const isHard = date < today() || held || closed;
   const isRefused = !isHard && (isBlocked?.(date) ?? false);
   const isStartable = !isHard && !isRefused && isBlocked !== undefined;
+  const isInPackage = isRefused && (isPackageDay?.(date) ?? false);
   return (
-    <button type="button" className={`${buildClassName(date, selection, end, hoverEnd !== undefined)}${isStartable ? ' is-startable' : ''}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
-      data-start-label={isSameDay(date, checkIn) ? t('booking.dates.startLabel') : undefined}
+    <button type="button" className={`${buildClassName(date, selection, end, hoverEnd !== undefined)}${isStartable ? ' is-startable' : ''}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}${isInPackage ? ' is-package-day' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+      data-start-label={isSameDay(date, checkIn) ? t('booking.dates.startLabel') : isSameDay(date, checkOut) ? t('booking.dates.endLabel') : undefined}
       data-nights={isPreviewEnd && checkIn !== undefined ? t('booking.dates.nights', { count: diffInDays(checkIn, date) }) : undefined}
       data-tip={buildTip(date, held, note)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : t('booking.dates.dayLabelHoliday', { name: holiday })}${held ? t('booking.dates.dayLabelHeld') : ''}${note === undefined ? '' : `, ${note}`}`}
       aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}
@@ -107,7 +110,7 @@ function HolidayNotes({ monthStart }: { readonly monthStart: Date }): ReactNode 
 }
 
 // The prototype's buildMonth: day grid with range band, holiday ring and the month's holiday notes.
-export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd }: DateRangeMonthProps): ReactNode {
+export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd, isPackageDay }: DateRangeMonthProps): ReactNode {
   const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const title = formatDateValue(monthStart, { month: 'long', year: 'numeric' });
   const weekdayHeaders = weekdayNames('narrow');
@@ -119,7 +122,7 @@ export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHov
         {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} className="day-blank" />)}
         {Array.from({ length: total }, (_, index) => (
           <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} {...(onRefused ? { onRefused } : {})} onHover={onHover} {...(isHeld ? { isHeld } : {})} {...(isBlocked ? { isBlocked } : {})}
-            {...(isClosed ? { isClosed } : {})} {...(describeDay ? { describeDay } : {})} {...(previewEnd ? { previewEnd } : {})} />
+            {...(isClosed ? { isClosed } : {})} {...(describeDay ? { describeDay } : {})} {...(previewEnd ? { previewEnd } : {})} {...(isPackageDay ? { isPackageDay } : {})} />
         ))}
       </div>
       <HolidayNotes monthStart={monthStart} />

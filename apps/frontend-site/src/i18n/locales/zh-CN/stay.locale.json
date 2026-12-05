@@ -13,7 +13,7 @@
     "holiday": "假日：{name}"
   },
   "calendar": {
-    "startDaysOnly": "日历中仅开放可作为套餐起始日的日期。",
+    "startDaysOnly": "您只需选择入住日（绿色圆圈）。之后直到退房的日子都已包含在套餐中。",
     "noArrivalsOrDepartures": "{weekday}不办理入住和退房",
     "noArrivals": "{weekday}不办理入住",
     "noDepartures": "{weekday}不办理退房",

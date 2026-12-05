@@ -87,6 +87,7 @@
     "suggestions": "Date suggestions",
     "seasonNotices": "Season notices",
     "holidayLegend": "Holiday",
+    "startLabel": "start",
     "startableLegend": "Available to start",
     "struckLegend": "Faded: not a start day",
     "tapDate": "Tap the date",

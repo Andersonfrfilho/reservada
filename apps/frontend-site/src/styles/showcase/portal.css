@@ -161,6 +161,11 @@
 .showcase .pay-choice label.is-selected { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
 .showcase .pay-choice input { margin: 0; accent-color: var(--teal-dark); }
 .showcase .summary-table-note.is-reason { margin: 0 0 8px; opacity: 1; font-size: 0.84rem; font-weight: 600; }
-.showcase .pay-methods { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-.showcase .pay-methods label { min-width: 0; }
-.showcase .pay-methods .icon { flex: none; width: 18px; height: 18px; }
+.showcase .package-summary { display: block; container-type: inline-size; }
+/* Ways to pay: one full-width row each on a phone; side by side in equal columns once they fit on one line. */
+.showcase .pay-method-choice { grid-template-columns: 1fr; }
+.showcase .pay-method-choice label { min-width: 0; }
+.showcase .pay-method-choice label span { white-space: nowrap; }
+.showcase .pay-method-choice .icon { flex: none; width: 18px; height: 18px; color: var(--teal-dark); }
+@container (min-width: 440px) { .showcase .pay-method-choice[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 660px) { .showcase .pay-method-choice[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

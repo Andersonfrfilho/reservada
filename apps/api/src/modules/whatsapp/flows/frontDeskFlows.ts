@@ -104,7 +104,7 @@ export function buildMenuFlow(params: {
   byAnswer[NAV_OPTION.LANGUAGE[0]] = flowTarget(FLOW_KEY.LANGUAGE);
   nodes['menu'] = choiceNode({
     id: 'menu', question: texts.menu_prompt, listButtonLabel: texts.menu_button, options, descriptions, byAnswer,
-    byKeyword: { ...Object.fromEntries(NO_KEYWORDS.map((keyword) => [keyword, 'goodbye'])), ...faqEntries.routes }, fallback: texts.fallback,
+    byKeyword: faqEntries.routes, fallback: texts.fallback,
   });
   return hasReservation
     ? { key: FLOW_KEY.MENU_GUEST, label: 'Menu principal (com reserva)', startNodeId: 'menu', nodes }
@@ -137,7 +137,7 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
       anything_else: choiceNode({
         id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.MENU, NAV_OPTION.HUMAN, NAV_OPTION.THANKS],
         byAnswer: { menu: MENU_ENTRY, human: flowTarget(FLOW_KEY.HUMAN_REQUEST), thanks: 'goodbye' },
-        byKeyword: faqEntries.routes, fallback: texts.fallback,
+        byKeyword: { ...Object.fromEntries(NO_KEYWORDS.map((keyword) => [keyword, 'goodbye'])), ...faqEntries.routes }, fallback: texts.fallback,
       }),
     },
   };

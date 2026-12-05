@@ -220,7 +220,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     welcomeSurprise: { isEnabled: isWelcomeSurpriseEnabled(settings) },
     packageChoice: { isUndecidedAllowed: isUndecidedPackageAllowed(settings) },
     siteChat: { isEnabled: isSiteChatEnabled(settings) },
-    booking: { isPrepaidEnabled: resolveBookingRules(settings.bookingRules).isPrepaidBookingEnabled },
+    booking: { isPrepaidEnabled: resolveBookingRules(settings.bookingRules).isPrepaidBookingEnabled, isPaymentDetailInSummary: resolveBookingRules(settings.bookingRules).isPaymentDetailInSummary },
     assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }

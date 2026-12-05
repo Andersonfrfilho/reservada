@@ -97,7 +97,7 @@ export type SitePresentation = {
   readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
   // The robot's chat on the site and in the guest area; absent means off (older payloads).
   readonly siteChat?: { readonly isEnabled: boolean };
-  readonly booking?: { readonly isPrepaidEnabled: boolean };
+  readonly booking?: { readonly isPrepaidEnabled: boolean; readonly isPaymentDetailInSummary?: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

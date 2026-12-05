@@ -20,6 +20,7 @@ const holdMinutes = (fallback: number) => boundedInteger({ range: LIMITS.holdMin
 export const bookingRulesSchema = z.object({
   isPrepaidBookingEnabled: z.boolean().default(DEFAULTS.isPrepaidBookingEnabled),
   paymentPlan: z.enum(PAYMENT_PLANS).default(DEFAULTS.paymentPlan),
+  isPaymentDetailInSummary: z.boolean().default(DEFAULTS.isPaymentDetailInSummary),
   holdMinutesByChannel: z.object({
     whatsapp: holdMinutes(DEFAULTS.holdMinutesByChannel.whatsapp),
     site: holdMinutes(DEFAULTS.holdMinutesByChannel.site),

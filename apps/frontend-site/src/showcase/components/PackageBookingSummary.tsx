@@ -9,6 +9,7 @@ import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { formatDate } from '../../lib/format';
 import { formatHoldDeadline } from '../../lib/holdDeadline';
+import { effectivePaymentMethod, offeredPaymentMethods, type PayMethod } from '../../lib/paymentMethods';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
@@ -22,7 +23,6 @@ type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly 
   // The way to pay the hold; a boleto needs the CPF typed on the form, so a signed-in guest (no CPF on the form) is not offered it.
   readonly paymentMethod?: PayMethod | undefined; readonly onPaymentMethodChange?: ((method: PayMethod) => void) | undefined; readonly isBoletoAllowed?: boolean | undefined };
 
-type PayMethod = 'pix' | 'card' | 'boleto';
 const METHOD_ICON: Readonly<Record<PayMethod, 'qr' | 'credit-card' | 'receipt'>> = { pix: 'qr', card: 'credit-card', boleto: 'receipt' };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
@@ -47,8 +47,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const itemized = checkIn === '' || quote?.status !== 'priced' ? undefined : estimatePrice({
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
-  const methods: readonly PayMethod[] = quote?.status !== 'priced' ? [] : (quote.paymentMethods ?? []).filter((method) => method !== 'boleto' || isBoletoAllowed);
-  const chosenMethod: PayMethod | undefined = paymentMethod !== undefined && methods.includes(paymentMethod) ? paymentMethod : methods[0];
+  const methods = offeredPaymentMethods({ quote, isBoletoAllowed });
+  const chosenMethod = effectivePaymentMethod({ chosen: paymentMethod, offered: methods });
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents, balanceDueOn: quote.balanceDueOn ?? null,
     deadline: formatHoldDeadline({ expiresAt: chosenMethod === 'boleto' ? quote.boletoHoldExpiresAt ?? quote.holdExpiresAt : quote.holdExpiresAt, timeZone }),
@@ -68,7 +68,6 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   ];
   return (
     <div className="portal-note package-summary" role="status">
-      <Icon name="clock" />
       <div className="summary-table-wrap">
         {isPaymentMissing ? <p className="summary-table-note is-reason" role="note">{t('reservation.packageSummary.noPaymentReason')}</p> : null}
         <table className="summary-table">
@@ -95,7 +94,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
           </fieldset>
         ) : null}
         {estimate?.isPrepaid && methods.length > 1 && onPaymentMethodChange !== undefined ? (
-          <fieldset className="pay-choice pay-methods">
+          <fieldset className="pay-choice pay-method-choice" data-count={methods.length}>
             <legend>{t('reservation.packageSummary.table.methodLegend')}</legend>
             {methods.map((method) => (
               <label key={method} className={method === chosenMethod ? 'is-selected' : ''}>

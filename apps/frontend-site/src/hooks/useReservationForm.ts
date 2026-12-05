@@ -21,6 +21,7 @@ import { beginConversion } from '../lib/marketingContext';
 import { trackReservationRequest } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
 import { EMPTY_WELCOME } from '../lib/welcome';
+import { effectivePaymentMethod, type PayMethod } from '../lib/paymentMethods';
 import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 import { useCompanyLookup, type CompanyLookupState } from '../showcase/hooks/useCompanyLookup';
 
@@ -50,6 +51,14 @@ const EMPTY_VALUES: ReservationFormValues = {
 const SERVER_FIELD_ALIASES: Readonly<Record<string, keyof ReservationFormValues>> = { 'billing.cnpj': 'cnpj', 'billing.legalName': 'legalName' };
 const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
 
+// Refusals on choices the form has no field message for (the way to pay, paying in full, the price option, the pet, the captcha):
+// shown as the form's message next to the send button, never stored as an invisible field error.
+const SUMMARY_SERVER_FIELDS = ['paymentMethod', 'payInFull', 'priceOptionKey', 'hasPet', 'captchaToken', 'kind'] as const;
+
+function paymentMethodBody(method: PayMethod | undefined): { readonly paymentMethod?: PayMethod } {
+  return method === undefined ? {} : { paymentMethod: method };
+}
+
 export type SubmitOutcome = 'sent' | 'details' | 'failed';
 
 type InitialValues = Partial<ReservationFormValues> & { readonly party?: PartyDraft };
@@ -77,6 +86,8 @@ export type ReservationFormState = {
   readonly setPartyLimits: (limits: PartyLimits) => void;
   // The pricing of the chosen package, set by the dialog on every render: profiles that follow the party pick the option and refuse a party none takes.
   readonly setPricing: (pricing: PackagePricing | undefined) => void;
+  // The ways to pay the latest quote offers: only one of them is ever sent.
+  readonly setOfferedPaymentMethods: (methods: readonly PayMethod[]) => void;
   readonly setSecurityDepositTermRequired: (isRequired: boolean) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
@@ -96,6 +107,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
   const limitsRef = useRef<PartyLimits>({});
   const pricingRef = useRef<PackagePricing | undefined>(undefined);
+  const offeredMethodsRef = useRef<readonly PayMethod[]>([]);
   // The quote says the stay falls inside the cancellation deadline: the deposit term must be ticked before sending.
   const isTermRequiredRef = useRef(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -198,7 +210,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
       ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       ...(values.payInFull ? { payInFull: true } : {}),
-      ...(values.paymentMethod === '' ? {} : { paymentMethod: values.paymentMethod }),
+      ...paymentMethodBody(effectivePaymentMethod({ chosen: values.paymentMethod, offered: offeredMethodsRef.current })),
       ...(values.securityDepositTermVersion === '' ? {} : { securityDepositTermVersion: values.securityDepositTermVersion }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
@@ -208,6 +220,11 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
 
   // Server refusals come keyed by path: the company fields belong to the first step, `companions.N.*` to the second.
   function applyServerErrors(fieldErrors: Readonly<Record<string, string>>): SubmitOutcome | undefined {
+    const summaryMessage = SUMMARY_SERVER_FIELDS.map((field) => fieldErrors[field]).find((message) => message !== undefined);
+    if (summaryMessage !== undefined) {
+      setSubmitError(summaryMessage);
+      return 'failed';
+    }
     const companionIssues: Record<number, CompanionDraftErrors> = {};
     let hasCompanionIssue = false;
     for (const [path, message] of Object.entries(fieldErrors)) {
@@ -272,6 +289,6 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

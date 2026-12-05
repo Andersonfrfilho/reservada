@@ -33,6 +33,7 @@ import { PartyOffersOptIn } from './PartyOffersOptIn';
 import { PartyFields } from './PartyFields';
 import { babiesOf, childrenAgesOf, initialPartyOf } from '../../lib/party';
 import { PackageBookingSummary } from './PackageBookingSummary';
+import { offeredPaymentMethods } from '../../lib/paymentMethods';
 import { CompanyBookingFields } from './CompanyBookingFields';
 import { DateRangePicker } from './DateRangePicker';
 import { Icon } from './Icon';
@@ -95,6 +96,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode, contact: { phone: values.guestPhone.replace(/\D/g, ''), email: values.guestEmail.trim() } }),
   } satisfies StayQuoteBody) : undefined);
   const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
+  form.setOfferedPaymentMethods(offeredPaymentMethods({ quote, isBoletoAllowed: guest === undefined }));
   const securityDeposit = holdOutcome !== 'request' && quote?.status === 'priced' ? quote.securityDeposit ?? undefined : undefined;
   form.setSecurityDepositTermRequired(securityDeposit !== undefined);
   const isEvent = values.kind === 'event';

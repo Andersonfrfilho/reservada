@@ -182,7 +182,7 @@ describe('expire_hold on a hold past its deadline', () => {
     await makeDueByDatabaseClock(reservationId);
     await run(handlerWith(recordingNotifier().notifier), await expireHoldJobOf(reservationId));
     expect(await couponStatusOf(reservationId)).toBe('released');
-    const { changed } = await context.application.services.reservationsService.setStatusBySystem({ tenantId, reservationId, from: ['expired'], to: 'confirmed', origin: 'asaas', reason: 'late payment' });
+    const { changed } = await context.application.services.reservationsService.setStatusBySystem({ tenantId, reservationId, from: ['expired'], to: 'confirmed', origin: 'stripe', reason: 'late payment' });
     expect(changed).toBe(true);
     expect(await couponStatusOf(reservationId)).toBe('redeemed');
   });

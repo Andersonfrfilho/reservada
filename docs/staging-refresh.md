@@ -14,7 +14,7 @@ Serviço cron **só no ambiente staging** (`deploy/staging-refresh/`, código em
    fictícios (`Hóspede N`, telefones `550N…`, e-mails `@exemplo.invalid`); CPF, documentos e endereços somem.
 4. Devolve o que é do staging: senha das contas da equipe que existem nos dois (quem só existe em produção usa
    "Esqueci minha senha", o e-mail cai no Mailpit), contas da equipe só do staging e as conexões de teste
-   (Asaas, Beds24, certificado, linhas Evolution).
+   (Stripe, Beds24, certificado, linhas Evolution).
 5. Trava (`assertNoPersonalData.sql`): se sobrar e-mail ou celular fora das tabelas de configuração, para sem tocar
    no staging.
 6. Substitui o banco do staging numa transação só (`pg_restore --clean --single-transaction`) e copia do bucket de

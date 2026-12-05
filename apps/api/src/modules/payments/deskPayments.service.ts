@@ -56,7 +56,7 @@ export class DeskPaymentsService {
 
   async record(params: RecordDeskParams): Promise<ChargeWithRefundsDto> {
     const { actor } = params;
-    if (!MANUAL_CHARGE_METHOD_VALUES.includes(params.method as never)) throw new ValidationError('No balcão só débito, dinheiro ou transferência; Pix, cartão e boleto passam pelo Asaas');
+    if (!MANUAL_CHARGE_METHOD_VALUES.includes(params.method as never)) throw new ValidationError('No balcão só débito, dinheiro ou transferência; Pix, cartão e boleto passam pela Stripe');
     if (params.receiptObjectKey !== undefined && !params.receiptObjectKey.startsWith(receiptPrefixOf(actor.tenantId))) throw new NotFoundError('Comprovante');
     const reservationId = await this.reservationIdOf({ tenantId: actor.tenantId, reference: params.reference });
     const { charge } = await this.dependencies.charges.recordManualCharge({

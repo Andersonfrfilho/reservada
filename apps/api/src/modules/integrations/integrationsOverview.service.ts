@@ -3,11 +3,11 @@ import { paymentWebhookEvents } from '@adatechnology/payment-module';
 import { and, eq, isNotNull, max } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { channelConnections, channelRoomLinks, companyPaymentConnections, reservations } from '@/infra/database/schema';
+import { channelConnections, channelRoomLinks, companyStripeConnections, reservations } from '@/infra/database/schema';
 import type { ChannelConnectionRow, ChannelConnectionService } from '@/modules/channels/channelConnection.service';
 import { CHANNEL_CONNECTION_STATUS, CHANNEL_PROVIDER, type ChannelConnectionStatus } from '@/modules/channels/channelConnection.constant';
 import type { PackagesService } from '@/modules/catalog/packages.service';
-import { PAYMENT_CONNECTION_TEST_STATUS, type PaymentConnectionTestStatus, type PaymentEnvironment, type PaymentProviderName } from '@/modules/payments/paymentConnection.constant';
+import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER, type PaymentConnectionTestStatus, type PaymentEnvironment } from '@/modules/payments/paymentConnection.constant';
 
 import {
   INTEGRATION_PORTALS, PORTAL_RECEIVING_WINDOW_DAYS, PORTAL_STATE, PUSH_STATE, ROOM_NAMES_CACHE_MILLISECONDS, ROOM_NAMES_FAILURE_CACHE_MILLISECONDS, ROOM_NAMES_TIMEOUT_MILLISECONDS,
@@ -17,8 +17,8 @@ import type { ChannelIntegration, IntegrationsOverview, PaymentIntegration, Port
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const PAYMENT_ERROR_MESSAGE: Readonly<Record<string, string>> = {
-  [PAYMENT_CONNECTION_TEST_STATUS.REJECTED]: 'O Asaas recusou a chave de API. Gere uma nova chave e salve de novo.',
-  [PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE]: 'O Asaas não respondeu no último teste. Teste de novo em instantes.',
+  [PAYMENT_CONNECTION_TEST_STATUS.REJECTED]: 'A Stripe recusou a chave secreta. Gere uma nova chave e salve de novo.',
+  [PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE]: 'A Stripe não respondeu no último teste. Teste de novo em instantes.',
 };
 
 type RoomNames = ReadonlyMap<string, string>;
@@ -47,12 +47,12 @@ export class IntegrationsOverviewService {
 
   private async loadPayment(tenantId: string): Promise<PaymentIntegration> {
     const { database } = this.dependencies;
-    const [row] = await database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId));
+    const [row] = await database.select().from(companyStripeConnections).where(eq(companyStripeConnections.tenantId, tenantId));
     if (!row) return { isConnected: false };
     const [received] = await database.select({ lastAt: max(paymentWebhookEvents.receivedAt) }).from(paymentWebhookEvents).where(eq(paymentWebhookEvents.tenantKey, tenantId));
     const lastTestStatus = row.lastTestStatus as PaymentConnectionTestStatus | null;
     return {
-      isConnected: true, provider: row.provider as PaymentProviderName, environment: row.environment as PaymentEnvironment, hasWebhookToken: row.sealedWebhookToken !== null,
+      isConnected: true, provider: PAYMENT_PROVIDER.STRIPE, environment: row.environment as PaymentEnvironment, hasWebhookToken: row.sealedWebhookSecret !== null,
       lastTestStatus, lastTestedAt: row.lastTestedAt?.toISOString() ?? null, lastWebhookAt: received?.lastAt?.toISOString() ?? null,
       errorMessage: lastTestStatus ? PAYMENT_ERROR_MESSAGE[lastTestStatus] ?? null : null,
     };

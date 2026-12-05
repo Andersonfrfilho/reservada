@@ -10,8 +10,8 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 
 import {
-  DEFAULT_STRIPE_METHODS, PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, STRIPE_METHOD,
-  type PaymentConnectionTestStatus, type PaymentEnvironment, type StripeMethod,
+  PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, STRIPE_METHOD,
+  type PaymentConnectionTestStatus, type PaymentEnvironment,
 } from './paymentConnection.constant';
 import { PaymentConnectionInvalidError, PaymentConnectionNotConfiguredError } from './paymentConnection.errors';
 import type { PaymentConnectionVault } from './paymentConnectionVault';
@@ -21,7 +21,6 @@ const HTTP_FORBIDDEN = 403;
 const PROBE_TIMEOUT_MS = 10_000;
 // A read with no effect: any accepted secret key can read the account balance.
 const PROBE_PATH = '/v1/balance';
-const KNOWN_METHODS: ReadonlySet<string> = new Set(Object.values(STRIPE_METHOD));
 
 type ConnectionRow = typeof companyStripeConnections.$inferSelect;
 
@@ -33,7 +32,6 @@ export type StripeConnectionSummary =
     readonly environment: PaymentEnvironment;
     readonly publishableKey: string;
     readonly hasWebhookSecret: boolean;
-    readonly methods: readonly StripeMethod[];
     readonly lastTestedAt: string | null;
     readonly lastTestStatus: PaymentConnectionTestStatus | null;
     readonly updatedAt: string;
@@ -43,7 +41,6 @@ export type SaveStripeConnectionParams = ActorParams & {
   readonly secretKey?: string | undefined;
   readonly publishableKey?: string | undefined;
   readonly webhookSecret?: string | undefined;
-  readonly methods?: readonly StripeMethod[] | undefined;
 };
 
 function invalid(path: string, message: string): PaymentConnectionInvalidError {
@@ -66,14 +63,7 @@ function assertWebhookSecret(webhookSecret: string): void {
   if (!webhookSecret.startsWith(STRIPE_WEBHOOK_SECRET_PREFIX)) throw invalid('webhookSecret', 'O segredo do webhook da Stripe começa com whsec_');
 }
 
-// Kept as stored, in the catalogue order, without repeats; an empty list is refused (no row means Stripe off).
-export function normalizeStripeMethods(methods: readonly string[]): StripeMethod[] {
-  const unique = Object.values(STRIPE_METHOD).filter((method) => methods.includes(method));
-  if (unique.length === 0) throw invalid('methods', 'Escolha ao menos uma forma de pagamento para a Stripe');
-  return unique;
-}
-
-// The company's Stripe account, beside its Asaas one: what is listed in `methods` is charged through Stripe, the rest stays with Asaas.
+// The company's Stripe account: the only payment gateway (card with Apple Pay and Google Pay, Pix and boleto).
 export class StripeConnectionService {
   constructor(
     private readonly database: Database,
@@ -87,11 +77,10 @@ export class StripeConnectionService {
     return row ? summarize(row) : { isConfigured: false };
   }
 
-  // The methods the site may charge through Stripe right now: only with a tested key and a webhook secret (a payment nobody hears about would never confirm the reservation).
-  async activeMethods(tenantId: string): Promise<readonly StripeMethod[]> {
+  // Stripe charges only with a tested key and a webhook secret (a payment nobody hears about would never confirm the reservation).
+  async isReady(tenantId: string): Promise<boolean> {
     const row = await this.findRow(tenantId);
-    if (!row || row.sealedWebhookSecret === null || row.lastTestStatus !== PAYMENT_CONNECTION_TEST_STATUS.VALID) return [];
-    return storedMethods(row);
+    return row !== undefined && row.sealedWebhookSecret !== null && row.lastTestStatus === PAYMENT_CONNECTION_TEST_STATUS.VALID;
   }
 
   async save(params: SaveStripeConnectionParams): Promise<StripeConnectionSummary> {
@@ -108,19 +97,18 @@ export class StripeConnectionService {
       ...(params.secretKey ? { sealedSecretKey: await this.vault.seal({ tenantId, secret: params.secretKey, field: 'stripeSecretKey' }), lastTestedAt: null, lastTestStatus: null } : {}),
       ...(params.publishableKey ? { publishableKey: params.publishableKey } : {}),
       ...(params.webhookSecret ? { sealedWebhookSecret: await this.vault.seal({ tenantId, secret: params.webhookSecret, field: 'stripeWebhookSecret' }) } : {}),
-      ...(params.methods ? { methods: normalizeStripeMethods(params.methods) } : {}),
       environment, updatedBy: params.actorId, updatedAt: this.now(),
     };
     await this.database.transaction(async (transaction) => {
       if (previous) await transaction.update(companyStripeConnections).set(values).where(eq(companyStripeConnections.tenantId, tenantId));
       else {
         await transaction.insert(companyStripeConnections).values({
-          tenantId, sealedSecretKey: values.sealedSecretKey ?? '', publishableKey: values.publishableKey ?? '', methods: values.methods ?? [...DEFAULT_STRIPE_METHODS], createdAt: this.now(), ...values,
+          tenantId, sealedSecretKey: values.sealedSecretKey ?? '', publishableKey: values.publishableKey ?? '', methods: Object.values(STRIPE_METHOD), createdAt: this.now(), ...values,
         });
       }
       await recordAudit({
         executor: transaction, tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.PAYMENT_CONNECTION_SAVED, targetKind: 'payment_connection', targetId: tenantId,
-        metadata: { provider: PAYMENT_PROVIDER.STRIPE, environment, isNew: !previous, isKeyChanged: params.secretKey !== undefined, isWebhookTokenChanged: params.webhookSecret !== undefined, methods: values.methods ?? null },
+        metadata: { provider: PAYMENT_PROVIDER.STRIPE, environment, isNew: !previous, isKeyChanged: params.secretKey !== undefined, isWebhookTokenChanged: params.webhookSecret !== undefined },
       });
     });
     return this.getSummary(tenantId);
@@ -186,13 +174,9 @@ export class StripeConnectionService {
   }
 }
 
-function storedMethods(row: ConnectionRow): StripeMethod[] {
-  return (Array.isArray(row.methods) ? row.methods : []).filter((method): method is StripeMethod => KNOWN_METHODS.has(method));
-}
-
 function summarize(row: ConnectionRow): StripeConnectionSummary {
   return {
-    isConfigured: true, environment: row.environment as PaymentEnvironment, publishableKey: row.publishableKey, hasWebhookSecret: row.sealedWebhookSecret !== null, methods: storedMethods(row),
+    isConfigured: true, environment: row.environment as PaymentEnvironment, publishableKey: row.publishableKey, hasWebhookSecret: row.sealedWebhookSecret !== null,
     lastTestedAt: row.lastTestedAt?.toISOString() ?? null, lastTestStatus: row.lastTestStatus as PaymentConnectionTestStatus | null, updatedAt: row.updatedAt.toISOString(),
   };
 }

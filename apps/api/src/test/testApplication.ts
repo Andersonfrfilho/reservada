@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { FetchLike } from '@adatechnology/asaas-payment-provider';
+import type { FetchLike } from '@adatechnology/stripe-payment-provider';
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { sql } from 'drizzle-orm';
 
@@ -178,7 +178,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     postSaleSendGapMs: 0,
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
     ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
-    // Never reach Asaas from a test: without a stub every call fails like a network error.
+    // Never reach Stripe from a test: without a stub every call fails like a network error.
     paymentProviderFetch: options.paymentProviderFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     // Never reach Beds24 from a test: without a fake port every call fails like a network error.
     channelProviderFetch: async () => { throw new TypeError('no network in tests'); },

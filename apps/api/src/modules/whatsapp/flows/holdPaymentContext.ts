@@ -8,14 +8,16 @@ import { formatMoney } from '@/shared/text/formatters';
 
 import { CONTEXT_KEY } from './botFlows.constant';
 
-// After a paid hold placed by the robot (T3.9): the charge the guest can pay right here (Pix code or card link, the one that already exists) and,
+// After a paid hold placed by the robot (T3.9): the charge the guest can pay right here (the Pix code, or the guest area where the card is paid in the page) and,
 // for a stay inside the cancellation deadline, the security deposit whose term still waits. The guest just wrote, so this is inside the 24-hour window.
 export async function holdPaymentContext(params: {
   readonly database: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string; readonly payment: GuestPaymentView | undefined;
+  // The guest area (or its claim link): a card charge is paid there, in Stripe's form, with Apple Pay and Google Pay.
+  readonly cardPageUrl: string;
 }): Promise<Record<string, string | boolean>> {
   const open = params.payment?.charges.find((charge) => charge.status === 'pending');
   const pixCode = open?.pix?.copyPaste ?? '';
-  const cardUrl = open?.paymentUrl ?? '';
+  const cardUrl = open?.kind === 'embedded' ? params.cardPageUrl : '';
   const [row] = await params.database.select({ amountCents: reservations.securityDepositCents, acceptanceId: securityDepositAcceptances.id }).from(reservations)
     .leftJoin(securityDepositAcceptances, eq(securityDepositAcceptances.reservationId, reservations.id))
     .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));

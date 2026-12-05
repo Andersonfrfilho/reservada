@@ -10,7 +10,7 @@ export type PaymentIntegration =
   | { readonly isConnected: false }
   | {
     readonly isConnected: true;
-    readonly provider: 'asaas';
+    readonly provider: 'stripe';
     readonly environment: 'sandbox' | 'production';
     readonly hasWebhookToken: boolean;
     readonly lastTestStatus: 'valid' | 'rejected' | 'unreachable' | null;

@@ -88,11 +88,6 @@
       "notifyOff": "Avisos no navegador ligados",
       "notifyBlocked": "O navegador bloqueou os avisos",
       "updated": "Atualizado agora"
-    },
-    "invoices": {
-      "title": "Notas fiscais",
-      "number": "Nota nº {number}",
-      "unnumbered": "Nota fiscal"
     }
   },
   "calendar": {

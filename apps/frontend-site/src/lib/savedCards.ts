@@ -9,14 +9,14 @@ const DEFAULT_LABEL = 'Cartão';
 
 const brandOf = (brand: string): CardBrand | undefined => (KNOWN_BRANDS.has(brand) ? (brand as CardBrand) : undefined);
 
-// What a saved card shows: the network's name and the same colours the typed card had (no bank: the BIN is never stored).
+// What a saved card shows: the network's name and the network's colours.
 export function savedCardLabelOf(card: Pick<SavedCard, 'brand'>): string {
   const known = brandOf(card.brand);
   return known === undefined ? OTHER_BRAND_LABEL[card.brand] ?? DEFAULT_LABEL : CARD_BRAND_LABEL[known];
 }
 
 export function savedCardFaceOf(card: Pick<SavedCard, 'brand'>): { readonly colors: readonly [string, string]; readonly ink: string } {
-  return cardFaceOf({ brand: brandOf(card.brand), issuer: undefined });
+  return cardFaceOf({ brand: brandOf(card.brand) });
 }
 
 export const savedCardExpiryOf = (card: Pick<SavedCard, 'expiryMonth' | 'expiryYear'>): { readonly month: string; readonly year: string } | undefined =>

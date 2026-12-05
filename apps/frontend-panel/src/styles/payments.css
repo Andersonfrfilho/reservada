@@ -101,5 +101,3 @@
   html.is-printing-closing .closing-report .closing-table-wrap { overflow: visible; break-inside: avoid; }
 }
 
-.stripe-methods { display: grid; gap: 10px; border: 0; padding: 0; margin: 12px 0; }
-.stripe-methods legend { font-weight: 600; margin-bottom: 6px; }

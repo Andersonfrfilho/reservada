@@ -17,6 +17,8 @@ const DEFAULT_RECEIVED_AGE_MS = 5 * 60_000;
 const BATCH_LIMIT = 50;
 const ADVISORY_LOCK_NAME = 'payment-webhook-recovery';
 const AMOUNT_MISMATCH_LIKE = 'valor divergente%';
+// The same case caught by the verifier before the module (the account received less than the charge).
+const BELOW_CHARGE_LIKE = '%provider value is below the charge%';
 
 export type PaymentWebhookRecovery = { readonly runOnce: (options?: { readonly olderThanMs?: number }) => Promise<number>; readonly start: () => void; readonly stop: () => void };
 
@@ -37,7 +39,7 @@ export function createPaymentWebhookRecovery(dependencies: Dependencies): Paymen
     const isUnderCap = lt(events.attempts, WEBHOOK_AUTO_RETRY_MAX_ATTEMPTS);
     return database.select({ id: events.id }).from(events).where(or(
       and(eq(events.status, WEBHOOK_EVENT_STATUS.RECEIVED), lt(events.receivedAt, receivedBefore)),
-      and(inArray(events.status, [WEBHOOK_EVENT_STATUS.UNMATCHED, WEBHOOK_EVENT_STATUS.FAILED]), not(sql`coalesce(${events.lastError}, '') like ${AMOUNT_MISMATCH_LIKE}`), isUnderCap, hasWaitedEnough),
+      and(inArray(events.status, [WEBHOOK_EVENT_STATUS.UNMATCHED, WEBHOOK_EVENT_STATUS.FAILED]), not(sql`coalesce(${events.lastError}, '') like ${AMOUNT_MISMATCH_LIKE}`), not(sql`coalesce(${events.lastError}, '') like ${BELOW_CHARGE_LIKE}`), isUnderCap, hasWaitedEnough),
       and(eq(events.status, WEBHOOK_EVENT_STATUS.APPLIED), isNull(events.hookedAt), isUnderCap, hasWaitedEnough),
     )).orderBy(asc(sql`coalesce(${events.processedAt}, ${events.receivedAt})`)).limit(BATCH_LIMIT);
   }

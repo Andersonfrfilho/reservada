@@ -40,23 +40,8 @@ export const companyCertificates = pgTable('company_certificates', {
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// The company's payment-provider account (Asaas): the API key and the webhook token are sealed with the secret envelope and never read back by any route.
-// No row = card, Pix and boleto charges are off for this company.
-export const companyPaymentConnections = pgTable('company_payment_connections', {
-  tenantId: uuid('tenant_id').primaryKey().references(() => tenants.id),
-  provider: varchar('provider', { length: 30 }).notNull(),
-  environment: varchar('environment', { length: 20 }).notNull(),
-  sealedApiKey: text('sealed_api_key').notNull(),
-  sealedWebhookToken: text('sealed_webhook_token'),
-  lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
-  lastTestStatus: varchar('last_test_status', { length: 20 }),
-  updatedBy: uuid('updated_by'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
-
-// The company's Stripe account, beside the Asaas one (gradual migration): the secret key and the webhook signing secret are sealed and never read back; the publishable key is public by design.
-// `methods`: what the site charges through Stripe (card = card plus Apple Pay and Google Pay; pix; boleto). The rest stays with Asaas. No row = Stripe off for this company.
+// The company's Stripe account, the only payment gateway: the secret key and the webhook signing secret are sealed and never read back; the publishable key is public by design.
+// `methods`: kept for history; Stripe charges card (with Apple Pay and Google Pay), Pix and boleto. No row = no online payment for this company.
 export const companyStripeConnections = pgTable('company_stripe_connections', {
   tenantId: uuid('tenant_id').primaryKey().references(() => tenants.id),
   environment: varchar('environment', { length: 20 }).notNull(),

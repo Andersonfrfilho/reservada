@@ -4,7 +4,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { auditEvents, guestAccounts, reservations, tenants } from '@/infra/database/schema';
+import { auditEvents, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { PaymentSummary } from '@/modules/payments/paymentSummary.service';
@@ -14,18 +14,16 @@ import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
 import { waitForMail } from './mailSupport';
-import { startFakeAsaas } from './fakeAsaas';
-import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
+import { connectFakeStripe, startFakeStripe } from './fakeStripe';
+import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-dashboard-tests-01';
-const WEBHOOK_TOKEN = 'webhook-token-for-dashboard-tests-0123456789abcdef';
 const PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 100_000 }] };
 const MILLISECONDS_PER_DAY = 86_400_000;
 
-const fakeAsaas = startFakeAsaas();
+const fakeStripe = startFakeStripe();
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
@@ -58,7 +56,7 @@ async function siteHold(): Promise<string> {
 const summaryOf = async () => dataOf<PaymentSummary>((await context.request({ method: 'GET', path: `/v1/payments/summary?from=${today()}&to=${today()}`, token: ownerToken })).body);
 
 beforeAll(async () => {
-  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  context = await createTestContext({ paymentProviderFetch: fakeStripe.fetch });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
@@ -66,12 +64,11 @@ beforeAll(async () => {
   })).id;
   expect((await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: PRICING }, resourceIds: [], holdsCheckoutDay: false } })).status).toBe(204);
   expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
-  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
-  expect(dataOf<{ lastTestStatus: string }>((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).body).lastTestStatus).toBe('valid');
+  await connectFakeStripe({ request: context.request, ownerToken });
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
-  await fakeAsaas.stop();
+  fakeStripe.stop();
   await context.stop();
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -105,14 +102,14 @@ describe('the owner dashboard', () => {
 
 describe('making a charge again (§18)', () => {
   test('a refused charge creation can be made again by the team, audited; a charge that exists cannot', async () => {
-    fakeAsaas.setMode('rejects');
+    fakeStripe.setMode('rejects');
     const reservationId = await siteHold();
     const job = (await context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: reservationId })).find((candidate) => candidate.kind === 'create_charge');
     await context.application.reservationJobs.queue.reschedule({ idempotencyKey: job?.idempotencyKey ?? '', runAt: new Date() });
     await context.application.reservationJobs.worker.runOnce();
     const path = `/v1/reservations/${reservationId}/payment`;
     expect(dataOf<StaffPaymentView>((await context.request({ method: 'GET', path, token: ownerToken })).body).state).toBe('charge_failed');
-    fakeAsaas.setMode('ok');
+    fakeStripe.setMode('ok');
     const retried = await context.request({ method: 'POST', path: `${path}/retry`, token: ownerToken });
     expect(retried.status).toBe(200);
     expect(dataOf<StaffPaymentView>(retried.body).state).toBe('ready');
@@ -135,31 +132,6 @@ describe('payment notices by page (the SDK screen)', () => {
     const failed = await context.request({ method: 'GET', path: '/v1/payments/webhook-notices?statuses=failed', token: ownerToken });
     expect(failed.status).toBe(200);
     expect((await context.request({ method: 'GET', path: '/v1/payments/webhook-notices?statuses=nope', token: ownerToken })).status).toBe(400);
-  });
-});
-
-describe('the boleto the hold could not issue (T3.9)', () => {
-  test('the guest types the CPF in the guest area and the boleto is made with it, never stored; only the owner of a boleto reservation', async () => {
-    counter += 1;
-    const placed = await context.application.services.placeHold.holdOrRequest({
-      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'boleto',
-      input: { kind: 'lodging', packageId, guestName: 'Hóspede Boleto Fictício', guestPhone: `00945${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
-    });
-    const ownerCpf = buildValidCpf(1500 + counter);
-    const cookie = await signUpGuest({ context, slug: SLUG, phone: `+55 21 9${String(counter).padStart(8, '0')}`, cpf: ownerCpf, ip: `boleto-guest-${counter}` });
-    const stranger = await signUpGuest({ context, slug: SLUG, phone: `+55 21 8${String(counter).padStart(8, '0')}`, cpf: buildValidCpf(1600 + counter), ip: `boleto-stranger-${counter}` });
-    const [account] = await database.select({ id: guestAccounts.id }).from(guestAccounts).where(eq(guestAccounts.cpfLastDigits, ownerCpf.slice(-3))).orderBy(sql`created_at DESC`).limit(1);
-    await database.update(reservations).set({ guestAccountId: account?.id ?? null }).where(eq(reservations.id, placed.reservation.id));
-    const path = `/v1/public/${SLUG}/guests/me/reservations/${placed.reservation.code}/payment/boleto`;
-    expect((await context.request({ method: 'POST', path, headers: { cookie: stranger }, body: { cpf: ownerCpf } })).status).toBe(404);
-    expect((await context.request({ method: 'POST', path, headers: { cookie }, body: { cpf: '111.111.111-11' } })).status).toBe(400);
-    fakeAsaas.clear();
-    const issued = await context.request({ method: 'POST', path, ip: 'boleto-issue', headers: { cookie }, body: { cpf: ownerCpf } });
-    expect(issued.status).toBe(200);
-    expect(dataOf<{ charges: { kind: string }[] }>(issued.body).charges[0]?.kind).toBe('boleto');
-    expect(String(fakeAsaas.lastBodyOf('/customers')?.['cpfCnpj'])).toBe(ownerCpf.replace(/\D/g, ''));
-    const stored = JSON.stringify(await database.select().from(reservations).where(eq(reservations.id, placed.reservation.id)));
-    expect(stored).not.toContain(ownerCpf.replace(/\D/g, ''));
   });
 });
 

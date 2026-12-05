@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { describeHistoryChanges, describeHistoryOrigin } from './historyChanges';
 
 describe('history of a payment refunded or contested at the provider', () => {
-  const metadata = { origin: 'asaas', eventId: 'evt_1', amountCents: 80000, changes: [{ field: 'payment', from: 'approved', to: 'refunded' }] };
+  const metadata = { origin: 'stripe', eventId: 'evt_1', amountCents: 80000, changes: [{ field: 'payment', from: 'approved', to: 'refunded' }] };
 
   test('reads the payment status change and the amount in words', () => {
     const lines = describeHistoryChanges({ metadata, kind: 'lodging' });
@@ -17,7 +17,8 @@ describe('history of a payment refunded or contested at the provider', () => {
     expect(lines[0]).toBe('Pagamento: Aprovado → Contestado (chargeback)');
   });
 
-  test('the origin is the provider, not a bare "Sistema"', () => {
-    expect(describeHistoryOrigin({ metadata, actorName: null })).toBe('pelo Asaas');
+  test('the origin is the provider, not a bare "Sistema"; old Asaas entries keep their name', () => {
+    expect(describeHistoryOrigin({ metadata, actorName: null })).toBe('pela Stripe');
+    expect(describeHistoryOrigin({ metadata: { ...metadata, origin: 'asaas' }, actorName: null })).toBe('pelo Asaas');
   });
 });

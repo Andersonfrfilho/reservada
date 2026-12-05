@@ -3,6 +3,7 @@ import { PayerPaymentCard, PaymentsProvider, type PaymentsMessages } from '@adat
 import '@adatechnology/payments-ui/styles.css';
 import { useMemo, type ReactNode } from 'react';
 
+import type { CardPayer } from '../../api/publicApi';
 import type { GuestCharge, GuestPayment, ReservationHold } from '../../api/types';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
@@ -11,13 +12,12 @@ import { StripePaymentForm } from '../../payments/StripePaymentForm';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
 import { BoletoPanel } from './BoletoPanel';
-import { CardPaymentForm, type CardPayer } from './CardPaymentForm';
 import { Icon } from './Icon';
 
 import '../../styles/showcase/payment.css';
 import '../../styles/showcase/card-payment.css';
 
-// `payer`: who may pay the card here (the hold's token or the signed-in guest); without it the card keeps the provider's link.
+// `payer`: who pays here (the hold's token or the signed-in guest); with a session it also brings the saved cards.
 type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly payer?: CardPayer | undefined };
 
 // Description and waiting text by purpose.
@@ -53,11 +53,10 @@ export function PaymentStep({ payment, method, payer }: PaymentStepProps): React
 }
 
 // One charge to pay; the balance and the security deposit have their own description and waiting text.
-// The card is typed and paid right here; the boleto shows its bar code and line here; the Pix code and QR come from the house component.
+// The card (and Apple Pay / Google Pay) is paid in Stripe's form right here; the boleto shows its bar code and line here; the Pix code and QR come from the house component.
 function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly payer: CardPayer | undefined }): ReactNode {
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
-  const isCardHere = charge.kind === 'payment_link' && payer !== undefined;
   const embedded = charge.embedded ?? null;
   // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
   const pixQr = useMemo(() => (charge.pix === null ? null : charge.pix.qrCodeBase64 ?? pixQrBase64Of(charge.pix.copyPaste)), [charge.pix]);
@@ -68,11 +67,10 @@ function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly p
         <PayerPaymentCard
           amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.dueAt}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
-          paymentUrl={isCardHere || embedded !== null ? null : charge.paymentUrl} boleto={null}
+          paymentUrl={null} boleto={null}
         />
       </PaymentsProvider>
-      {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} />}
-      {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} /> : null}
+      {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} />}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>
   );

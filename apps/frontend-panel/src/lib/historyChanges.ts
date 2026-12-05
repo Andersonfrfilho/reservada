@@ -7,7 +7,7 @@ import { RESERVATION_STATUS_LABEL } from './labels';
 type RawChange = { field: string; from?: unknown; to?: unknown };
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
-const DEFAULT_ORIGIN_LABEL = { guest: 'pelo hóspede', whatsapp: 'pelo WhatsApp', asaas: 'pelo Asaas', channel: 'pelo portal' } as const;
+const DEFAULT_ORIGIN_LABEL = { guest: 'pelo hóspede', whatsapp: 'pelo WhatsApp', asaas: 'pelo Asaas', stripe: 'pela Stripe', channel: 'pelo portal' } as const;
 // The charge statuses a payment entry carries (from the provider's notice).
 const PAYMENT_STATUS_LABEL: Readonly<Record<string, string>> = { pending: 'Pendente', authorized: 'Autorizado', approved: 'Aprovado', refunded: 'Estornado', chargeback: 'Contestado (chargeback)', failed: 'Recusado', cancelled: 'Cancelado' };
 const FIELD_LABEL: Readonly<Record<string, string>> = {
@@ -89,6 +89,6 @@ export function describeHistoryChanges(params: { readonly metadata: Record<strin
 export function describeHistoryOrigin(params: { readonly metadata: Record<string, unknown> | null; readonly actorName: string | null }): string {
   const origin = params.metadata?.['origin'];
   if (origin === 'panel') return params.actorName ? `pelo painel · ${params.actorName}` : 'pelo painel';
-  if (origin === 'guest' || origin === 'whatsapp' || origin === 'asaas' || origin === 'channel') return DEFAULT_ORIGIN_LABEL[origin];
+  if (origin === 'guest' || origin === 'whatsapp' || origin === 'asaas' || origin === 'stripe' || origin === 'channel') return DEFAULT_ORIGIN_LABEL[origin];
   return params.actorName ?? 'Sistema';
 }

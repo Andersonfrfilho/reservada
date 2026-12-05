@@ -109,42 +109,58 @@ export class MailService {
     if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
     if (params.onlyIfStatus && row.status !== params.onlyIfStatus) return;
     const dedupeKey = `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`;
+    // Two settlements of one reservation can reach here at once: each would issue a password link, the second voiding the first, and the mail that wins the dedupe key could carry the voided one.
+    // One at a time per mail, the repeat then finds the first already queued and stops before issuing anything.
+    await this.withMailLock({ tenantId: params.tenantId, dedupeKey, work: () => this.queueGuestReservationMail({ params, row, dedupeKey }) });
+  }
+
+  // Same company and mail, same lock across processes (api and worker both settle payments); the work uses the other connections of the pool.
+  private async withMailLock(params: { readonly tenantId: string; readonly dedupeKey: string; readonly work: () => Promise<void> }): Promise<void> {
+    await this.dependencies.database.transaction(async (transaction) => {
+      await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`mail:${params.tenantId}:${params.dedupeKey}`}, 0))`);
+      await params.work();
+    });
+  }
+
+  private async queueGuestReservationMail(params: { readonly params: GuestReservationMailParams; readonly row: typeof reservations.$inferSelect; readonly dedupeKey: string }): Promise<void> {
+    const { params: mail, row, dedupeKey } = params;
+    if (!row.guestEmail) return;
     // A repeat of a mail already queued stops here: building it again would issue a new password link and void the one already sent.
-    if (await this.isAlreadyQueued({ tenantId: params.tenantId, dedupeKey })) return;
-    const tenant = await this.dependencies.tenants.findById(params.tenantId);
-    const locale = await this.localeOf({ tenantId: params.tenantId, recipientId: row.id });
+    if (await this.isAlreadyQueued({ tenantId: mail.tenantId, dedupeKey })) return;
+    const tenant = await this.dependencies.tenants.findById(mail.tenantId);
+    const locale = await this.localeOf({ tenantId: mail.tenantId, recipientId: row.id });
     const texts = mailTextsOf(locale);
     const settings = tenant.siteSettings;
     const buttons: MailButton[] = [];
     const placeUrl = placeUrlOf(settings.location);
     // The confirmation opens the way into the guest area first: the guest of an account with no password gets the single-use link to create it.
-    const access = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? await this.confirmationAccess({ row, locale }) : undefined;
+    const access = mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? await this.confirmationAccess({ row, locale }) : undefined;
     if (access?.isPrimary) buttons.push(access.button);
-    if (params.buttons === 'location' && placeUrl) buttons.push({ label: 'Como chegar', url: placeUrl });
-    if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
-    const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
-    if (params.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
+    if (mail.buttons === 'location' && placeUrl) buttons.push({ label: 'Como chegar', url: placeUrl });
+    if (mail.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
+    const invite = mail.buttons === 'invite' ? await this.buildAccountButton({ tenantId: mail.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
+    if (mail.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
     else if (access && !access.isPrimary) buttons.push(access.button);
     else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
-    const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
-      ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
+    const priceFromText = row.packageId && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
+      ? await this.dependencies.describePackagePrice?.({ tenantId: mail.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
     // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
-    const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'
-      ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
+    const mealsOfferText = mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'
+      ? await this.dependencies.describeMealsOffer?.({ tenantId: mail.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
     const variables = {
       ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
       ...(access?.text ? { accountInviteText: access.text } : {}),
       ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
-      ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED ? describeHoldPayment({ row, locale }) : {}),
-      ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
+      ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED ? describeHoldPayment({ row, locale }) : {}),
+      ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
       guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
-      reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
+      reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...mail.extra?.(locale),
     };
     try {
       await this.send({
-        tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
+        tenantId: mail.tenantId, recipientId: row.id, templateKey: mail.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
         dedupeKey,
-        ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
+        ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
       });
     } catch (error: unknown) {
       if (!isNotificationDedupeConflict(error)) throw error;

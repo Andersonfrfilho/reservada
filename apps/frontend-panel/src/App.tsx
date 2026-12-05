@@ -21,6 +21,8 @@ const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ d
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
 const SuggestionRulesPage = lazy(() => import('@/pages/SuggestionRulesPage').then((module) => ({ default: module.SuggestionRulesPage })));
 const PaymentsPage = lazy(() => import('@/pages/PaymentsPage').then((module) => ({ default: module.PaymentsPage })));
+const ExpensesPage = lazy(() => import('@/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage })));
+const FinanceResultPage = lazy(() => import('@/pages/FinanceResultPage').then((module) => ({ default: module.FinanceResultPage })));
 const StayCalendarPage = lazy(() => import('@/pages/StayCalendarPage').then((module) => ({ default: module.StayCalendarPage })));
 const AddonsPage = lazy(() => import('@/pages/catalog/AddonsPage').then((module) => ({ default: module.AddonsPage })));
 const PackageRulesPage = lazy(() => import('@/pages/catalog/PackageRulesPage').then((module) => ({ default: module.PackageRulesPage })));
@@ -91,6 +93,8 @@ export function App(): ReactNode {
           <Route path="visitas" element={<Protected permission="reservations:manage"><VisitsPage /></Protected>} />
           <Route path="calendario" element={<Protected permission="catalog:manage"><StayCalendarPage /></Protected>} />
           <Route path="pagamentos" element={<Protected permission="reservations:manage"><PaymentsPage /></Protected>} />
+          <Route path="contas-a-pagar" element={<Protected permission="company:manage"><ExpensesPage /></Protected>} />
+          <Route path="resultado" element={<Protected permission="company:manage"><FinanceResultPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />
           <Route path="cardapio/opcionais" element={<Protected permission="catalog:manage"><AddonsPage /></Protected>} />

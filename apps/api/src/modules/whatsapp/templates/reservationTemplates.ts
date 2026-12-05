@@ -73,8 +73,23 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
 ];
 
 // Templates that need no reservation: any conversation with the 24 h window closed can be reopened with one of them (a contact who
-// asked for the team and went quiet had nothing to offer before). No variables, so a contact without a name works too.
-export const CONVERSATION_TEMPLATES: readonly ReservationTemplate[] = [
+// asked for the team and went quiet had nothing to offer before). They are filled from the contact alone.
+export type ConversationTemplateSubject = { readonly contactName: string | null };
+
+export type ConversationTemplate = Omit<ReservationTemplate, 'parametersOf'> & {
+  readonly parametersOf: (subject: ConversationTemplateSubject) => readonly string[];
+};
+
+const PENDING_SERVICE_TOPIC = 'de atendimento';
+const NAME_FALLBACK = 'tudo bem';
+
+// First name only, without emoji or symbols (a WhatsApp profile name like "Ana 💚"); nothing left = a neutral greeting.
+function greetingName(contactName: string | null): string {
+  const words = (contactName ?? '').replace(/[^\p{L}\p{M}'-]+/gu, ' ').split(' ').filter((word) => /\p{L}/u.test(word));
+  return words[0] ?? NAME_FALLBACK;
+}
+
+export const CONVERSATION_TEMPLATES: readonly ConversationTemplate[] = [
   {
     name: 'retomar_atendimento',
     label: 'Retomar a conversa',
@@ -82,10 +97,21 @@ export const CONVERSATION_TEMPLATES: readonly ReservationTemplate[] = [
     body: 'Olá! Aqui é a nossa equipe de atendimento 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.',
     parametersOf: () => [],
   },
+  {
+    // The approved "pending request" template, reused without a reservation: {{2}} names the conversation itself.
+    name: 'atendimento_pendente',
+    label: 'Atendimento em aberto (retomar a conversa)',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! Seu pedido *{{2}}* ainda está em aberto com a gente. Responda esta mensagem para continuarmos o atendimento.',
+    parametersOf: (subject) => [greetingName(subject.contactName), PENDING_SERVICE_TOPIC],
+  },
 ];
 
-export function conversationTemplateOptions(): ReservationTemplateOption[] {
-  return CONVERSATION_TEMPLATES.map((template) => ({ name: template.name, label: template.label, preview: template.body }));
+// Options for a conversation: the ones already offered for its reservation (same name) are left out.
+export function conversationTemplateOptions(subject: ConversationTemplateSubject, taken: ReadonlySet<string> = new Set()): ReservationTemplateOption[] {
+  return CONVERSATION_TEMPLATES.filter((template) => !taken.has(template.name)).map((template) => ({
+    name: template.name, label: template.label, preview: fillTemplate({ body: template.body, parameters: template.parametersOf(subject) }),
+  }));
 }
 
 export function fillTemplate(params: { readonly body: string; readonly parameters: readonly string[] }): string {

@@ -72,7 +72,7 @@ export class QuoteService {
     const calendar = rules.isPrepaidBookingEnabled ? await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: shiftIsoDate(prepared.checkIn, -BALANCE_CALENDAR_LOOKBACK_DAYS), to: prepared.checkIn }) : undefined;
     const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel, calendar });
     const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
-    const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
+    const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, checkIn: prepared.checkIn, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
     return {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
@@ -85,10 +85,10 @@ export class QuoteService {
     };
   }
 
-  private async boletoHold(params: { readonly tenantId: string; readonly today: string; readonly extraBusinessDays: number }): Promise<string> {
+  private async boletoHold(params: { readonly tenantId: string; readonly today: string; readonly checkIn: string; readonly extraBusinessDays: number }): Promise<string> {
     const dueOn = shiftIsoDate(params.today, BOLETO_ASSUMED_DUE_DAYS);
     const calendar = await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: params.today, to: dueOn });
-    return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar });
+    return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar, checkIn: params.checkIn });
   }
 
   // What a request that does not become a hold stores (`CampaignSiteService.resolveLegacyDiscount`, shared with the creation): the typed coupon, or else the

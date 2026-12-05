@@ -64,6 +64,23 @@ describe('buildPaymentTerms', () => {
     expect(terms({ channel: QUOTE_CHANNEL.PANEL }).holdExpiresAt).toBe('2030-06-16T01:00:00.000Z');
   });
 
+  test('check-in within 2 days: 2 hours to pay in any channel, never more', () => {
+    expect(terms({ checkIn: '2030-06-16', channel: QUOTE_CHANNEL.SITE }).holdExpiresAt).toBe('2030-06-15T17:00:00.000Z');
+    expect(terms({ checkIn: '2030-06-17', channel: QUOTE_CHANNEL.PANEL }).holdExpiresAt).toBe('2030-06-15T17:00:00.000Z');
+    expect(terms({ checkIn: '2030-06-15', channel: QUOTE_CHANNEL.BOT }).holdExpiresAt).toBe('2030-06-15T17:00:00.000Z');
+    // A channel time shorter than 2 hours stays as it is.
+    const quick = resolveBookingRules({ isPrepaidBookingEnabled: true, holdMinutesByChannel: { whatsapp: 30, site: 1440, panel: 1440 } });
+    expect(terms({ rules: quick, checkIn: '2030-06-16', channel: QUOTE_CHANNEL.BOT }).holdExpiresAt).toBe('2030-06-15T15:30:00.000Z');
+  });
+
+  test('the deadline never goes past noon of the day before the check-in', () => {
+    const long = resolveBookingRules({ isPrepaidBookingEnabled: true, holdMinutesByChannel: { whatsapp: 120, site: 4320, panel: 1440 } });
+    // Check-in on the 19th: 3 days of hold would end on the 18th at noon (São Paulo) at the latest.
+    expect(terms({ rules: long, checkIn: '2030-06-19' }).holdExpiresAt).toBe('2030-06-18T15:00:00.000Z');
+    expect(terms({ rules: long, checkIn: '2030-06-18' }).holdExpiresAt).toBe('2030-06-17T15:00:00.000Z');
+    expect(terms({ rules: long, checkIn: '2030-08-02' }).holdExpiresAt).toBe('2030-06-18T15:00:00.000Z');
+  });
+
   test('boleto stays available when the whole total is due, as long as check-in is far enough', () => {
     const near = resolveBookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 3 });
     const result = terms({ rules: near, checkIn: '2030-06-20' });
@@ -88,5 +105,9 @@ describe('boletoHoldExpiresAt', () => {
   test('weekends and the company holidays are not business days', () => {
     // 19th is the first business day, 20th is a company holiday, 21st the second, Monday 24th the third.
     expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar })).toBe('2030-06-25T02:59:59.000Z');
+  });
+  test('never past noon of the day before the check-in', () => {
+    expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar: createHolidayCalendar(), checkIn: '2030-06-21' })).toBe('2030-06-20T15:00:00.000Z');
+    expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar: createHolidayCalendar(), checkIn: '2030-07-01' })).toBe('2030-06-22T02:59:59.000Z');
   });
 });

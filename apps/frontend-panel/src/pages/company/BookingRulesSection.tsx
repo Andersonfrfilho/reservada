@@ -72,6 +72,7 @@ export function BookingRulesSection(): ReactNode {
       <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
       <Toggle label="Cobrar online para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
       <Toggle label="Cobrar o valor total na reserva (sem sinal e sem saldo a cobrar depois)" isChecked={isFullPlan} onChange={(isFull) => change({ paymentPlan: isFull ? 'full' : 'deposit' })} />
+      <p className="hint">Com a entrada em até 2 dias, o prazo é de no máximo 2 horas em qualquer canal. Nos outros casos, o prazo nunca passa das 12h da véspera da entrada, nem no boleto.</p>
       <div className="form-grid">
         {HOLD_CHANNELS.map((channel) => (
           <div key={channel.key}>

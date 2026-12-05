@@ -15,6 +15,25 @@ export type QuoteChannel = (typeof QUOTE_CHANNEL)[keyof typeof QUOTE_CHANNEL];
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
 const FULL_PERCENT = 100;
+// Check-in within this many days: the dates are held for a short time only, whatever the channel.
+export const SHORT_NOTICE_DAYS = 2;
+export const SHORT_NOTICE_HOLD_MINUTES = 120;
+// Otherwise the payment deadline never goes past noon of the day before the check-in (business time zone, UTC-3, no daylight saving).
+const PAYMENT_CUTOFF_TIME = 'T12:00:00-03:00';
+
+// Noon of the day before the check-in: the latest a hold may last.
+export function paymentCutoffOf(checkIn: string): Date {
+  return new Date(`${shiftIsoDate(checkIn, -1)}${PAYMENT_CUTOFF_TIME}`);
+}
+
+// When the dates of a hold stop being held: the channel's time, shorter near the check-in, never past the cutoff.
+export function holdDeadlineOf(params: { readonly now: Date; readonly holdMinutes: number; readonly daysUntilCheckIn: number; readonly checkIn: string }): Date {
+  if (params.daysUntilCheckIn <= SHORT_NOTICE_DAYS) {
+    return new Date(params.now.getTime() + Math.min(params.holdMinutes, SHORT_NOTICE_HOLD_MINUTES) * MILLISECONDS_PER_MINUTE);
+  }
+  const channelDeadline = params.now.getTime() + params.holdMinutes * MILLISECONDS_PER_MINUTE;
+  return new Date(Math.min(channelDeadline, paymentCutoffOf(params.checkIn).getTime()));
+}
 
 export type PaymentTerms = {
   readonly isPrepaidBookingEnabled: boolean;
@@ -65,7 +84,7 @@ export function buildPaymentTerms(params: {
   return {
     isPrepaidBookingEnabled: true, depositPercent, depositCents, balanceCents, balanceDueOn: balanceCents > 0 ? balanceDueOn : null, isFullPaymentDue,
     paymentMethods: daysUntilCheckIn >= rules.boletoMinDaysBeforeCheckIn ? [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO] : [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD],
-    holdExpiresAt: new Date(params.now.getTime() + holdMinutes * MILLISECONDS_PER_MINUTE).toISOString(),
+    holdExpiresAt: holdDeadlineOf({ now: params.now, holdMinutes, daysUntilCheckIn, checkIn: params.checkIn }).toISOString(),
   };
 }
 
@@ -74,9 +93,11 @@ const END_OF_BUSINESS_DAY = 'T23:59:59-03:00';
 
 // A boleto keeps the dates held until its due date plus the company's extra business days (spec 007 §4), to the end of that day.
 // `calendar` is the company's, so its own holidays are not business days.
+// With the check-in known, it never goes past the payment cutoff (noon of the day before the check-in).
 export function boletoHoldExpiresAt(params: {
-  readonly dueOn: string; readonly extraBusinessDays: number; readonly calendar: Pick<HolidayCalendar, 'addBusinessDays'>;
+  readonly dueOn: string; readonly extraBusinessDays: number; readonly calendar: Pick<HolidayCalendar, 'addBusinessDays'>; readonly checkIn?: string | undefined;
 }): string {
   const lastDay = params.extraBusinessDays === 0 ? params.dueOn : params.calendar.addBusinessDays({ date: params.dueOn, days: params.extraBusinessDays });
-  return new Date(`${lastDay}${END_OF_BUSINESS_DAY}`).toISOString();
+  const deadline = new Date(`${lastDay}${END_OF_BUSINESS_DAY}`).getTime();
+  return new Date(params.checkIn ? Math.min(deadline, paymentCutoffOf(params.checkIn).getTime()) : deadline).toISOString();
 }

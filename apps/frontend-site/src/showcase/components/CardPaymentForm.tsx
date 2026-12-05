@@ -2,20 +2,24 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { ApiError, describeError } from '../../api/ApiError';
-import { publicApi, type CardPaymentBody } from '../../api/publicApi';
+import { publicApi, type CardPaymentBody, type CardPaymentResult, type SavedCard } from '../../api/publicApi';
+import { useGuest } from '../../context/GuestContext';
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
 import { formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '../../lib/brazilianDocuments';
 import { CARD_BRAND_LABEL, cvvLengthOf, detectCardBrand, formatCardNumber, formatExpiry, isExpiryValid, isLuhnValid, maxDigitsOf } from '../../lib/cardBrand';
 import { cardFaceOf, issuerOf } from '../../lib/cardIssuer';
+import { preselectedCardOf } from '../../lib/savedCards';
 import { CardVisual } from './CardVisual';
 import { Icon } from './Icon';
+import { SavedCardChip } from './SavedCardChip';
 
 // Who may pay: right after the hold (the status token) or the signed-in guest in "Minha conta".
 export type CardPayer = { readonly mode: 'token'; readonly code: string; readonly token: string } | { readonly mode: 'guest'; readonly code: string };
 
 type CardPaymentFormProps = { readonly payer: CardPayer; readonly amountCents: number; readonly purpose: string };
-type Phase = { readonly kind: 'editing' } | { readonly kind: 'processing' } | { readonly kind: 'approved' } | { readonly kind: 'analysis' } | { readonly kind: 'refused'; readonly message: string };
+type Phase = { readonly kind: 'editing' } | { readonly kind: 'processing' } | { readonly kind: 'approved'; readonly isCardSaved: boolean } | { readonly kind: 'analysis'; readonly isCardSaved: boolean } | { readonly kind: 'refused'; readonly message: string };
+const NEW_CARD = 'new';
 type Field = 'number' | 'holderName' | 'expiry' | 'cvv' | 'document' | 'postalCode' | 'addressNumber' | 'email';
 
 const digitsOf = (value: string): string => value.replace(/\D/g, '');
@@ -26,7 +30,7 @@ const formatPostalCode = (value: string): string => {
 // The server's field names back to this form's inputs.
 const SERVER_FIELD: Readonly<Record<string, Field>> = { 'card.number': 'number', 'card.holderName': 'holderName', 'card.expiryMonth': 'expiry', 'card.expiryYear': 'expiry', 'card.cvv': 'cvv', document: 'document', postalCode: 'postalCode', addressNumber: 'addressNumber', email: 'email' };
 
-// The card typed on the site and paid there: an animated card that fills in as the guest types (network, bank colours, flips for the code),
+// The card typed on the site and paid there (or one the signed-in guest saved before, already selected): an animated card that fills in as the guest types (network, bank colours, flips for the code),
 // then the network's answer on this same screen. The card exists only in this component's state and the one request; it is cleared after an answer.
 export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentFormProps): ReactNode {
   const formId = useId();
@@ -43,6 +47,13 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [phase, setPhase] = useState<Phase>({ kind: 'editing' });
   const resultRef = useRef<HTMLDivElement>(null);
+  const { guest } = useGuest();
+  const [savedCards, setSavedCards] = useState<readonly SavedCard[]>([]);
+  // A saved card's id, or a new card typed now.
+  const [choice, setChoice] = useState<string>(NEW_CARD);
+  const [isSaveAsked, setIsSaveAsked] = useState(false);
+  const hasTypedRef = useRef(false);
+  const chosenCard = savedCards.find((card) => card.id === choice);
 
   const digits = digitsOf(number);
   const brand = detectCardBrand(digits);
@@ -53,6 +64,18 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
   // The card leaves memory as soon as there is an answer; leaving the screen drops it too.
   useEffect(() => () => { setNumber(''); setCvv(''); }, []);
   useEffect(() => { if (phase.kind !== 'editing' && phase.kind !== 'processing') resultRef.current?.focus(); }, [phase.kind]);
+  // Signed in: the saved cards, with the default one already chosen (unless the guest started typing a new card).
+  useEffect(() => {
+    if (guest === undefined) { setSavedCards([]); setChoice(NEW_CARD); return undefined; }
+    let isActive = true;
+    publicApi.fetchSavedCards().then((cards) => {
+      if (!isActive) return;
+      setSavedCards(cards);
+      const preselected = preselectedCardOf(cards);
+      if (preselected !== undefined && !hasTypedRef.current) setChoice(preselected.id);
+    }).catch(() => undefined);
+    return () => { isActive = false; };
+  }, [guest]);
 
   function validate(): Partial<Record<Field, string>> {
     const found: Partial<Record<Field, string>> = {};
@@ -70,6 +93,7 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (phase.kind === 'processing') return;
+    if (chosenCard !== undefined) { await paySaved(chosenCard); return; }
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -77,12 +101,13 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
     const body: CardPaymentBody = {
       purpose, card: { holderName: holderName.trim(), number: digits, expiryMonth: month, expiryYear: year, cvv: digitsOf(cvv) },
       document: normalizeBrazilianDocument(document), postalCode: digitsOf(postalCode), addressNumber: addressNumber.trim(), ...(isEmailAsked ? { email: email.trim() } : {}),
+      ...(guest !== undefined && isSaveAsked ? { saveCard: true } : {}),
     };
     setPhase({ kind: 'processing' });
     try {
       const result = payer.mode === 'token' ? await publicApi.payCardWithToken(payer.code, { ...body, token: payer.token }) : await publicApi.payCardAsGuest(payer.code, body);
       setNumber(''); setCvv('');
-      setPhase({ kind: result.outcome === 'approved' ? 'approved' : 'analysis' });
+      settle(result);
     } catch (failure) {
       setCvv('');
       if (failure instanceof ApiError && failure.fieldErrors['email'] !== undefined) {
@@ -101,7 +126,30 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
     }
   }
 
+  function settle(result: CardPaymentResult): void {
+    const isCardSaved = result.savedCard !== undefined && result.savedCard !== null;
+    setPhase(result.outcome === 'approved' ? { kind: 'approved', isCardSaved } : { kind: 'analysis', isCardSaved });
+  }
+
+  // A saved card needs nothing typed: only the token the server keeps, chosen by its id.
+  async function paySaved(card: SavedCard): Promise<void> {
+    setPhase({ kind: 'processing' });
+    try {
+      const body = { purpose, savedCardId: card.id };
+      settle(payer.mode === 'token' ? await publicApi.paySavedCardWithToken(payer.code, { ...body, token: payer.token }) : await publicApi.paySavedCardAsGuest(payer.code, body));
+    } catch (failure) {
+      setPhase({ kind: 'refused', message: describeError(failure) });
+    }
+  }
+
+  function choose(next: string): void {
+    setChoice(next);
+    setErrors({});
+    if (next !== NEW_CARD) setIsBackShown(false);
+  }
+
   function retry(isOtherCard: boolean): void {
+    if (isOtherCard && chosenCard !== undefined) { choose(NEW_CARD); setPhase({ kind: 'editing' }); return; }
     if (isOtherCard) { setNumber(''); setHolderName(''); setExpiry(''); }
     setCvv('');
     setErrors({});
@@ -114,6 +162,7 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
         <svg className="card-pay-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" /><path d="M14 27l8 8 16-17" fill="none" /></svg>
         <strong>{t(phase.kind === 'approved' ? 'payment.card.approvedTitle' : 'payment.card.analysisTitle')}</strong>
         <p>{t(phase.kind === 'approved' ? 'payment.card.approvedText' : 'payment.card.analysisText')}</p>
+        {phase.isCardSaved ? <p className="card-pay-saved-note"><Icon name="lock" /><span>{t('payment.card.savedNow')}</span></p> : null}
       </div>
     );
   }
@@ -129,7 +178,22 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
   return (
     <section className="card-pay" aria-labelledby={`${formId}-title`}>
       <h4 id={`${formId}-title`} className="card-pay-title"><Icon name="credit-card" /><span>{t('payment.card.title')}</span></h4>
-      <CardVisual digits={digits} brand={brand} issuerName={issuer?.name} holderName={holderName} expiry={expiry} cvvLength={cvv.length} isBackShown={isBackShown} colors={face.colors} ink={face.ink} />
+      {savedCards.length === 0 ? null : (
+        <fieldset className="saved-cards" disabled={isBusy}>
+          <legend>{t('payment.card.savedTitle')}</legend>
+          {savedCards.map((card) => (
+            <label key={card.id} className={card.isExpired ? 'saved-card-option is-disabled' : 'saved-card-option'}>
+              <input type="radio" name={`${formId}-saved`} value={card.id} checked={choice === card.id} disabled={card.isExpired} onChange={() => choose(card.id)} />
+              <SavedCardChip card={card} />
+            </label>
+          ))}
+          <label className="saved-card-option">
+            <input type="radio" name={`${formId}-saved`} value={NEW_CARD} checked={chosenCard === undefined} onChange={() => choose(NEW_CARD)} />
+            <span className="saved-card-chip"><Icon name="credit-card" /><strong>{t('payment.card.otherCardOption')}</strong></span>
+          </label>
+        </fieldset>
+      )}
+      {chosenCard === undefined ? <CardVisual digits={digits} brand={brand} issuerName={issuer?.name} holderName={holderName} expiry={expiry} cvvLength={cvv.length} isBackShown={isBackShown} colors={face.colors} ink={face.ink} /> : null}
       {phase.kind === 'refused' ? (
         <div ref={resultRef} tabIndex={-1} className="card-pay-result is-refused" role="alert">
           <Icon name="x-circle" />
@@ -144,10 +208,11 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
         </div>
       ) : (
         <form className="card-pay-form" noValidate onSubmit={(event) => { void submit(event); }} aria-busy={isBusy}>
+          {chosenCard !== undefined ? null : (<>
           <div className="form-field card-pay-wide">
             <label htmlFor={`${formId}-number`}>{t('payment.card.number')}{brand === undefined ? null : <em className="card-pay-brand">{issuer === undefined ? CARD_BRAND_LABEL[brand] : `${issuer.name} · ${CARD_BRAND_LABEL[brand]}`}</em>}</label>
             <input {...fieldProps('number')} inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" value={formatCardNumber(digits, brand)} disabled={isBusy}
-              onChange={(event) => setNumber(digitsOf(event.target.value).slice(0, maxDigitsOf(detectCardBrand(digitsOf(event.target.value)))))} onFocus={() => setIsBackShown(false)} />
+              onChange={(event) => { hasTypedRef.current = true; setNumber(digitsOf(event.target.value).slice(0, maxDigitsOf(detectCardBrand(digitsOf(event.target.value))))); }} onFocus={() => setIsBackShown(false)} />
             {errorOf('number')}
           </div>
           <div className="form-field card-pay-wide">
@@ -192,11 +257,18 @@ export function CardPaymentForm({ payer, amountCents, purpose }: CardPaymentForm
               {errorOf('email')}
             </div>
           ) : null}
+          {guest === undefined ? null : (
+            <label className="card-pay-save card-pay-wide">
+              <input type="checkbox" checked={isSaveAsked} disabled={isBusy} onChange={(event) => setIsSaveAsked(event.target.checked)} />
+              <span><strong>{t('payment.card.saveCard')}</strong><small>{t('payment.card.saveCardHint')}</small></span>
+            </label>
+          )}
+          </>)}
           <button type="submit" className="btn btn-primary card-pay-submit card-pay-wide" disabled={isBusy}>
             {isBusy ? <span className="card-pay-spinner" aria-hidden="true" /> : <Icon name="lock" />}
-            <span>{isBusy ? t('payment.card.processing') : t('payment.card.submit', { amount: formatCurrencyCents(amountCents) })}</span>
+            <span>{isBusy ? t('payment.card.processing') : chosenCard === undefined ? t('payment.card.submit', { amount: formatCurrencyCents(amountCents) }) : t('payment.card.submitSaved', { amount: formatCurrencyCents(amountCents), last4: chosenCard.last4 })}</span>
           </button>
-          <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.secure')}</span></p>
+          {chosenCard === undefined ? <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.secure')}</span></p> : null}
         </form>
       )}
     </section>

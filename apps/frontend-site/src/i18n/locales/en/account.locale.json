@@ -192,5 +192,17 @@
     "sent": "If there is an account with these details and an e-mail on it, the new link arrives in a few minutes. Check your spam folder too.",
     "offer": "Would you rather get a link by e-mail to create your password?",
     "offerButton": "Get a link by e-mail"
+  },
+  "savedCards": {
+    "title": "Saved cards",
+    "empty": "No saved cards. When paying by card, tick \"Save this card\" to use it again later.",
+    "makeDefault": "Make default",
+    "remove": "Remove",
+    "confirmRemove": "Remove the card ending {last4}?",
+    "confirm": "Yes, remove",
+    "cancel": "Cancel",
+    "removed": "Card removed.",
+    "defaultChanged": "Default card updated.",
+    "note": "We keep only the brand, the last digits and a code from the card company."
   }
 }

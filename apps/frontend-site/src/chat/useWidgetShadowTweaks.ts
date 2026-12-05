@@ -9,6 +9,8 @@ import { attachShortcuts, SHORTCUTS_CSS } from './chatShortcuts';
 // Avatar: the SDK draws the image straight over the launcher gradient and only accepts http(s) or relative URLs (no data:),
 // so a cut-out figure let the gradient show between hat, face and neck. The image goes in a circle with the page surface behind it.
 //
+// Phone: the launcher is only the round avatar (56 px; the button keeps its accessible name), so it covers little of the page.
+//
 // Options: the quick replies are a flex child that grows with their number (nine in the main menu) and squeezed the conversation
 // to a sliver, hiding the end of the last message. They get their own scrolling area, capped at a share of the panel, and the
 // conversation keeps the end in view when its height changes.
@@ -26,6 +28,11 @@ const WIDGET_CSS = `.mascot img {
   overscroll-behavior: contain;
   padding-top: 10px;
   border-top: 1px solid var(--ada-border, rgba(0, 0, 0, 0.08));
+}
+@media (max-width: 640px) {
+  .launcher { width: 56px; height: 56px; min-height: 56px; padding: 0; gap: 0; justify-content: center; border-radius: 50%; }
+  .launcher > span:not(.mascot):not(.badge) { display: none; }
+  .mascot-launcher { width: 46px; height: 46px; }
 }
 @media (max-height: 560px) {
   .transcript { min-height: 64px; }

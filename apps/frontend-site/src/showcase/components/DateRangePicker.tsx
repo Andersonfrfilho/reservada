@@ -302,6 +302,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
               )}
             </p>
           )}
+          {startRule !== undefined && startRule.summary !== '' && <p className="date-note" role="note"><Icon name="calendar" />{startRule.summary}</p>}
           {fixedEndNote !== undefined && <p className="date-note" role="status"><Icon name="calendar" />{fixedEndNote}</p>}
           {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {chooseQuickPicks(picks, (pick) => !isPickBlocked(pick)).map((pick) => {
@@ -322,7 +323,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>
           {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span></div>
+            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="struck-sample">1</i>{t('booking.dates.struckLegend')}</span>}</div>
             <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>{t('booking.dates.clear')}</button>

@@ -55,6 +55,9 @@ function buildClassName(date: Date, selection: DateRangeSelection, end: Date | u
   if (isSameDay(date, checkIn)) classes.push('is-start');
   if (isSameDay(date, checkOut)) classes.push('is-end');
   if (checkOut === undefined && end !== undefined && (checkIn !== undefined || isHoverPreview)) classes.push('is-preview');
+  // Short stays (a weekend): every night is marked as a circle, not only the two ends, so the three days read at a glance.
+  const first = checkIn ?? (isHoverPreview ? hover : undefined);
+  if (first !== undefined && end !== undefined && date > first && date < end && diffInDays(first, end) <= 4) classes.push('is-in-stay');
   const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
   if (isPreviewEnd) classes.push('is-preview-end');
   return classes.join(' ');
@@ -82,6 +85,7 @@ function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBloc
   const isStartable = !isHard && !isRefused && isBlocked !== undefined;
   return (
     <button type="button" className={`${buildClassName(date, selection, end, hoverEnd !== undefined)}${isStartable ? ' is-startable' : ''}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+      data-start-label={isSameDay(date, checkIn) ? t('booking.dates.startLabel') : undefined}
       data-nights={isPreviewEnd && checkIn !== undefined ? t('booking.dates.nights', { count: diffInDays(checkIn, date) }) : undefined}
       data-tip={buildTip(date, held, note)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : t('booking.dates.dayLabelHoliday', { name: holiday })}${held ? t('booking.dates.dayLabelHeld') : ''}${note === undefined ? '' : `, ${note}`}`}
       aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}

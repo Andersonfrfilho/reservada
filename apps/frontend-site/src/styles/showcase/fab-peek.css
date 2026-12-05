@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* The assistant's figure peeking from behind the WhatsApp button: out of the top on hover/focus, out of the left side on touch (auto, once per visit). */
 .showcase .whatsapp-fab { overflow: visible; }
-.showcase .fab-peek { position: absolute; right: 50%; bottom: calc(100% - 2px); width: 112px; height: 132px; overflow: hidden; pointer-events: none; transform: translateX(50%); }
-.showcase .fab-peek img { position: absolute; left: 0; bottom: 0; width: 112px; height: auto; transform: translateY(105%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.showcase .fab-peek { position: absolute; right: 50%; bottom: calc(100% - 2px); width: 112px; overflow: hidden; pointer-events: none; transform: translateX(50%); }
+.showcase .fab-peek img { display: block; width: 112px; height: auto; transform: translateY(105%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
 .showcase .fab-peek-bubble { position: absolute; right: 0; bottom: calc(100% + 136px); padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--surface, #fff); color: var(--ink); font-size: 0.9rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); opacity: 0; transform: translateY(6px); transition: opacity 0.25s ease 0.25s, transform 0.25s ease 0.25s; pointer-events: none; }
 .showcase .whatsapp-fab[data-peek] .fab-peek img { transform: translateY(8%); }
 .showcase .whatsapp-fab[data-peek] .fab-peek-bubble { opacity: 1; transform: none; }
@@ -11,7 +11,7 @@
   .showcase .whatsapp-fab:hover .fab-peek-bubble, .showcase .whatsapp-fab:focus-visible .fab-peek-bubble { opacity: 1; transform: none; }
 }
 @media (hover: none), (max-width: 860px) {
-  .showcase .fab-peek { right: 100%; bottom: -4px; width: 96px; height: 116px; transform: none; }
+  .showcase .fab-peek { right: 100%; bottom: -4px; width: 96px; transform: none; }
   .showcase .fab-peek img { width: 96px; transform: translateX(105%); }
   .showcase .whatsapp-fab[data-peek] .fab-peek img { transform: translateX(6%); }
   .showcase .fab-peek-bubble { right: calc(100% + 70px); bottom: 104px; width: max-content; max-width: calc(100vw - 154px); font-size: 0.85rem; white-space: normal; }

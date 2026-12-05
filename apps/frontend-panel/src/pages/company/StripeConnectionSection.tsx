@@ -72,7 +72,7 @@ export function StripeConnectionSection(): ReactNode {
   if (!connection) return null;
 
   const fields: readonly ProviderFieldConfig[] = [
-    { key: 'secretKey', label: 'Chave secreta', isSecret: true, isRequired: !connection.isConfigured, isConfigured: connection.isConfigured, hint: 'Começa com sk_test_ (teste) ou sk_live_ (produção): o ambiente vem da chave.' },
+    { key: 'secretKey', label: 'Chave secreta', isSecret: true, isRequired: !connection.isConfigured, isConfigured: connection.isConfigured, hint: 'Prefira uma chave restrita (rk_test_ ou rk_live_), só com as permissões necessárias; a chave secreta completa (sk_test_ ou sk_live_) também vale. O ambiente vem da chave.' },
     { key: 'publishableKey', label: 'Chave publicável', isRequired: !connection.isConfigured, hint: connection.isConfigured ? `Guardada: ${connection.publishableKey.slice(0, 12)}…` : 'Começa com pk_test_ ou pk_live_, do mesmo modo da chave secreta.' },
     { key: 'webhookSecret', label: 'Segredo do webhook', isSecret: true, isConfigured: connection.isConfigured && connection.hasWebhookSecret, hint: 'Começa com whsec_. Aparece na Stripe depois de cadastrar o endereço do aviso.' },
   ];

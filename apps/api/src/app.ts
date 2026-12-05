@@ -373,7 +373,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const paymentVault = createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
-  const stripeConnection = new StripeConnectionService(database, paymentVault, params.paymentProviderFetch, params.now);
+  const stripeConnection = new StripeConnectionService(database, paymentVault, params.paymentProviderFetch, params.now, environment.STRIPE_API_VERSION);
   const botSettings = new BotSettingsService(database);
   const evolutionLines = new EvolutionLinesService({
     database, vaultKey: { keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }, instancePrefix: `reservada-${resolveAppEnvironment(environment)}`,

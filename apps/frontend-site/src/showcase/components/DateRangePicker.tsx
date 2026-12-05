@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import { t } from '../../i18n/messages';
 import { crossesBlockedDays, lastSelectableEnd, NO_BLOCKED_DAYS, type BlockedDays } from '../bookedNights';
-import { listQuickPicks, type QuickPick } from '../dateRangeQuickPicks';
+import { chooseQuickPicks, listQuickPicks, type QuickPick } from '../dateRangeQuickPicks';
 import type { DateRange } from '../hooks/dateRange.types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
@@ -204,6 +204,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   }
 
   function isPickBlocked(pick: QuickPick): boolean {
+    if (!isStartOk(pick.checkIn)) return true;
     if (crossesBlockedDays({ checkIn: pick.checkIn, checkOut: pick.checkOut, blocked: blockedDays, isInclusive })) return true;
     if (startRule === undefined) return false;
     // A shortcut the package or the company calendar would refuse (wrong arrival day, other end, minimum) is not offered.
@@ -303,10 +304,10 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           )}
           {fixedEndNote !== undefined && <p className="date-note" role="status"><Icon name="calendar" />{fixedEndNote}</p>}
           {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
-            {picks.map((pick) => {
+            {chooseQuickPicks(picks, (pick) => !isPickBlocked(pick)).map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
               return (
-                <button key={toIso(pick.checkIn)} type="button" className="quick-pick" aria-pressed={isSelected} disabled={isPickBlocked(pick)} onClick={() => handleQuickPick(pick)}>
+                <button key={toIso(pick.checkIn)} type="button" className="quick-pick" aria-pressed={isSelected} onClick={() => handleQuickPick(pick)}>
                   <Icon name={pick.icon} />
                   <span><strong>{pick.label}</strong><small>{formatRangeLabel(pick.checkIn, pick.checkOut)}</small></span>
                 </button>

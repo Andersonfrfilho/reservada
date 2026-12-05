@@ -309,13 +309,13 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>
           <div className="typed-dates">
             <label className="typed-date">
-              <span>{isSingleDate ? t('booking.dates.typeDate') : isCheckOutOptional ? t('booking.dates.typeDate') : t('booking.dates.typeIn')}</span>
+              <span>{!isSingleDate && !isCheckOutOptional && <Icon name="log-in" />}{isSingleDate ? t('booking.dates.typeDate') : isCheckOutOptional ? t('booking.dates.typeDate') : t('booking.dates.typeIn')}</span>
               <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.in} aria-invalid={refusal !== undefined && typed.in.length === 10 && edge === 'in'}
                 onChange={(event) => handleTyped('in', event.target.value)} />
             </label>
             {!isSingleDate && (
               <label className="typed-date">
-                <span>{isCheckOutOptional ? t('booking.dates.typeUntil') : t('booking.dates.typeOut')}</span>
+                <span>{!isCheckOutOptional && <Icon name="log-out" />}{isCheckOutOptional ? t('booking.dates.typeUntil') : t('booking.dates.typeOut')}</span>
                 <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.out} disabled={checkIn === undefined}
                   onChange={(event) => handleTyped('out', event.target.value)} />
               </label>

@@ -88,6 +88,7 @@ function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBloc
   const isInPackage = isRefused && (isPackageDay?.(date) ?? false);
   return (
     <button type="button" className={`${buildClassName(date, selection, end, hoverEnd !== undefined)}${isStartable ? ' is-startable' : ''}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}${isInPackage ? ' is-package-day' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+      data-label-kind={isSameDay(date, checkIn) ? 'in' : isSameDay(date, checkOut) ? 'out' : undefined}
       data-start-label={isSameDay(date, checkIn) ? t('booking.dates.startLabel') : isSameDay(date, checkOut) ? t('booking.dates.endLabel') : undefined}
       data-nights={isPreviewEnd && checkIn !== undefined ? t('booking.dates.nights', { count: diffInDays(checkIn, date) }) : undefined}
       data-tip={buildTip(date, held, note)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : t('booking.dates.dayLabelHoliday', { name: holiday })}${held ? t('booking.dates.dayLabelHeld') : ''}${note === undefined ? '' : `, ${note}`}`}

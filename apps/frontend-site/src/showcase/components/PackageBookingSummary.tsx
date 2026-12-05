@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import type { StayQuoteView } from '../../api/types';
-import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { useIsPaymentDetailInSummary, useIsPrepaidBooking } from '../../context/SiteContext';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { formatDate } from '../../lib/format';
@@ -38,6 +38,7 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
 export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange, paymentMethod, onPaymentMethodChange, isBoletoAllowed = true, onRemoveCoupon }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
+  const isPaymentDetailShown = useIsPaymentDetailInSummary();
   const timeZone = useCompanyTimeZone();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
@@ -81,7 +82,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
             {estimate === undefined ? null : <>
               {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}{canRemoveCoupon ? <> <button type="button" className="summary-remove-coupon" onClick={onRemoveCoupon}>{t('campaign.coupon.remove')}</button></> : null}</th><td>−<Price cents={discountCents} /></td></tr> : null}
               <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.total')}</th><td><Price cents={estimate.finalCents} /></td></tr>
-              {estimate.isPrepaid ? <>
+              {/* One payment of the whole total (no deposit to choose): the total says it all unless the company asked for the lines; the deadline comes with the payment screen and the e-mail. */}
+              {estimate.isPrepaid && (canChoose || !isFull || isPaymentDetailShown) ? <>
                 <tr className="is-deposit"><th scope="row">{isFull ? t('reservation.packageSummary.table.paidNow') : t('reservation.packageSummary.table.deposit')}</th><td><Price cents={isFull ? estimate.finalCents : estimate.depositCents} /></td></tr>
                 {isFull || estimate.finalCents <= estimate.depositCents ? null : <tr><th scope="row">{estimate.balanceDueOn === null ? t('reservation.packageSummary.table.balance') : t('reservation.packageSummary.table.balanceDue', { date: formatDate(estimate.balanceDueOn) })}</th><td><Price cents={Math.max(0, estimate.finalCents - estimate.depositCents)} /></td></tr>}
                 {estimate.deadline === undefined ? null : <tr><th scope="row">{t('reservation.packageSummary.table.payBy')}</th><td>{estimate.deadline}</td></tr>}

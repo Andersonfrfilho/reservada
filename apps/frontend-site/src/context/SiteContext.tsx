@@ -157,6 +157,12 @@ export function useIsPrepaidBooking(): boolean {
   return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true;
 }
 
+// With one payment of the whole total, the summary shows only the total unless the company asked for the "paid now" and deadline lines too.
+export function useIsPaymentDetailInSummary(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPaymentDetailInSummary === true;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

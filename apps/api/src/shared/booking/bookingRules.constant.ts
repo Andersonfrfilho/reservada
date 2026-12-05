@@ -29,6 +29,8 @@ export const BOOKING_RULES_LIMITS = {
 export const BOOKING_RULES_DEFAULTS = {
   isPrepaidBookingEnabled: false,
   paymentPlan: 'full',
+  // With one payment of the whole total, the site summary shows only the total; on, it also shows "paid now" and the deadline.
+  isPaymentDetailInSummary: false,
   // The site hold is short (security review 2026-12-05): an unpaid hold blocks the dates for everyone else, and the site guest is paying right there.
   holdMinutesByChannel: { whatsapp: 120, site: 60, panel: 1440 },
   boletoExtraBusinessDays: 3,

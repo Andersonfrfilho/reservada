@@ -10,6 +10,7 @@ export type CancellationBand = { minDaysBeforeCheckIn: number; refundPercent: nu
 export type BookingRules = {
   isPrepaidBookingEnabled: boolean;
   paymentPlan: PaymentPlan;
+  isPaymentDetailInSummary: boolean;
   holdMinutesByChannel: { whatsapp: number; site: number; panel: number };
   boletoExtraBusinessDays: number;
   boletoMinDaysBeforeCheckIn: number;

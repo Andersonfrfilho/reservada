@@ -29,4 +29,10 @@
    peeking over it and the WhatsApp button wait hidden and come back when it closes (`lib/modalOpenFlag.ts`). */
 html[data-modal-open] ada-chat-widget.site-chat,
 html[data-modal-open] .chat-peek,
-html[data-modal-open] .whatsapp-fab { display: none !important; }
+html[data-modal-open] .whatsapp-fab,
+html:has([aria-modal="true"]) ada-chat-widget.site-chat,
+html:has([aria-modal="true"]) .chat-peek,
+html:has([aria-modal="true"]) .whatsapp-fab,
+html:has(.checkout.portal-dialog) ada-chat-widget.site-chat,
+html:has(.checkout.portal-dialog) .chat-peek,
+html:has(.checkout.portal-dialog) .whatsapp-fab { display: none !important; }

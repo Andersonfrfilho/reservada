@@ -29,6 +29,10 @@ ada-chat-widget.site-chat {
 @media (hover: none), (max-width: 860px) {
   .showcase .chat-peek[data-peek] .fab-peek img { transform: translateX(6%); }
 }
+/* On a phone the round button has no room for the figure and its greeting (they were cut by the screen edge): no peek there. */
+@media (max-width: 640px) {
+  .showcase .chat-peek { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .showcase .chat-peek[data-peek] .fab-peek img { opacity: 1; }
 }

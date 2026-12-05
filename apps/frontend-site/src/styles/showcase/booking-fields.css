@@ -84,8 +84,9 @@
 .showcase .day[data-band~="mid"] .day-band, .showcase .day[data-band="start"] .day-band, .showcase .day[data-band="end"] .day-band { display: block; }
 .showcase .day[data-band="start"] .day-band { left: 50%; }
 .showcase .day[data-band="end"] .day-band { right: 50%; }
-.showcase .day[data-band~="cap-left"] .day-band { left: 2px; border-top-left-radius: 19px; border-bottom-left-radius: 19px; }
-.showcase .day[data-band~="cap-right"] .day-band { right: 2px; border-top-right-radius: 19px; border-bottom-right-radius: 19px; }
+/* A row's first and last band cap round off exactly at the day's circle (19px = half of its 38px), however wide the cell is. */
+.showcase .day[data-band~="cap-left"] .day-band { left: calc(50% - 19px); border-top-left-radius: 19px; border-bottom-left-radius: 19px; }
+.showcase .day[data-band~="cap-right"] .day-band { right: calc(50% - 19px); border-top-right-radius: 19px; border-bottom-right-radius: 19px; }
 .showcase .day.is-preview .day-band { background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
 .showcase .day:focus-visible { outline: none; box-shadow: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { background: var(--teal-dark); color: var(--on-primary, #fff); box-shadow: none; }
@@ -180,3 +181,10 @@
 .showcase .date-popover, .showcase .portal-dialog { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent; }
 .showcase .date-popover::-webkit-scrollbar, .showcase .portal-dialog::-webkit-scrollbar { width: 6px; }
 .showcase .date-popover::-webkit-scrollbar-thumb, .showcase .portal-dialog::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 6px; }
+
+/* Entrada/saída: ícone (log-in / log-out do conjunto do site) na etiqueta do dia e nos campos digitados. */
+.showcase .day[data-start-label]::after { padding-left: 17px; background-repeat: no-repeat; background-position: 4px 50%; background-size: 10px 10px; }
+.showcase .day[data-label-kind="in"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'/%3E%3C/svg%3E"); }
+.showcase .day[data-label-kind="out"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E"); }
+.showcase .typed-date > span { display: inline-flex; align-items: center; gap: 6px; }
+.showcase .typed-date > span .icon { width: 14px; height: 14px; flex: none; }

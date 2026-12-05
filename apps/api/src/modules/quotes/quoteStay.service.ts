@@ -152,7 +152,7 @@ export class QuoteService {
     const { campaigns } = this.dependencies;
     const code = params.params.couponCode?.trim();
     if (!code) return null;
-    if (await this.hasPersonUsed(params.params)) return { code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublicChannel(params.params.channel) ? INVALID_COUPON_MESSAGE : COUPON_ALREADY_USED_BY_PERSON_MESSAGE };
+    if (await this.hasPersonUsed(params.params)) return { code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublicChannel(params.params.channel) && params.params.person === undefined ? INVALID_COUPON_MESSAGE : COUPON_ALREADY_USED_BY_PERSON_MESSAGE };
     // The site is public: every refusal reads the same, so the answer cannot tell a guesser which codes exist. Staff and the bot get the reason.
     const isPublic = isPublicChannel(params.params.channel);
     const invalid = (message: string): QuoteCoupon => ({ code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublic ? INVALID_COUPON_MESSAGE : message });

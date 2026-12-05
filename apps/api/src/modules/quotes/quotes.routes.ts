@@ -30,6 +30,8 @@ const quoteBodySchema = z.object({
   hasPet: z.boolean().optional(),
   priceOptionKey: z.string().max(40).nullable().optional(),
   couponCode: z.string().trim().max(40).nullable().optional(),
+  // What the visitor already typed in the form: with it the quote applies the one-use-per-person rule the reservation will apply, so a discount that would be refused is never promised.
+  contact: z.object({ phone: z.string().trim().max(30).optional(), email: z.string().trim().max(160).optional() }).optional(),
 }).superRefine((body, context) => {
   if (body.checkOut === null) return;
   const nights = daysBetweenIso({ from: body.checkIn, to: body.checkOut });
@@ -54,6 +56,17 @@ const quoteResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal(QUOTE_STATUS.ON_REQUEST), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(), reasons: z.array(z.string()) }),
 ]);
 
+const MINIMUM_PHONE_DIGITS = 10;
+
+// The contact the visitor typed, only when it can identify a person (a phone with area code, or an e-mail): half-typed fields do not count.
+function personOf(contact: { readonly phone?: string | undefined; readonly email?: string | undefined } | undefined): { readonly phone: string; readonly email: string | undefined; readonly guestAccountId: undefined } | undefined {
+  if (contact === undefined) return undefined;
+  const phone = (contact.phone ?? '').replace(/\D/g, '');
+  const email = contact.email !== undefined && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ? contact.email : undefined;
+  if (phone.length < MINIMUM_PHONE_DIGITS && email === undefined) return undefined;
+  return { phone: phone.length >= MINIMUM_PHONE_DIGITS ? phone : '', email, guestAccountId: undefined };
+}
+
 function toPublicQuote(quote: StayQuote): unknown {
   if (quote.status !== QUOTE_STATUS.PRICED || quote.offer === null) return quote;
   return { ...quote, offer: { name: quote.offer.name, discountCents: quote.offer.discountCents } };
@@ -69,8 +82,9 @@ export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteSer
         quoteLimiter.consume(context.ip);
         if (context.body.couponCode) couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode } = context.body;
-        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode });
+        const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, contact } = context.body;
+        const person = personOf(contact);
+        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, ...(person ? { person } : {}) });
         return { data: toPublicQuote(quote) };
       },
     }),

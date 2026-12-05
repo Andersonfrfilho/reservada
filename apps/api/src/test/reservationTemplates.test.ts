@@ -4,7 +4,7 @@ import { messages, sessions } from '@adatechnology/meta-whatsapp-module';
 import { and, desc, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { auditEvents } from '@/infra/database/schema';
+import { auditEvents, tenants } from '@/infra/database/schema';
 import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { fillTemplate, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
@@ -89,7 +89,7 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
   test('in the conversation, the templates of its latest reservation come with the text, and the chosen one is sent', async () => {
     const [session] = await database.select({ id: sessions.id }).from(sessions).where(eq(sessions.whatsappNumber, '5511988880300'));
     const listed = dataOf<{ name: string; bodyText: string }[]>((await context.request({ method: 'GET', path: `/v1/conversations/${session?.id}/templates`, token: ownerToken })).body);
-    expect(listed.map((item) => item.name)).toEqual(['reserva_recebida', 'atendimento_pendente']);
+    expect(listed.map((item) => item.name)).toEqual(['reserva_recebida', 'atendimento_pendente', 'retomar_atendimento']);
     expect(listed[0]?.bodyText).toStartWith('Oi, Maria! Recebemos seu pedido de reserva');
     const before = context.graphRequests.length;
     const sent = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'atendimento_pendente' } });
@@ -98,5 +98,20 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     const refused = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'reserva_confirmada' } });
     expect(refused.status).toBe(400);
   });
-});
 
+  test('a conversation without any reservation still gets the template to reopen it, sent without parameters and audited on the conversation', async () => {
+    const [tenant] = await database.select({ id: tenants.id }).from(tenants);
+    const [session] = await database.insert(sessions).values({ companyId: tenant?.id ?? '', whatsappNumber: '5511988880399' } as never).returning();
+    const listed = dataOf<{ name: string; bodyText: string }[]>((await context.request({ method: 'GET', path: `/v1/conversations/${session?.id}/templates`, token: ownerToken })).body);
+    expect(listed.map((item) => item.name)).toEqual(['retomar_atendimento']);
+    expect(listed[0]?.bodyText).not.toContain('{{');
+    const before = context.graphRequests.length;
+    const sent = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'retomar_atendimento' } });
+    expect(sent.status).toBe(200);
+    expect(context.graphRequests.length).toBe(before + 1);
+    const [audit] = await database.select().from(auditEvents).where(and(eq(auditEvents.action, 'conversation.template_sent'), eq(auditEvents.targetId, session?.id ?? '')));
+    expect(audit?.targetKind).toBe('conversation');
+    const refused = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'reserva_recebida' } });
+    expect(refused.status).toBe(400);
+  });
+});

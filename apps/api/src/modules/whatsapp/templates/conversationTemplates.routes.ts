@@ -12,7 +12,9 @@ import { canonicalPhone, canonicalPhoneSql } from '@/shared/text/formatters';
 
 import type { ConversationsService } from '../conversations.service';
 import type { ApprovedTemplatesSource } from './approvedTemplates';
-import { fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor, type ReservationTemplateSubject } from './reservationTemplates';
+import {
+  CONVERSATION_TEMPLATES, conversationTemplateOptions, fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor, type ReservationTemplateSubject,
+} from './reservationTemplates';
 
 const TAG = 'Conversas';
 
@@ -36,14 +38,14 @@ export function buildConversationTemplatesRoutes(params: {
   return [
     defineRoute({
       method: 'GET', path: '/v1/conversations/:id/templates', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
-      summary: 'Modelos aprovados que servem à conversa (pela última reserva do telefone), com o texto preenchido',
+      summary: 'Modelos aprovados que servem à conversa (os da última reserva do telefone e os de retomar a conversa), com o texto preenchido',
       handler: async (context) => {
         const { tenantId } = actorOf(context);
         const session = await conversationsService.findSession({ tenantId, conversationId: context.params['id'] ?? '' });
         const reservation = await latestReservationOf({ database, tenantId, phone: session.whatsappNumber });
-        if (!reservation) return { data: [] };
         const [approved, categories] = await Promise.all([approvedTemplates.approvedNames(), approvedTemplates.categories()]);
-        const data = templateOptionsFor(reservation)
+        // The reservation's own templates first; the ones without a reservation always come after, so no closed window is a dead end.
+        const data = [...(reservation ? templateOptionsFor(reservation) : []), ...conversationTemplateOptions()]
           .filter((option) => approved === undefined || approved.has(option.name))
           .map((option) => ({ name: option.name, language: 'pt_BR', status: 'APPROVED', category: categories.get(option.name) ?? '', bodyText: option.preview }));
         return { data };
@@ -57,12 +59,15 @@ export function buildConversationTemplatesRoutes(params: {
         const actor = actorOf(context);
         const session = await conversationsService.findSession({ tenantId: actor.tenantId, conversationId: context.params['id'] ?? '' });
         const reservation = await latestReservationOf({ database, tenantId: actor.tenantId, phone: session.whatsappNumber });
-        const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
-        const bodyParameters = reservation ? template?.parametersOf(reservation) : undefined;
-        if (!reservation || !template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta conversa', { field: 'templateName' });
+        const conversationTemplate = CONVERSATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
+        const template = conversationTemplate ?? RESERVATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
+        const bodyParameters = conversationTemplate ? [] : reservation ? template?.parametersOf(reservation) : undefined;
+        if (!template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta conversa', { field: 'templateName' });
+        const audit = !conversationTemplate && reservation
+          ? { targetKind: 'reservation', targetId: reservation.id } : { targetKind: 'conversation', targetId: session.id };
         const sent = await conversationsService.sendTemplateToContact({
           ...actor, phone: session.whatsappNumber, templateName: template.name, languageCode: template.languageCode, bodyParameters,
-          renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }), audit: { targetKind: 'reservation', targetId: reservation.id },
+          renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }), audit,
         });
         return { data: sent };
       },

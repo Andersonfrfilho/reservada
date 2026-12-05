@@ -91,6 +91,22 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
   },
 ];
 
+// Templates that need no reservation: any conversation with the 24 h window closed can be reopened with one of them (a contact who
+// asked for the team and went quiet had nothing to offer before). No variables, so a contact without a name works too.
+export const CONVERSATION_TEMPLATES: readonly ReservationTemplate[] = [
+  {
+    name: 'retomar_atendimento',
+    label: 'Retomar a conversa',
+    languageCode: 'pt_BR',
+    body: 'Olá! Aqui é a nossa equipe de atendimento 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.',
+    parametersOf: () => [],
+  },
+];
+
+export function conversationTemplateOptions(): ReservationTemplateOption[] {
+  return CONVERSATION_TEMPLATES.map((template) => ({ name: template.name, label: template.label, preview: template.body }));
+}
+
 export function fillTemplate(params: { readonly body: string; readonly parameters: readonly string[] }): string {
   return params.body.replace(/\{\{(\d+)\}\}/g, (match, index: string) => params.parameters[Number(index) - 1] ?? match);
 }

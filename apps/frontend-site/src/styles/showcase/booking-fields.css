@@ -55,7 +55,7 @@
 .showcase .quick-pick.is-sold-out .pick-badge { color: var(--state-bad-fg); }
 .showcase .quick-pick[aria-pressed="true"] { border-color: var(--teal-dark); background: var(--teal-tint); }
 .showcase .months { display: flex; gap: 28px; min-width: 0; }
-.showcase .month { width: 300px; min-width: 0; box-sizing: border-box; }
+.showcase .month { flex: 1 1 0; width: auto; min-width: 280px; box-sizing: border-box; }
 .showcase .month h3 { margin: 0 0 8px; text-align: center; font-size: 1rem; text-transform: capitalize; color: var(--teal-deep); }
 .showcase .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
 .showcase .day-header { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); padding-bottom: 4px; }
@@ -125,3 +125,16 @@
 .showcase .date-note { background: var(--teal-tint); color: var(--ink); }
 .showcase .date-refusal { background: var(--danger-tint); color: var(--danger); font-weight: 500; }
 .showcase .date-refusal .btn { margin-left: auto; }
+
+/* Largura toda do painel: meses, atalhos e notas esticam até a borda (2026-12-05). */
+.showcase .portal-dialog .months { width: 100%; }
+.showcase .portal-dialog .month { min-width: 0; }
+.showcase .portal-dialog .quick-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); width: 100%; min-width: 0; overflow: visible; margin: 0 0 14px; padding: 2px 0 4px; }
+.showcase .portal-dialog .quick-pick { width: 100%; box-sizing: border-box; }
+.showcase .portal-dialog .date-note, .showcase .portal-dialog .date-refusal, .showcase .portal-dialog .season-notes, .showcase .portal-dialog .holiday-notes { max-width: none; width: 100%; box-sizing: border-box; }
+@media (max-width: 859px) {
+  .showcase .months { width: 100%; }
+  .showcase .month { flex: 1 1 100%; min-width: 0; }
+  .showcase .quick-picks { display: grid; grid-template-columns: 1fr; width: 100%; min-width: 0; overflow: visible; margin: 0 0 14px; padding: 2px 0 4px; }
+  .showcase .quick-pick { width: 100%; box-sizing: border-box; }
+}

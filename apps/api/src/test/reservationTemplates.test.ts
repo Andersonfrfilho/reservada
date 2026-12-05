@@ -4,7 +4,7 @@ import { messages, sessions } from '@adatechnology/meta-whatsapp-module';
 import { and, desc, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { auditEvents, tenants } from '@/infra/database/schema';
+import { auditEvents, contacts, tenants } from '@/infra/database/schema';
 import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { fillTemplate, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
@@ -99,12 +99,16 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     expect(refused.status).toBe(400);
   });
 
-  test('a conversation without any reservation still gets the template to reopen it, sent without parameters and audited on the conversation', async () => {
+  test('a conversation without any reservation still gets the templates to reopen it (the pending one filled from the contact name) and audited on the conversation', async () => {
     const [tenant] = await database.select({ id: tenants.id }).from(tenants);
     const [session] = await database.insert(sessions).values({ companyId: tenant?.id ?? '', whatsappNumber: '5511988880399' } as never).returning();
+    await database.insert(contacts).values({ tenantId: tenant?.id ?? '', phone: '5511988880399', name: 'Ana 💚 Souza' });
     const listed = dataOf<{ name: string; bodyText: string }[]>((await context.request({ method: 'GET', path: `/v1/conversations/${session?.id}/templates`, token: ownerToken })).body);
-    expect(listed.map((item) => item.name)).toEqual(['retomar_atendimento']);
+    expect(listed.map((item) => item.name)).toEqual(['retomar_atendimento', 'atendimento_pendente']);
     expect(listed[0]?.bodyText).not.toContain('{{');
+    expect(listed[1]?.bodyText).toBe('Oi, Ana! Seu pedido *de atendimento* ainda está em aberto com a gente. Responda esta mensagem para continuarmos o atendimento.');
+    const pending = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'atendimento_pendente' } });
+    expect(pending.status).toBe(200);
     const before = context.graphRequests.length;
     const sent = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'retomar_atendimento' } });
     expect(sent.status).toBe(200);

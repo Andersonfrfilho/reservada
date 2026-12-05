@@ -65,6 +65,9 @@ const environmentSchema = z
     SENTRY_DSN: z.string().url().optional(),
     SENTRY_ENVIRONMENT: z.string().min(1).optional(),
     SENTRY_BROWSER_DSN: z.string().url().optional(),
+    // Cloudflare Turnstile on the site's booking form (optional; both or neither). The site key reaches the site through site-config.
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     RAILWAY_GIT_COMMIT_SHA: z.string().min(1).optional(),
     // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
     // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
@@ -115,6 +118,9 @@ const environmentSchema = z
       for (const key of BUCKET_KEYS) {
         if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when NODE_ENV=production (files live in the private bucket, never in the database)' });
       }
+    }
+    if (Boolean(value.TURNSTILE_SITE_KEY) !== Boolean(value.TURNSTILE_SECRET_KEY)) {
+      context.addIssue({ code: 'custom', path: ['TURNSTILE_SITE_KEY'], message: 'TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY go together' });
     }
     const vapidKeys = [value.VAPID_PUBLIC_KEY, value.VAPID_PRIVATE_KEY, value.VAPID_SUBJECT];
     if (vapidKeys.some(Boolean) && !vapidKeys.every(Boolean)) {

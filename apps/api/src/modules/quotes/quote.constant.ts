@@ -18,4 +18,6 @@ export const BOLETO_ASSUMED_DUE_DAYS = 3;
 // The calendar loaded for the balance date: 90 business days (the rule's maximum) stay inside half a year even with holidays.
 export const BALANCE_CALENDAR_LOOKBACK_DAYS = 180;
 export const COUPON_CHECK_RATE_LIMIT = { limit: 20, windowMs: 10 * 60_000 } as const;
+// The answer to a typed code with a typed contact says whether that contact already used it: few per hour per IP.
+export const COUPON_WITH_CONTACT_RATE_LIMIT = { limit: 10, windowMs: 60 * 60_000 } as const;
 export const QUOTE_RATE_LIMIT = { limit: 60, windowMs: 60_000 } as const;

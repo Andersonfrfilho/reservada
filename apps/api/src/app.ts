@@ -6,8 +6,10 @@ import { eq } from 'drizzle-orm';
 import { reservations } from '@/infra/database/schema';
 import { resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
+import { createCaptchaVerifier, type CaptchaFetch } from '@/infra/http/captcha';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
+import { createPostgresRateLimitStore, registerRateLimitStore } from '@/infra/http/persistentRateLimiter';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { EventRelay } from '@/infra/realtime/postgresEventRelay';
 import { createRelayedRealtimeNotifier } from '@/infra/realtime/relayedRealtimeNotifier';
@@ -282,6 +284,8 @@ export type CreateApplicationParams = {
   readonly metaConversionsClient?: MetaConversionsClient;
   // Transport to the payment provider (Asaas); tests point it at a local fake so no real account is ever called.
   readonly paymentProviderFetch?: FetchLike;
+  // Tests answer the captcha check without the network.
+  readonly captchaFetch?: CaptchaFetch;
   // The channel manager (Beds24): tests plug a fake port (or a fake transport); Beds24 itself is never called in tests.
   readonly channelProviderFactory?: ChannelProviderFactory;
   readonly channelProviderFetch?: FetchLike;
@@ -348,6 +352,8 @@ export type Application = {
 
 export function createApplication(params: CreateApplicationParams): Application {
   const { database, environment } = params;
+  // Public limits that guard money and bookings count in Postgres, shared by every process of the deploy.
+  registerRateLimitStore(createPostgresRateLimitStore(database));
   const realtimeHub = new RealtimeHub();
   if (params.eventRelay) realtimeHub.attachRelay(params.eventRelay);
   const tenantsService = new TenantsService(database);
@@ -730,7 +736,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildOnCallRoutes({ onCall }),
     ...buildFlowTimeoutRoutes({ flowTimeout }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN, panelOrigin: environment.PANEL_ORIGIN }),
+    ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN, panelOrigin: environment.PANEL_ORIGIN, captchaSiteKey: environment.TURNSTILE_SITE_KEY }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildChannelConnectionRoutes({ connections: channelConnections, publicBaseUrl: environment.PUBLIC_BASE_URL }),
@@ -769,7 +775,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => [
       ...buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }),
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -809,7 +815,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       // Phone and address only feed the schema.org markup; without them the markup just omits those fields.
       companyService.getProfile(tenant.id).then(toPublicCompanyContact).catch(() => undefined),
     ]);
-    const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN, panelOrigin: environment.PANEL_ORIGIN });
+    const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN, panelOrigin: environment.PANEL_ORIGIN, captchaSiteKey: environment.TURNSTILE_SITE_KEY });
     return { config, site, ...(showcase ? { showcase } : {}), ...(company ? { company } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',

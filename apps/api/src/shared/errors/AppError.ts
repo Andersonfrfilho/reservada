@@ -59,6 +59,16 @@ export class ReservationAlreadyLinkedError extends DomainError {
   }
 }
 
+// The same network keeps too many unpaid holds on the site (one person trying many phones to block the calendar). The maximum is not told.
+export class ActiveHoldsPerNetworkLimitReachedError extends DomainError {
+  constructor() {
+    super({
+      code: ERROR_CODES.ACTIVE_HOLDS_PER_NETWORK_LIMIT_REACHED, status: 409,
+      message: 'Há muitas pré-reservas aguardando pagamento feitas a partir desta conexão. Pague uma delas ou aguarde o prazo para fazer outra.',
+    });
+  }
+}
+
 export class ReservationDatesUnavailableError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.RESERVATION_DATES_UNAVAILABLE, message: 'Estas datas já estão reservadas para este pacote', status: 409 });

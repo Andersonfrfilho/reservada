@@ -22,13 +22,15 @@ export const BOOKING_RULES_LIMITS = {
   cancellationBandDays: { minimum: 0, maximum: 730 },
   cancellationBandCount: { minimum: 1, maximum: 10 },
   maxActiveHoldsPerContact: { minimum: 1, maximum: 20 },
+  maxActiveHoldsPerIp: { minimum: 1, maximum: 50 },
 } as const;
 
 // Product defaults (spec 007 §4); a company changes them on the panel, and the stored value only carries what it set.
 export const BOOKING_RULES_DEFAULTS = {
   isPrepaidBookingEnabled: false,
   paymentPlan: 'full',
-  holdMinutesByChannel: { whatsapp: 120, site: 1440, panel: 1440 },
+  // The site hold is short (security review 2026-12-05): an unpaid hold blocks the dates for everyone else, and the site guest is paying right there.
+  holdMinutesByChannel: { whatsapp: 120, site: 60, panel: 1440 },
   boletoExtraBusinessDays: 3,
   boletoMinDaysBeforeCheckIn: 10,
   // Check-in closer than this: only Pix (a card paid at the last minute is the riskiest to be disputed). 0 = card always.
@@ -45,4 +47,6 @@ export const BOOKING_RULES_DEFAULTS = {
     { minDaysBeforeCheckIn: 0, refundPercent: 0 },
   ],
   maxActiveHoldsPerContact: 2,
+  // Unpaid site holds per network address (a family or an office shares one): stops one person blocking the calendar with many phones.
+  maxActiveHoldsPerIp: 4,
 } as const;

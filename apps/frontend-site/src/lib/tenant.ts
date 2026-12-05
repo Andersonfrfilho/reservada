@@ -4,7 +4,7 @@ import { readSiteBootstrap } from './siteBootstrap';
 const TENANT_SLUG_PATTERN = /^[a-z0-9-]{1,64}$/;
 const SITE_CONFIG_PATH = '/v1/public/site-config';
 
-export type SiteConfig = { readonly tenantSlug: string; readonly environment: 'staging' | 'production' | 'development'; readonly basePath: string; readonly sentryDsn?: string | null; readonly panelOrigin?: string | null };
+export type SiteConfig = { readonly tenantSlug: string; readonly environment: 'staging' | 'production' | 'development'; readonly basePath: string; readonly sentryDsn?: string | null; readonly panelOrigin?: string | null; readonly captchaSiteKey?: string | null };
 
 let siteConfigPromise: Promise<SiteConfig> | undefined;
 

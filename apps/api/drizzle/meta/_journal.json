@@ -435,6 +435,13 @@
       "when": 1796405102865,
       "tag": "0061_post_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796492146351,
+      "tag": "0062_rate_limit_buckets",
+      "breakpoints": true
     }
   ]
 }

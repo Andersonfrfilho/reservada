@@ -41,15 +41,18 @@ export function buildSiteContentSecurityPolicy(params: { readonly panelOrigin?: 
   return SITE_CONTENT_SECURITY_POLICY.replace("frame-ancestors 'self'", frameAncestors);
 }
 
+const TURNSTILE_SOURCES = 'https://challenges.cloudflare.com';
+
 export const SITE_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `img-src 'self' data: blob: ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${GOOGLE_ADS_SOURCES}`,
   // Google Fonts only for the Chinese pages (Noto Sans SC is too large to self-host); every other font is served by the site.
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  // Cloudflare Turnstile (optional captcha on the booking form): its script and its iframe.
+  `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${TURNSTILE_SOURCES}`,
   `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${GOOGLE_ADS_SOURCES} ${SENTRY_INGEST_SOURCES}`,
-  "frame-src https://maps.google.com https://www.google.com",
+  `frame-src https://maps.google.com https://www.google.com ${TURNSTILE_SOURCES}`,
   "worker-src 'self'",
   "frame-ancestors 'self'",
   "base-uri 'self'",

@@ -277,6 +277,8 @@ export type ReservationRequestBody = {
   readonly cribsNeeded: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  // Cloudflare Turnstile token, only when the deploy turned the captcha on.
+  readonly captchaToken?: string;
   // Separate opt-in, unticked by default; absent = no.
   readonly offersConsent?: boolean;
   readonly couponCode?: string;

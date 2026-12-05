@@ -72,6 +72,7 @@ export function BookingRulesSection(): ReactNode {
       <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
       <Toggle label="Cobrar online para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
       <Toggle label="Cobrar o valor total na reserva (sem sinal e sem saldo a cobrar depois)" isChecked={isFullPlan} onChange={(isFull) => change({ paymentPlan: isFull ? 'full' : 'deposit' })} />
+      <p className="hint">Com a entrada em até 2 dias, o prazo é de no máximo 2 horas em qualquer canal. Nos outros casos, o prazo nunca passa das 12h da véspera da entrada, nem no boleto.</p>
       <div className="form-grid">
         {HOLD_CHANNELS.map((channel) => (
           <div key={channel.key}>
@@ -90,6 +91,8 @@ export function BookingRulesSection(): ReactNode {
         <Stepper label="Lembrete do saldo" hint="Quantos dias antes do vencimento o hóspede é lembrado." value={rules.balanceReminderDaysBeforeDue} minimum={0} maximum={30}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceReminderDaysBeforeDue) => change({ balanceReminderDaysBeforeDue })} />
         </>}
+        <Stepper label="Cartão: antecedência mínima" hint="Com a entrada mais perto do que isso, só Pix (cartão pago em cima da hora é o mais contestado). 0 = cartão sempre." value={rules.cardMinDaysBeforeCheckIn} minimum={0} maximum={365}
+          unit={(value) => `${daysUnit(value)} antes`} onChange={(cardMinDaysBeforeCheckIn) => change({ cardMinDaysBeforeCheckIn })} />
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}

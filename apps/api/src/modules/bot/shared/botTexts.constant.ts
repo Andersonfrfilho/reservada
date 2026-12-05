@@ -407,7 +407,7 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   payment_refunded: {
     label: 'Pagamento estornado',
-    description: 'Enviado ao hóspede quando um estorno da reserva é confirmado pelo Asaas, só dentro das 24 horas desde a última mensagem dele (fora disso vai só o e-mail). {{reservationCode}} é o código da reserva.',
+    description: 'Enviado ao hóspede quando um estorno da reserva é confirmado pela Stripe, só dentro das 24 horas desde a última mensagem dele (fora disso vai só o e-mail). {{reservationCode}} é o código da reserva.',
     defaultBody: 'O estorno do pagamento da sua reserva *{{reservationCode}}* foi feito ✅\n\nO valor volta pela mesma forma de pagamento; no cartão, pode aparecer em até duas faturas. Qualquer dúvida, é só responder aqui.',
     placeholders: ['{{reservationCode}}'],
   },

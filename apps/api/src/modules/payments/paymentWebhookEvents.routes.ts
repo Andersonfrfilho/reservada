@@ -33,14 +33,14 @@ export function buildPaymentWebhookEventsRoutes({ events }: { readonly events: P
   const permission = PERMISSION.SETTINGS_MANAGE;
   return [
     defineRoute({
-      method: 'GET', path: '/v1/payments/webhook-notices', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Avisos de pagamento do Asaas por página (busca pelo id do aviso ou pelo código da reserva; filtro por situação)', querySchema: pageQuerySchema,
+      method: 'GET', path: '/v1/payments/webhook-notices', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Avisos de pagamento da Stripe por página (busca pelo id do aviso ou pelo código da reserva; filtro por situação)', querySchema: pageQuerySchema,
       handler: async (context) => {
         const page = await events.page({ tenantId: actorOf(context).tenantId, ...context.query });
         return { data: page.data, pagination: page.pagination };
       },
     }),
     defineRoute({
-      method: 'GET', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Avisos de pagamento do Asaas (por padrão, os que pedem atenção) com o motivo em linguagem simples', querySchema: listQuerySchema,
+      method: 'GET', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Avisos de pagamento da Stripe (por padrão, os que pedem atenção) com o motivo em linguagem simples', querySchema: listQuerySchema,
       handler: async (context) => ({ data: await events.list({ tenantId: actorOf(context).tenantId, scope: context.query.scope, limit: context.query.limit }) }),
     }),
     defineRoute({

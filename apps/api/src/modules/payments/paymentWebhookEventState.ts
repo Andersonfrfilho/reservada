@@ -5,6 +5,8 @@ export const WEBHOOK_AUTO_RETRY_MAX_ATTEMPTS = 10;
 export const WEBHOOK_AUTO_RETRY_BACKOFF_CAP_MINUTES = 360;
 // The charge module writes this prefix when the notice's value is below the charge (follow-up for the SDK: a typed code instead of a prefix).
 const AMOUNT_MISMATCH_PREFIX = 'valor divergente';
+// The verifier writes this when the account received less than the charge: the same case, caught before the module.
+const BELOW_CHARGE_MARK = 'provider value is below the charge';
 const NOT_CONFIRMED_MARK = 'payment not confirmed by the provider';
 const UNVERIFIABLE_MARK = 'payment could not be verified';
 
@@ -20,10 +22,10 @@ const REASON: Readonly<Record<WebhookEventState, string>> = {
   done: 'Processado.',
   ignored: 'Aviso de um tipo que não altera reservas.',
   unmatched: 'Nenhuma cobrança do Reservada casa com este aviso (ainda).',
-  amount_mismatch: 'O valor do aviso é menor que o da cobrança. Confira o pagamento no Asaas antes de reprocessar.',
+  amount_mismatch: 'O valor do aviso é menor que o da cobrança. Confira o pagamento na Stripe antes de reprocessar.',
   failed: 'O processamento falhou.',
-  provider_not_confirming: 'O Asaas ainda não confirma este pagamento. A cobrança e a reserva não foram alteradas.',
-  provider_unreachable: 'Não foi possível consultar o Asaas agora. A reserva ainda não foi confirmada.',
+  provider_not_confirming: 'A Stripe ainda não confirma este pagamento. A cobrança e a reserva não foram alteradas.',
+  provider_unreachable: 'Não foi possível consultar a Stripe agora. A reserva ainda não foi confirmada.',
   settlement_pending: 'O pagamento foi registrado, mas a reserva ainda não foi atualizada.',
 };
 
@@ -37,7 +39,7 @@ function stateOf(event: WebhookEventFacts): WebhookEventState {
     case WEBHOOK_EVENT_STATUS.IGNORED: return WEBHOOK_EVENT_STATE.IGNORED;
     case WEBHOOK_EVENT_STATUS.UNMATCHED: return WEBHOOK_EVENT_STATE.UNMATCHED;
     case WEBHOOK_EVENT_STATUS.FAILED:
-      if (error.startsWith(AMOUNT_MISMATCH_PREFIX)) return WEBHOOK_EVENT_STATE.AMOUNT_MISMATCH;
+      if (error.startsWith(AMOUNT_MISMATCH_PREFIX) || error.includes(BELOW_CHARGE_MARK)) return WEBHOOK_EVENT_STATE.AMOUNT_MISMATCH;
       if (error.includes(NOT_CONFIRMED_MARK)) return WEBHOOK_EVENT_STATE.PROVIDER_NOT_CONFIRMING;
       return error.includes(UNVERIFIABLE_MARK) ? WEBHOOK_EVENT_STATE.PROVIDER_UNREACHABLE : WEBHOOK_EVENT_STATE.FAILED;
     default:

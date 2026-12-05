@@ -25,7 +25,7 @@ export function buildSecurityDepositStaffRoutes({ securityDeposit, disputeEviden
   return [
     // The owner's card dispute dossier: a 5-minute signed link (the panel keeps its token in memory, so a new tab cannot carry it), recorded in the history.
     defineRoute({
-      method: 'POST', path: '/v1/reservations/:id/dispute-evidence/link', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: TAG, summary: 'Link do dossiê de contestação da reserva (para salvar em PDF e enviar ao Asaas)',
+      method: 'POST', path: '/v1/reservations/:id/dispute-evidence/link', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: TAG, summary: 'Link do dossiê de contestação da reserva (para salvar em PDF e enviar à Stripe)',
       handler: async (context) => ({ data: { url: await disputeEvidence.linkFor({ actor: actorOf(context), reservationId: context.params['id'] ?? '' }) } }),
     }),
     defineRoute({

@@ -17,7 +17,6 @@
     "demo:clear": "bun --env-file=../../envs/env.dev src/infra/database/demoData/demoClearCli.ts"
   },
   "dependencies": {
-    "@adatechnology/asaas-payment-provider": "0.3.1",
     "@adatechnology/beds24-channel-provider": "0.1.0",
     "@adatechnology/catalog-contracts": "0.4.0",
     "@adatechnology/catalog-module": "0.5.0",

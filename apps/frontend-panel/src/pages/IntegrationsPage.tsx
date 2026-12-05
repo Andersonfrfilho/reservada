@@ -16,7 +16,7 @@ export function IntegrationsPage(): ReactNode {
   const data = overview.data;
   return (
     <>
-      <PageHeader title="Integrações" subtitle="Onde o pagamento e cada produto estão ligados: Asaas, Beds24 e os portais de reserva." />
+      <PageHeader title="Integrações" subtitle="Onde o pagamento e cada produto estão ligados: Stripe, Beds24 e os portais de reserva." />
       {overview.isLoading && !data ? <LoadingState /> : null}
       {overview.error && !data ? <ErrorState message={overview.error} onRetry={overview.reload} /> : null}
       {data ? (

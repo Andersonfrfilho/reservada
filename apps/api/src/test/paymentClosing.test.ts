@@ -49,7 +49,7 @@ async function charge(params: { readonly reservationId: string; readonly day: st
   const rows = await database.execute<{ id: string }>(sql`INSERT INTO payment.charges
     (tenant_key, reference, purpose, kind, manual_method, amount_cents, currency, refunded_cents, status, provider, idempotency_key, created_at, updated_at)
     VALUES (${tenantId}, ${`reservation:${params.reservationId}`}, ${params.purpose ?? 'full'}, ${params.kind ?? 'pix'}, ${params.manualMethod ?? null}, ${params.amountCents}, 'BRL',
-      ${params.refundedCents ?? 0}, ${params.status ?? 'approved'}, 'asaas', ${`closing-test-${counter}`}, ${at(params.day).toISOString()}, ${at(params.day).toISOString()}) RETURNING id`);
+      ${params.refundedCents ?? 0}, ${params.status ?? 'approved'}, 'stripe', ${`closing-test-${counter}`}, ${at(params.day).toISOString()}, ${at(params.day).toISOString()}) RETURNING id`);
   return rows[0]?.id ?? '';
 }
 

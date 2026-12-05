@@ -6,7 +6,7 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
-import { SECRET_MAXIMUM_LENGTH, STRIPE_METHOD } from './paymentConnection.constant';
+import { SECRET_MAXIMUM_LENGTH } from './paymentConnection.constant';
 import type { StripeConnectionService, StripeConnectionSummary } from './stripeConnection.service';
 import { buildStripeWebhookUrl } from './stripeWebhook.routes';
 
@@ -19,8 +19,6 @@ const saveBodySchema = z.object({
   secretKey: secret('Informe a chave secreta da Stripe').optional(),
   publishableKey: secret('Informe a chave publicável da Stripe').optional(),
   webhookSecret: secret('Informe o segredo do webhook da Stripe').optional(),
-  // Boleto stays with Asaas for now: Stripe's boleto needs the payer's full address, which the booking form does not ask.
-  methods: z.array(z.enum([STRIPE_METHOD.CARD, STRIPE_METHOD.PIX])).min(1, 'Escolha ao menos uma forma de pagamento').max(2).optional(),
 });
 
 // Only the owner. No route returns the secret key or the webhook secret; the publishable key is public by design.

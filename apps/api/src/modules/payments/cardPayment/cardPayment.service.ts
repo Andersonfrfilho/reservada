@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createAsaasPaymentProvider, type AsaasProviderConfig } from '@adatechnology/asaas-payment-provider';
 import {
+  CHARGE_KIND,
   CHARGE_STATUS,
   CardRefusedError,
   PAYMENT_ERROR_CODE,
   PaymentError,
   SavedCardNotFoundError,
-  type CardPaymentPort,
-  type CardSource,
+  type EmbeddedSavedCardPort,
 } from '@adatechnology/payment-contracts';
 import type { ChargeModule, SavedCardsModule, SavedCardView, StoredCharge } from '@adatechnology/payment-module';
+import { createStripePaymentProvider, type StripeProviderConfig } from '@adatechnology/stripe-payment-provider';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
@@ -22,39 +22,35 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { PAYMENT_PROVIDER } from '../paymentConnection.constant';
-import { PAYMENT_LINK_CHARGE_PREFIX } from '../paymentVerification.constant';
 import { RESERVATION_CHARGE_PURPOSE } from '../reservationCharge.constant';
 import { buildChargeReference } from '../reservationCharge.service';
 import { isValidPaymentStatusToken } from '../paymentStatusToken';
-import { createAsaasPaymentLinkRemover, type PaymentLinkRemover } from './asaasPaymentLinks';
 
 const logger = createLogger('card-payment');
 const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
 const HOLD_PURPOSES: ReadonlySet<string> = new Set([RESERVATION_CHARGE_PURPOSE.DEPOSIT, RESERVATION_CHARGE_PURPOSE.FULL]);
 const UNAVAILABLE_CODES: ReadonlySet<string> = new Set([PAYMENT_ERROR_CODE.PROVIDER_UNAVAILABLE, PAYMENT_ERROR_CODE.OUTCOME_UNKNOWN]);
-const DEFAULT_REFUSAL = 'O pagamento não foi aprovado. Confira os dados do cartão ou use outro cartão.';
+const DEFAULT_REFUSAL = 'O pagamento não foi aprovado. Use outro cartão ou fale com o seu banco.';
 
-export type TypedCard = { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
+// `approved`: the bank said yes (the webhook confirms the reservation next); `analysis`: still being processed, the answer comes by the same webhook;
+// `action`: the bank asks the guest to authenticate (3DS): the browser finishes it with the client secret, which only confirms this one payment.
+export type CardPaymentOutcome =
+  | { readonly outcome: 'approved' | 'analysis' }
+  | { readonly outcome: 'action'; readonly clientSecret: string };
 
-// A card typed now (with the cardholder's CPF/CNPJ, CEP and house number that Asaas's anti-fraud asks for) or one this guest saved before.
-// Like the card, the typed data lives only in this call.
-export type CardPaymentInput =
-  | { readonly kind: 'typed'; readonly card: TypedCard; readonly document: string; readonly postalCode: string; readonly addressNumber: string; readonly email?: string | undefined; readonly saveCard?: boolean | undefined; readonly purpose?: string | undefined }
-  | { readonly kind: 'saved'; readonly savedCardId: string; readonly purpose?: string | undefined };
-
-// `approved`: the card network said yes (the webhook confirms the reservation next); `analysis`: Asaas holds it for a risk check, the answer comes by the same webhook.
-export type CardPaymentOutcome = { readonly outcome: 'approved' | 'analysis'; readonly savedCard: SavedCardView | null };
+// Which reservation and who pays: right after the hold the signed status token is the proof (a saved card also needs the guest's own session);
+// from "Minha conta" the reservation must be the guest's (BOLA).
+export type CardPaymentTarget =
+  | { readonly via: 'token'; readonly tenantId: string; readonly code: string; readonly token: string; readonly secret: string; readonly sessionGuestId?: string | undefined }
+  | { readonly via: 'guest'; readonly tenantId: string; readonly code: string; readonly guestAccountId: string };
 
 type Dependencies = {
   readonly database: Database;
   readonly charges: Pick<ChargeModule['useCases'], 'listByReference'>;
   readonly savedCards: SavedCardsModule;
-  readonly loadProviderConfig: (tenantId: string) => Promise<AsaasProviderConfig | undefined>;
-  readonly cardPortOf?: ((config: AsaasProviderConfig) => CardPaymentPort) | undefined;
-  readonly linkRemoverOf?: ((config: AsaasProviderConfig) => PaymentLinkRemover) | undefined;
+  readonly loadProviderConfig: (tenantId: string) => Promise<StripeProviderConfig | undefined>;
+  readonly cardPortOf?: ((config: StripeProviderConfig) => EmbeddedSavedCardPort) | undefined;
   readonly now?: (() => Date) | undefined;
-  // True when the company charges cards through another provider (Stripe): the cards saved with Asaas cannot pay there, so the guest is not offered them.
-  readonly isCardElsewhere?: ((tenantId: string) => Promise<boolean>) | undefined;
 };
 
 class CardPaymentError extends DomainError {}
@@ -62,12 +58,11 @@ class CardPaymentError extends DomainError {}
 // The person a saved card belongs to: always a logged-in guest account, never a phone or a CPF someone typed.
 export const savedCardOwnerOf = (guestAccountId: string): string => `guest:${guestAccountId}`;
 
-// The card typed on the site (or saved before), paid right there: no Asaas page in between. The card goes from the request to the SDK's provider and nowhere else
-// (no table, log, job or audit); a saved card is only the provider's token, sealed, with the brand and the last 4 digits.
-// The charge it pays is the reservation's card charge made with the hold; the new Asaas payment carries that charge's reference and key, so the webhook settles it as before
-// and the provider finds it again instead of charging twice.
+// The card is typed in Stripe's own form in the page (the number never reaches this server). What is kept for the next purchase is Stripe's payment method
+// (`pm_...`), sealed, with the brand, the last 4 digits and the expiry. Saving is asked before the guest confirms (the open PaymentIntent is tied to a Stripe
+// customer and told to keep the card) and recorded once Stripe says the payment went through; paying with a saved card confirms the same PaymentIntent.
 export class CardPaymentService {
-  // One attempt per reservation at a time on this instance: a double click never charges twice (a second instance is covered by the provider's lookup by key).
+  // One attempt per reservation at a time on this instance: a double click never charges twice (Stripe's idempotency key covers another instance).
   private readonly inFlight = new Set<string>();
 
   constructor(private readonly dependencies: Dependencies) {}
@@ -76,44 +71,105 @@ export class CardPaymentService {
     return this.dependencies.now?.() ?? new Date();
   }
 
-  // Right after the hold, with no login: the signed status token is the proof. A saved card needs the guest logged in as the reservation's own account.
-  async payByToken(params: { readonly tenantId: string; readonly code: string; readonly token: string; readonly secret: string; readonly ip: string; readonly sessionGuestId?: string | undefined; readonly input: CardPaymentInput }): Promise<CardPaymentOutcome> {
-    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code)));
-    if (!row || !isValidPaymentStatusToken({ secret: params.secret, reservationId: row.id, token: params.token })) throw new NotFoundError('Reserva');
-    const owner = params.sessionGuestId && row.guestAccountId === params.sessionGuestId ? row.guestAccountId : null;
-    return this.pay({ row, owner, ip: params.ip, input: params.input });
+  // Before the guest confirms a new card with "save this card" ticked: only for a logged-in guest paying their own reservation.
+  async prepareSaving(params: { readonly target: CardPaymentTarget; readonly purpose?: string | undefined }): Promise<{ readonly isPrepared: true }> {
+    const { row, owner } = await this.resolve(params.target);
+    if (!owner) throw new NotFoundError('Reserva');
+    const charge = await this.openCardChargeOf({ row, purpose: params.purpose });
+    const port = await this.portOf(row.tenantId);
+    const scope = { tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner) };
+    await port.prepareCardSaving({ chargeId: this.providerIdOf(charge), providerCustomerId: await this.customerOf(scope), ownerRef: scope.ownerRef });
+    return { isPrepared: true };
   }
 
-  // From "Minha conta": the reservation must be this guest's (BOLA).
-  async payAsGuest(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string; readonly ip: string; readonly input: CardPaymentInput }): Promise<CardPaymentOutcome> {
-    const [row] = await this.dependencies.database.select().from(reservations)
-      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code), eq(reservations.guestAccountId, params.guestAccountId)));
-    if (!row) throw new NotFoundError('Reserva');
-    return this.pay({ row, owner: params.guestAccountId, ip: params.ip, input: params.input });
+  // After Stripe said yes in the browser: the card is kept only when this guest asked for it on this very payment (the provider tells whose it is).
+  async rememberCard(params: { readonly target: CardPaymentTarget }): Promise<{ readonly savedCard: SavedCardView | null }> {
+    const { row, owner } = await this.resolve(params.target);
+    if (!owner) throw new NotFoundError('Reserva');
+    const port = await this.portOf(row.tenantId);
+    const scope = { tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner) };
+    const charges = await this.cardChargesOf(row);
+    // The browser asks right after Stripe's yes, usually before the webhook: a charge still pending here counts, Stripe says whether it succeeded.
+    for (const charge of charges.filter((candidate) => candidate.status === CHARGE_STATUS.APPROVED || candidate.status === CHARGE_STATUS.PENDING)) {
+      const saved = await port.savedCardOf({ chargeId: this.providerIdOf(charge) }).catch((error: unknown) => {
+        logger.warn('saved card lookup failed', { reservationId: row.id, error: describeError(error) });
+        return null;
+      });
+      if (saved && saved.ownerRef === scope.ownerRef) return { savedCard: await this.dependencies.savedCards.saveCard({ ...scope, card: saved.card, makeDefault: true }) };
+    }
+    return { savedCard: null };
   }
 
-  // The guest's saved cards for the current provider, the default first. Never the token.
+  // Pays the reservation's open card charge with a card this guest saved before.
+  async payWithSavedCard(params: { readonly target: CardPaymentTarget; readonly savedCardId: string; readonly ip: string; readonly purpose?: string | undefined }): Promise<CardPaymentOutcome> {
+    const { row, owner } = await this.resolve(params.target);
+    // Without the guest's own session nobody's saved card exists, the same 404 as a wrong id.
+    if (!owner) throw new NotFoundError('Cartão salvo');
+    if (CLOSED_STATUSES.has(row.status)) throw new ValidationError('Esta reserva não está mais aguardando pagamento');
+    const charge = await this.openCardChargeOf({ row, purpose: params.purpose });
+    if (HOLD_PURPOSES.has(charge.purpose) && (row.status !== 'awaiting_payment' || !row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime())) {
+      throw new ValidationError('O prazo para pagar esta pré-reserva acabou');
+    }
+    const scope = { tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner) };
+    const resolved = await this.withSavedCardErrors(() => this.dependencies.savedCards.resolveCardSource({ ...scope, cardId: params.savedCardId }));
+    if (resolved.provider !== PAYMENT_PROVIDER.STRIPE || resolved.source.kind !== 'token') throw new NotFoundError('Cartão salvo');
+    const port = await this.portOf(row.tenantId);
+    if (this.inFlight.has(row.id)) throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_IN_PROGRESS, status: 409, message: 'Já estamos processando um pagamento desta reserva. Aguarde um instante.' });
+    this.inFlight.add(row.id);
+    try {
+      const result = await port.payWithSavedCard({ chargeId: this.providerIdOf(charge), token: resolved.source.token, providerCustomerId: resolved.source.providerCustomerId });
+      await this.dependencies.savedCards.markCardUsed({ ...scope, cardId: params.savedCardId }).catch((error: unknown) => logger.warn('saved card bookkeeping failed', { reservationId: row.id, error: describeError(error) }));
+      const outcome: CardPaymentOutcome = result.requiresAction && result.charge.embedded
+        ? { outcome: 'action', clientSecret: result.charge.embedded.clientSecret }
+        : { outcome: result.charge.status === CHARGE_STATUS.APPROVED ? 'approved' : 'analysis' };
+      await this.audit({ row, ip: params.ip, outcome: outcome.outcome });
+      return outcome;
+    } catch (error) {
+      if (error instanceof CardRefusedError) {
+        await this.audit({ row, ip: params.ip, outcome: 'refused' });
+        throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_REFUSED, status: 402, message: error.buyerMessage || DEFAULT_REFUSAL });
+      }
+      if (error instanceof PaymentError && UNAVAILABLE_CODES.has(error.code)) {
+        logger.warn('card payment unavailable', { reservationId: row.id, error: describeError(error) });
+        throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_UNAVAILABLE, status: 502, message: 'Não conseguimos falar com a operadora agora. Aguarde um instante e tente de novo; se o valor já tiver entrado, não cobramos de novo.' });
+      }
+      throw error;
+    } finally {
+      this.inFlight.delete(row.id);
+    }
+  }
+
+  // The guest's saved cards, the default first. Never the token.
   async listCards(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<SavedCardView[]> {
-    if ((await this.dependencies.isCardElsewhere?.(params.tenantId)) === true) return [];
-    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), provider: PAYMENT_PROVIDER.ASAAS });
+    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), provider: PAYMENT_PROVIDER.STRIPE });
   }
 
   async setDefaultCard(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cardId: string }): Promise<SavedCardView> {
     return this.withSavedCardErrors(() => this.dependencies.savedCards.setDefaultCard({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), cardId: params.cardId }));
   }
 
-  // Every saved card of the person, of any provider (the account is being erased): the sealed token goes with the row.
+  // Every saved card of the person (the account is being erased): each one is let go at Stripe and the sealed token goes with the row.
   async removeAllCards(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<number> {
     const scope = { tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId) };
     const cards = await this.dependencies.savedCards.listCards(scope);
-    for (const card of cards) await this.dependencies.savedCards.removeCard({ ...scope, cardId: card.id });
+    for (const card of cards) await this.forgetAndRemove({ ...scope, cardId: card.id });
     return cards.length;
   }
 
   async removeCard(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cardId: string; readonly ip: string }): Promise<void> {
-    await this.withSavedCardErrors(() => this.dependencies.savedCards.removeCard({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), cardId: params.cardId }));
+    await this.withSavedCardErrors(() => this.forgetAndRemove({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), cardId: params.cardId }));
     await recordAudit({ executor: this.dependencies.database, tenantId: params.tenantId, actorKind: AUDIT_ACTOR.GUEST, actorId: undefined, ip: params.ip, action: AUDIT_ACTION.GUEST_SAVED_CARD_REMOVED, targetKind: 'guest_account', targetId: params.guestAccountId, metadata: {} })
       .catch((error: unknown) => logger.warn('saved card removal audit failed', { error: describeError(error) }));
+  }
+
+  // Stripe is told first (best effort: a card Stripe cannot reach any more is still removed here).
+  private async forgetAndRemove(params: { readonly tenantKey: string; readonly ownerRef: string; readonly cardId: string }): Promise<void> {
+    const resolved = await this.dependencies.savedCards.resolveCardSource(params);
+    if (resolved.provider === PAYMENT_PROVIDER.STRIPE && resolved.source.kind === 'token') {
+      const token = resolved.source.token;
+      await this.portOf(params.tenantKey).then((port) => port.forgetSavedCard({ token })).catch((error: unknown) => logger.warn('saved card not released at the provider', { error: describeError(error) }));
+    }
+    await this.dependencies.savedCards.removeCard(params);
   }
 
   private async withSavedCardErrors<T>(run: () => Promise<T>): Promise<T> {
@@ -125,118 +181,53 @@ export class CardPaymentService {
     }
   }
 
-  private async pay(params: { readonly row: ReservationRow; readonly owner: string | null; readonly ip: string; readonly input: CardPaymentInput }): Promise<CardPaymentOutcome> {
-    const { row, input } = params;
-    if (CLOSED_STATUSES.has(row.status)) throw new ValidationError('Esta reserva não está mais aguardando pagamento');
-    const charge = await this.cardChargeOf({ row, purpose: input.purpose });
-    if (HOLD_PURPOSES.has(charge.purpose) && (row.status !== 'awaiting_payment' || !row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime())) {
-      throw new ValidationError('O prazo para pagar esta pré-reserva acabou');
+  private async resolve(target: CardPaymentTarget): Promise<{ readonly row: ReservationRow; readonly owner: string | null }> {
+    if (target.via === 'guest') {
+      const [row] = await this.dependencies.database.select().from(reservations)
+        .where(and(eq(reservations.tenantId, target.tenantId), eq(reservations.code, target.code), eq(reservations.guestAccountId, target.guestAccountId)));
+      if (!row) throw new NotFoundError('Reserva');
+      return { row, owner: target.guestAccountId };
     }
-    const config = await this.dependencies.loadProviderConfig(row.tenantId);
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, target.tenantId), eq(reservations.code, target.code)));
+    if (!row || !isValidPaymentStatusToken({ secret: target.secret, reservationId: row.id, token: target.token })) throw new NotFoundError('Reserva');
+    return { row, owner: target.sessionGuestId && row.guestAccountId === target.sessionGuestId ? row.guestAccountId : null };
+  }
+
+  private async portOf(tenantId: string): Promise<EmbeddedSavedCardPort> {
+    const config = await this.dependencies.loadProviderConfig(tenantId);
     if (!config) throw new ValidationError('O pagamento com cartão não está disponível agora');
-    const source = await this.sourceOf({ row, owner: params.owner, input });
-    if (this.inFlight.has(row.id)) throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_IN_PROGRESS, status: 409, message: 'Já estamos processando um pagamento desta reserva. Aguarde um instante.' });
-    this.inFlight.add(row.id);
-    try {
-      return await this.charge({ row, charge, config, source, owner: params.owner, ip: params.ip, input });
-    } finally {
-      this.inFlight.delete(row.id);
-    }
+    return (this.dependencies.cardPortOf ?? createStripePaymentProvider)(config);
   }
 
-  private async sourceOf(params: { readonly row: ReservationRow; readonly owner: string | null; readonly input: CardPaymentInput }): Promise<CardSource> {
-    const { row, owner, input } = params;
-    if (input.kind === 'saved') {
-      // Without the guest's own session nobody's saved card exists, the same 404 as a wrong id.
-      if (!owner) throw new NotFoundError('Cartão salvo');
-      const resolved = await this.withSavedCardErrors(() => this.dependencies.savedCards.resolveCardSource({ tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner), cardId: input.savedCardId }));
-      if (resolved.provider !== PAYMENT_PROVIDER.ASAAS) throw new NotFoundError('Cartão salvo');
-      return resolved.source;
-    }
-    const email = (input.email ?? row.guestEmail ?? '').trim();
-    if (email === '') throw new ValidationError('Informe o e-mail de quem paga', [{ path: 'email', message: 'Informe o e-mail de quem paga' }]);
-    return {
-      kind: 'card',
-      card: { holderName: input.card.holderName, number: input.card.number, expiryMonth: Number(input.card.expiryMonth), expiryYear: Number(input.card.expiryYear), cvv: input.card.cvv },
-      holder: { name: input.card.holderName, email, document: input.document, postalCode: input.postalCode, addressNumber: input.addressNumber, phone: phoneOf(row.guestPhone) },
-    };
+  // The Stripe customer of a card this person already saved: new cards join it, so Stripe keeps one customer per person.
+  private async customerOf(scope: { readonly tenantKey: string; readonly ownerRef: string }): Promise<string | null> {
+    const [card] = await this.dependencies.savedCards.listCards({ ...scope, provider: PAYMENT_PROVIDER.STRIPE });
+    if (!card) return null;
+    const resolved = await this.dependencies.savedCards.resolveCardSource({ ...scope, cardId: card.id }).catch(() => undefined);
+    return resolved?.source.kind === 'token' ? resolved.source.providerCustomerId : null;
   }
 
-  private async charge(params: { readonly row: ReservationRow; readonly charge: StoredCharge; readonly config: AsaasProviderConfig; readonly source: CardSource; readonly owner: string | null; readonly ip: string; readonly input: CardPaymentInput }): Promise<CardPaymentOutcome> {
-    const { row, charge, input, owner } = params;
-    const cards = (this.dependencies.cardPortOf ?? createAsaasPaymentProvider)(params.config);
-    const wantsToSave = input.kind === 'typed' && input.saveCard === true && owner !== null;
-    try {
-      const result = await cards.chargeCard({
-        amount: { cents: charge.amountCents, currency: charge.currency }, reference: charge.reference, idempotencyKey: charge.idempotencyKey,
-        description: `Reserva ${row.code}`, source: params.source, payerIp: params.ip, saveCard: wantsToSave,
-      });
-      const outcome = outcomeOf(result.charge.status);
-      if (charge.providerChargeId?.startsWith(PAYMENT_LINK_CHARGE_PREFIX)) {
-        await (this.dependencies.linkRemoverOf ?? createAsaasPaymentLinkRemover)(params.config).removeLink(charge.providerChargeId.slice(PAYMENT_LINK_CHARGE_PREFIX.length));
-      }
-      const savedCard = await this.afterCharge({ row, owner, input, token: result.savedCard });
-      await this.audit({ row, ip: params.ip, outcome, savedCard: input.kind === 'saved' });
-      return { outcome, savedCard };
-    } catch (error) {
-      if (error instanceof CardRefusedError) {
-        await this.audit({ row, ip: params.ip, outcome: 'refused', savedCard: input.kind === 'saved' });
-        throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_REFUSED, status: 402, message: error.buyerMessage || DEFAULT_REFUSAL });
-      }
-      if (error instanceof PaymentError && UNAVAILABLE_CODES.has(error.code)) {
-        logger.warn('card payment unavailable', { reservationId: row.id, error: describeError(error) });
-        throw new CardPaymentError({ code: ERROR_CODES.CARD_PAYMENT_UNAVAILABLE, status: 502, message: 'Não conseguimos falar com a operadora agora. Aguarde um instante e tente de novo; se o valor já tiver entrado, não cobramos de novo.' });
-      }
-      throw error;
-    }
+  private providerIdOf(charge: StoredCharge): string {
+    if (!charge.providerChargeId) throw new ValidationError('Não há pagamento com cartão em aberto nesta reserva');
+    return charge.providerChargeId;
   }
 
-  // The payment went through: keep the new card (it becomes the default) or note when the saved one was used. A failure here never undoes the payment.
-  private async afterCharge(params: { readonly row: ReservationRow; readonly owner: string | null; readonly input: CardPaymentInput; readonly token: Parameters<SavedCardsModule['saveCard']>[0]['card'] | null }): Promise<SavedCardView | null> {
-    const { row, owner, input, token } = params;
-    if (!owner) return null;
-    const scope = { tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner) };
-    try {
-      if (input.kind === 'saved') {
-        await this.dependencies.savedCards.markCardUsed({ ...scope, cardId: input.savedCardId });
-        return null;
-      }
-      if (!token) {
-        if (input.saveCard) logger.warn('card not saved: the provider returned no token', { reservationId: row.id });
-        return null;
-      }
-      return await this.dependencies.savedCards.saveCard({ ...scope, card: token, makeDefault: true });
-    } catch (error) {
-      logger.warn('saved card bookkeeping failed', { reservationId: row.id, error: describeError(error) });
-      return null;
-    }
+  private async cardChargesOf(row: ReservationRow): Promise<StoredCharge[]> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) });
+    return charges.filter((charge) => charge.kind === CHARGE_KIND.EMBEDDED && charge.provider === PAYMENT_PROVIDER.STRIPE);
   }
 
-  // The pending card charge (a card link made with the hold, or the balance's); the security deposit only when asked by name.
-  private async cardChargeOf(params: { readonly row: ReservationRow; readonly purpose: string | undefined }): Promise<StoredCharge> {
-    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.row.tenantId, reference: buildChargeReference(params.row.id) });
-    const charge = charges.find((candidate) => candidate.status === CHARGE_STATUS.PENDING && candidate.kind === 'payment_link'
+  // The pending card charge (made with the hold, or the balance's); the security deposit only when asked by name.
+  private async openCardChargeOf(params: { readonly row: ReservationRow; readonly purpose: string | undefined }): Promise<StoredCharge> {
+    const charge = (await this.cardChargesOf(params.row)).find((candidate) => candidate.status === CHARGE_STATUS.PENDING
       && (params.purpose === undefined ? candidate.purpose !== RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT : candidate.purpose === params.purpose));
     if (!charge) throw new ValidationError('Não há pagamento com cartão em aberto nesta reserva');
     return charge;
   }
 
-  // Only the outcome and whether a saved card paid: never the card, the document or the address.
-  private async audit(params: { readonly row: ReservationRow; readonly ip: string; readonly outcome: string; readonly savedCard: boolean }): Promise<void> {
-    await recordAudit({ executor: this.dependencies.database, tenantId: params.row.tenantId, actorKind: AUDIT_ACTOR.GUEST, actorId: undefined, ip: params.ip, action: AUDIT_ACTION.RESERVATION_CARD_PAYMENT, targetKind: 'reservation', targetId: params.row.id, metadata: { outcome: params.outcome, savedCard: params.savedCard } })
+  // Only the outcome and that a saved card paid: never the card, the document or the address.
+  private async audit(params: { readonly row: ReservationRow; readonly ip: string; readonly outcome: string }): Promise<void> {
+    await recordAudit({ executor: this.dependencies.database, tenantId: params.row.tenantId, actorKind: AUDIT_ACTOR.GUEST, actorId: undefined, ip: params.ip, action: AUDIT_ACTION.RESERVATION_CARD_PAYMENT, targetKind: 'reservation', targetId: params.row.id, metadata: { outcome: params.outcome, savedCard: true } })
       .catch((error: unknown) => logger.warn('card payment audit failed', { reservationId: params.row.id, error: describeError(error) }));
   }
-}
-
-// `approved` or `analysis`; anything else from a card that was not refused is read as still being checked (the webhook decides).
-function outcomeOf(status: string): 'approved' | 'analysis' {
-  if (status === CHARGE_STATUS.APPROVED) return 'approved';
-  if (status === CHARGE_STATUS.FAILED) throw new CardRefusedError(PAYMENT_PROVIDER.ASAAS, DEFAULT_REFUSAL);
-  return 'analysis';
-}
-
-// Brazilian phone without the country code (Asaas wants DDD + number).
-function phoneOf(value: string): string {
-  const digits = value.replace(/\D/g, '');
-  return (digits.length === 12 || digits.length === 13) && digits.startsWith('55') ? digits.slice(2) : digits;
 }

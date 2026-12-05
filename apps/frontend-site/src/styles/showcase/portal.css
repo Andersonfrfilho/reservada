@@ -144,6 +144,14 @@
 .showcase .boleto-cpf-form { display: grid; gap: 8px; }
 .showcase .boleto-cpf-form .portal-note { margin: 0; }
 .showcase .boleto-cpf-form .btn { justify-self: start; min-height: 44px; }
+/* CPF and address of who pays the boleto: one column on a phone, two from 480 px (CPF and street take the whole line). */
+.showcase .boleto-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; }
+.showcase .boleto-fields .form-field { min-width: 0; }
+@media (min-width: 480px) {
+  .showcase .boleto-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .showcase .boleto-fields .boleto-wide { grid-column: 1 / -1; }
+}
+.showcase .card-pay-error { margin: 0; color: var(--state-bad-fg, #a12622); font-size: 0.9rem; }
 
 /* Booking summary as a table: label left, value right, total emphasised, discount in green. */
 .showcase .package-summary .summary-table-wrap { flex: 1; min-width: 0; }

@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { GuestInvoice, GuestOrder, GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { GuestOrder, GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -14,25 +14,29 @@ export type LoginGuestBody = { identifier: string; password: string };
 export type PasswordSetupBody = { phone: string; cpf: string; password: string; email: string };
 export type PasswordResetBody = { token: string; password: string };
 
-// The card typed on the site: sent once, straight to the server that hands it to the provider; never kept by the site.
-export type CardPaymentBody = {
-  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly saveCard?: boolean; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
-  readonly card: { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
-};
 // Only the summary of a saved card ever reaches the site: brand, last 4 digits and expiry, never the token.
 export type SavedCard = { readonly id: string; readonly brand: string; readonly last4: string; readonly expiryMonth: number; readonly expiryYear: number; readonly isDefault: boolean; readonly isExpired: boolean };
-export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis'; readonly savedCard?: SavedCard | null };
-export type SavedCardPaymentBody = { readonly savedCardId: string; readonly purpose?: string; readonly token?: string };
+// `action`: the bank asks the guest to authenticate (3-D Secure); the browser finishes it with this client secret.
+export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis' } | { readonly outcome: 'action'; readonly clientSecret: string };
+// Who pays: right after the hold (the status token, plus the guest's session for a saved card) or the signed-in guest in "Minha conta".
+export type CardPayer = { readonly mode: 'token'; readonly code: string; readonly token: string } | { readonly mode: 'guest'; readonly code: string };
+export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
+
+const cardPaymentBase = (base: string, payer: CardPayer): string => (payer.mode === 'token'
+  ? `${base}/reservation-requests/${encodeURIComponent(payer.code)}/payment`
+  : `${base}/guests/me/reservations/${encodeURIComponent(payer.code)}/payment`);
+const cardPaymentBody = (payer: CardPayer, purpose: string | undefined): { readonly token?: string; readonly purpose?: string } =>
+  ({ ...(payer.mode === 'token' ? { token: payer.token } : {}), ...(purpose === undefined ? {} : { purpose }) });
 
 export const publicApi = {
-  payCardWithToken: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
-    basePath().then((base) => request<CardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
-  payCardAsGuest: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
-    basePath().then((base) => request<CardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
-  paySavedCardWithToken: (code: string, body: SavedCardPaymentBody): Promise<CardPaymentResult> =>
-    basePath().then((base) => request<CardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/saved-card`, { method: 'POST', body })),
-  paySavedCardAsGuest: (code: string, body: SavedCardPaymentBody): Promise<CardPaymentResult> =>
-    basePath().then((base) => request<CardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/saved-card`, { method: 'POST', body })),
+  // Before Stripe's form confirms: ask the server to keep the card that is about to be typed (signed-in guest, own reservation only).
+  prepareCardSaving: (payer: CardPayer, purpose?: string): Promise<{ readonly isPrepared: true }> =>
+    basePath().then((base) => request<{ isPrepared: true }>(`${cardPaymentBase(base, payer)}/card/save`, { method: 'POST', body: cardPaymentBody(payer, purpose) })),
+  // After Stripe said yes: register the kept card in the guest's list.
+  rememberCard: (payer: CardPayer, purpose?: string): Promise<{ readonly savedCard: SavedCard | null }> =>
+    basePath().then((base) => request<{ savedCard: SavedCard | null }>(`${cardPaymentBase(base, payer)}/card/remember`, { method: 'POST', body: cardPaymentBody(payer, purpose) })),
+  paySavedCard: (payer: CardPayer, savedCardId: string, purpose?: string): Promise<CardPaymentResult> =>
+    basePath().then((base) => request<CardPaymentResult>(`${cardPaymentBase(base, payer)}/saved-card`, { method: 'POST', body: { ...cardPaymentBody(payer, purpose), savedCardId } })),
   fetchSavedCards: (): Promise<SavedCard[]> => basePath().then((base) => request<SavedCard[]>(`${base}/guests/me/cards`)),
   setDefaultSavedCard: (cardId: string): Promise<SavedCard> =>
     basePath().then((base) => request<SavedCard>(`${base}/guests/me/cards/${encodeURIComponent(cardId)}/default`, { method: 'PUT' })),
@@ -122,8 +126,8 @@ export const publicApi = {
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit`)),
   acceptSecurityDepositTerm: (code: string, termVersion: string): Promise<GuestSecurityDeposit> =>
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit/acceptance`, { method: 'POST', body: { termVersion } })),
-  issueReservationBoleto: (code: string, cpf: string): Promise<GuestPayment> =>
-    basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: { cpf } })),
+  issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress }): Promise<GuestPayment> =>
+    basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment`)),
   fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>
@@ -150,7 +154,6 @@ export const publicApi = {
   registerPushDevice: (subscription: string): Promise<unknown> =>
     basePath().then((base) => request<unknown>(`${base}/guests/me/push-devices`, { method: 'POST', body: { subscription } })),
   startGuestChat: (): Promise<{ readonly sessionId: string }> => basePath().then((base) => request<{ sessionId: string }>(`${base}/guests/me/chat-session`, { method: 'POST' })),
-  fetchGuestInvoices: (code: string): Promise<GuestInvoice[]> => basePath().then((base) => request<GuestInvoice[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/invoices`)),
   fetchGuestOrders: (): Promise<GuestOrder[]> => basePath().then((base) => request<GuestOrder[]>(`${base}/guests/me/orders`)),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),

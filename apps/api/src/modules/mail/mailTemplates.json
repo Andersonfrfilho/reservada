@@ -314,7 +314,7 @@
   "key": "mail.guest.payment-confirming",
   "file": "guest-payment-confirming.html",
   "label": "E-mail: pagamento aprovado, aguardando compensação",
-  "description": "Enviado ao hóspede quando o Asaas aprova o pagamento mas o dinheiro ainda não compensou (cartão): as datas seguem reservadas e a reserva fica em confirmação até a compensação.",
+  "description": "Enviado ao hóspede quando o pagamento foi aprovado mas o dinheiro ainda não compensou (reservas antigas): as datas seguem reservadas e a reserva fica em confirmação até a compensação.",
   "subject": "Pagamento aprovado da reserva {{reservationCode}}: aguardando compensação",
   "variables": [
    {
@@ -355,7 +355,7 @@
   "key": "mail.guest.payment-received",
   "file": "guest-payment-received.html",
   "label": "E-mail: pagamento recebido",
-  "description": "Enviado ao hóspede quando o pagamento da reserva (sinal, total ou saldo) compensa no Asaas: mostra o valor pago, o saldo que falta e o vencimento.",
+  "description": "Enviado ao hóspede quando o pagamento da reserva (sinal, total ou saldo) é confirmado pela Stripe: mostra o valor pago, o saldo que falta e o vencimento.",
   "subject": "Pagamento recebido da reserva {{reservationCode}}",
   "variables": [
    {
@@ -411,7 +411,7 @@
   "key": "mail.guest.payment-refunded",
   "file": "guest-payment-refunded.html",
   "label": "E-mail: pagamento estornado",
-  "description": "Enviado ao hóspede quando o Asaas avisa que o pagamento da reserva foi estornado (o valor volta pela mesma forma de pagamento). Não é enviado em contestação (chargeback).",
+  "description": "Enviado ao hóspede quando a Stripe avisa que o pagamento da reserva foi estornado (o valor volta pela mesma forma de pagamento). Não é enviado em contestação (chargeback).",
   "subject": "O pagamento da reserva {{reservationCode}} foi estornado",
   "variables": [
    {

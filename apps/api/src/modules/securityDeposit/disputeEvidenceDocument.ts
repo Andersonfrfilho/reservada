@@ -4,7 +4,7 @@ import { formatMoney } from '@/shared/text/formatters';
 
 import type { DisputeEvidence } from './disputeEvidence.types';
 
-// Asaas takes at most 10 pages per defense: the history keeps the most recent entries that fit.
+// The dossier is kept short (10 pages at most): the history keeps the most recent entries that fit.
 export const DISPUTE_EVIDENCE_HISTORY_LIMIT = 40;
 
 const PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total da estadia', balance: 'Saldo', security_deposit: 'Caução' };
@@ -77,7 +77,7 @@ function acceptanceSection(evidence: DisputeEvidence): string {
 function chargesSection(evidence: DisputeEvidence): string {
   if (evidence.charges.length === 0) return '<h2>4. Pagamentos</h2><p>Nenhuma cobrança registrada.</p>';
   const body = evidence.charges.map((charge) => `<tr><td>${escapeHtml(PURPOSE_LABEL[charge.purpose] ?? charge.purpose)}</td><td>${escapeHtml(charge.method)}</td><td>${escapeHtml(formatMoney(charge.amountCents))}${charge.refundedCents > 0 ? ` (devolvido ${escapeHtml(formatMoney(charge.refundedCents))})` : ''}</td><td>${escapeHtml(STATUS_LABEL[charge.status] ?? charge.status)}</td><td>${escapeHtml(at({ date: charge.createdAt, timeZone: evidence.timeZone }))}</td><td><code>${escapeHtml(charge.providerPaymentId ?? '—')}</code></td></tr>`).join('');
-  return `<h2>4. Pagamentos</h2><table class="list"><tr><th>Finalidade</th><th>Forma</th><th>Valor</th><th>Situação</th><th>Criada em</th><th>Id no Asaas</th></tr>${body}</table>`;
+  return `<h2>4. Pagamentos</h2><table class="list"><tr><th>Finalidade</th><th>Forma</th><th>Valor</th><th>Situação</th><th>Criada em</th><th>Id no gateway</th></tr>${body}</table>`;
 }
 
 function historySection(evidence: DisputeEvidence): string {

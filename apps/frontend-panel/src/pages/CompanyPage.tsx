@@ -20,8 +20,6 @@ import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { ChannelConnectionSection } from './company/ChannelConnectionSection';
-import { FiscalSettingsSection } from './company/FiscalSettingsSection';
-import { PaymentConnectionSection } from './company/PaymentConnectionSection';
 import { StripeConnectionSection } from './company/StripeConnectionSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
@@ -114,9 +112,7 @@ export function CompanyPage(): ReactNode {
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
         {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}
-        {isOwner && activeId === 'pagamento' ? <PaymentConnectionSection /> : null}
         {isOwner && activeId === 'pagamento' ? <StripeConnectionSection /> : null}
-        {isOwner && activeId === 'pagamento' ? <FiscalSettingsSection /> : null}
         {isOwner && activeId === 'portais' ? <ChannelConnectionSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>

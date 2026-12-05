@@ -42,8 +42,6 @@ export function SavedCardsSection(): ReactNode {
     }
   }
 
-  // No saved card (or the company now charges cards through Stripe, where these cards do not pay): the section stays out of the way.
-  if (cards !== undefined && cards.length === 0 && notice === undefined) return null;
   return (
     <AccountSection icon="credit-card" title={t('account.savedCards.title')}>
       {cards === undefined ? null : cards.length === 0 ? <p className="empty-note">{t('account.savedCards.empty')}</p> : (

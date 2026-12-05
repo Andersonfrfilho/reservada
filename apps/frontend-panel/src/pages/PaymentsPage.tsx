@@ -11,7 +11,6 @@ import { SelectMenu } from '@/ui/SelectMenu';
 
 import { ClosingReport } from './payments/ClosingReport';
 import { PaymentSummaryCards } from './payments/PaymentSummaryCards';
-import { ServiceInvoicesSection } from './payments/ServiceInvoicesSection';
 import '@/styles/payments.css';
 
 const RESERVATION_PREFIX = 'reservation:';
@@ -19,7 +18,7 @@ const renderSelect: RenderSelect = (props) => (
   <div className="field"><label htmlFor={props.id}>{props.label}</label><SelectMenu {...props} /></div>
 );
 
-// Panel > Pagamentos: the owner's summary, every charge of the company (detail, refund, desk, cancel) and the Asaas notices that need attention, processed again one by one or in bulk.
+// Panel > Pagamentos: the owner's summary, every charge of the company (detail, refund, desk, cancel) and the Stripe notices that need attention, processed again one by one or in bulk.
 export function PaymentsPage(): ReactNode {
   const { staff, can } = useAuth();
   const [openChargeId, setOpenChargeId] = useState<string | undefined>(undefined);
@@ -33,7 +32,7 @@ export function PaymentsPage(): ReactNode {
   };
   return (
     <>
-      <PageHeader title="Pagamentos" subtitle="O dinheiro das reservas: o que entrou, o que falta, as cobranças e os avisos do Asaas." />
+      <PageHeader title="Pagamentos" subtitle="O dinheiro das reservas: o que entrou, o que falta, as cobranças e os avisos da Stripe." />
       {can('company:manage') ? <PaymentSummaryCards /> : null}
       {can('company:manage') ? <ClosingReport /> : null}
       <div className="reservada-payments payments-page">
@@ -43,10 +42,9 @@ export function PaymentsPage(): ReactNode {
               ? <ChargesTable reloadKey={reloadKey} onOpen={(charge) => setOpenChargeId(charge.id)} />
               : <ChargeDetail chargeId={openChargeId} onBack={() => setOpenChargeId(undefined)} onChanged={() => setReloadKey((key) => key + 1)} />}
           </section>
-          {can('settings:manage') ? <section className="detail-section" aria-label="Avisos do Asaas"><WebhookEventsPanel reloadKey={reloadKey} /></section> : null}
+          {can('settings:manage') ? <section className="detail-section" aria-label="Avisos da Stripe"><WebhookEventsPanel reloadKey={reloadKey} /></section> : null}
         </PaymentsProvider>
       </div>
-      {can('reservations:manage') ? <ServiceInvoicesSection canManage={can('company:manage')} /> : null}
     </>
   );
 }

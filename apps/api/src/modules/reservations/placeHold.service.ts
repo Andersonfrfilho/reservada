@@ -71,7 +71,7 @@ export type ConvertToHoldParams = ActorParams & {
   readonly totalCents?: number | undefined;
 };
 
-// `payment` is only present when the company charges its holds (a tested Asaas connection): the guest's own view of the charge, or of its pending creation.
+// `payment` is only present when the company charges its holds (a tested Stripe connection): the guest's own view of the charge, or of its pending creation.
 export type HoldOrRequestResult = { readonly reservation: ReservationView; readonly isHold: boolean; readonly payment?: GuestPaymentView | undefined };
 
 type PlaceHoldDependencies = {

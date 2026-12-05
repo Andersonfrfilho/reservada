@@ -3,13 +3,13 @@ import { CHARGE_STATUS, PaymentProviderUnavailableError } from '@adatechnology/p
 import type { StoredCharge } from '@adatechnology/payment-module';
 import { createStripePaymentProvider, StripeApiError, type StripePaymentDetails } from '@adatechnology/stripe-payment-provider';
 
-import { PaymentVerificationUnavailableError, type PaymentVerification } from './asaasPaymentVerifier';
+import { PaymentVerificationUnavailableError, type PaymentVerification } from './providerPaymentVerifier';
 import { EXPECTED_PAYMENT_STATE, type ExpectedPaymentState } from './paymentVerification.constant';
 import type { StripeConnectionService } from './stripeConnection.service';
 
 const MONEY_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.APPROVED, CHARGE_STATUS.REFUNDED, CHARGE_STATUS.CHARGEBACK]);
 
-// The Stripe twin of the Asaas check: the notice is believed only once the company's own Stripe account, read through the API, says the same about the PaymentIntent.
+// The notice is believed only once the company's own Stripe account, read through the API, says the same about the PaymentIntent.
 // The provider already re-reads the intent while parsing the notice; this second read happens in the worker, right before the module moves the charge.
 export class StripePaymentVerifier {
   constructor(private readonly dependencies: { readonly connection: Pick<StripeConnectionService, 'loadProviderConfig'> }) {}

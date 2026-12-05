@@ -14,14 +14,12 @@ import { securityDepositRequirementOf } from '@/shared/booking/securityDeposit';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
-import { startFakeAsaas } from './fakeAsaas';
+import { connectFakeStripe, startFakeStripe } from './fakeStripe';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-deposit-tests-0001';
-const WEBHOOK_TOKEN = 'webhook-token-for-deposit-tests-0123456789abcdef';
 const GUEST_NAME = 'Hóspede Caução Fictício';
 const DEPOSIT_CENTS = 50_000;
 const DEADLINE_DAYS = 7;
@@ -35,7 +33,7 @@ type PublicTerm = { version: string; text: string; amountCents: number; cancella
 type GuestView = { isRequired: boolean; amountCents: number; acceptedAt: string | null; term: { version: string; text: string } | null };
 type StaffView = { isRequired: boolean; amountCents: number; acceptance: { channel: string; termVersion: string; termSha256: string; ip: string | null; userAgent: string | null; termUrl: string } | null };
 
-const fakeAsaas = startFakeAsaas();
+const fakeStripe = startFakeStripe();
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
@@ -75,11 +73,10 @@ async function publicTerm(): Promise<PublicTerm> {
 }
 
 beforeAll(async () => {
-  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  context = await createTestContext({ paymentProviderFetch: fakeStripe.fetch });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
-  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
-  expect(dataOf<{ lastTestStatus: string }>((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).body).lastTestStatus).toBe('valid');
+  await connectFakeStripe({ request: context.request, ownerToken });
   const rules = await context.request({
     method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken,
     body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', securityDeposit: { mode: 'required', defaultAmountCents: DEPOSIT_CENTS, cancellationDeadlineDays: DEADLINE_DAYS, guestRules: GUEST_RULES } },
@@ -88,7 +85,7 @@ beforeAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
-  await fakeAsaas.stop();
+  fakeStripe.stop();
   await context.stop();
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -146,7 +143,7 @@ describe('the site: the term is accepted before the hold exists', () => {
     const term = await publicTerm();
     expect(term).toMatchObject({ amountCents: DEPOSIT_CENTS, cancellationDeadlineDays: DEADLINE_DAYS });
     expect(term?.text).toContain(GUEST_RULES);
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const response = await siteHold({ packageId, days: 3, termVersion: term?.version ?? '' });
     expect(response.status).toBe(201);
     const reservationId = await idOfCode(dataOf<{ code: string }>(response.body).code);
@@ -228,13 +225,12 @@ describe('the paid deposit: the team is told, the stay does not move, and keepin
   test('the provider says the deposit is paid: "Caução recebida" in the bell; the reservation keeps waiting for the stay payment', async () => {
     const packageId = await newPackage();
     const term = await publicTerm();
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const reservationId = await idOfCode(dataOf<{ code: string }>((await siteHold({ packageId, days: 5, termVersion: term?.version ?? '' })).body).code);
     const deposit = await depositOf(reservationId);
-    const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').find((request) => String(request.body?.['externalReference']).endsWith(':guarantee'))?.body ?? {};
-    fakeAsaas.markPaid(deposit?.provider_charge_id ?? '', 'RECEIVED');
-    const notice = { id: `evt_deposit_${Date.now()}`, event: 'PAYMENT_RECEIVED', dateCreated: '2033-01-01 10:00:00', payment: { id: deposit?.provider_charge_id, value: DEPOSIT_CENTS / 100, billingType: 'PIX', externalReference: created['externalReference'] } };
-    expect((await context.request({ method: 'POST', path: `/v1/webhooks/payments/asaas/${tenantId}`, body: notice, ip: 'asaas-ip', headers: { 'asaas-access-token': WEBHOOK_TOKEN } })).status).toBe(200);
+    fakeStripe.pay(deposit?.provider_charge_id ?? '');
+    const notice = fakeStripe.signedEvent({ id: `evt_deposit_${Date.now()}`, type: 'payment_intent.succeeded', intentId: deposit?.provider_charge_id ?? '' });
+    expect((await context.request({ method: 'POST', path: `/v1/webhooks/payments/stripe/${tenantId}`, rawBody: notice.rawBody, ip: 'stripe-ip', headers: { 'stripe-signature': notice.signature, 'content-type': 'application/json' } })).status).toBe(200);
     await context.application.reservationJobs.worker.runOnce();
     const [row] = await database.select().from(reservations).where(eq(reservations.id, reservationId));
     expect(row?.status).toBe('awaiting_payment');
@@ -268,7 +264,7 @@ describe('the paid deposit: the team is told, the stay does not move, and keepin
 });
 
 describe('the card dispute dossier: what the bank asks, in one printable document', () => {
-  test('the owner opens it by a short signed link: reservation, who booked, the term accepted before paying (exact text, IP, browser), payments with the Asaas ids and the history', async () => {
+  test('the owner opens it by a short signed link: reservation, who booked, the term accepted before paying (exact text, IP, browser), payments with the gateway ids and the history', async () => {
     const packageId = await newPackage();
     const term = await publicTerm();
     const reservationId = await idOfCode(dataOf<{ code: string }>((await siteHold({ packageId, days: 3, termVersion: term?.version ?? '' })).body).code);

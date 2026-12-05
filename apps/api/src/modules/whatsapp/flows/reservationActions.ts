@@ -372,7 +372,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         tenantId: session.companyId, key: isHold && hold?.expiresAt ? (hold.balanceCents <= 0 ? 'reservation_hold_confirmed_full' : 'reservation_hold_confirmed') : 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
-      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment });
+      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: claimUrl });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,

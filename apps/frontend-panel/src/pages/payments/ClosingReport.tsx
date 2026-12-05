@@ -52,7 +52,7 @@ function Totals({ data }: { readonly data: PaymentClosing }): ReactNode {
       <div><dt>Descontos de cupom</dt><dd className="is-negative">−{formatCents(data.sales.couponDiscountCents)}</dd><small>{data.sales.withCouponCount} com cupom</small></div>
       <div><dt>Descontos de oferta</dt><dd className="is-negative">−{formatCents(data.sales.offerDiscountCents)}</dd><small>ofertas automáticas</small></div>
       <div><Tooltip isWide text="Venda bruta menos os descontos: o valor que as reservas do período passaram a valer."><dt tabIndex={0}>Venda líquida</dt></Tooltip><dd>{formatCents(data.sales.netCents)}</dd><small>{discountCents > 0 && data.sales.grossCents > 0 ? `${(discountCents / data.sales.grossCents).toLocaleString('pt-BR', { style: 'percent', maximumFractionDigits: 1 })} de desconto` : 'sem desconto'}</small></div>
-      <div><Tooltip isWide text="Pagamentos da estadia aprovados no período, já sem o que foi estornado. A caução fica fora: não é receita. Valor cobrado do hóspede, antes da taxa do Asaas."><dt tabIndex={0}>Recebido</dt></Tooltip><dd>{formatCents(data.received.totalCents)}</dd><small>{data.received.byMethod.reduce((total, entry) => total + entry.count, 0)} pagamentos</small></div>
+      <div><Tooltip isWide text="Pagamentos da estadia aprovados no período, já sem o que foi estornado. A caução fica fora: não é receita. Valor cobrado do hóspede, antes da taxa da Stripe."><dt tabIndex={0}>Recebido</dt></Tooltip><dd>{formatCents(data.received.totalCents)}</dd><small>{data.received.byMethod.reduce((total, entry) => total + entry.count, 0)} pagamentos</small></div>
       <div><Tooltip isWide text="Hoje: cobranças abertas e saldos de estadias confirmadas ainda não cobrados."><dt tabIndex={0}>A receber</dt></Tooltip><dd>{formatCents(data.receivable.pendingCents + data.receivable.balanceToChargeCents)}</dd><small>posição de hoje</small></div>
     </dl>
   );
@@ -199,7 +199,7 @@ export function ClosingReport(): ReactNode {
           <CouponsTable data={data} />
           <PackagesTable data={data} />
           <Breakdowns data={data} />
-          <p className="muted closing-note">Venda = reserva confirmada feita no período. Recebido = pagamentos aprovados no período, pelo valor cobrado do hóspede (a taxa do Asaas ainda não entra aqui).</p>
+          <p className="muted closing-note">Venda = reserva confirmada feita no período. Recebido = pagamentos aprovados no período, pelo valor cobrado do hóspede (a taxa da Stripe ainda não entra aqui).</p>
         </>
       ) : null}
     </section>

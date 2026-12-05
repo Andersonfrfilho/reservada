@@ -9,22 +9,20 @@ import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 
 import { buildValidCpf } from './cpfFixture';
-import { startFakeAsaas } from './fakeAsaas';
+import { connectFakeStripe, startFakeStripe } from './fakeStripe';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-guest-state-tests-0001';
-const WEBHOOK_TOKEN = 'webhook-token-for-guest-state-tests-0123456789abcdef';
 const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4], priceCents: 100_000 }, { weekdays: [5, 6], priceCents: 200_000 }] };
 const MILLISECONDS_PER_DAY = 86_400_000;
 const GUEST_PHONE = '00955000001';
 
 type GuestListItem = { code: string; status: string; paymentMethod: string | null; holdExpiresAt: string | null; paymentOutcome: string | null };
-type GuestHold = { code: string; paymentId: string; externalReference: string; depositCents: number };
+type GuestHold = { code: string; paymentId: string; depositCents: number };
 
-const fakeAsaas = startFakeAsaas();
+const fakeStripe = startFakeStripe();
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
@@ -49,17 +47,18 @@ async function placeGuestHold(): Promise<GuestHold> {
   expect(response.status).toBe(201);
   const body = dataOf<{ code: string; hold: { depositCents: number } }>(response.body);
   const reservationId = (await rowOfCode(body.code))?.id ?? '';
-  const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').at(-1)?.body ?? {};
   const charge = (await database.execute<{ provider_charge_id: string }>(sql`SELECT provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
-  return { code: body.code, paymentId: charge?.provider_charge_id ?? '', externalReference: String(created['externalReference']), depositCents: body.hold.depositCents };
+  return { code: body.code, paymentId: charge?.provider_charge_id ?? '', depositCents: body.hold.depositCents };
 }
 
-async function sendNotice(hold: GuestHold, event: string, accountStatus: string): Promise<void> {
-  fakeAsaas.markPaid(hold.paymentId, accountStatus);
+// The account changes first (paid or refunded), then Stripe sends the signed notice.
+async function sendNotice(hold: GuestHold, change: 'paid' | 'refunded'): Promise<void> {
+  if (change === 'paid') fakeStripe.pay(hold.paymentId);
+  else fakeStripe.refund(hold.paymentId);
   counter += 1;
+  const event = fakeStripe.signedEvent({ id: `evt_guest_${counter}_${Date.now()}`, type: change === 'paid' ? 'payment_intent.succeeded' : 'charge.refunded', intentId: hold.paymentId });
   const response = await context.request({
-    method: 'POST', path: `/v1/webhooks/payments/asaas/${tenantId}`, ip: 'asaas-guest-state', headers: { 'asaas-access-token': WEBHOOK_TOKEN },
-    body: { id: `evt_guest_${counter}_${Date.now()}`, event, dateCreated: '2034-01-01 10:00:00', payment: { id: hold.paymentId, value: hold.depositCents / 100, billingType: 'PIX', externalReference: hold.externalReference } },
+    method: 'POST', path: `/v1/webhooks/payments/stripe/${tenantId}`, ip: 'stripe-guest-state', rawBody: event.rawBody, headers: { 'stripe-signature': event.signature, 'content-type': 'application/json' },
   });
   expect(response.status).toBe(200);
   await runWorker();
@@ -72,7 +71,7 @@ const listOf = async (): Promise<GuestListItem[]> => dataOf<GuestListItem[]>((aw
 const itemOf = async (code: string): Promise<GuestListItem | undefined> => (await listOf()).find((item) => item.code === code);
 
 beforeAll(async () => {
-  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  context = await createTestContext({ paymentProviderFetch: fakeStripe.fetch });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
@@ -80,13 +79,12 @@ beforeAll(async () => {
   })).id;
   expect((await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } })).status).toBe(204);
   expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
-  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
-  expect(dataOf<{ lastTestStatus: string }>((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).body).lastTestStatus).toBe('valid');
+  await connectFakeStripe({ request: context.request, ownerToken });
   guestCookie = await signUpGuest({ context, slug: SLUG, phone: GUEST_PHONE, cpf: buildValidCpf(950), ip: 'guest-state-signup', name: 'Hóspede Estado Fictício' });
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
-  await fakeAsaas.stop();
+  fakeStripe.stop();
   await context.stop();
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -99,28 +97,19 @@ describe('the guest reads the same story on the payment route and on the reserva
     expect(item?.holdExpiresAt).toBe((await rowOfCode(hold.code))?.holdExpiresAt?.toISOString() ?? '');
   });
 
-  test('approved and not settled: the guest route says clearing and the list says received', async () => {
+  test('paid: paid on the route, received on the list (Stripe has no "approved, not cleared" step)', async () => {
     const hold = await placeGuestHold();
-    await sendNotice(hold, 'PAYMENT_CONFIRMED', 'CONFIRMED');
-    expect((await rowOfCode(hold.code))?.status).toBe('payment_confirming');
-    expect(await paymentStateOf(hold.code)).toBe('clearing');
-    expect(await itemOf(hold.code)).toMatchObject({ status: 'payment_confirming', paymentOutcome: 'received' });
-  });
-
-  test('refunded while still confirming: the route says refunded, the list says issue, nothing is left to wait for', async () => {
-    const hold = await placeGuestHold();
-    await sendNotice(hold, 'PAYMENT_CONFIRMED', 'CONFIRMED');
-    await sendNotice(hold, 'PAYMENT_REFUNDED', 'REFUNDED');
-    expect((await rowOfCode(hold.code))?.status).toBe('payment_confirming');
-    expect(await paymentStateOf(hold.code)).toBe('refunded');
-    expect(await itemOf(hold.code)).toMatchObject({ status: 'payment_confirming', paymentOutcome: 'issue' });
-  });
-
-  test('settled: paid on the route, received on the list', async () => {
-    const hold = await placeGuestHold();
-    await sendNotice(hold, 'PAYMENT_RECEIVED', 'RECEIVED');
+    await sendNotice(hold, 'paid');
     expect(await paymentStateOf(hold.code)).toBe('paid');
     expect(await itemOf(hold.code)).toMatchObject({ status: 'confirmed', paymentOutcome: 'received' });
+  });
+
+  test('refunded after it was paid: nothing left to pay on the route, the list says issue', async () => {
+    const hold = await placeGuestHold();
+    await sendNotice(hold, 'paid');
+    await sendNotice(hold, 'refunded');
+    expect(await paymentStateOf(hold.code)).toBe('none');
+    expect(await itemOf(hold.code)).toMatchObject({ paymentOutcome: 'issue' });
   });
 
   test('confirmed by the team before any payment: no outcome, so the diagram never claims a payment', async () => {

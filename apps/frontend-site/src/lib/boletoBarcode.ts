@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-// The boleto's bar code drawn on the page: the 44 digits (from Asaas, or rebuilt from the 47-digit line) in Interleaved 2 of 5, the FEBRABAN standard.
+// The boleto's bar code drawn on the page: the 44 digits (given by the gateway, or rebuilt from the 47-digit line) in Interleaved 2 of 5, the FEBRABAN standard.
 
 // Line (47 digits) → bar code (44): bank, currency, general check digit, due factor and value, then the free field without the three field check digits.
 export function barcodeFromLine(line: string): string | undefined {

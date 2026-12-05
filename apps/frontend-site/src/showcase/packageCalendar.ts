@@ -79,7 +79,14 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     },
     isAlwaysFixed: isPackageFixed && calendar.seasons.every((season) => season.endWeekday !== null || season.nights !== null),
     isClosed: (date) => isClosedDay({ target, calendar, date }),
-    describeDay: (date) => describeCalendarDay({ target, calendar, date }),
+    // The season name alone read as "blocked by the season" on every day; a refused start day now says why.
+    describeDay: (date) => {
+      const base = describeCalendarDay({ target, calendar, date });
+      const isPast = toIso(date) < toIso(new Date());
+      if (isPast || isClosedDay({ target, calendar, date })) return base;
+      const refusal = resolveStayRules({ target, date: toIso(date), calendar, translate: t }).refusal;
+      return refusal === undefined ? base : refusal;
+    },
     noticesFor: (from, to) => seasonNoticesFor({ target, calendar, from, to }),
     summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? t('stay.calendar.startDaysOnly') : '',
   };

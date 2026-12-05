@@ -55,6 +55,14 @@ describe('site calendar with the company calendar', () => {
     expect(rule?.describeDay(day('2026-12-02'))).toBe('Temporada de verão');
   });
 
+  test('a day the season refuses says why instead of only naming the season', () => {
+    const rule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set(), calendar: CALENDAR });
+    const tip = rule?.describeDay(day('2027-01-09')) ?? '';
+    expect(tip).toContain('Temporada de verão');
+    expect(tip).toContain('qua');
+    expect(rule?.describeDay(day('2027-01-06'))).toBe('Temporada de verão');
+  });
+
   test('the season notice appears only for months it touches', () => {
     const rule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set(), calendar: CALENDAR });
     expect(rule?.noticesFor(day('2027-01-01'), day('2027-01-31'))).toEqual([NOTICE]);

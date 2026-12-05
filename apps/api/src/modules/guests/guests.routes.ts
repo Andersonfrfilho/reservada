@@ -144,7 +144,7 @@ export type GuestsRoutesDependencies = {
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
   // The card typed on the site, paid there (no Asaas page).
-  readonly cardPayments?: Pick<CardPaymentService, 'payByToken' | 'payAsGuest'> | undefined;
+  readonly cardPayments?: Pick<CardPaymentService, 'payByToken' | 'payAsGuest' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
   readonly vapidPublicKey: string | undefined;

@@ -90,7 +90,18 @@
     "invalidDocument": "CPF 或 CNPJ 无效",
     "invalidPostalCode": "邮编无效",
     "invalidAddressNumber": "请输入门牌号",
-    "invalidEmail": "邮箱无效"
+    "invalidEmail": "邮箱无效",
+    "saveCard": "保存此卡以便下次使用",
+    "saveCardHint": "我们只保存卡组织、卡号末四位和发卡机构提供的代码，绝不保存完整卡号或安全码。",
+    "savedTitle": "已保存的卡",
+    "savedEnding": "{brand} 尾号 {last4}",
+    "savedExpiry": "有效期 {month}/{year}",
+    "savedDefault": "默认",
+    "savedExpired": "已过期",
+    "useSavedCard": "使用已保存的卡",
+    "submitSaved": "使用尾号 {last4} 的卡支付 {amount}",
+    "savedNow": "卡已保存。下次购买时会自动选中。",
+    "otherCardOption": "其他卡"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",

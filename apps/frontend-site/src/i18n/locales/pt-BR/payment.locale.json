@@ -90,7 +90,18 @@
     "invalidDocument": "CPF ou CNPJ inválido",
     "invalidPostalCode": "CEP inválido",
     "invalidAddressNumber": "Informe o número",
-    "invalidEmail": "E-mail inválido"
+    "invalidEmail": "E-mail inválido",
+    "saveCard": "Salvar este cartão para as próximas compras",
+    "saveCardHint": "Guardamos só a bandeira, o final do número e um código da operadora. Nunca o número inteiro nem o código de segurança.",
+    "savedTitle": "Seus cartões salvos",
+    "savedEnding": "{brand} final {last4}",
+    "savedExpiry": "validade {month}/{year}",
+    "savedDefault": "Padrão",
+    "savedExpired": "Vencido",
+    "useSavedCard": "Usar um cartão salvo",
+    "submitSaved": "Pagar {amount} com o final {last4}",
+    "savedNow": "Cartão salvo. Na próxima compra ele já vem selecionado.",
+    "otherCardOption": "Outro cartão"
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createAsaasPaymentProvider, type FetchLike } from '@adatechnology/asaas-payment-provider';
 import { createStripePaymentProvider } from '@adatechnology/stripe-payment-provider';
-import { CHARGE_JOB_KIND, createChargeModule } from '@adatechnology/payment-module';
+import { CHARGE_JOB_KIND, DrizzleSavedCardStore, createChargeModule, createSavedCardsModule } from '@adatechnology/payment-module';
 import { eq } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
@@ -89,6 +89,7 @@ import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/mod
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
+import { createSavedCardVault } from '@/modules/payments/cardPayment/savedCardVault';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
@@ -623,7 +624,14 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   packagesService.onChanged = (tenantId) => requestChannelPush({ database, tenantId });
   const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: verifiedWebhooks.useCases, notifyStaff: staffNotifier.notifyStaff });
-  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now });
+  // Saved cards: only the provider's token (sealed like the API key), the brand, the last 4 digits and the expiry, in the payment module's own table.
+  const savedCards = createSavedCardsModule({
+    store: new DrizzleSavedCardStore(database), tokenCipher: createSavedCardVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), clock: params.now ? { now: params.now } : undefined,
+  });
+  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now });
+  dataDeletionService.eraseOnRequest = async (account) => {
+    await cardPayments.removeAllCards(account);
+  };
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
   placeHoldRef.current = placeHold;

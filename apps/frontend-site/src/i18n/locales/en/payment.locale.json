@@ -90,7 +90,18 @@
     "invalidDocument": "Invalid CPF or CNPJ",
     "invalidPostalCode": "Invalid postal code",
     "invalidAddressNumber": "Enter the number",
-    "invalidEmail": "Invalid e-mail"
+    "invalidEmail": "Invalid e-mail",
+    "saveCard": "Save this card for next time",
+    "saveCardHint": "We keep only the brand, the last digits and a code from the card company. Never the full number or the security code.",
+    "savedTitle": "Your saved cards",
+    "savedEnding": "{brand} ending {last4}",
+    "savedExpiry": "expires {month}/{year}",
+    "savedDefault": "Default",
+    "savedExpired": "Expired",
+    "useSavedCard": "Use a saved card",
+    "submitSaved": "Pay {amount} with card ending {last4}",
+    "savedNow": "Card saved. Next time it will already be selected.",
+    "otherCardOption": "Another card"
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",

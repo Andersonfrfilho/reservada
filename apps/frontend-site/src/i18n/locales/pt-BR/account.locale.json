@@ -192,5 +192,17 @@
     "sent": "Se houver uma conta com esses dados e um e-mail cadastrado, o novo link chega em alguns minutos. Confira também a caixa de spam.",
     "offer": "Prefere receber um link no e-mail para criar a senha?",
     "offerButton": "Receber link por e-mail"
+  },
+  "savedCards": {
+    "title": "Cartões salvos",
+    "empty": "Nenhum cartão salvo. Ao pagar com cartão, marque \"Salvar este cartão\" para usar de novo depois.",
+    "makeDefault": "Usar por padrão",
+    "remove": "Remover",
+    "confirmRemove": "Remover o cartão final {last4}?",
+    "confirm": "Sim, remover",
+    "cancel": "Cancelar",
+    "removed": "Cartão removido.",
+    "defaultChanged": "Cartão padrão atualizado.",
+    "note": "Guardamos só a bandeira, o final e um código da operadora."
   }
 }

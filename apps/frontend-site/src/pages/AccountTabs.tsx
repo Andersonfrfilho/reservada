@@ -8,6 +8,7 @@ import { ChangePasswordSection } from '../components/account/ChangePasswordSecti
 import { ChangePhoneSection } from '../components/account/ChangePhoneSection';
 import { OffersConsentSection } from '../components/account/OffersConsentSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
+import { SavedCardsSection } from '../components/account/SavedCardsSection';
 import { t } from '../i18n/messages';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
@@ -34,6 +35,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
         <ChangeEmailSection guest={guest} />
         <ChangePhoneSection guest={guest} onVerificationStarted={onVerificationStarted} />
         <ChangePasswordSection />
+        <SavedCardsSection />
         <OffersConsentSection guest={guest} />
         <DeletionRequestCard />
       </div>

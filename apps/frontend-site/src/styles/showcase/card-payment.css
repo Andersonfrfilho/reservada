@@ -81,6 +81,32 @@
   .showcase .card-pay-check circle, .showcase .card-pay-check path { animation: none; stroke-dashoffset: 0; }
 }
 
+/* Saved cards: the list to pick from, the "save this card" box and the Minha conta section. */
+.showcase .saved-cards { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.showcase .saved-cards legend { margin-bottom: 6px; font-weight: 700; font-size: 0.95rem; }
+.showcase .saved-card-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; min-width: 0; }
+.showcase .saved-card-option:has(input:checked) { border-color: var(--teal-dark); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal-dark) 25%, transparent); }
+.showcase .saved-card-option input { flex: none; width: 18px; height: 18px; accent-color: var(--teal-dark); }
+.showcase .saved-card-option.is-disabled { opacity: 0.6; cursor: not-allowed; }
+.showcase .saved-card-chip { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.showcase .saved-card-mini { flex: none; display: inline-flex; align-items: flex-end; width: 62px; height: 40px; padding: 5px 6px; white-space: nowrap; border-radius: 7px; box-sizing: border-box; background: linear-gradient(135deg, var(--saved-card-a), var(--saved-card-b)); color: var(--saved-card-ink); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; }
+.showcase .saved-card-text { display: grid; min-width: 0; }
+.showcase .saved-card-text small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink-soft); }
+.showcase .saved-card-tag { font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--teal-tint, #e6f2ef); color: var(--teal-dark); }
+.showcase .saved-card-tag.is-expired { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink-soft); }
+.showcase .card-pay-save { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.showcase .card-pay-save input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal-dark); }
+.showcase .card-pay-save span { display: grid; gap: 2px; }
+.showcase .card-pay-save small { color: var(--ink-soft); font-size: 0.82rem; }
+.showcase .saved-cards-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.showcase .saved-cards-list li { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.showcase .saved-cards-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.showcase .saved-cards-actions > span { flex: 1 1 100%; }
+@media (max-width: 560px) {
+  .showcase .saved-cards-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+.showcase .card-pay-saved-note { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-soft); }
+
 /* Stripe Payment Element (card, Apple Pay, Google Pay): the fields live in Stripe's own frames. */
 .stripe-pay { display: grid; gap: 14px; }
 .stripe-pay-element { min-height: 120px; }

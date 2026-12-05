@@ -16,16 +16,28 @@ export type PasswordResetBody = { token: string; password: string };
 
 // The card typed on the site: sent once, straight to the server that hands it to the provider; never kept by the site.
 export type CardPaymentBody = {
-  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
+  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly saveCard?: boolean; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
   readonly card: { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
 };
-export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis' };
+// Only the summary of a saved card ever reaches the site: brand, last 4 digits and expiry, never the token.
+export type SavedCard = { readonly id: string; readonly brand: string; readonly last4: string; readonly expiryMonth: number; readonly expiryYear: number; readonly isDefault: boolean; readonly isExpired: boolean };
+export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis'; readonly savedCard?: SavedCard | null };
+export type SavedCardPaymentBody = { readonly savedCardId: string; readonly purpose?: string; readonly token?: string };
 
 export const publicApi = {
   payCardWithToken: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
     basePath().then((base) => request<CardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
   payCardAsGuest: (code: string, body: CardPaymentBody): Promise<CardPaymentResult> =>
     basePath().then((base) => request<CardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/card`, { method: 'POST', body })),
+  paySavedCardWithToken: (code: string, body: SavedCardPaymentBody): Promise<CardPaymentResult> =>
+    basePath().then((base) => request<CardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/saved-card`, { method: 'POST', body })),
+  paySavedCardAsGuest: (code: string, body: SavedCardPaymentBody): Promise<CardPaymentResult> =>
+    basePath().then((base) => request<CardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/saved-card`, { method: 'POST', body })),
+  fetchSavedCards: (): Promise<SavedCard[]> => basePath().then((base) => request<SavedCard[]>(`${base}/guests/me/cards`)),
+  setDefaultSavedCard: (cardId: string): Promise<SavedCard> =>
+    basePath().then((base) => request<SavedCard>(`${base}/guests/me/cards/${encodeURIComponent(cardId)}/default`, { method: 'PUT' })),
+  removeSavedCard: (cardId: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/me/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' })),
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),
   fetchCampaign: (): Promise<PublicCampaign | null> => basePath().then((base) => request<PublicCampaign | null>(`${base}/campaign`)),
   requestCoupon: (body: CouponLeadBody): Promise<CouponGrant> =>

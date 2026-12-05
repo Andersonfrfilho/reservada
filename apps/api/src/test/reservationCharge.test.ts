@@ -161,7 +161,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const [charge] = body.payment?.charges ?? [];
     expect(charge).toMatchObject({ purpose: 'deposit', kind: 'pix', status: 'pending', amountCents: body.hold?.depositCents, currency: 'BRL', pix: { copyPaste: FAKE_PIX_PAYLOAD }, paymentUrl: null, boleto: null });
     expect(charge?.dueAt).toBeTruthy();
-    expect(Object.keys(charge ?? {}).sort()).toEqual(['amountCents', 'boleto', 'currency', 'dueAt', 'kind', 'paymentUrl', 'pix', 'purpose', 'status']);
+    expect(Object.keys(charge ?? {}).sort()).toEqual(['amountCents', 'boleto', 'currency', 'dueAt', 'embedded', 'kind', 'paymentUrl', 'pix', 'purpose', 'status']);
     const text = JSON.stringify(body);
     for (const secret of ['pay_fake', 'cus_fake', 'idempotency', 'tenantKey', 'providerCharge', reservationId, tenantId, API_KEY]) expect(text).not.toContain(secret);
     const [row] = await chargesOf(reservationId);

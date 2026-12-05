@@ -7,7 +7,7 @@ import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 
 import { RESERVATION_CHARGE_PURPOSE, RESERVATION_PAYMENT_STATE, type ReservationPaymentState } from './reservationCharge.constant';
-import type { GuestChargeView, GuestPaymentView } from './reservationCharge.types';
+import type { EmbeddedPaymentView, GuestChargeView, GuestPaymentView } from './reservationCharge.types';
 
 // The pure reading of a hold's money: its charges and its creation job become the state the guest and the team see.
 export const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['pending', 'running']);
@@ -37,11 +37,11 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
   return RESERVATION_PAYMENT_STATE.NONE;
 }
 
-export function toGuestView(snapshot: PaymentSnapshot): GuestPaymentView {
+export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map()): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
   const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt)), securityDeposit: deposit ? toGuestChargeView(deposit, null) : null };
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded) : null };
 }
 
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
@@ -51,7 +51,7 @@ export function dueAtShownOf(charge: StoredCharge, holdExpiresAt: Date | null): 
   return charge.dueAt === null || holdExpiresAt.getTime() < charge.dueAt.getTime() ? holdExpiresAt : charge.dueAt;
 }
 
-function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null): GuestChargeView {
+function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>): GuestChargeView {
   const isPaid = charge.status === CHARGE_STATUS.APPROVED;
   return {
     purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
@@ -60,5 +60,6 @@ function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null): Gu
     // Only the card link: a Pix or boleto's own Asaas invoice page is not a way to pay by card (the site shows the code, the line and the bar code itself).
     paymentUrl: isPaid || charge.kind !== 'payment_link' ? null : charge.paymentUrl,
     boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: charge.boleto.barCode } : null,
+    embedded: isPaid ? null : embedded.get(charge.id) ?? null,
   };
 }

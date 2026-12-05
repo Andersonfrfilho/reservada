@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { pgTable, smallint, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { jsonb, pgTable, smallint, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { tenants } from './tenants';
 
@@ -48,6 +48,22 @@ export const companyPaymentConnections = pgTable('company_payment_connections', 
   environment: varchar('environment', { length: 20 }).notNull(),
   sealedApiKey: text('sealed_api_key').notNull(),
   sealedWebhookToken: text('sealed_webhook_token'),
+  lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
+  lastTestStatus: varchar('last_test_status', { length: 20 }),
+  updatedBy: uuid('updated_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The company's Stripe account, beside the Asaas one (gradual migration): the secret key and the webhook signing secret are sealed and never read back; the publishable key is public by design.
+// `methods`: what the site charges through Stripe (card = card plus Apple Pay and Google Pay; pix; boleto). The rest stays with Asaas. No row = Stripe off for this company.
+export const companyStripeConnections = pgTable('company_stripe_connections', {
+  tenantId: uuid('tenant_id').primaryKey().references(() => tenants.id),
+  environment: varchar('environment', { length: 20 }).notNull(),
+  sealedSecretKey: text('sealed_secret_key').notNull(),
+  publishableKey: varchar('publishable_key', { length: 200 }).notNull(),
+  sealedWebhookSecret: text('sealed_webhook_secret'),
+  methods: jsonb('methods').$type<string[]>().notNull().default(['card']),
   lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
   lastTestStatus: varchar('last_test_status', { length: 20 }),
   updatedBy: uuid('updated_by'),

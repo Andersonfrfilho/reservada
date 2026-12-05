@@ -20,7 +20,7 @@ const WIDGET_CSS = `.mascot img {
   border-radius: 50%;
   background: var(--surface, var(--cream, #fff));
 }
-.transcript { min-height: 96px; }
+.transcript { min-height: 96px; scroll-padding-bottom: 16px; padding-bottom: 16px; }
 .options {
   flex: none;
   max-height: 36%;
@@ -49,9 +49,13 @@ function keepEndInView(transcript: HTMLElement, options: HTMLElement | null): ()
   let isPinned = true;
   let isUserScrolling = false;
   let frame = 0;
+  let late = 0;
   const pin = (): void => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => { if (isPinned) transcript.scrollTop = transcript.scrollHeight; });
+    const toEnd = (): void => { if (isPinned) transcript.scrollTop = transcript.scrollHeight; };
+    frame = requestAnimationFrame(() => { toEnd(); requestAnimationFrame(toEnd); });
+    clearTimeout(late);
+    late = window.setTimeout(toEnd, 250);
   };
   const onUser = (): void => { isUserScrolling = true; };
   const onScroll = (): void => {
@@ -63,13 +67,19 @@ function keepEndInView(transcript: HTMLElement, options: HTMLElement | null): ()
   const changes = new MutationObserver(pin);
   resizes.observe(transcript);
   if (options) resizes.observe(options);
-  changes.observe(transcript, { childList: true });
+  changes.observe(transcript, { childList: true, subtree: true, characterData: true });
   if (options) changes.observe(options, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   for (const name of USER_SCROLL_EVENTS) transcript.addEventListener(name, onUser, { passive: true });
   transcript.addEventListener('scroll', onScroll, { passive: true });
+  const viewport = window.visualViewport;
+  viewport?.addEventListener('resize', pin);
+  transcript.addEventListener('load', pin, true);
   pin();
   return () => {
     cancelAnimationFrame(frame);
+    clearTimeout(late);
+    viewport?.removeEventListener('resize', pin);
+    transcript.removeEventListener('load', pin, true);
     for (const name of USER_SCROLL_EVENTS) transcript.removeEventListener(name, onUser);
     transcript.removeEventListener('scroll', onScroll);
     resizes.disconnect();

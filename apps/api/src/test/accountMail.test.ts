@@ -291,7 +291,7 @@ describe('the advance order e-mail', () => {
 });
 
 describe('the site table booking with an order', () => {
-  test('the guest gets the booking receipt and the order receipt, both pointing to the guest area of the account the CPF already opened', async () => {
+  test('the booking receipt leads the passwordless account the CPF opened to create its password; the order receipt points to the guest area', async () => {
     const owner = await context.loginAsOwner();
     const hours = await context.request({ method: 'PUT', path: '/v1/settings/business-hours', token: owner, body: { entries: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opensAt: '11:00', closesAt: '15:00' })) } });
     expect(hours.status).toBe(200);
@@ -306,7 +306,7 @@ describe('the site table booking with an order', () => {
     expect(booked.status).toBe(201);
     const { code, orderCode } = dataOf<{ code: string; orderCode: string }>(booked.body);
     const reservationMail = await receiptOf({ email: 'mesa@exemplo.test', code });
-    expect(accountButtonOf(reservationMail).label).toBe('Acessar minha área');
+    expect(accountButtonOf(reservationMail).label).toBe('Criar minha senha');
     const orderMail = await waitForMail((mail) => mail.toAddress === 'mesa@exemplo.test' && mail.subject === markedSubject(`Recebemos seu pedido antecipado ${orderCode}`));
     expect(accountButtonOf(orderMail).label).toBe('Acessar minha área');
     expect(orderMail.html).toContain('2x Feijoada');

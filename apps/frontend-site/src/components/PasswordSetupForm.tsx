@@ -14,14 +14,16 @@ import { PasswordInput } from './PasswordInput';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type PasswordSetupFormProps = { readonly initialPhone: string; readonly onBack: () => void };
+// What was typed on the login screen: a phone fills the phone field, an e-mail fills the e-mail field.
+type PasswordSetupFormProps = { readonly initialIdentifier: string; readonly onBack: () => void };
 
 // Accounts that predate passwords: the CPF is confirmed once, then the guest creates the password (and an e-mail to recover it).
-export function PasswordSetupForm({ initialPhone, onBack }: PasswordSetupFormProps): ReactNode {
+export function PasswordSetupForm({ initialIdentifier, onBack }: PasswordSetupFormProps): ReactNode {
   const { setupPassword } = useGuest();
-  const [phone, setPhone] = useState(maskPhone(initialPhone));
+  const isEmailIdentifier = initialIdentifier.includes('@');
+  const [phone, setPhone] = useState(isEmailIdentifier ? '' : maskPhone(initialIdentifier));
   const [cpf, setCpf] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(isEmailIdentifier ? initialIdentifier : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,7 +79,7 @@ export function PasswordSetupForm({ initialPhone, onBack }: PasswordSetupFormPro
       {form}
       <div className="auth-alternative">
         <p className="auth-lead">{t('account.newLink.offer')}</p>
-        {isLinkOpen ? <NewPasswordLinkForm initialIdentifier={initialPhone} isCompact /> : (
+        {isLinkOpen ? <NewPasswordLinkForm initialIdentifier={initialIdentifier} isCompact /> : (
           <button id="setup-link-open" type="button" className="btn btn-ghost btn-small" onClick={() => setIsLinkOpen(true)}><Icon name="mail" /><span>{t('account.newLink.offerButton')}</span></button>
         )}
       </div>

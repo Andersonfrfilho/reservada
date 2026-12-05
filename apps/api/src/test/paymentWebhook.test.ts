@@ -808,6 +808,20 @@ describe('guest e-mails of a paid pre-reservation', () => {
     expect(login.status).toBe(200);
   });
 
+  test('an approved card waiting to clear already brings the link to create the password', async () => {
+    const hold = await placeHold();
+    const email = await guestEmailOf(hold.reservationId);
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    const confirming = await waitForMail((mail) => mail.toAddress === email && mail.subject.includes(`Pagamento aprovado da reserva ${hold.code}`));
+    expect(confirming.html).toContain('Criar minha senha');
+    expect(confirming.html).toMatch(/redefinir-senha\?token=[A-Za-z0-9_-]+&amp;acao=criar/);
+    const token = /token=([A-Za-z0-9_-]+)/.exec(confirming.html)?.[1] ?? '';
+    const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-reset/confirm`, ip: `confirming-${hold.code}`, body: { token, password: 'Senha-Nova-2033!' } });
+    expect(created.status).toBe(204);
+  });
+
   test('a new link is asked by e-mail or phone with the same answer for anyone; it replaces the old one', async () => {
     const hold = await placeHold();
     const email = await guestEmailOf(hold.reservationId);

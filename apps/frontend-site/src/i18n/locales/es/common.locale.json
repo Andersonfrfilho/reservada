@@ -25,6 +25,7 @@
     "INVALID_CREDENTIALS": "El correo, el teléfono o la contraseña no coinciden.",
     "GUEST_IDENTITY_CONFLICT": "No fue posible completar con estos datos. Si ya tiene cuenta, entre en el Área del huésped con teléfono y documento; si no, revise el teléfono y use otro correo.",
     "GUEST_PASSWORD_SETUP_REQUIRED": "Crea tu contraseña para continuar. Confirmaremos tu CPF una sola vez.",
+    "GUEST_PASSWORD_LINK_SENT": "Enviamos al correo de tu cuenta un enlace para crear la contraseña. Vale por 72 horas.",
     "GUEST_EMAIL_ALREADY_USED": "Este correo ya tiene cuenta. Inicia sesión con tu contraseña o usa \"Olvidé mi contraseña\".",
     "INVALID_OR_EXPIRED_LINK": "Este enlace ya no es válido. Solicita uno nuevo.",
     "CURRENT_PASSWORD_INVALID": "La contraseña actual no coincide.",

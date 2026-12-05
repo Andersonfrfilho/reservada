@@ -346,6 +346,11 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a senha da conta (link de uso único, 72 h) ou entrar; vem no idioma do hóspede",
+    "example": "Crie sua senha para acessar a reserva RES-2031 na sua área do hóspede. O link vale por 72 horas e só pode ser usado uma vez; depois, peça um novo na tela de entrar."
    }
   ],
   "calendar": false,

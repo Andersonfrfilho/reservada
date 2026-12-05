@@ -19,6 +19,9 @@ import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 import { buildValidCpf } from './cpfFixture';
 import { listOutbox, markedSubject, settleMail, waitForMail } from './mailSupport';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
+import { clearOfWindowEdge } from './rateLimitWindow';
+
+const TEN_MINUTES_MS = 10 * 60_000;
 
 setDefaultTimeout(30_000);
 
@@ -212,6 +215,7 @@ describe('lead capture', () => {
   });
 
   test('is rate limited per IP and per phone', async () => {
+    await clearOfWindowEdge(TEN_MINUTES_MS);
     const sharedIp = nextContact().ip;
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 7; attempt += 1) statuses.push((await requestCoupon({ ...nextContact(), ip: sharedIp })).status);

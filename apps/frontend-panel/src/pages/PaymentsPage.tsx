@@ -9,6 +9,7 @@ import { CHARGE_PROVIDER_LABEL, CHARGE_PURPOSE_LABEL } from '@/lib/paymentLabels
 import { PageHeader } from '@/ui/PageHeader';
 import { SelectMenu } from '@/ui/SelectMenu';
 
+import { ClosingReport } from './payments/ClosingReport';
 import { PaymentSummaryCards } from './payments/PaymentSummaryCards';
 import { ServiceInvoicesSection } from './payments/ServiceInvoicesSection';
 import '@/styles/payments.css';
@@ -34,6 +35,7 @@ export function PaymentsPage(): ReactNode {
     <>
       <PageHeader title="Pagamentos" subtitle="O dinheiro das reservas: o que entrou, o que falta, as cobranças e os avisos do Asaas." />
       {can('company:manage') ? <PaymentSummaryCards /> : null}
+      {can('company:manage') ? <ClosingReport /> : null}
       <div className="reservada-payments payments-page">
         <PaymentsProvider adminApi={paymentsAdminApi} labels={labels} locale="pt-BR" renderSelect={renderSelect} {...(staff ? { actorId: staff.id, timeZone: staff.tenant.timezone } : {})}>
           <section className="detail-section" aria-label="Cobranças">

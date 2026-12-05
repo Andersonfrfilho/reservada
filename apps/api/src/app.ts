@@ -67,6 +67,8 @@ import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebho
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
 import { GuestPushService } from '@/modules/guests/guestPush.service';
 import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
+import { buildPaymentClosingRoutes } from '@/modules/payments/paymentClosing.routes';
+import { PaymentClosingService } from '@/modules/payments/paymentClosing.service';
 import { buildPaymentSummaryRoutes } from '@/modules/payments/paymentSummary.routes';
 import { PaymentSummaryService } from '@/modules/payments/paymentSummary.service';
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
@@ -575,6 +577,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
+  const paymentSummary = new PaymentSummaryService(database);
   const channelNow = params.now ?? (() => new Date());
   const channelConnections = new ChannelConnectionService(
     database, createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }),
@@ -753,7 +756,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection, onInvoiceNotice: (notice) => serviceInvoices.syncByProviderId(notice) }),
     ...buildServiceInvoiceRoutes({ database, fiscalSettings, invoices: serviceInvoices, signingSecret: environment.JWT_SECRET, now: params.now }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
-    ...buildPaymentSummaryRoutes({ summary: new PaymentSummaryService(database) }),
+    ...buildPaymentSummaryRoutes({ summary: paymentSummary }),
+    ...buildPaymentClosingRoutes({ closing: new PaymentClosingService({ database, summary: paymentSummary }), database }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),

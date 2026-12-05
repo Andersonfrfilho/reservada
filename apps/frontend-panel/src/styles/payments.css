@@ -69,3 +69,34 @@
 .invoice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .invoice-reason { display: block; margin-top: 4px; color: var(--ink-soft); max-width: 32ch; overflow-wrap: anywhere; }
 .service-invoices .chip { justify-self: start; width: fit-content; }
+
+/* Fechamento (closing report) */
+.closing-report .closing-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.closing-report .closing-controls .field { min-width: 150px; }
+.closing-report .closing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.closing-report .closing-print-period { display: none; }
+.closing-report .closing-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.closing-report .closing-totals > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.closing-report .closing-totals dt { font-size: 0.9rem; color: var(--ink-soft); }
+.closing-report .closing-totals dd { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.closing-report .closing-totals dd.is-negative { color: var(--ink-soft); }
+.closing-report .closing-totals small { color: var(--ink-soft); }
+.closing-report .closing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.closing-report .closing-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.closing-report .closing-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.closing-report .closing-table caption { padding: 10px 14px 4px; text-align: left; font-weight: 600; color: var(--ink); }
+.closing-report .closing-table th, .closing-report .closing-table td { padding: 8px 14px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.closing-report .closing-table th:first-child { text-align: left; font-weight: 500; }
+.closing-report .closing-table thead th { color: var(--ink-soft); font-weight: 500; }
+.closing-report .closing-table tfoot th, .closing-report .closing-table tfoot td { font-weight: 700; color: var(--ink); }
+.closing-report .closing-note { margin-top: 12px; font-size: 0.85rem; }
+
+/* "Imprimir / PDF": only the report goes to paper. */
+@media print {
+  html.is-printing-closing body * { visibility: hidden; }
+  html.is-printing-closing .closing-report, html.is-printing-closing .closing-report * { visibility: visible; }
+  html.is-printing-closing .closing-report { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; }
+  html.is-printing-closing .closing-report .closing-controls { display: none; }
+  html.is-printing-closing .closing-report .closing-print-period { display: block; }
+  html.is-printing-closing .closing-report .closing-table-wrap { overflow: visible; break-inside: avoid; }
+}

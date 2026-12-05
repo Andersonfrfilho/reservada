@@ -20,8 +20,8 @@
   },
   "hint": {
     "request": "We received your request. The team confirms it on WhatsApp and the booking changes to Confirmed.",
-    "held": "Your dates are held until the deadline to pay the deposit.",
-    "payment": "Pay the deposit to secure the booking. As soon as the payment is approved, we move on to confirmation.",
+    "held": "Your dates are held until the payment deadline.",
+    "payment": "Make the payment to secure the booking. As soon as the payment is approved, we move on to confirmation.",
     "clearing": "The payment was approved and is waiting to clear. Your dates stay held and you do not need to do anything.",
     "confirmed": "All set: your booking is secured.",
     "expired": "The deadline to pay has passed and the dates were released. To book again, send a new request or talk to the team.",

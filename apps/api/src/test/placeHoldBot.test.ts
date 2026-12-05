@@ -70,7 +70,9 @@ describe('bot channel', () => {
     expect(enabled.status).toBe(200);
     const answer = await reserveThroughTheBot();
     expect(answer).toContain('as datas ficam reservadas para você até 07/12 12:00');
-    expect(answer).toContain('Sinal: *R$ 2.100,00* (valor total: R$ 2.100,00)');
+    // The product default charges the whole total: no deposit line.
+    expect(answer).toContain('Valor total: *R$ 2.100,00*');
+    expect(answer).not.toContain('Sinal');
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
     expect(row).toMatchObject({ status: 'awaiting_payment', channel: 'whatsapp', paymentTotalCents: 210_000, depositCents: 210_000, balanceCents: 0, paymentMethod: 'pix' });
     expect(row?.holdExpiresAt?.toISOString()).toBe('2026-12-07T15:00:00.000Z');
@@ -82,7 +84,7 @@ describe('bot channel', () => {
     await database.delete(reservations).where(eq(reservations.packageId, packageId));
     expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: '$aact_hmlg_FAKE-sandbox-key-for-robot-tests-0001', webhookToken: 'webhook-token-for-robot-tests-0123456789abcdef' } })).status).toBe(200);
     expect((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).status).toBe(200);
-    const rules = { isPrepaidBookingEnabled: true, securityDeposit: { mode: 'required', defaultAmountCents: 50_000, cancellationDeadlineDays: 7, guestRules: '' } };
+    const rules = { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', securityDeposit: { mode: 'required', defaultAmountCents: 50_000, cancellationDeadlineDays: 7, guestRules: '' } };
     expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: rules })).status).toBe(200);
     const answer = await reserveThroughTheBot('pix');
     expect(answer).toContain('Como prefere pagar?');

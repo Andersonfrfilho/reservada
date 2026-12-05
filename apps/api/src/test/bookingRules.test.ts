@@ -53,7 +53,7 @@ describe('resolveBookingRules', () => {
   });
 
   test('a stored partial value is completed, and a stored value that no longer validates falls back to the defaults', () => {
-    expect(resolveBookingRules({ isPrepaidBookingEnabled: true, depositPercent: 20 })).toMatchObject({ isPrepaidBookingEnabled: true, depositPercent: 20, maxActiveHoldsPerContact: 2 });
+    expect(resolveBookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 20 })).toMatchObject({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 20, maxActiveHoldsPerContact: 2 });
     expect(resolveBookingRules({ depositPercent: 500 }).depositPercent).toBe(50);
   });
 });

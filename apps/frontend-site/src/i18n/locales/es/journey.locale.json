@@ -20,8 +20,8 @@
   },
   "hint": {
     "request": "Recibimos tu solicitud. El equipo la confirma por WhatsApp y la reserva pasa a Confirmada.",
-    "held": "Tus fechas quedan reservadas hasta el plazo para pagar la seña.",
-    "payment": "Paga la seña para asegurar la reserva. En cuanto se apruebe el pago, pasamos a la confirmación.",
+    "held": "Tus fechas quedan reservadas hasta el plazo de pago.",
+    "payment": "Haz el pago para asegurar la reserva. En cuanto se apruebe el pago, pasamos a la confirmación.",
     "clearing": "El pago fue aprobado y espera la acreditación. Las fechas siguen reservadas y no tienes que hacer nada.",
     "confirmed": "Todo listo: tu reserva está asegurada.",
     "expired": "El plazo para pagar terminó y las fechas fueron liberadas. Para reservar de nuevo, haz una nueva solicitud o habla con el equipo.",

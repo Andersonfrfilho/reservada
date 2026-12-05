@@ -66,7 +66,7 @@
     "titleEvent": "Reservar data do evento",
     "fallbackTitle": "Pedido de reserva",
     "intro": "É um pedido de pré-reserva: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede. Nenhum pagamento é feito aqui.",
-    "introPrepaid": "É um pedido de pré-reserva: com o valor definido, as datas ficam reservadas para você até o prazo de pagamento do sinal. O status aparece na sua Área do hóspede.",
+    "introPrepaid": "É um pedido de pré-reserva: com o valor definido, as datas ficam reservadas para você até o prazo de pagamento. O status aparece na sua Área do hóspede.",
     "introUndecided": "O valor e a forma de reserva aparecem assim que você escolher as datas. O status aparece na sua Área do hóspede.",
     "package": "Pacote",
     "eventDate": "Data do evento",

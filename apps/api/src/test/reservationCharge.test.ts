@@ -111,7 +111,7 @@ beforeAll(async () => {
   })).id;
   const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
   expect(rules.status).toBe(204);
-  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
@@ -188,12 +188,12 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const dueDate = String(fakeAsaas.lastBodyOf('/payments')?.['dueDate']);
     const expectedDue = new Date(Date.now() + 3 * MILLISECONDS_PER_DAY - 3 * 3_600_000).toISOString().slice(0, 10);
     expect(dueDate).toBe(expectedDue);
-    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, depositPercent: 100 } })).status).toBe(200);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'full', depositPercent: 50 } })).status).toBe(200);
     const full = await holdOf(await siteHold({ method: 'pix' }));
     expect(full.body.payment?.charges[0]).toMatchObject({ purpose: 'full', amountCents: full.body.hold?.totalCents });
     expect(full.body.hold?.depositCents).toBe(full.body.hold?.totalCents);
     expect((await chargesOf(full.reservationId))[0]).toMatchObject({ purpose: 'full', idempotency_key: `${full.reservationId}:full` });
-    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, depositPercent: 50 } })).status).toBe(200);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', depositPercent: 50 } })).status).toBe(200);
   });
 
   test('boleto is refused when the check-in is inside the configured minimum: no hold, no charge, no call', async () => {
@@ -405,7 +405,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
     const pending = await holdOf(await siteHold());
     expect(pending.body.status).toBe('pending');
-    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
     const converted = await context.request({ method: 'POST', path: `/v1/reservations/${pending.reservationId}/hold`, token: ownerToken, body: { paymentMethod: 'pix' } });
     expect(converted.status).toBe(200);
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${pending.reservationId}/payment`, token: ownerToken })).body);

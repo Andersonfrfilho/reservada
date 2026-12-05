@@ -34,7 +34,7 @@ export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string
 // One short sentence per status for tooltips (pt-BR; the site keeps its translated copies in its own i18n).
 export const RESERVATION_STATUS_DESCRIPTION: Readonly<Record<ReservationStatus, string>> = {
   pending: 'A equipe ainda vai confirmar este pedido.',
-  awaiting_payment: 'As datas estão reservadas até o prazo para pagar o sinal.',
+  awaiting_payment: 'As datas estão reservadas até o prazo para pagar.',
   payment_confirming: 'O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.',
   confirmed: 'Reserva confirmada.',
   expired: 'O prazo para pagar terminou e as datas foram liberadas.',

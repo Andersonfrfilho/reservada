@@ -273,7 +273,7 @@
   "key": "mail.guest.hold-expired",
   "file": "guest-hold-expired.html",
   "label": "E-mail: prazo da pré-reserva encerrado",
-  "description": "Enviado ao hóspede quando o prazo para pagar o sinal da pré-reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
+  "description": "Enviado ao hóspede quando o prazo para pagar a pré-reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
   "subject": "O prazo da sua pré-reserva {{reservationCode}} terminou",
   "variables": [
    {

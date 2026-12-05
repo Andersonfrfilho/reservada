@@ -14,9 +14,10 @@ import '../../styles/showcase/payment.css';
 
 type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined };
 
-// Description and waiting text by purpose (`deposit` covers the deposit and the full stay).
+// Description and waiting text by purpose.
 const CHARGE_COPY: Readonly<Record<string, { readonly description: string; readonly pendingText?: string }>> = {
   deposit: { description: 'payment.description' },
+  full: { description: 'payment.descriptionFull' },
   balance: { description: 'payment.descriptionBalance', pendingText: 'payment.payerPendingTextBalance' },
   security_deposit: { description: 'payment.descriptionSecurityDeposit', pendingText: 'payment.payerPendingTextSecurityDeposit' },
 };

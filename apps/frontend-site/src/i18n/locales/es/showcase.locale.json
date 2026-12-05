@@ -46,7 +46,7 @@
     },
     "statusHint": {
       "pending": "El equipo aún debe confirmar este pedido.",
-      "awaiting_payment": "Las fechas están reservadas hasta el plazo para pagar la seña.",
+      "awaiting_payment": "Las fechas están reservadas hasta el plazo de pago.",
       "payment_confirming": "El pago fue aprobado y espera la compensación. Las fechas siguen reservadas.",
       "confirmed": "Reserva confirmada.",
       "expired": "El plazo de pago terminó y las fechas se liberaron.",
@@ -107,7 +107,7 @@
     "seeDates": "Ver fechas y reservar",
     "otherDates": "Otras fechas: pedir presupuesto",
     "requestQuote": "Pedir presupuesto",
-    "eventContractNote": "La fecha queda confirmada con el anticipo pagado y el contrato firmado: el equipo coordina el contrato contigo.",
+    "eventContractNote": "La fecha queda confirmada con el pago hecho y el contrato firmado: el equipo coordina el contrato contigo.",
     "hint": "Reserva aquí en pocos pasos: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped."
   },
   "carousel": {

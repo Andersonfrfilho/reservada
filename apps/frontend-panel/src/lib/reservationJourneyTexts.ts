@@ -11,8 +11,8 @@ export const JOURNEY_STEP_LABEL: Record<JourneyId, string> = {
 // What the step means for the team and what happens next; the deviations say what to do.
 export const JOURNEY_STEP_HINT: Record<JourneyId, string> = {
   request: 'Pedido recebido. Confirme ou recuse pelo painel; a pessoa não é avisada sozinha, use Responder pelo WhatsApp.',
-  held: 'Pré-reserva criada: as datas ficam bloqueadas até o prazo para pagar o sinal.',
-  payment: 'Aguardando o sinal. Se o prazo vencer sem pagamento, a reserva expira sozinha e as datas são liberadas.',
+  held: 'Pré-reserva criada: as datas ficam bloqueadas até o prazo para pagar.',
+  payment: 'Aguardando o pagamento. Se o prazo vencer sem pagamento, a reserva expira sozinha e as datas são liberadas.',
   clearing: 'Pagamento aprovado, aguardando a compensação. As datas seguem bloqueadas e a reserva confirma sozinha quando o Asaas avisar o recebimento.',
   confirmed: 'Reserva confirmada: as datas estão garantidas.',
   expired: 'O prazo venceu sem pagamento e as datas foram liberadas. Se a pessoa ainda quiser, crie uma nova reserva; um pagamento que chegar depois reabre esta se as datas estiverem livres.',

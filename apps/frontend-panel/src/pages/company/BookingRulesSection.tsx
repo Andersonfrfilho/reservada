@@ -15,7 +15,7 @@ import { fieldErrorsOf, formatCentsAsReais, hoursToMinutes, MAXIMUM_HOLD_HOURS, 
 
 const GUEST_RULES_MAXIMUM = 2000;
 const HOLD_CHANNELS = [
-  { key: 'whatsapp', label: 'Prazo da pré-reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar o sinal quando pede pelo robô.' },
+  { key: 'whatsapp', label: 'Prazo da pré-reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar quando pede pelo robô.' },
   { key: 'site', label: 'Prazo da pré-reserva no site', hint: 'O mesmo, para pedidos feitos pelo site.' },
   { key: 'panel', label: 'Prazo da pré-reserva no painel', hint: 'O mesmo, para pré-reservas criadas pela equipe.' },
 ] as const;
@@ -41,6 +41,7 @@ export function BookingRulesSection(): ReactNode {
   if (!rules) return <LoadingState label="Carregando…" />;
   const amountText = depositAmountText ?? formatCentsAsReais(rules.securityDeposit.defaultAmountCents);
   const amountCents = parseReaisToCents(amountText);
+  const isFullPlan = rules.paymentPlan === 'full';
 
   function change(changes: Partial<BookingRules>): void {
     setDraft({ ...rules!, ...changes });
@@ -68,8 +69,9 @@ export function BookingRulesSection(): ReactNode {
   return (
     <section id="pagamento" className="card company-card" aria-labelledby="booking-rules-title">
       <h2 id="booking-rules-title">Regras de reserva e pagamento</h2>
-      <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data, paga o sinal dentro do prazo e o saldo antes da chegada. Ligue só depois de conectar a conta de pagamento da empresa.</p>
-      <Toggle label="Cobrar sinal para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
+      <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
+      <Toggle label="Cobrar online para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
+      <Toggle label="Cobrar o valor total na reserva (sem sinal e sem saldo a cobrar depois)" isChecked={isFullPlan} onChange={(isFull) => change({ paymentPlan: isFull ? 'full' : 'deposit' })} />
       <div className="form-grid">
         {HOLD_CHANNELS.map((channel) => (
           <div key={channel.key}>
@@ -80,12 +82,14 @@ export function BookingRulesSection(): ReactNode {
         ))}
         <Stepper label="Pré-reservas ativas por contato" hint="Quantas o mesmo telefone pode manter ao mesmo tempo." value={rules.maxActiveHoldsPerContact} minimum={1} maximum={20}
           unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
+        {isFullPlan ? null : <>
         <Stepper label="Sinal" hint="Parte do total paga para segurar a data. O pacote poderá ter um valor próprio." value={rules.depositPercent} minimum={1} maximum={100}
           unit={() => '% do total'} onChange={(depositPercent) => change({ depositPercent })} />
         <Stepper label="Vencimento do saldo" hint="Quantos dias úteis antes da entrada o saldo vence (fim de semana e feriado não contam)." value={rules.balanceDueDaysBeforeCheckIn} minimum={0} maximum={90}
           unit={(value) => (value === 1 ? '1 dia útil antes' : `${value} dias úteis antes`)} onChange={(balanceDueDaysBeforeCheckIn) => change({ balanceDueDaysBeforeCheckIn })} />
         <Stepper label="Lembrete do saldo" hint="Quantos dias antes do vencimento o hóspede é lembrado." value={rules.balanceReminderDaysBeforeDue} minimum={0} maximum={30}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceReminderDaysBeforeDue) => change({ balanceReminderDaysBeforeDue })} />
+        </>}
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}

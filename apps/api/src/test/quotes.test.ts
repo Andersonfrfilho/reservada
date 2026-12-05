@@ -60,7 +60,7 @@ async function createPackage(params: { readonly tenant: string; readonly name: s
 }
 
 function bookingRules(body: Record<string, unknown>) {
-  return context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, ...body } });
+  return context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit', ...body } });
 }
 
 function campaignBody(overrides: { readonly validFrom: string; readonly validTo: string }) {
@@ -82,7 +82,7 @@ async function saveCampaign(window: { readonly validFrom: string; readonly valid
 beforeAll(async () => {
   context = await createTestContext({ now: () => FIXED_NOW });
   ownerToken = await context.loginAsOwner();
-  expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
+  expect((await bookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit' })).status).toBe(200);
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   lodgingId = await createPackage({ tenant: tenantId, name: 'Chalé da cotação' });
   await configurePackage(lodgingId, { ...WEEKDAY_PRICING, holiday: { adjustment: { kind: 'percent', percent: 50 }, appliesToEve: true, appliesToBridge: true } });
@@ -251,7 +251,7 @@ describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () =
     expect((await bookingRules({ isPrepaidBookingEnabled: false })).status).toBe(200);
     const result = await quoted();
     expect(result).toMatchObject({ depositCents: 0, balanceCents: PLAIN_TOTAL_CENTS, holdExpiresAt: null, paymentMethods: [] });
-    expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
+    expect((await bookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit' })).status).toBe(200);
   });
 
   test('willHold: true only for a priced lodging with paid pre-reservations on; the same rule holdOrRequest uses', async () => {
@@ -267,7 +267,7 @@ describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () =
     expect(held.isHold).toBe(false);
     expect((await bookingRules({ isPrepaidBookingEnabled: false })).status).toBe(200);
     expect(await quoted()).toMatchObject({ status: 'priced', willHold: false });
-    expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
+    expect((await bookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit' })).status).toBe(200);
   });
 
   test('a priced event package never holds: willHold is false and holdOrRequest makes a request, even typed as lodging', async () => {

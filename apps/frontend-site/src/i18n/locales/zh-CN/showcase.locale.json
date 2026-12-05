@@ -46,7 +46,7 @@
     },
     "statusHint": {
       "pending": "团队仍需确认此申请。",
-      "awaiting_payment": "日期已保留至支付定金的期限。",
+      "awaiting_payment": "日期已保留至付款期限。",
       "payment_confirming": "付款已批准，等待到账。日期仍为您保留。",
       "confirmed": "预订已确认。",
       "expired": "付款期限已过，日期已释放。",
@@ -107,7 +107,7 @@
     "seeDates": "查看日期并预订",
     "otherDates": "其他日期：申请报价",
     "requestQuote": "申请报价",
-    "eventContractNote": "支付定金并签署合同后，日期即确认：团队会与您商定合同事宜。",
+    "eventContractNote": "完成付款并签署合同后，日期即确认：团队会与您商定合同事宜。",
     "hint": "几步即可在此预订：团队会确认日期和价格，状态将显示在您的“住客专区”中。"
   },
   "carousel": {

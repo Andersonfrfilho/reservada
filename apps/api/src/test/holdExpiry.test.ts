@@ -132,7 +132,7 @@ beforeAll(async () => {
   })).id;
   const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
   expect(rules.status).toBe(204);
-  const enabled = await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } });
+  const enabled = await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } });
   expect(enabled.status).toBe(200);
   await saveCampaign();
 }, HOOK_TIMEOUT_MILLISECONDS);

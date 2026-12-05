@@ -14,6 +14,7 @@ export type QuoteChannel = (typeof QUOTE_CHANNEL)[keyof typeof QUOTE_CHANNEL];
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
+const FULL_PERCENT = 100;
 
 export type PaymentTerms = {
   readonly isPrepaidBookingEnabled: boolean;
@@ -50,11 +51,13 @@ export function buildPaymentTerms(params: {
   if (!rules.isPrepaidBookingEnabled) {
     return { isPrepaidBookingEnabled: false, depositPercent: 0, depositCents: 0, balanceCents: totalCents, balanceDueOn: null, isFullPaymentDue: false, paymentMethods: [], holdExpiresAt: null };
   }
-  const depositPercent = params.depositPercentOverride ?? rules.depositPercent;
+  // Full plan: the whole total is charged when booking, whatever the company or the package set as deposit.
+  const depositPercent = rules.paymentPlan === 'full' ? FULL_PERCENT : params.depositPercentOverride ?? rules.depositPercent;
   const balanceDueOn = params.calendar && rules.balanceDueDaysBeforeCheckIn > 0
     ? params.calendar.addBusinessDays({ date: params.checkIn, days: -rules.balanceDueDaysBeforeCheckIn })
     : shiftIsoDate(params.checkIn, -rules.balanceDueDaysBeforeCheckIn);
-  const isFullPaymentDue = params.today >= balanceDueOn;
+  // "The balance date has passed" only means something when there is a balance to wait for.
+  const isFullPaymentDue = rules.paymentPlan !== 'full' && params.today >= balanceDueOn;
   const depositCents = isFullPaymentDue ? totalCents : Math.round((totalCents * depositPercent) / 100);
   const balanceCents = totalCents - depositCents;
   const daysUntilCheckIn = daysBetween(params.today, params.checkIn);

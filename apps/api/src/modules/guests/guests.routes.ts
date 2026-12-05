@@ -77,6 +77,8 @@ const reservationRequestSchema = reservationInputSchema.extend({
   couponCode: z.preprocess((value) => (value === '' ? undefined : value), z.string().trim().max(40).optional()),
   // Only read when the company takes paid pre-reservations; absent = the first method the quote offers.
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+  // Pay the whole total now instead of the deposit; absent = the deposit.
+  payInFull: z.boolean().optional(),
   // The security deposit term the guest read and ticked (T3.5): required only when the stay falls inside the cancellation deadline.
   securityDepositTermVersion: z.string().trim().max(64).optional(),
   ...marketingFieldsShape,
@@ -85,7 +87,7 @@ const reservationRequestSchema = reservationInputSchema.extend({
 });
 
 // A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
-const quoteRequestSchema = reservationRequestSchema.omit({ paymentMethod: true, securityDepositTermVersion: true }).extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
+const quoteRequestSchema = reservationRequestSchema.omit({ paymentMethod: true, payInFull: true, securityDepositTermVersion: true }).extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
 
 const MAXIMUM_ORDER_QUANTITY = 50;
 const MAXIMUM_TABLE_PEOPLE = 50;
@@ -208,12 +210,12 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
         assertPackageChosen({ packageId: context.body.packageId, settings: tenant.siteSettings });
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, paymentMethod, securityDepositTermVersion, ...typedFields } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, paymentMethod, payInFull, securityDepositTermVersion, ...typedFields } = context.body;
         const withMarketing = ignoreWelcomeAnswers({ body: typedFields, settings: tenant.siteSettings });
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, guestAccountId, payerDocument: context.body.guestCpf, ip: context.ip, locale: readRequestLocale(context.url),
+        const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, isPayingInFull: payInFull, guestAccountId, payerDocument: context.body.guestCpf, ip: context.ip, locale: readRequestLocale(context.url),
           securityDepositTermVersion, userAgent: context.request.headers.get('user-agent') ?? undefined,
         });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });

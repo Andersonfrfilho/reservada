@@ -20,7 +20,14 @@
       "balance": "剩余尾款",
       "noteHeld": "日期将保留至付款截止时间。",
       "noteCoupon": "优惠将在发送后的下一个页面确认（每人限用一次）。",
-      "noteEstimate": "最终金额由团队确认。"
+      "noteEstimate": "最终金额由团队确认。",
+      "payChoiceLegend": "现在如何支付？",
+      "payDeposit": "支付定金（{amount}）",
+      "payFull": "全额支付（{amount}）",
+      "balanceDue": "剩余尾款 · {date} 到期",
+      "payBy": "支付截止时间",
+      "noteFull": "现在全额支付，无需再付尾款。",
+      "paidNow": "现在支付总额"
     }
   },
   "common": {
@@ -59,7 +66,9 @@
     "option": "选项",
     "bringingPet": "我会带宠物",
     "cpfHint": "用于查看预订进度（CPF 为巴西税号）",
-    "reserveAndPay": "预订并支付定金"
+    "reserveAndPay": "预订并支付定金",
+    "heldFull": "日期已为您保留至 {deadline}。全额支付 {total}。付清后预订即告确认，无需再付尾款；逾期未付款，日期将重新开放。",
+    "reserveAndPayFull": "预订并全额支付"
   },
   "quote": {
     "title": "申请报价",

@@ -20,7 +20,14 @@
       "balance": "Saldo restante",
       "noteHeld": "Datas reservadas até o prazo de pagamento.",
       "noteCoupon": "Desconto confirmado na próxima tela, após o envio (um uso por pessoa).",
-      "noteEstimate": "A equipe confirma o valor final."
+      "noteEstimate": "A equipe confirma o valor final.",
+      "payChoiceLegend": "Como quer pagar agora?",
+      "payDeposit": "Pagar o sinal ({amount})",
+      "payFull": "Pagar tudo ({amount})",
+      "balanceDue": "Saldo restante · vence em {date}",
+      "payBy": "Prazo para pagar",
+      "noteFull": "Pagando tudo agora, não resta saldo a pagar.",
+      "paidNow": "Pagamento total agora"
     }
   },
   "common": {
@@ -59,7 +66,9 @@
     "option": "Opção",
     "bringingPet": "Vou levar pet",
     "cpfHint": "para você acompanhar a reserva",
-    "reserveAndPay": "Reservar e pagar o sinal"
+    "reserveAndPay": "Reservar e pagar o sinal",
+    "heldFull": "Datas reservadas para você até {deadline}. Pagamento total de {total}. Quando for pago, a reserva fica garantida e não resta saldo; sem pagamento até o prazo, as datas voltam a ficar livres.",
+    "reserveAndPayFull": "Reservar e pagar tudo"
   },
   "quote": {
     "title": "Pedir orçamento",

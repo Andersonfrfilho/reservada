@@ -20,7 +20,14 @@
       "balance": "Saldo restante",
       "noteHeld": "Fechas reservadas hasta el plazo de pago.",
       "noteCoupon": "Descuento confirmado en la siguiente pantalla, tras el envío (un uso por persona).",
-      "noteEstimate": "El equipo confirma el valor final."
+      "noteEstimate": "El equipo confirma el valor final.",
+      "payChoiceLegend": "¿Cómo quieres pagar ahora?",
+      "payDeposit": "Pagar la seña ({amount})",
+      "payFull": "Pagar todo ({amount})",
+      "balanceDue": "Saldo restante · vence el {date}",
+      "payBy": "Plazo para pagar",
+      "noteFull": "Pagando todo ahora, no queda saldo.",
+      "paidNow": "Total a pagar ahora"
     }
   },
   "common": {
@@ -59,7 +66,9 @@
     "option": "Opción",
     "bringingPet": "Llevaré mascota",
     "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)",
-    "reserveAndPay": "Reservar y pagar la seña"
+    "reserveAndPay": "Reservar y pagar la seña",
+    "heldFull": "Fechas reservadas para ti hasta {deadline}. Pago total de {total}. Cuando se pague, la reserva queda garantizada y sin saldo; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
+    "reserveAndPayFull": "Reservar y pagar todo"
   },
   "quote": {
     "title": "Pedir presupuesto",

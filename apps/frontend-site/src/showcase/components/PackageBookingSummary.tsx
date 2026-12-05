@@ -5,6 +5,10 @@ import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposit
 import { t } from '../../i18n/messages';
 import type { StayQuoteView } from '../../api/types';
 import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
+import { formatCurrencyCents } from '../../i18n/formatters';
+import { formatDate } from '../../lib/format';
+import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
@@ -12,7 +16,9 @@ import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 import { Price } from './Price';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined;
+  // The guest pays the whole total now instead of the deposit; the choice is offered only when a balance would remain.
+  readonly isPayingInFull?: boolean | undefined; readonly onPayInFullChange?: ((isFull: boolean) => void) | undefined };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
@@ -22,9 +28,10 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
 }
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
+  const timeZone = useCompanyTimeZone();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
   const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });
@@ -36,15 +43,18 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
-    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents,
+    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents, balanceDueOn: quote.balanceDueOn ?? null,
+    deadline: formatHoldDeadline({ expiresAt: quote.holdExpiresAt, timeZone }),
     isPrepaid: isPrepaidSite && quote.willHold,
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;
   const discountCents = estimate === undefined ? 0 : Math.max(0, estimate.totalCents - estimate.finalCents);
   const guests = party === undefined ? '' : [t('reservation.packageSummary.table.adults', { n: party.adults }), party.children > 0 ? t('reservation.packageSummary.table.children', { n: party.children }) : ''].filter((part) => part !== '').join(' · ');
+  const canChoose = estimate !== undefined && estimate.isPrepaid && estimate.finalCents > estimate.depositCents;
+  const isFull = isPayingInFull && canChoose;
   const notes = estimate === undefined ? [] : [
-    estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
+    isFull ? t('reservation.packageSummary.table.noteFull') : estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
     ...(discountCents > 0 && estimate.isPrepaid ? [t('reservation.packageSummary.table.noteCoupon')] : []),
   ];
   return (
@@ -60,12 +70,20 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
               {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}</th><td>−<Price cents={discountCents} /></td></tr> : null}
               <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.total')}</th><td><Price cents={estimate.finalCents} /></td></tr>
               {estimate.isPrepaid ? <>
-                <tr className="is-deposit"><th scope="row">{t('reservation.packageSummary.table.deposit')}</th><td><Price cents={estimate.depositCents} /></td></tr>
-                <tr><th scope="row">{t('reservation.packageSummary.table.balance')}</th><td><Price cents={Math.max(0, estimate.finalCents - estimate.depositCents)} /></td></tr>
+                <tr className="is-deposit"><th scope="row">{isFull ? t('reservation.packageSummary.table.paidNow') : t('reservation.packageSummary.table.deposit')}</th><td><Price cents={isFull ? estimate.finalCents : estimate.depositCents} /></td></tr>
+                {isFull || estimate.finalCents <= estimate.depositCents ? null : <tr><th scope="row">{estimate.balanceDueOn === null ? t('reservation.packageSummary.table.balance') : t('reservation.packageSummary.table.balanceDue', { date: formatDate(estimate.balanceDueOn) })}</th><td><Price cents={Math.max(0, estimate.finalCents - estimate.depositCents)} /></td></tr>}
+                {estimate.deadline === undefined ? null : <tr><th scope="row">{t('reservation.packageSummary.table.payBy')}</th><td>{estimate.deadline}</td></tr>}
               </> : null}
             </>}
           </tbody>
         </table>
+        {canChoose && onPayInFullChange !== undefined && estimate !== undefined ? (
+          <fieldset className="pay-choice">
+            <legend>{t('reservation.packageSummary.table.payChoiceLegend')}</legend>
+            <label className={isFull ? '' : 'is-selected'}><input type="radio" name="payInFull" checked={!isFull} onChange={() => onPayInFullChange(false)} /><span>{t('reservation.packageSummary.table.payDeposit', { amount: formatCurrencyCents(estimate.depositCents) })}</span></label>
+            <label className={isFull ? 'is-selected' : ''}><input type="radio" name="payInFull" checked={isFull} onChange={() => onPayInFullChange(true)} /><span>{t('reservation.packageSummary.table.payFull', { amount: formatCurrencyCents(estimate.finalCents) })}</span></label>
+          </fieldset>
+        ) : null}
         {notes.map((note) => <p className="summary-table-note" key={note}>{note}</p>)}
       </div>
     </div>

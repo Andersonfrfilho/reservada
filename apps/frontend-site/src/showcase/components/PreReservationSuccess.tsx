@@ -37,6 +37,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
         <span>
           {hold === undefined || deadline === undefined
             ? (title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title }))
+            : hold.balanceCents === 0 ? t('reservation.preReservation.heldFull', { deadline, total: formatCurrencyCents(hold.totalCents) })
             : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
       </p>

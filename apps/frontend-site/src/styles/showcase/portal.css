@@ -155,3 +155,8 @@
 .showcase .summary-table .is-total th, .showcase .summary-table .is-total td { font-weight: 700; font-size: 1.02rem; border-top: 2px solid color-mix(in srgb, currentColor 30%, transparent); }
 .showcase .summary-table .is-deposit th, .showcase .summary-table .is-deposit td { font-weight: 600; }
 .showcase .summary-table-note { margin: 6px 0 0; font-size: 0.78rem; opacity: 0.75; }
+.showcase .pay-choice { margin: 10px 0 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.showcase .pay-choice legend { padding: 0; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; }
+.showcase .pay-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.showcase .pay-choice label.is-selected { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
+.showcase .pay-choice input { margin: 0; accent-color: var(--teal-dark); }

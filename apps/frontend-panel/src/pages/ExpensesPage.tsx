@@ -103,7 +103,7 @@ export function ExpensesPage(): ReactNode {
     { id: 'dueDate', header: 'Vencimento', render: (occurrence) => formatIsoDate(occurrence.dueDate) },
     { id: 'name', header: 'Conta', render: (occurrence) => <NameCell occurrence={occurrence} /> },
     { id: 'amount', header: 'Valor', render: amountOf },
-    { id: 'status', header: 'Situação', render: (occurrence) => <><StatusChip occurrence={occurrence} />{occurrence.paidAt ? <small className="muted"> pago em {formatIsoDate(occurrence.paidAt)}</small> : null}</> },
+    { id: 'status', header: 'Situação', render: (occurrence) => <><StatusChip occurrence={occurrence} />{occurrence.paidAt ? <small className="muted expense-paid-at">pago em {formatIsoDate(occurrence.paidAt)}</small> : null}</> },
     { id: 'actions', header: 'Ações', render: (occurrence) => <Actions occurrence={occurrence} /> },
   ];
   const data = summary.data;

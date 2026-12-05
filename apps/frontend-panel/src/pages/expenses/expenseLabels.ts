@@ -45,7 +45,8 @@ export function shiftMonth(competence: string, delta: number): string {
 
 export function monthLabel(competence: string): string {
   const [year = '', month = '1'] = competence.split('-');
-  return `${MONTH_NAMES[Number(month) - 1] ?? ''} de ${year}`;
+  const name = MONTH_NAMES[Number(month) - 1] ?? '';
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${year}`;
 }
 
 export function installmentLabel(occurrence: Pick<ExpenseOccurrence, 'installmentNumber' | 'installmentsTotal'>): string | undefined {

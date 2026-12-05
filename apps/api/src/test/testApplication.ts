@@ -77,7 +77,7 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
-const TEST_SCHEMAS = ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'customer', 'coupons', 'recipes', 'link_hub', 'exchange_rates', 'job_queue', 'payment', 'drizzle'] as const;
+const TEST_SCHEMAS = ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'customer', 'coupons', 'recipes', 'expense', 'link_hub', 'exchange_rates', 'job_queue', 'payment', 'drizzle'] as const;
 const DEADLOCK_CODE = '40P01';
 const DROP_ATTEMPTS = 5;
 

@@ -3,7 +3,7 @@
 .expenses-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .expenses-head h2 { margin: 0; font-size: 1.3rem; font-weight: 500; color: var(--ink); }
 .expenses-month { display: flex; align-items: center; gap: 8px; }
-.expenses-month h2 { min-width: 11ch; text-align: center; text-transform: capitalize; }
+.expenses-month h2 { min-width: 11ch; text-align: center; }
 .expenses-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
 .expenses-summary article { display: grid; align-content: start; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 .expenses-summary h3 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
@@ -14,7 +14,13 @@
 .expenses-filters .field { min-width: 200px; margin: 0; }
 .expense-name { display: grid; gap: 2px; }
 .expense-actions { justify-content: flex-start; }
-.expense-category-field { display: grid; align-content: start; gap: 6px; }
+.expense-paid-at { display: block; margin-top: 2px; }
+@media (max-width: 560px) {
+  .expenses-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .expenses-summary article { padding: 10px 12px; }
+  .expenses-summary p { font-size: 1.15rem; }
+}
+.expense-category-field { display: grid; align-content: start; gap: 6px; margin-bottom: 14px; }
 .expense-category-field .btn { justify-self: start; }
 .expense-file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 .expense-attachments { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }

@@ -10,7 +10,7 @@ describe('accounts to pay helpers', () => {
     expect(monthPeriod('2027-02')).toEqual({ from: '2027-02-01', to: '2027-02-28' });
     expect(shiftMonth('2027-01', -1)).toBe('2026-12');
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
-    expect(monthLabel('2027-03')).toBe('março de 2027');
+    expect(monthLabel('2027-03')).toBe('Março de 2027');
   });
 
   test('an open bill reads by its due date', () => {

@@ -64,3 +64,47 @@ body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top:
 .showcase .menu-section-note { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
 .showcase .menu-section-note .icon { flex: none; margin-top: 2px; color: var(--teal-dark, currentColor); }
 .showcase .dish-sides-warning { color: var(--danger); }
+
+/* Large screens: the phone column turns into the site's width. Header across the page, photos as a full row,
+   search and sections in a sticky side column, dishes as cards in two columns and the actions side by side. */
+@media (min-width: 1024px) {
+  .showcase .table-menu { --menu-width: 1088px; --menu-side: 264px; --menu-inline: max(24px, calc((100% - var(--menu-width)) / 2)); max-width: none; display: grid; grid-template-columns: var(--menu-side) minmax(0, 1fr); column-gap: 40px; align-items: start; padding: 0 var(--menu-inline) 56px; }
+  .showcase .table-menu > * { grid-column: 1 / -1; }
+  .showcase .table-menu-header { padding: 18px 0; gap: 16px; position: relative; isolation: isolate; border-bottom: 0; }
+  .showcase .table-menu-header::before { content: ''; position: absolute; z-index: -1; inset: 0 -100vmax; background: var(--surface, var(--white)); border-bottom: 1px solid var(--line); }
+  .showcase .table-menu-header h1 { font-size: 1.5rem; }
+  .showcase .table-menu-header p { font-size: 1rem; }
+  .showcase .table-menu-mark { width: 48px; height: 48px; }
+
+  .showcase .table-menu-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 24px 0 8px; overflow: visible; }
+  .showcase .table-menu-strip li { width: auto; height: clamp(150px, 13vw, 210px); border-radius: 16px; }
+
+  .showcase .table-menu-bar { grid-column: 1; position: sticky; top: 24px; gap: 14px; margin-top: 24px; padding: 0; background: transparent; border-bottom: 0; }
+  .showcase .table-menu-tabs { flex-direction: column; flex-wrap: nowrap; gap: 4px; max-height: calc(100dvh - 140px); overflow-y: auto; }
+  .showcase .table-menu-tabs a { min-height: 42px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-soft); font-weight: 600; }
+  .showcase .table-menu-tabs a:hover { background: var(--teal-tint); color: var(--teal-deep); }
+  .showcase .table-menu-tabs a.is-active { background: var(--teal-dark); color: var(--on-primary, #fff); }
+
+  .showcase .table-menu-main { grid-column: 2; padding: 0; }
+  .showcase .table-menu-section { padding-top: 28px; scroll-margin-top: 24px; }
+  .showcase .table-menu-section h2 { margin-bottom: 12px; font-size: 1.6rem; }
+  .showcase .table-menu-section ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .showcase .table-menu-dish { padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, var(--white)); }
+  .showcase .table-menu-dish.has-photo { grid-template-columns: 88px 1fr auto; }
+  .showcase .table-menu-dish-photo { width: 88px; height: 88px; }
+  .showcase .table-menu-dish-text p { font-size: 0.95rem; }
+  .showcase .table-menu-dish.is-long { grid-column: 1 / -1; }
+  .showcase .table-menu-dish.is-long .table-menu-dish-text { max-width: 72ch; }
+  .showcase .table-menu-search { padding: 0 12px; }
+  .showcase .table-menu-search input { font-size: 0.92rem; }
+
+  .showcase .table-menu-footer { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 36px 0 0; padding-top: 28px; }
+  .showcase .table-menu-footer .btn { min-width: 260px; padding: 0 28px; }
+  .showcase .table-menu-empty { grid-column: 1 / -1; }
+
+  body:has(.environment-banner) .showcase .table-menu-bar { top: 54px; }
+  body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top: 54px; }
+}
+@media (min-width: 1440px) {
+  .showcase .table-menu { --menu-width: 1240px; --menu-side: 280px; }
+}

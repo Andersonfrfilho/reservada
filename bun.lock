@@ -43,7 +43,7 @@
         "@adatechnology/recipe-module": "0.1.0",
         "@adatechnology/scheduling-contracts": "0.2.0",
         "@adatechnology/secret-envelope": "0.1.0",
-        "@adatechnology/stripe-payment-provider": "0.3.0",
+        "@adatechnology/stripe-payment-provider": "0.4.0",
         "@adatechnology/user-contracts": "0.7.0",
         "@adatechnology/user-module": "0.7.0",
         "@sentry/bun": "11.21.0",
@@ -244,7 +244,7 @@
 
     "@adatechnology/site-preview-ui": ["@adatechnology/site-preview-ui@0.2.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["react", "react-dom"] }, "sha512-TVYwqgbStO9umM8IdwyjhX7GKA7aq1iWW2sgmO8sQiqHQh/ejiZP+aBzTFiKqWr/Mp/neCTnqvwRPXyAnNUknA=="],
 
-    "@adatechnology/stripe-payment-provider": ["@adatechnology/stripe-payment-provider@0.3.0", "", { "dependencies": { "@adatechnology/payment-contracts": "0.9.0" } }, "sha512-t/34Ss4VRw+ZjD/gFtT9qTPXpGSM4Q/x4xD3DnN6ZX4AWWLnfonAJcCeoO8N1XA6ZDZSwArHt79Q3i3uquNA5g=="],
+    "@adatechnology/stripe-payment-provider": ["@adatechnology/stripe-payment-provider@0.4.0", "", { "dependencies": { "@adatechnology/payment-contracts": "0.9.0" } }, "sha512-IUY2JhQIRPSsS4AujB8vrlubXCOlWYt8DXX7JbzWOIL3311zTKDALl5GskUIES1HhHtNx6QM1RomxkP+8pxfsA=="],
 
     "@adatechnology/user-contracts": ["@adatechnology/user-contracts@0.7.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-avOv3/CBrShcWKluvdz5StZrxAKYiiqbLmkGLyoscpHnBAZ/1UB/86UGC+9HOYT+e+0DrZ4DD4vz6RJgnVf/3w=="],
 

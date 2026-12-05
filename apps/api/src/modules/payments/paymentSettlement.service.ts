@@ -65,6 +65,7 @@ export function reservationIdOfReference(reference: string): string | undefined 
 // under the row lock, so two workers or a repeated notice confirm once. Late payment (D1): the dates free again, the reservation comes back confirmed; taken (the exclusion constraint says),
 // it stays expired and the team decides the refund. Nothing here is a refund, and a declined card never reaches this class (a failed charge keeps the hold).
 // Owner decision 2026-12-03: a PAYMENT_CONFIRMED (approved, not cleared) only moves the reservation to `payment_confirming` (dates stay blocked, the expiry timer is gone); the PAYMENT_RECEIVED (cleared) confirms it.
+// Owner decision 2026-12-05: a credit card's approval counts as cleared (`isSettledApproval`), so a card confirms at once; `payment_confirming` stays for any other approved-not-cleared notice.
 export class PaymentSettlementService {
   constructor(private readonly dependencies: Dependencies) {}
 

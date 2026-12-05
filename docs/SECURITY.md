@@ -22,6 +22,17 @@ o que a encerra.
   vazado é só "este contato já usou uma oferta", sem nome, valor ou datas.
 - **Revisar se:** a oferta passar a ter valor alto ou o limite por IP for relaxado.
 
+### 2026-12-05 — Cotação com o contato digitado revela que o contato já usou o cupom digitado
+
+- **O quê:** a cotação pública aceita `contact` (telefone e/ou e-mail que o visitante já digitou no formulário) e, junto de um cupom
+  digitado, diz "Este desconto já foi usado por você em outra reserva" quando esse contato já tem reserva aberta com desconto.
+  Quem conhece um código e digita o contato de terceiros descobre que aquele contato usou o desconto.
+- **Por que aceito (pedido do dono):** o hóspede via o desconto aplicado na estimativa e só era recusado ao enviar; agora o aviso vem
+  na hora, no campo do cupom. O dado revelado é só "este contato já usou o cupom", sem nome, valor ou datas; a cotação com cupom
+  tem o mesmo limite apertado da conferência de cupom (`couponLimiter`, por IP). Sem `contact` (ou com telefone/e-mail incompletos)
+  a cotação continua igual a de antes e a recusa do cupom digitado segue idêntica a de cupom inválido.
+- **Revisar se:** o desconto passar a ter valor alto, o código for público e muito divulgado, ou o limite por IP for relaxado.
+
 ### 2026-12-03 — Resposta do vínculo de conta distingue telefone e e-mail já cadastrados
 
 - `linkAccount` (chamado antes da checagem do cupom) devolve conflito de identidade quando o telefone já tem conta com outro CPF e

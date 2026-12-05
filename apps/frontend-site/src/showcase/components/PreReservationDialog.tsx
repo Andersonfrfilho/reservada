@@ -91,7 +91,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const priceOptionKey = isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey;
   const quote = useStayQuote(isQuoteComplete ? ({
     packageId: selected.id, checkIn: values.checkIn, checkOut: values.checkOut === '' ? null : values.checkOut, adults: party.adults, childrenAges, hasPet: values.hasPet, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
-    ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }),
+    ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode, contact: { phone: values.guestPhone.replace(/\D/g, ''), email: values.guestEmail.trim() } }),
   } satisfies StayQuoteBody) : undefined);
   const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
   const securityDeposit = holdOutcome !== 'request' && quote?.status === 'priced' ? quote.securityDeposit ?? undefined : undefined;
@@ -216,7 +216,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
-                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} isPriceShown={quote?.status === 'priced'} error={errors.couponCode}
+                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} isPriceShown={quote?.status === 'priced'} error={errors.couponCode ?? (quote?.status === 'priced' && quote.coupon?.status === 'invalid' ? quote.coupon.message ?? undefined : undefined)}
                     contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail', onMissing: (missing) => form.flagFields({ guestPhone: missing.phone, guestEmail: missing.email }) }} />
                   <CompanyBookingFields form={form} />
                   <PortalField id="notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>

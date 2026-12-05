@@ -313,6 +313,8 @@ export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; 
 export type StayQuoteBody = {
   readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly adults: number; readonly childrenAges: readonly number[];
   readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined; readonly couponCode?: string | undefined;
+  // What the form already holds: lets the quote apply the one-use-per-person rule the reservation applies.
+  readonly contact?: { readonly phone?: string | undefined; readonly email?: string | undefined } | undefined;
 };
 // `listPriceCents` is the price before any discount and `totalCents` what is paid; the offer carries only its name and discount.
 export type StayQuoteView =

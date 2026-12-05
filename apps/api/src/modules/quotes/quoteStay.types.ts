@@ -20,7 +20,7 @@ export type QuoteStayParams = {
   readonly priceOptionKey?: string | null | undefined;
   readonly couponCode?: string | null | undefined;
   readonly channel: QuoteChannel;
-  // Who is asking, when known (bot, hold): the one-use-per-person rule then shows in the quote. The public site route never sets it: the price would tell whether a contact already used an offer.
+  // Who is asking, when known (bot, hold): the one-use-per-person rule then shows in the quote. The public site route sets it only from the contact the visitor typed in the form, so the quote refuses what the reservation would refuse.
   readonly person?: PersonIdentity | undefined;
   // Staff only: a total already settled (the estimate stored on a request, or the value the team set for a package sold on request).
   // It replaces the package price and skips the coupon (its discount is already in the figure).

@@ -448,13 +448,22 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(JSON.stringify(usedPhone)).not.toContain(guestPhone);
   });
 
-  test('a typed coupon on the public quote reads the same for a contact that already used it', async () => {
-    await saveCampaign(OFFER_20);
-    const first = holdParams();
+  test('a typed coupon on the public quote with the contact already typed in the form: a contact that used it sees it refused, with no discount', async () => {
+    await saveCampaign(COUPON_10);
+    const first = holdParams(COUPON_10.code);
     await placeHold(first);
-    const withoutContact = (await quoted({ couponCode: OFFER_20.code })).coupon;
-    const withUsedContact = (await quoted({ couponCode: OFFER_20.code, contactPhone: first.input.guestPhone })).coupon;
-    expect(withUsedContact).toEqual(withoutContact);
+    const withoutContact = await quoted({ couponCode: COUPON_10.code });
+    expect(withoutContact.coupon).toMatchObject({ status: 'applied' });
+    const byPhone = await quoted({ couponCode: COUPON_10.code, contact: { phone: first.input.guestPhone } });
+    const byEmail = await quoted({ couponCode: COUPON_10.code, contact: { email: first.input.guestEmail } });
+    for (const refused of [byPhone, byEmail]) {
+      expect(refused.coupon).toMatchObject({ status: 'invalid', discountCents: 0, message: 'Este desconto já foi usado por você em outra reserva.' });
+      expect(refused.totalCents).toBe(LIST_CENTS);
+    }
+    const stranger = await quoted({ couponCode: COUPON_10.code, contact: { phone: '5500990000123', email: 'ninguem@example.invalid' } });
+    expect(stranger).toEqual(withoutContact);
+    const halfTyped = await quoted({ couponCode: COUPON_10.code, contact: { phone: '5500', email: 'sem-arroba' } });
+    expect(halfTyped).toEqual(withoutContact);
   });
 
   test('a hold on the site with a typed coupon the contact already used is refused exactly like an invalid coupon', async () => {

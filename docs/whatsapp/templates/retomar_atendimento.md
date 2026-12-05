@@ -17,7 +17,7 @@ Nada automático. Quem submete na Meta é o dono; o sistema **não** chama a API
 ## Texto do corpo
 
 ```
-Olá! Aqui é a equipe do Sítio da Véinha 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.
+Olá! Aqui é a nossa equipe de atendimento 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.
 ```
 
 O texto é o mesmo de `apps/api/src/modules/whatsapp/templates/reservationTemplates.ts` (`CONVERSATION_TEMPLATES`): mudou um, muda o outro, e o modelo precisa ser submetido de novo.

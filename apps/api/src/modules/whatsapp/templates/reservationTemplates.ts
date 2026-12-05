@@ -98,7 +98,7 @@ export const CONVERSATION_TEMPLATES: readonly ReservationTemplate[] = [
     name: 'retomar_atendimento',
     label: 'Retomar a conversa',
     languageCode: 'pt_BR',
-    body: 'Olá! Aqui é a equipe do Sítio da Véinha 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.',
+    body: 'Olá! Aqui é a nossa equipe de atendimento 🌿 Ficou uma conversa em aberto com a gente. Responda esta mensagem para continuarmos o seu atendimento.',
     parametersOf: () => [],
   },
 ];

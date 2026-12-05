@@ -13,7 +13,7 @@
     "holiday": "Holiday: {name}"
   },
   "calendar": {
-    "startDaysOnly": "Only the days the package can start on are open in the calendar.",
+    "startDaysOnly": "You only pick the check-in day (green circle). The following days, up to check-out, are already part of the package.",
     "noArrivalsOrDepartures": "No arrivals or departures on {weekday}",
     "noArrivals": "No arrivals on {weekday}",
     "noDepartures": "No departures on {weekday}",

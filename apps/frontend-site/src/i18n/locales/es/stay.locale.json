@@ -13,7 +13,7 @@
     "holiday": "Festivo: {name}"
   },
   "calendar": {
-    "startDaysOnly": "Solo los días en que el paquete puede empezar quedan libres en el calendario.",
+    "startDaysOnly": "Solo eliges el día de entrada (círculo verde). Los días siguientes, hasta la salida, ya forman parte del paquete.",
     "noArrivalsOrDepartures": "Sin entradas ni salidas los {weekday}",
     "noArrivals": "Sin entradas los {weekday}",
     "noDepartures": "Sin salidas los {weekday}",

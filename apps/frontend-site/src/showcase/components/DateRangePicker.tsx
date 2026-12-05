@@ -9,7 +9,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, toIso, today } from '../stayDates';
-import type { StartRule } from '../packageCalendar';
+import { packageDaysIn, type StartRule } from '../packageCalendar';
 import { applyTypedDate, isTypedDateComplete, maskTypedDate, nearestValidDate, parseTypedDate } from '../typedDates';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
@@ -250,6 +250,13 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
 
   const fixedEndNote = checkIn === undefined || startRule === undefined ? undefined : startRule.fixedEndNote(checkIn);
   const selection = { checkIn, checkOut, hover, focusDate };
+  const isChoosingStartNow = edge === 'in' || checkIn === undefined || checkOut !== undefined || startRule?.endFor(checkIn) !== undefined;
+  const shouldShowPackageDays = popover.isOpen && startRule !== undefined && isChoosingStartNow && !isSingleDate;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- isStartOk reads only startRule, blockedDays and isDayClosed
+  const packageDays = useMemo(() => (shouldShowPackageDays && startRule !== undefined
+    ? packageDaysIn({ startRule, from: viewMonth, to: addDays(addMonths(viewMonth, monthCount), -1), isStartOk: (date) => date >= today() && isStartOk(date) })
+    : undefined), [shouldShowPackageDays, startRule, viewMonth, monthCount, blockedDays, isDayClosed]);
+  const isPackageDay = packageDays === undefined ? undefined : (date: Date): boolean => packageDays.has(toIso(date));
   const notices = popover.isOpen && startRule !== undefined ? startRule.noticesFor(viewMonth, addDays(addMonths(viewMonth, monthCount), -1)) : [];
   return (
     <div className="field" id={`${id}Field`} ref={rootRef} onKeyDown={handleRootKeyDown}>
@@ -318,12 +325,13 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
               <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onRefused={handleRefusedDay} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
+                {...(isPackageDay ? { isPackageDay } : {})}
                 {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay, previewEnd: startRule.endFor } : {})} />
             ))}
           </div>
           {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="startable-sample">1</i>{t('booking.dates.startableLegend')}</span>}{startRule !== undefined && <span className="weekend-legend"><i className="struck-sample">1</i>{t('booking.dates.struckLegend')}</span>}</div>
+            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span>{startRule !== undefined && <span className="weekend-legend"><i className="startable-sample">1</i>{t('booking.dates.startableLegend')}</span>}{packageDays !== undefined && packageDays.size > 0 && <span className="weekend-legend"><i className="package-sample">1</i>{t('booking.dates.packageLegend')}</span>}</div>
             <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>{t('booking.dates.clear')}</button>

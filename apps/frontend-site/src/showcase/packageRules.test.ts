@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ShowcasePackage } from '../api/types';
 import { buildOffers } from './buildOffers';
 import type { BookingSeason, StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
-import { buildStartRule, fixedEndCorrection } from './packageCalendar';
+import { buildStartRule, fixedEndCorrection, packageDaysIn } from './packageCalendar';
 import { priceStay } from './pages/landing/availabilityPricing';
 import { parseIso, toIso } from './stayDates';
 
@@ -104,5 +104,12 @@ describe('package rules on the site (spec 006)', () => {
     const rule = buildStartRule({ offer: offerOf({ ...withoutFixedLength(CHALET), holdsCheckoutDay: true }), blocked: new Set(), calendar: SUNDAY_CALENDAR });
     const checkIn = parseIso('2026-12-11') ?? new Date();
     expect(fixedEndCorrection({ startRule: rule, checkIn, checkOut: parseIso('2026-12-15') })).toBe('2026-12-13');
+  });
+
+  test('the nights after an entry day and the departure read as part of the package; other days do not', () => {
+    const rule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set() });
+    if (rule === undefined) throw new Error('rule missing');
+    const days = packageDaysIn({ startRule: rule, from: parseIso('2027-01-03') ?? new Date(), to: parseIso('2027-01-16') ?? new Date(), isStartOk: rule.isAllowed });
+    expect([...days].sort()).toEqual(['2027-01-03', '2027-01-09', '2027-01-10', '2027-01-16']);
   });
 });

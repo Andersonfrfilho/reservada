@@ -29,15 +29,16 @@ export function quotedDiscountsOf(quote: PricedStayQuote): QuotedDiscounts {
   };
 }
 
-export function buildTerms(params: { readonly quote: PricedStayQuote; readonly paymentMethod: PaymentMethod | undefined }): ReservationHoldTerms {
+// `isPayingInFull`: the guest chose to pay the whole total now, so the deposit is the total and no balance is left to wait for.
+export function buildTerms(params: { readonly quote: PricedStayQuote; readonly paymentMethod: PaymentMethod | undefined; readonly isPayingInFull?: boolean | undefined }): ReservationHoldTerms {
   const { quote } = params;
   const paymentMethod = params.paymentMethod ?? quote.paymentMethods[0] ?? PAYMENT_METHOD.PIX;
   if (!quote.paymentMethods.includes(paymentMethod)) throw new ValidationError(PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
   const deadline = paymentMethod === PAYMENT_METHOD.BOLETO ? quote.boletoHoldExpiresAt : quote.holdExpiresAt;
   if (deadline === null) throw new ValidationError(PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
   return {
-    holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: quote.depositCents, balanceCents: quote.balanceCents,
-    balanceDueOn: quote.balanceDueOn, paymentMethod, securityDepositCents: quote.securityDeposit?.amountCents ?? null, ...quotedDiscountsOf(quote),
+    holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: params.isPayingInFull === true ? quote.totalCents : quote.depositCents,
+    balanceCents: params.isPayingInFull === true ? 0 : quote.balanceCents, balanceDueOn: params.isPayingInFull === true ? null : quote.balanceDueOn, paymentMethod, securityDepositCents: quote.securityDeposit?.amountCents ?? null, ...quotedDiscountsOf(quote),
   };
 }
 

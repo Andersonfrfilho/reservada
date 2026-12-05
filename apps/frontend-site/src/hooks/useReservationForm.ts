@@ -41,6 +41,7 @@ const EMPTY_VALUES: ReservationFormValues = {
   hasPet: false,
   couponCode: '',
   securityDepositTermVersion: '',
+  payInFull: false,
 };
 
 // Server paths of the company fields and the field each one belongs to.
@@ -194,6 +195,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
       ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
       ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
+      ...(values.payInFull ? { payInFull: true } : {}),
       ...(values.securityDepositTermVersion === '' ? {} : { securityDepositTermVersion: values.securityDepositTermVersion }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),

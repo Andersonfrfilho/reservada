@@ -282,6 +282,8 @@ export type ReservationRequestBody = {
   readonly couponCode?: string;
   // The security deposit term the guest read and ticked: required by a stay inside the cancellation deadline.
   readonly securityDepositTermVersion?: string;
+  // Pay the whole total now instead of the deposit.
+  readonly payInFull?: boolean;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
 } & Partial<WelcomeBody> & MarketingFields;
@@ -315,7 +317,7 @@ export type StayQuoteBody = {
 export type StayQuoteView =
   | {
     readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
-    readonly isPrepaidBookingEnabled: boolean; readonly willHold: boolean; readonly depositCents: number;
+    readonly isPrepaidBookingEnabled: boolean; readonly willHold: boolean; readonly depositCents: number; readonly balanceCents?: number; readonly balanceDueOn?: string | null; readonly holdExpiresAt?: string | null;
     readonly securityDeposit?: SecurityDepositRequirement | null;
     readonly offer: { readonly name: string; readonly discountCents: number } | null;
     readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;

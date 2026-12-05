@@ -51,6 +51,8 @@ export type PlaceHoldParams = {
   readonly channel: Exclude<ReservationChannel, 'ota'>;
   readonly input: ReservationInput;
   readonly paymentMethod?: PaymentMethod | undefined;
+  // The guest chose to pay the whole total now instead of the deposit (site).
+  readonly isPayingInFull?: boolean | undefined;
   readonly guestAccountId?: string | undefined;
   // The CPF/CNPJ typed on the form, for the charge only: never stored, never in a job or a log.
   readonly payerDocument?: string | undefined;
@@ -123,7 +125,7 @@ export class PlaceHoldService {
   private async placeAndCharge(params: PlaceHoldParams & { readonly quote: PricedStayQuote }): Promise<{ readonly view: ReservationView; readonly isChargeEnabled: boolean }> {
     const { reservationsService, database, scheduler, charges } = this.dependencies;
     const isChargeEnabled = (await charges?.isEnabled(params.tenantId)) ?? false;
-    const terms = buildTerms({ quote: params.quote, paymentMethod: params.paymentMethod });
+    const terms = buildTerms({ quote: params.quote, paymentMethod: params.paymentMethod, isPayingInFull: params.isPayingInFull });
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const { packageId } = params.input;
     if (packageId === null) throw new ValidationError(MESSAGE.NO_PACKAGE, { field: 'packageId' });
@@ -273,6 +275,6 @@ function assertNegotiatedQuote(params: { readonly row: ReservationRow; readonly 
 }
 
 function withoutHoldFields(params: PlaceHoldParams) {
-  const { paymentMethod: _paymentMethod, payerDocument: _payerDocument, securityDepositTermVersion: _securityDepositTermVersion, userAgent: _userAgent, ...rest } = params;
+  const { paymentMethod: _paymentMethod, isPayingInFull: _isPayingInFull, payerDocument: _payerDocument, securityDepositTermVersion: _securityDepositTermVersion, userAgent: _userAgent, ...rest } = params;
   return rest;
 }

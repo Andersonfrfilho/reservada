@@ -27,6 +27,8 @@ export type ReservationFormValues = {
   readonly couponCode: string;
   // Version of the security deposit term the guest ticked (stay inside the cancellation deadline); empty = not accepted. Never kept in the draft.
   readonly securityDepositTermVersion: string;
+  // The guest pays the whole total now instead of the deposit (only offered with a paid hold).
+  readonly payInFull: boolean;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };

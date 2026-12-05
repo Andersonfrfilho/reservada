@@ -20,7 +20,14 @@
       "balance": "Remaining balance",
       "noteHeld": "Dates are held until the payment deadline.",
       "noteCoupon": "Discount confirmed on the next screen, after sending (one use per person).",
-      "noteEstimate": "Our team confirms the final amount."
+      "noteEstimate": "Our team confirms the final amount.",
+      "payChoiceLegend": "How would you like to pay now?",
+      "payDeposit": "Pay the deposit ({amount})",
+      "payFull": "Pay in full ({amount})",
+      "balanceDue": "Remaining balance · due {date}",
+      "payBy": "Pay by",
+      "noteFull": "Paying in full now, there is no balance left.",
+      "paidNow": "Total paid now"
     }
   },
   "common": {
@@ -59,7 +66,9 @@
     "option": "Option",
     "bringingPet": "I'm bringing a pet",
     "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)",
-    "reserveAndPay": "Reserve and pay the deposit"
+    "reserveAndPay": "Reserve and pay the deposit",
+    "heldFull": "Dates held for you until {deadline}. Full payment of {total}. Once paid the booking is guaranteed with no balance left; without payment by the deadline, the dates become available again.",
+    "reserveAndPayFull": "Book and pay in full"
   },
   "quote": {
     "title": "Request a quote",

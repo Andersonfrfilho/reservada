@@ -14,13 +14,13 @@ describe('bookingRulesSchema', () => {
     const rules = bookingRulesSchema.parse({});
     expect(rules).toEqual(JSON.parse(JSON.stringify(BOOKING_RULES_DEFAULTS)));
     expect(rules.isPrepaidBookingEnabled).toBe(false);
-    expect(rules.holdMinutesByChannel).toEqual({ whatsapp: 120, site: 1440, panel: 1440 });
+    expect(rules.holdMinutesByChannel).toEqual({ whatsapp: 120, site: 60, panel: 1440 });
   });
 
   test('a partial value keeps what was set and defaults the rest, also inside nested objects', () => {
     const rules = bookingRulesSchema.parse({ depositPercent: 30, holdMinutesByChannel: { whatsapp: 60 }, securityDeposit: { mode: 'pix' } });
     expect(rules.depositPercent).toBe(30);
-    expect(rules.holdMinutesByChannel).toEqual({ whatsapp: 60, site: 1440, panel: 1440 });
+    expect(rules.holdMinutesByChannel).toEqual({ whatsapp: 60, site: 60, panel: 1440 });
     // A mode stored before the 2026-12-04 decision (a payment method) now means the deposit is charged.
     expect(rules.securityDeposit).toEqual({ mode: 'required', defaultAmountCents: 0, cancellationDeadlineDays: 7, guestRules: '' });
     expect(rules.balanceDueDaysBeforeCheckIn).toBe(7);

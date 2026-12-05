@@ -50,6 +50,7 @@ export const bookingRulesSchema = z.object({
     })
     .default(DEFAULTS.cancellationBands.map((band) => ({ ...band }))),
   maxActiveHoldsPerContact: boundedInteger({ range: LIMITS.maxActiveHoldsPerContact, fallback: DEFAULTS.maxActiveHoldsPerContact }),
+  maxActiveHoldsPerIp: boundedInteger({ range: LIMITS.maxActiveHoldsPerIp, fallback: DEFAULTS.maxActiveHoldsPerIp }),
 });
 
 export type BookingRules = z.infer<typeof bookingRulesSchema>;

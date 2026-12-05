@@ -40,6 +40,7 @@ import { SelectMenu, type SelectOption } from './SelectMenu';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { SecurityDepositTermField } from './SecurityDepositTermField';
+import { CaptchaField } from '../../captcha/CaptchaField';
 import { WhatsAppAlt } from './WhatsAppAlt';
 import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
 import { Price } from './Price';
@@ -236,6 +237,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} isBoletoAllowed={guest === undefined} />
+                  <CaptchaField />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />

@@ -2,12 +2,13 @@
 import { and, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
-import { packageResources, reservationResourceClaims, reservations } from '@/infra/database/schema';
+import { auditEvents, packageResources, reservationResourceClaims, reservations } from '@/infra/database/schema';
 import { scheduleChargeCancellation } from '@/modules/payments/chargeCancellation';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
-import { ActiveHoldsLimitReachedError } from '@/shared/errors/AppError';
+import { BOOKING_RULES_LIMITS } from '@/shared/booking/bookingRules.constant';
+import { ActiveHoldsLimitReachedError, ActiveHoldsPerNetworkLimitReachedError } from '@/shared/errors/AppError';
 import { canonicalPhone, canonicalPhoneSql, normalizePhone } from '@/shared/text/formatters';
 import { addDaysToIso } from '@/shared/time/dates';
 
@@ -89,4 +90,28 @@ export async function assertHoldLimit(params: {
     eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, referenceInstant(params.now)), sameContact,
   ));
   if ((row?.total ?? 0) >= params.maximum) throw new ActiveHoldsLimitReachedError(params.maximum);
+}
+
+// The longest a hold can wait for payment, plus a day: an older creation cannot be behind an open hold, so the audit scan stays short.
+const NETWORK_SCAN_MINUTES = BOOKING_RULES_LIMITS.holdMinutes.maximum + 24 * 60;
+
+// Site holds per network address. The address is not stored on the reservation: the creation's audit entry carries it (same transaction, same value).
+// One request per address at a time (advisory lock), so two parallel requests cannot both pass. Panel and robot holds are not counted (staff IP, Meta IP).
+export async function assertNetworkHoldLimit(params: {
+  readonly executor: DatabaseExecutor; readonly tenantId: string; readonly ip: string | undefined; readonly maximum: number; readonly now: Date | undefined;
+}): Promise<void> {
+  const { executor, ip } = params;
+  if (!ip) return;
+  await executor.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`hold-network:${params.tenantId}:${ip}`}, 0))`);
+  const reference = referenceInstant(params.now);
+  const [row] = await executor.select({ total: sql<number>`count(DISTINCT ${reservations.id})::int` }).from(auditEvents)
+    .innerJoin(reservations, eq(sql`${reservations.id}::text`, auditEvents.targetId))
+    .where(and(
+      eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.action, AUDIT_ACTION.RESERVATION_CREATED), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.ip, ip),
+      sql`${auditEvents.metadata} ->> 'channel' = 'site'`,
+      // Audit rows carry the database clock (never the injected one), so the scan window is the database's too.
+      gt(auditEvents.createdAt, sql`now() - make_interval(mins => ${NETWORK_SCAN_MINUTES})`),
+      eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, reference),
+    ));
+  if ((row?.total ?? 0) >= params.maximum) throw new ActiveHoldsPerNetworkLimitReachedError();
 }

@@ -20,6 +20,7 @@ export type BookingRules = {
   securityDeposit: { mode: SecurityDepositMode; defaultAmountCents: number; cancellationDeadlineDays: number; guestRules: string };
   cancellationBands: CancellationBand[];
   maxActiveHoldsPerContact: number;
+  maxActiveHoldsPerIp: number;
 };
 
 export function fetchBookingRules(): Promise<BookingRules> {

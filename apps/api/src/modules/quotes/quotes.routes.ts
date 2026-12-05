@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import { createPersistentRateLimiter } from '@/infra/http/persistentRateLimiter';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
@@ -9,7 +10,7 @@ import { MAXIMUM_STAY_NIGHTS, STAY_TOO_LONG_MESSAGE } from '@/shared/booking/sta
 import { isValidIsoDate } from '@/shared/time/dates';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
-import { COUPON_CHECK_RATE_LIMIT, QUOTE_COUPON_STATUS, QUOTE_MESSAGE_CHECK_OUT, QUOTE_RATE_LIMIT, QUOTE_STATUS, QUOTE_TAG } from './quote.constant';
+import { COUPON_CHECK_RATE_LIMIT, COUPON_WITH_CONTACT_RATE_LIMIT, QUOTE_COUPON_STATUS, QUOTE_MESSAGE_CHECK_OUT, QUOTE_RATE_LIMIT, QUOTE_STATUS, QUOTE_TAG } from './quote.constant';
 import type { QuoteService } from './quoteStay.service';
 import type { StayQuote } from './quoteStay.types';
 
@@ -18,7 +19,9 @@ const MAXIMUM_YEAR = 2100;
 const isoDate = z.string().refine(isValidIsoDate, 'Data inválida').refine((value) => Number(value.slice(0, 4)) <= MAXIMUM_YEAR, 'Data inválida');
 const quoteLimiter = createRateLimiter(QUOTE_RATE_LIMIT);
 // A typed code is a guess at a secret: it gets the same tight limit as the coupon check.
-const couponLimiter = createRateLimiter(COUPON_CHECK_RATE_LIMIT);
+const couponLimiter = createPersistentRateLimiter({ scope: 'public.quote-coupon', ...COUPON_CHECK_RATE_LIMIT });
+// A code with the contact typed tells whether that contact already used it: tighter still, counted in Postgres so restarts and instances do not reset it.
+const couponWithContactLimiter = createPersistentRateLimiter({ scope: 'public.quote-coupon-contact', ...COUPON_WITH_CONTACT_RATE_LIMIT });
 
 // No price, channel or company field: the price is computed here, the channel is the site, the company comes from the slug.
 const quoteBodySchema = z.object({
@@ -80,10 +83,11 @@ export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteSer
       bodySchema: quoteBodySchema, responseSchema: quoteResponseSchema,
       handler: async (context) => {
         quoteLimiter.consume(context.ip);
-        if (context.body.couponCode) couponLimiter.consume(context.ip);
+        if (context.body.couponCode) await couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
         const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, contact } = context.body;
         const person = personOf(contact);
+        if (couponCode && person) await couponWithContactLimiter.consume(context.ip);
         const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, ...(person ? { person } : {}) });
         return { data: toPublicQuote(quote) };
       },

@@ -2,6 +2,8 @@
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import type { CaptchaVerifier } from '@/infra/http/captcha';
+import { createPersistentRateLimiter } from '@/infra/http/persistentRateLimiter';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { environment } from '@/config/environment';
 import { buildPaymentStatusToken } from '@/modules/payments/paymentStatusToken';
@@ -57,8 +59,9 @@ import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECO
 
 const TAG = 'Público';
 // Site booking requests carry no account, so the limit stays per IP (a shared proxy IP can block a whole lodge; watch for 429s).
-const requestLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
-const statusLimiter = createRateLimiter({ limit: 300, windowMs: 10 * 60_000 });
+// Booking requests and the payment status poll count in Postgres, so every instance and every restart see the same total.
+const requestLimiter = createPersistentRateLimiter({ scope: 'public.booking-request', limit: 5, windowMs: 10 * 60_000 });
+const statusLimiter = createPersistentRateLimiter({ scope: 'public.payment-status', limit: 300, windowMs: 10 * 60_000 });
 // Per IP is only a flood guard (many guests can share one proxy IP); the tight limit is per IP + phone, on top of the per-phone lockout.
 const accountFloodLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
@@ -72,6 +75,7 @@ const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
   guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
+  captchaToken: z.string().max(2048).optional(),
   // Separate, unticked-by-default consent to personalised offers; absent = no.
   offersConsent: z.boolean().optional(),
   couponCode: z.preprocess((value) => (value === '' ? undefined : value), z.string().trim().max(40).optional()),
@@ -126,6 +130,8 @@ const tableBookingSchema = z.object({
 const stayOrderSchema = z.object({ ...marketingFieldsShape, ...slotFields, birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
 
 export type GuestsRoutesDependencies = {
+  // Optional Turnstile check on the booking form (a hold blocks dates; a script must not place them).
+  readonly captcha?: CaptchaVerifier | undefined;
   // The guest's issued NFS-e (M6), built by the invoices module with this file's guest check.
   readonly guestInvoiceRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
   readonly suggestions: SuggestionRulesService;
@@ -155,7 +161,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { captcha, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -205,12 +211,13 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'POST', path: '/v1/public/:slug/reservation-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de reserva pelo site',
       bodySchema: reservationRequestSchema,
       handler: async (context) => {
-        requestLimiter.consume(context.ip);
+        await requestLimiter.consume(context.ip);
+        await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
         assertPackageChosen({ packageId: context.body.packageId, settings: tenant.siteSettings });
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, paymentMethod, payInFull, securityDepositTermVersion, ...typedFields } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, captchaToken: _captchaToken, guestCpf: _guestCpf, billing: _billing, companions: _companions, paymentMethod, payInFull, securityDepositTermVersion, ...typedFields } = context.body;
         const withMarketing = ignoreWelcomeAnswers({ body: typedFields, settings: tenant.siteSettings });
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
@@ -227,7 +234,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/reservation-requests/:code/status', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Situação do pedido que acabou de ser feito (pelo token do envio)',
       handler: async (context) => {
-        statusLimiter.consume(context.ip);
+        await statusLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
         return { data: await reservationCharges.statusByToken({ tenantId: tenant.id, code: context.params['code'] ?? '', token: context.url.searchParams.get('token') ?? '', secret: environment.JWT_SECRET }) };
       },
@@ -236,7 +243,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'POST', path: '/v1/public/:slug/table-bookings', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reserva de mesa pelo site (com pedido antecipado opcional)',
       bodySchema: tableBookingSchema,
       handler: async (context) => {
-        requestLimiter.consume(context.ip);
+        await requestLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
         if (!isPublicTableBookingEnabled(tenant.siteSettings)) throw new NotFoundError('Recurso');
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, people: typedPeople, adults, children, childrenAges, childrenMonths, cribsNeeded, companions: companionInputs, ...typedSlot } = context.body;
@@ -285,7 +292,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'POST', path: '/v1/public/:slug/quote-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de orçamento pelo site',
       bodySchema: quoteRequestSchema,
       handler: async (context) => {
-        requestLimiter.consume(context.ip);
+        await requestLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');

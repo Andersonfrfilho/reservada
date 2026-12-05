@@ -107,10 +107,10 @@ describe('site channel', () => {
     expect(response.status).toBe(201);
     const body = dataOf<HoldBody>(response.body);
     expect(body.status).toBe('awaiting_payment');
-    expect(body.hold).toEqual({ expiresAt: '2030-06-16T15:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-25', listPriceCents: TOTAL_CENTS, offer: null, couponDiscountCents: null });
+    expect(body.hold).toEqual({ expiresAt: '2030-06-15T16:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-25', listPriceCents: TOTAL_CENTS, offer: null, couponDiscountCents: null });
     const [row] = await database.select().from(reservations).where(eq(reservations.code, body.code));
     expect(row).toMatchObject({ status: 'awaiting_payment', channel: 'site', paymentTotalCents: TOTAL_CENTS, estimatedPriceCents: TOTAL_CENTS });
-    expect(row?.holdExpiresAt?.toISOString()).toBe('2030-06-16T15:00:00.000Z');
+    expect(row?.holdExpiresAt?.toISOString()).toBe('2030-06-15T16:00:00.000Z');
   });
 
   test('a payment method the quote does not offer is refused (boleto is only offered far enough from the check-in)', async () => {
@@ -136,7 +136,7 @@ describe('site channel', () => {
     const jobs = await jobsOf(row?.id ?? '');
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ kind: 'expire_hold', status: 'pending', ownerRef: tenantId });
-    expect(jobs[0]?.runAt.toISOString()).toBe('2030-06-16T15:00:00.000Z');
+    expect(jobs[0]?.runAt.toISOString()).toBe('2030-06-15T16:00:00.000Z');
     expect(jobs[0]?.idempotencyKey).toMatch(new RegExp(`^expire_hold:${row?.id}:[0-9a-f-]{36}$`));
   });
 });

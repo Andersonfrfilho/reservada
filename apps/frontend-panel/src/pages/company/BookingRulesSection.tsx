@@ -83,6 +83,8 @@ export function BookingRulesSection(): ReactNode {
         ))}
         <Stepper label="Pré-reservas ativas por contato" hint="Quantas o mesmo telefone pode manter ao mesmo tempo." value={rules.maxActiveHoldsPerContact} minimum={1} maximum={20}
           unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
+        <Stepper label="Pré-reservas do site por conexão" hint="Quantas pré-reservas sem pagamento a mesma conexão de internet pode manter pelo site. Impede que alguém bloqueie a agenda usando vários telefones." value={rules.maxActiveHoldsPerIp} minimum={1} maximum={50}
+          unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerIp) => change({ maxActiveHoldsPerIp })} />
         {isFullPlan ? null : <>
         <Stepper label="Sinal" hint="Parte do total paga para segurar a data. O pacote poderá ter um valor próprio." value={rules.depositPercent} minimum={1} maximum={100}
           unit={() => '% do total'} onChange={(depositPercent) => change({ depositPercent })} />

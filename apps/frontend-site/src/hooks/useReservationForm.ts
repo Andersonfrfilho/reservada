@@ -8,6 +8,7 @@ import type { PackagePricing } from '../../../api/src/shared/booking/packageDeta
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { GuestPayment, ReservationHold, ReservationKind } from '../api/types';
+import { readCaptchaToken, spendCaptchaToken } from '../captcha/captchaToken';
 import { useGuest } from '../context/GuestContext';
 import { useIsUndecidedPackageAllowed } from '../context/SiteContext';
 import { t } from '../i18n/messages';
@@ -240,7 +241,8 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setSubmitError(undefined);
     try {
       const marketing = await beginConversion();
-      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body });
+      const captchaToken = readCaptchaToken();
+      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body, ...(captchaToken === undefined ? {} : { captchaToken }) });
       trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
       setConfirmationHold(result.hold ?? undefined);
@@ -255,6 +257,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       setSubmitError(describeError(error));
       return 'failed';
     } finally {
+      spendCaptchaToken();
       setIsSubmitting(false);
     }
   }

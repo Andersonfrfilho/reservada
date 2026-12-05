@@ -26,7 +26,7 @@ import { createLogger } from '@/shared/logging/logger';
 
 import { guardOverlap } from './guardOverlap';
 import { buildTerms, recordHoldConversion, scheduleExpiry } from './holdTerms';
-import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest, isQuoteRequest } from './holdGuards';
+import { assertHoldLimit, assertNetworkHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest, isQuoteRequest } from './holdGuards';
 import type { ReservationChannel, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -137,6 +137,7 @@ export class PlaceHoldService {
         return await database.transaction(async (transaction) => {
           const now = this.injectedNow();
           await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
+          if (params.channel === 'site') await assertNetworkHoldLimit({ executor: transaction, tenantId: params.tenantId, ip: params.ip, maximum: rules.maxActiveHoldsPerIp, now });
           sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler });
           const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
           createdId = created.id;

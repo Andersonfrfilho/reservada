@@ -29,9 +29,24 @@ o que a encerra.
   Quem conhece um código e digita o contato de terceiros descobre que aquele contato usou o desconto.
 - **Por que aceito (pedido do dono):** o hóspede via o desconto aplicado na estimativa e só era recusado ao enviar; agora o aviso vem
   na hora, no campo do cupom. O dado revelado é só "este contato já usou o cupom", sem nome, valor ou datas; a cotação com cupom
-  tem o mesmo limite apertado da conferência de cupom (`couponLimiter`, por IP). Sem `contact` (ou com telefone/e-mail incompletos)
+  tem o mesmo limite apertado da conferência de cupom (`couponLimiter`, por IP) e, com contato, mais um de 10 por hora por IP
+  (`couponWithContactLimiter`, 2026-12-05), os dois contados no Postgres (não zeram com reinício nem variam por instância). Sem `contact` (ou com telefone/e-mail incompletos)
   a cotação continua igual a de antes e a recusa do cupom digitado segue idêntica a de cupom inválido.
 - **Revisar se:** o desconto passar a ter valor alto, o código for público e muito divulgado, ou o limite por IP for relaxado.
+
+### 2026-12-05 — Revisão do fluxo de pagamento (o que foi fechado e o que sobra)
+
+- **Rota de status** (`GET /v1/public/:slug/reservation-requests/:code/status`): só leitura, exige o token HMAC daquela reserva (4 h);
+  token de outra reserva, forjado, vencido ou com sobra no fim = 404 igual ao de código inexistente; não há outro verbo na rota. O
+  formato do token agora é conferido por inteiro (`<segundos>.<64 hex>`). Teste: `paymentSecurityGuards.test.ts`.
+- **Limites persistentes:** pedido de reserva, status do pagamento, cupom (conferência, cotação e captação) contam em
+  `rate_limit_buckets` (chave só como SHA-256, janela fixa alinhada ao relógio). Os demais limites seguem em memória.
+- **Agenda bloqueada sem pagar:** pré-reserva do site dura 60 min por padrão e cada conexão (IP) mantém no máximo
+  `bookingRules.maxActiveHoldsPerIp` (padrão 4) pré-reservas do site aguardando pagamento, além do limite por contato.
+- **Captcha opcional:** Cloudflare Turnstile no formulário de reserva quando `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` existem.
+  Token recusado = 400; Cloudflare fora do ar deixa passar (log + Sentry), porque o hóspede não pode perder a reserva por um terceiro.
+- **Sobra:** quem troca de IP (rede móvel, VPN) ainda consegue segurar datas por 60 min com vários telefones; o captcha ligado é a
+  defesa para isso. O teto por IP pode atingir uma família ou escritório atrás do mesmo IP (o dono ajusta no painel).
 
 ### 2026-12-03 — Resposta do vínculo de conta distingue telefone e e-mail já cadastrados
 

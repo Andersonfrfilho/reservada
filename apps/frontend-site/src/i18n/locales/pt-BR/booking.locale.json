@@ -88,7 +88,11 @@
     "holidayLegend": "Feriado",
     "tapDate": "Toque na data",
     "clear": "Limpar",
-    "done": "Pronto"
+    "done": "Pronto",
+    "startLabel": "entrada",
+    "endLabel": "saída",
+    "startableLegend": "Dia de entrada",
+    "packageLegend": "Faz parte do pacote (estadia e saída)"
   },
   "dishes": {
     "ageRule": "Só para maiores de {age}",

@@ -66,3 +66,25 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? t('stay.calendar.startDaysOnly') : '',
   };
 }
+
+const PACKAGE_DAY_LOOKBACK = 14;
+
+// Days between `from` and `to` that some valid arrival covers: the nights after an entry day up to its fixed end (the
+// departure included), or any of the next two weeks when the guest picks the length. The calendar shows them as part of
+// the package instead of greyed out, so "only Wednesday to Friday" stops reading as "only those days are available".
+export function packageDaysIn(params: { readonly startRule: StartRule; readonly from: Date; readonly to: Date; readonly isStartOk: (date: Date) => boolean }): ReadonlySet<string> {
+  const { startRule, from, to, isStartOk } = params;
+  const days = new Set<string>();
+  for (let start = addDaysLocal(from, -PACKAGE_DAY_LOOKBACK); start <= to; start = addDaysLocal(start, 1)) {
+    if (!isStartOk(start)) continue;
+    const end = startRule.endFor(start) ?? addDaysLocal(start, PACKAGE_DAY_LOOKBACK);
+    for (let day = addDaysLocal(start, 1); day <= end; day = addDaysLocal(day, 1)) {
+      if (day >= from && day <= to) days.add(toIso(day));
+    }
+  }
+  return days;
+}
+
+function addDaysLocal(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}

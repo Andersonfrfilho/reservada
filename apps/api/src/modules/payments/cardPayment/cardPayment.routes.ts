@@ -13,6 +13,8 @@ import { NotFoundError } from '@/shared/errors/AppError';
 const TAG = 'Pagamentos';
 // Card testing is the attack here: few attempts per IP and per reservation, counted in Postgres (every instance sees the same total).
 const ipLimiter = createPersistentRateLimiter({ scope: 'public.card-payment-ip', limit: 10, windowMs: 10 * 60_000 });
+// Listing, choosing and removing saved cards: generous for a person, a wall for a script walking card ids.
+const savedCardsLimiter = createPersistentRateLimiter({ scope: 'public.saved-cards-guest', limit: 60, windowMs: 10 * 60_000 });
 const reservationLimiter = createPersistentRateLimiter({ scope: 'public.card-payment-reservation', limit: 6, windowMs: 10 * 60_000 });
 
 const digits = (value: string): string => value.replace(/\D/g, '');
@@ -101,6 +103,7 @@ export function buildCardPaymentRoutes(dependencies: {
       method: 'GET', path: '/v1/public/:slug/guests/me/cards', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Meus cartões salvos (bandeira e final, nunca o número)',
       handler: async (context) => {
         const principal = await guestOf(context);
+        await savedCardsLimiter.consume(`${principal.tenantId}:${principal.guestId}`);
         return { data: await cardPayments.listCards({ tenantId: principal.tenantId, guestAccountId: principal.guestId }) };
       },
     }),
@@ -108,6 +111,7 @@ export function buildCardPaymentRoutes(dependencies: {
       method: 'PUT', path: '/v1/public/:slug/guests/me/cards/:cardId/default', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Usar este cartão salvo por padrão',
       handler: async (context) => {
         const principal = await guestOf(context);
+        await savedCardsLimiter.consume(`${principal.tenantId}:${principal.guestId}`);
         return { data: await cardPayments.setDefaultCard({ tenantId: principal.tenantId, guestAccountId: principal.guestId, cardId: cardIdOf(context) }) };
       },
     }),
@@ -115,6 +119,7 @@ export function buildCardPaymentRoutes(dependencies: {
       method: 'DELETE', path: '/v1/public/:slug/guests/me/cards/:cardId', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Remover um cartão salvo',
       handler: async (context) => {
         const principal = await guestOf(context);
+        await savedCardsLimiter.consume(`${principal.tenantId}:${principal.guestId}`);
         await cardPayments.removeCard({ tenantId: principal.tenantId, guestAccountId: principal.guestId, cardId: cardIdOf(context), ip: context.ip });
         return { status: 204 };
       },

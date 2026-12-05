@@ -99,6 +99,14 @@ export class CardPaymentService {
     return this.withSavedCardErrors(() => this.dependencies.savedCards.setDefaultCard({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), cardId: params.cardId }));
   }
 
+  // Every saved card of the person, of any provider (the account is being erased): the sealed token goes with the row.
+  async removeAllCards(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<number> {
+    const scope = { tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId) };
+    const cards = await this.dependencies.savedCards.listCards(scope);
+    for (const card of cards) await this.dependencies.savedCards.removeCard({ ...scope, cardId: card.id });
+    return cards.length;
+  }
+
   async removeCard(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cardId: string; readonly ip: string }): Promise<void> {
     await this.withSavedCardErrors(() => this.dependencies.savedCards.removeCard({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), cardId: params.cardId }));
     await recordAudit({ executor: this.dependencies.database, tenantId: params.tenantId, actorKind: AUDIT_ACTOR.GUEST, actorId: undefined, ip: params.ip, action: AUDIT_ACTION.GUEST_SAVED_CARD_REMOVED, targetKind: 'guest_account', targetId: params.guestAccountId, metadata: {} })

@@ -592,6 +592,15 @@ describe('card typed on the site: paid there, never stored', () => {
     expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${third.body.code}/payment/saved-card`, ip: 'card-save-4', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
     const removedRows = await database.execute<{ token: string | null }>(sql`SELECT token FROM payment.saved_cards WHERE id = ${savedCard.id}`);
     expect(removedRows[0]?.token).toBeNull();
+
+    // Asking to erase the account takes every saved card at once, without waiting for the team.
+    const resaved = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${third.body.code}/payment/card`, ip: 'card-save-5', headers: { cookie: ownerCookie }, body: { ...cardBody({ token: '', number: APPROVED_CARD }), saveCard: true } });
+    expect(resaved.status).toBe(200);
+    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(1);
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/data-deletion-request`, ip: 'card-save-6', headers: { cookie: ownerCookie } })).status).toBe(201);
+    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(0);
+    const erased = await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM payment.saved_cards WHERE token IS NOT NULL`);
+    expect(erased[0]?.count).toBe(0);
   });
 
   test('a Pix reservation has no card to pay; the boleto view brings its bar code and no Asaas page', async () => {

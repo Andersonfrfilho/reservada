@@ -97,6 +97,13 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   } satisfies StayQuoteBody) : undefined);
   const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
   form.setOfferedPaymentMethods(offeredPaymentMethods({ quote, isBoletoAllowed: guest === undefined }));
+  // A code the quote refused for this contact (already used, out of date) is not sent: the booking goes ahead at the full price the summary shows.
+  const isCouponRefused = quote?.status === 'priced' && quote.coupon?.status === 'invalid';
+  form.setAppliedCouponCode(quotedCouponCode !== '' && !isCouponRefused ? quotedCouponCode : '');
+  function removeCoupon(): void {
+    form.setField('couponCode', '');
+    setCouponPercent(undefined);
+  }
   const securityDeposit = holdOutcome !== 'request' && quote?.status === 'priced' ? quote.securityDeposit ?? undefined : undefined;
   form.setSecurityDepositTermRequired(securityDeposit !== undefined);
   const isEvent = values.kind === 'event';
@@ -238,7 +245,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} isBoletoAllowed={guest === undefined} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} isBoletoAllowed={guest === undefined} onRemoveCoupon={removeCoupon} />
                   <CaptchaField />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">

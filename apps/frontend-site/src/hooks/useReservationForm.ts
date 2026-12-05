@@ -88,6 +88,8 @@ export type ReservationFormState = {
   readonly setPricing: (pricing: PackagePricing | undefined) => void;
   // The ways to pay the latest quote offers: only one of them is ever sent.
   readonly setOfferedPaymentMethods: (methods: readonly PayMethod[]) => void;
+  // The coupon to send: only one the guest applied and the latest quote did not refuse. A code merely sitting in the field (restored, half typed) is never sent.
+  readonly setAppliedCouponCode: (code: string) => void;
   readonly setSecurityDepositTermRequired: (isRequired: boolean) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
@@ -108,6 +110,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   const limitsRef = useRef<PartyLimits>({});
   const pricingRef = useRef<PackagePricing | undefined>(undefined);
   const offeredMethodsRef = useRef<readonly PayMethod[]>([]);
+  const appliedCouponRef = useRef('');
   // The quote says the stay falls inside the cancellation deadline: the deposit term must be ticked before sending.
   const isTermRequiredRef = useRef(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -208,7 +211,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       notes: values.notes.trim(),
       ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
       ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
-      ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
+      ...(appliedCouponRef.current === '' ? {} : { couponCode: appliedCouponRef.current }),
       ...(values.payInFull ? { payInFull: true } : {}),
       ...paymentMethodBody(effectivePaymentMethod({ chosen: values.paymentMethod, offered: offeredMethodsRef.current })),
       ...(values.securityDepositTermVersion === '' ? {} : { securityDepositTermVersion: values.securityDepositTermVersion }),
@@ -289,6 +292,6 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setAppliedCouponCode: (code) => { appliedCouponRef.current = code; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

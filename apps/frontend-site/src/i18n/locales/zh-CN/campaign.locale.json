@@ -19,6 +19,8 @@
     "checking": "验证中…",
     "apply": "使用",
     "applied": "优惠券已使用：{percent}%折扣。最终价格由团队确认。",
+    "remove": "移除优惠券",
+    "notApplied": "此预订不适用该折扣，将按下方显示的原价继续。",
     "launchOption": "使用 {percent}% 开业折扣",
     "launchHint": "我们使用您在上方已填写的 WhatsApp、电子邮件和姓名。",
     "launchMissing": "请先在上方填写 WhatsApp 和电子邮件，以使用折扣。",

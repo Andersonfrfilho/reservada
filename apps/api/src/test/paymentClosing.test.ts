@@ -71,10 +71,10 @@ beforeAll(async () => {
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, environment.DEFAULT_TENANT_SLUG)))[0]?.id ?? '';
 
   // Paid hold with an offer and a coupon: 1.000 list, 100 offer, 90 coupon, 810 charged by Pix.
-  const withBoth = await sale({ day: '2021-03-02', packageName: 'Chalé', listPriceCents: 100_000, offerName: 'Semana fraca', offerDiscountCents: 10_000, couponCode: 'veinha10', couponDiscountCents: 9_000, paymentTotalCents: 81_000 });
+  const withBoth = await sale({ day: '2021-03-02', packageName: 'Chalé', listPriceCents: 100_000, offerName: 'Semana fraca', offerDiscountCents: 10_000, couponCode: 'promo10', couponDiscountCents: 9_000, paymentTotalCents: 81_000 });
   await charge({ reservationId: withBoth, day: '2021-03-02', amountCents: 81_000 });
   // Same coupon in another case, paid by card, then partly refunded (100 back).
-  const withCoupon = await sale({ day: '2021-03-03', packageName: 'Chalé', listPriceCents: 50_000, couponCode: 'VEINHA10', couponDiscountCents: 5_000, paymentTotalCents: 45_000 });
+  const withCoupon = await sale({ day: '2021-03-03', packageName: 'Chalé', listPriceCents: 50_000, couponCode: 'PROMO10', couponDiscountCents: 5_000, paymentTotalCents: 45_000 });
   const cardCharge = await charge({ reservationId: withCoupon, day: '2021-03-03', amountCents: 45_000, kind: 'payment_link', refundedCents: 10_000 });
   await refund({ chargeId: cardCharge, day: '2021-03-03', amountCents: 10_000 });
   // No discount, paid at the desk in cash, in the second week.
@@ -91,7 +91,7 @@ beforeAll(async () => {
   await database.insert(auditEvents).values({ tenantId, actorKind: 'staff', action: 'reservation.refund_step', targetKind: 'reservation', targetId: plain,
     metadata: { origin: 'panel', chargeId: depositCharge, step: 'retained', retainedCents: 30_000, reason: 'Toalha danificada' }, createdAt: at('2021-03-12') });
   // Out of the period: never counted.
-  const outside = await sale({ day: '2021-04-02', listPriceCents: 99_000, couponCode: 'VEINHA10', couponDiscountCents: 9_900, paymentTotalCents: 89_100 });
+  const outside = await sale({ day: '2021-04-02', listPriceCents: 99_000, couponCode: 'PROMO10', couponDiscountCents: 9_900, paymentTotalCents: 89_100 });
   await charge({ reservationId: outside, day: '2021-04-02', amountCents: 89_100 });
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -117,7 +117,7 @@ describe('the closing report', () => {
   test('each coupon and offer with its uses and cost, and each package', async () => {
     const closing = await closingOf('day');
     expect(closing.coupons).toEqual([
-      { code: 'VEINHA10', count: 2, grossCents: 150_000, discountCents: 14_000, netCents: 126_000 },
+      { code: 'PROMO10', count: 2, grossCents: 150_000, discountCents: 14_000, netCents: 126_000 },
       { code: 'LANCAMENTO', count: 1, grossCents: 20_000, discountCents: 2_000, netCents: 18_000 },
     ]);
     expect(closing.offers).toEqual([{ name: 'Semana fraca', count: 1, discountCents: 10_000 }]);
@@ -153,7 +153,7 @@ describe('the closing report', () => {
     expect(csv.headers.get('content-disposition')).toContain(`fechamento-${FROM}-a-${TO}.csv`);
     const text = await csv.text();
     expect(text).toContain('Seção;Item;Quantidade;Venda bruta');
-    expect(text).toContain('Cupom;VEINHA10;2;1500,00;;140,00;1260,00');
+    expect(text).toContain('Cupom;PROMO10;2;1500,00;;140,00;1260,00');
     expect(text).toContain('Recebido por forma;Pix;1;;;;;810,00');
     expect((await exportOf('xlsx')).status).toBe(200);
     const exported = await database.select({ metadata: auditEvents.metadata }).from(auditEvents).where(eq(auditEvents.action, 'list.exported'));

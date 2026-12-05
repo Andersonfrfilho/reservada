@@ -29,6 +29,8 @@ export type ReservationFormValues = {
   readonly securityDepositTermVersion: string;
   // The guest pays the whole total now instead of the deposit (only offered with a paid hold).
   readonly payInFull: boolean;
+  // How the guest pays the hold (Pix, card or boleto); empty = the first way the quote offers.
+  readonly paymentMethod: '' | 'pix' | 'card' | 'boleto';
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };

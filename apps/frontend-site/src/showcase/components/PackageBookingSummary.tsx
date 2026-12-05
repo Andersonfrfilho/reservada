@@ -18,7 +18,12 @@ import { Price } from './Price';
 
 type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined;
   // The guest pays the whole total now instead of the deposit; the choice is offered only when a balance would remain.
-  readonly isPayingInFull?: boolean | undefined; readonly onPayInFullChange?: ((isFull: boolean) => void) | undefined };
+  readonly isPayingInFull?: boolean | undefined; readonly onPayInFullChange?: ((isFull: boolean) => void) | undefined;
+  // The way to pay the hold; a boleto needs the CPF typed on the form, so a signed-in guest (no CPF on the form) is not offered it.
+  readonly paymentMethod?: PayMethod | undefined; readonly onPaymentMethodChange?: ((method: PayMethod) => void) | undefined; readonly isBoletoAllowed?: boolean | undefined };
+
+type PayMethod = 'pix' | 'card' | 'boleto';
+const METHOD_ICON: Readonly<Record<PayMethod, 'qr' | 'credit-card' | 'receipt'>> = { pix: 'qr', card: 'credit-card', boleto: 'receipt' };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
@@ -28,7 +33,7 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
 }
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange, paymentMethod, onPaymentMethodChange, isBoletoAllowed = true }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
   const timeZone = useCompanyTimeZone();
@@ -42,9 +47,11 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const itemized = checkIn === '' || quote?.status !== 'priced' ? undefined : estimatePrice({
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
+  const methods: readonly PayMethod[] = quote?.status !== 'priced' ? [] : (quote.paymentMethods ?? []).filter((method) => method !== 'boleto' || isBoletoAllowed);
+  const chosenMethod: PayMethod | undefined = paymentMethod !== undefined && methods.includes(paymentMethod) ? paymentMethod : methods[0];
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents, balanceDueOn: quote.balanceDueOn ?? null,
-    deadline: formatHoldDeadline({ expiresAt: quote.holdExpiresAt, timeZone }),
+    deadline: formatHoldDeadline({ expiresAt: chosenMethod === 'boleto' ? quote.boletoHoldExpiresAt ?? quote.holdExpiresAt : quote.holdExpiresAt, timeZone }),
     isPrepaid: isPrepaidSite && quote.willHold,
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
@@ -84,6 +91,18 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
             <legend>{t('reservation.packageSummary.table.payChoiceLegend')}</legend>
             <label className={isFull ? '' : 'is-selected'}><input type="radio" name="payInFull" checked={!isFull} onChange={() => onPayInFullChange(false)} /><span>{t('reservation.packageSummary.table.payDeposit', { amount: formatCurrencyCents(estimate.depositCents) })}</span></label>
             <label className={isFull ? 'is-selected' : ''}><input type="radio" name="payInFull" checked={isFull} onChange={() => onPayInFullChange(true)} /><span>{t('reservation.packageSummary.table.payFull', { amount: formatCurrencyCents(estimate.finalCents) })}</span></label>
+          </fieldset>
+        ) : null}
+        {estimate?.isPrepaid && methods.length > 1 && onPaymentMethodChange !== undefined ? (
+          <fieldset className="pay-choice pay-methods">
+            <legend>{t('reservation.packageSummary.table.methodLegend')}</legend>
+            {methods.map((method) => (
+              <label key={method} className={method === chosenMethod ? 'is-selected' : ''}>
+                <input type="radio" name="paymentMethod" checked={method === chosenMethod} onChange={() => onPaymentMethodChange(method)} />
+                <Icon name={METHOD_ICON[method]} />
+                <span>{t(`reservation.packageSummary.table.method.${method}`)}</span>
+              </label>
+            ))}
           </fieldset>
         ) : null}
         {notes.map((note) => <p className="summary-table-note" key={note}>{note}</p>)}

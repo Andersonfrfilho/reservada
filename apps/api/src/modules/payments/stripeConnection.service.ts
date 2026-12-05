@@ -70,6 +70,8 @@ export class StripeConnectionService {
     private readonly vault: PaymentConnectionVault,
     private readonly providerFetch?: FetchLike,
     private readonly now: () => Date = () => new Date(),
+    // Pins `Stripe-Version`; empty keeps the version the provider package pins.
+    private readonly apiVersion?: string,
   ) {}
 
   async getSummary(tenantId: string): Promise<StripeConnectionSummary> {
@@ -151,7 +153,7 @@ export class StripeConnectionService {
       this.vault.open({ tenantId, sealed: row.sealedSecretKey, field: 'stripeSecretKey' }),
       row.sealedWebhookSecret ? this.vault.open({ tenantId, sealed: row.sealedWebhookSecret, field: 'stripeWebhookSecret' }) : Promise.resolve(''),
     ]);
-    return { secretKey, webhookSecret, ...(this.providerFetch ? { fetch: this.providerFetch } : {}) };
+    return { secretKey, webhookSecret, ...(this.apiVersion ? { apiVersion: this.apiVersion } : {}), ...(this.providerFetch ? { fetch: this.providerFetch } : {}) };
   }
 
   private async findRow(tenantId: string): Promise<ConnectionRow | undefined> {
@@ -162,7 +164,7 @@ export class StripeConnectionService {
   private async probe(secretKey: string): Promise<PaymentConnectionTestStatus> {
     try {
       const response = await (this.providerFetch ?? globalThis.fetch)(`${STRIPE_API_URL}${PROBE_PATH}`, {
-        method: 'GET', headers: { authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        method: 'GET', headers: { authorization: `Bearer ${secretKey}`, ...(this.apiVersion ? { 'stripe-version': this.apiVersion } : {}) }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
       });
       await response.body?.cancel().catch(() => undefined);
       if (response.ok) return PAYMENT_CONNECTION_TEST_STATUS.VALID;

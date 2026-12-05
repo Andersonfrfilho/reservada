@@ -32,6 +32,8 @@
 .showcase .range-tab.is-active { border-color: var(--teal-dark); background: var(--surface, #fff); box-shadow: 0 0 0 4px var(--teal-tint); }
 .showcase .range-tab:disabled { opacity: 0.55; cursor: not-allowed; }
 .showcase .month-nav { display: flex; gap: 6px; }
+.showcase .month-bar { display: none; }
+.showcase .legends.is-inline { display: none; }
 .showcase .popover-title { color: var(--teal-deep); }
 .showcase .quick-picks { display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
 .showcase .quick-picks::-webkit-scrollbar { display: none; }
@@ -109,7 +111,28 @@
   .showcase .popover-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 1190; background: rgba(8, 40, 40, 0.55); animation: fade-scrim 0.25s ease; }
   .showcase .date-popover { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 1200; width: auto; max-width: none; max-height: 88dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 24px; animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
   .showcase .month { width: 100%; }
-  .showcase .popover-foot { position: sticky; bottom: -24px; background: var(--surface, #fff); padding-bottom: 8px; }
+  .showcase .popover-foot { position: sticky; bottom: -24px; z-index: 5; background: var(--surface, #fff); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -12px 16px -14px rgba(8, 40, 40, 0.45); }
+  .showcase .date-popover .months { padding-bottom: 8px; touch-action: pan-y; }
+  /* Phone: the month turns from a bar right above its own grid (arrows, title, swipe), never from beside the date fields. */
+  .showcase .date-popover { display: flex; flex-direction: column; }
+  .showcase .date-popover .popover-head .month-nav { display: none; }
+  .showcase .date-popover .month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
+  .showcase .date-popover .month-bar strong { flex: 1; text-align: center; font-size: 1.05rem; color: var(--teal-deep); }
+  .showcase .date-popover .month-bar strong::first-letter { text-transform: uppercase; }
+  .showcase .date-popover .month-bar .icon-button { flex: none; width: 44px; height: 44px; }
+  .showcase .date-popover .month h3 { display: none; }
+  /* Same height for every month (6 weeks), so the page does not jump and nothing below moves under a finger. */
+  .showcase .date-popover .month-grid { grid-template-rows: auto repeat(6, 42px); }
+  /* The calendar comes first; season notes and shortcuts follow it, the footer closes the sheet. */
+  .showcase .date-popover .season-notes { order: 2; }
+  .showcase .date-popover .quick-picks { order: 3; margin-top: 12px; }
+  .showcase .date-popover .popover-foot { order: 4; }
+  /* The legend lives right under the grid and scrolls with it; the fixed footer keeps only the summary and the buttons. */
+  .showcase .date-popover .legends.is-inline { display: flex; order: 1; margin-top: 10px; font-size: 0.78rem; }
+  .showcase .date-popover .popover-foot .legends { display: none; }
+  .showcase .date-popover .is-end-note { order: 2; margin: 10px 0 0; }
+  .showcase .date-popover .popover-foot { gap: 8px; margin-top: 12px; padding-top: 10px; }
+  .showcase .date-popover .popover-foot > strong:empty { display: none; }
   .showcase .foot-actions { width: 100%; }
   .showcase .foot-actions .btn { flex: 1; }
   .showcase .range-tab strong { font-size: 0.92rem; }

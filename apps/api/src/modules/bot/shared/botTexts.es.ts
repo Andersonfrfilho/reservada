@@ -86,6 +86,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   package_search_intro: 'Para mostrar solo los paquetes que caben en tu grupo, necesito dos datos: la fecha y cuántas personas 😊 El equipo confirma la disponibilidad después.',
   package_smaller_party_note: 'Acomoda de {{minimumGuests}} a {{capacity}} personas; el valor es el del paquete.',
   package_none_fit: 'No tenemos un paquete para ese número de personas 😕 ¿Quieres hablar con el equipo para ver qué se puede hacer?',
+  package_none_fit_alternative: 'Para esas fechas el paquete libre más grande es {{packageName}}, para hasta {{capacity}} personas. Para {{guests}} personas, el equipo puede ver si se pueden combinar varios paquetes 💛',
   menu_site_link: 'Aquí está nuestra vitrina, con fotos, valores y detalles de todo 🌿 Toca el botón 👇',
   catalog_link: '¿Quieres ver fotos y todos los detalles? Toca el botón 👇',
   goodbye: '¡Fue un placer, {{contactFirstName}}! 🌿 Cuando lo necesites, solo envía un hola: la asistente atiende las 24 horas.\n\n{{statusAgora}}\n🕗 Equipo: {{horarioAtendimento}}',

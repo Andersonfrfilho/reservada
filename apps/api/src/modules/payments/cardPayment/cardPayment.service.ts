@@ -53,6 +53,8 @@ type Dependencies = {
   readonly cardPortOf?: ((config: AsaasProviderConfig) => CardPaymentPort) | undefined;
   readonly linkRemoverOf?: ((config: AsaasProviderConfig) => PaymentLinkRemover) | undefined;
   readonly now?: (() => Date) | undefined;
+  // True when the company charges cards through another provider (Stripe): the cards saved with Asaas cannot pay there, so the guest is not offered them.
+  readonly isCardElsewhere?: ((tenantId: string) => Promise<boolean>) | undefined;
 };
 
 class CardPaymentError extends DomainError {}
@@ -92,6 +94,7 @@ export class CardPaymentService {
 
   // The guest's saved cards for the current provider, the default first. Never the token.
   async listCards(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<SavedCardView[]> {
+    if ((await this.dependencies.isCardElsewhere?.(params.tenantId)) === true) return [];
     return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), provider: PAYMENT_PROVIDER.ASAAS });
   }
 

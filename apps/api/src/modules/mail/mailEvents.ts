@@ -32,6 +32,8 @@ type RegisterParams = {
   readonly realtimeHub: RealtimeHub;
   readonly database: Database;
   readonly loadReservation: (reservationId: string) => Promise<ReservationRow | undefined>;
+  // Beside the confirmation e-mail: the WhatsApp with the link to create the password (queued once per reservation; the queue applies the 24-hour rule).
+  readonly onConfirmed?: ((row: ReservationRow) => Promise<unknown>) | undefined;
 };
 
 // Every key carries the reservation (and, for dates, the change counter), so a repeated event or a restart never sends the same e-mail twice.
@@ -87,6 +89,7 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   if (!row || row.tenantId !== params.tenantId || row.requestType === 'quote') return;
   if (row.status === 'confirmed') {
     await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, dedupeSuffix: 'confirmed', buttons: 'location' });
+    await params.onConfirmed?.(row).catch((error: unknown) => logger.warn('account link WhatsApp not queued', { error: describeError(error) }));
     return;
   }
   if (row.status === 'payment_confirming') {

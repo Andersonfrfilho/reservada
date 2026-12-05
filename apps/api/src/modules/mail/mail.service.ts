@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { EmailLogo } from '@adatechnology/notification-contracts';
 import type { NotificationModule } from '@adatechnology/notification-module';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
@@ -27,7 +27,8 @@ import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
 import { isNotificationDedupeConflict } from './dedupeConflict';
 import { findMailAddress } from './mailAddress';
-import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
+import { describeHoldPayment } from './mailPaymentDetails';
+import { buildMailContact, buildSystemHtmlVariables, placeUrlOf, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
 import { describeAccountInvite, describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
 
@@ -70,7 +71,8 @@ export type MailServiceDependencies = {
   // The meals line of the confirmation e-mail (the text edited in Robô → Textos); undefined when the company has no menu.
   readonly describeMealsOffer?: (params: { readonly tenantId: string; readonly menuUrl: string; readonly guestAreaUrl: string }) => Promise<string | undefined>;
   readonly describePackagePrice?: (params: { readonly tenantId: string; readonly packageId: string; readonly locale: SiteLocale }) => Promise<string | undefined>;
-  readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
+  // The header drawing as it goes in the e-mail (PNG) and its display size, so the image keeps its proportion.
+  readonly findLogo: (params: { readonly tenantId: string }) => Promise<{ readonly mime: string; readonly width: number; readonly height: number } | undefined>;
 };
 
 export type GuestReservationMailParams = {
@@ -88,6 +90,8 @@ export function describeReservationDates(row: { readonly checkIn: string; readon
 // Sends through the notification module (template, dedupe, preferences, suppression, delivery history); this class only fills the variables.
 export class MailService {
   private readonly ensuredTenants = new Set<string>();
+  // Set by the guest password service (it sends through this class): the "create your password" link of a guest account, undefined when it already has one.
+  passwordSetupLinkOf?: (params: { readonly tenantId: string; readonly guestId: string; readonly email: string }) => Promise<string | undefined>;
   private readonly recipients: ReturnType<typeof createMailRecipientResolver>;
 
   constructor(private readonly dependencies: MailServiceDependencies) {
@@ -104,16 +108,24 @@ export class MailService {
     if (!row) throw new NotFoundError('Reserva');
     if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
     if (params.onlyIfStatus && row.status !== params.onlyIfStatus) return;
+    const dedupeKey = `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`;
+    // A repeat of a mail already queued stops here: building it again would issue a new password link and void the one already sent.
+    if (await this.isAlreadyQueued({ tenantId: params.tenantId, dedupeKey })) return;
     const tenant = await this.dependencies.tenants.findById(params.tenantId);
     const locale = await this.localeOf({ tenantId: params.tenantId, recipientId: row.id });
     const texts = mailTextsOf(locale);
     const settings = tenant.siteSettings;
     const buttons: MailButton[] = [];
-    if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
+    const placeUrl = placeUrlOf(settings.location);
+    // The confirmation opens the way into the guest area first: the guest of an account with no password gets the single-use link to create it.
+    const access = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? await this.confirmationAccess({ row, locale }) : undefined;
+    if (access?.isPrimary) buttons.push(access.button);
+    if (params.buttons === 'location' && placeUrl) buttons.push({ label: 'Como chegar', url: placeUrl });
     if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
     const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
     if (params.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
-    else buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+    else if (access && !access.isPrimary) buttons.push(access.button);
+    else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
     const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
       ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
     // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
@@ -121,7 +133,9 @@ export class MailService {
       ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
     const variables = {
       ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
+      ...(access?.text ? { accountInviteText: access.text } : {}),
       ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
+      ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED ? describeHoldPayment({ row, locale }) : {}),
       ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
       guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
       reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
@@ -129,12 +143,17 @@ export class MailService {
     try {
       await this.send({
         tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
-        dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
+        dedupeKey,
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
       });
     } catch (error: unknown) {
       if (!isNotificationDedupeConflict(error)) throw error;
     }
+  }
+
+  private async isAlreadyQueued(params: { readonly tenantId: string; readonly dedupeKey: string }): Promise<boolean> {
+    const rows = await this.dependencies.database.execute(sql`SELECT 1 FROM notification.notifications WHERE company_id = ${params.tenantId} AND dedupe_key = ${params.dedupeKey} LIMIT 1`) as unknown as unknown[];
+    return rows.length > 0;
   }
 
   // The receipt of an advance order, to the e-mail the orderer gave (site table / stay orders and the robot), with the button to create or open the guest account.
@@ -163,6 +182,21 @@ export class MailService {
         dedupeKey: `mail:${MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED}:${order.id}`,
       });
     });
+  }
+
+  // What the confirmation offers to enter the guest area: the account of the booking with no password gets the link to create it (72 hours, single use);
+  // no account yet, the invitation to create one with this e-mail; an account with a password, just the way in.
+  private async confirmationAccess(params: { readonly row: typeof reservations.$inferSelect; readonly locale: SiteLocale }): Promise<{ readonly button: MailButton; readonly isPrimary: boolean; readonly text?: string } | undefined> {
+    const { row, locale } = params;
+    if (!row.guestEmail) return undefined;
+    const texts = mailTextsOf(locale);
+    if (row.guestAccountId) {
+      const link = await this.passwordSetupLinkOf?.({ tenantId: row.tenantId, guestId: row.guestAccountId, email: row.guestEmail }).catch(() => undefined);
+      if (link) return { button: { label: 'Criar minha senha', url: link }, isPrimary: true, text: texts.accountInvite.setPassword.replace('{code}', row.code) };
+      return { button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) }, isPrimary: false };
+    }
+    const invite = await this.buildAccountButton({ tenantId: row.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row });
+    return { button: invite.button, isPrimary: !invite.hasAccount, text: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) };
   }
 
   // "Criar minha conta" until the address has an account, then "Acessar minha área". A reservation not yet on an account travels in the link as a single-use claim; the site opens sign-up with the address filled in.
@@ -240,8 +274,8 @@ export class MailService {
     const locale = params.locale ?? await this.localeOf({ tenantId: params.tenantId, recipientId: params.recipientId });
     const tenant = await tenants.findById(params.tenantId);
     const brandColor = safeBrandColor(tenant.siteSettings.theme?.primaryColor);
-    const logoMediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
-    const logoMime = logoMediaId ? await this.dependencies.findLogoMime({ tenantId: tenant.id, mediaId: logoMediaId }) : undefined;
+    const logoImage = await this.dependencies.findLogo({ tenantId: tenant.id }).catch(() => undefined);
+    const logoMime = logoImage?.mime;
     const logo: EmailLogo = logoMime ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' };
     const assetBase = { secret: environment.JWT_SECRET, baseUrl: environment.PUBLIC_BASE_URL };
     await notification.useCases.sendNotification.execute({
@@ -250,7 +284,7 @@ export class MailService {
       payload: {
         tenantName: tenant.name, ...params.variables,
         ...buildSystemHtmlVariables({
-          templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables, locale,
+          templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, logoSize: logoImage ? { width: logoImage.width, height: logoImage.height } : undefined, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables, locale,
           contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: this.siteUrl('/'), address: await findMailAddress({ database: this.dependencies.database, tenantId: params.tenantId }) }),
         }),
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),

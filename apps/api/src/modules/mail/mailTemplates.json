@@ -157,6 +157,11 @@
     "name": "guestAreaUrl",
     "description": "Link da Área do hóspede no site",
     "example": "https://reservada.exemplo.com.br/conta"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Linha sob os botões: convite para criar a senha (link de 72 horas, uso único) ou a conta, ou o acesso à área do hóspede",
+    "example": "Crie sua senha para acessar a reserva RES-2031 na sua área do hóspede."
    }
   ],
   "calendar": true,
@@ -341,6 +346,62 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-received",
+  "file": "guest-payment-received.html",
+  "label": "E-mail: pagamento recebido",
+  "description": "Enviado ao hóspede quando o pagamento da reserva (sinal, total ou saldo) compensa no Asaas: mostra o valor pago, o saldo que falta e o vencimento.",
+  "subject": "Pagamento recebido da reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "paidAmount",
+    "description": "Valor pago agora",
+    "example": "R$ 1.050,00"
+   },
+   {
+    "name": "balanceAmount",
+    "description": "Saldo que falta pagar (vazio quando a reserva está paga)",
+    "example": "R$ 1.050,00"
+   },
+   {
+    "name": "balanceDueDate",
+    "description": "Vencimento do saldo",
+    "example": "qui, 07/01/2027"
    }
   ],
   "calendar": false,

@@ -92,7 +92,10 @@
     "repeat": "Repita a senha",
     "mismatch": "As duas senhas precisam ser iguais.",
     "done": "Senha alterada. Entre com a nova senha.",
-    "save": "Salvar nova senha"
+    "save": "Salvar nova senha",
+    "createHeading": "Crie sua senha",
+    "createSave": "Criar senha",
+    "createDone": "Senha criada. Entre com seu e-mail ou telefone e a nova senha."
   },
   "activation": {
     "emailSent": "Enviamos um link para o seu e-mail. Se não achar, olhe também o spam.",
@@ -180,5 +183,14 @@
     "done": "Pronto. Você não vai mais receber essas mensagens.",
     "invalidLink": "Este link não vale mais. Fale com a equipe se quiser parar de receber as mensagens.",
     "backToSite": "Voltar ao site"
+  },
+  "newLink": {
+    "title": "Receber um novo link",
+    "lead": "Este link não vale mais: ele expira e só pode ser usado uma vez. Informe seu e-mail ou telefone e mandamos um novo para o e-mail da sua conta.",
+    "identifier": "E-mail ou telefone",
+    "submit": "Receber novo link",
+    "sent": "Se houver uma conta com esses dados e um e-mail cadastrado, o novo link chega em alguns minutos. Confira também a caixa de spam.",
+    "offer": "Prefere receber um link no e-mail para criar a senha?",
+    "offerButton": "Receber link por e-mail"
   }
 }

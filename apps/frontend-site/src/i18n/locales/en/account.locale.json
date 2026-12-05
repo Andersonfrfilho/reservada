@@ -92,7 +92,10 @@
     "repeat": "Repeat the password",
     "mismatch": "The two passwords must match.",
     "done": "Password changed. Sign in with your new password.",
-    "save": "Save new password"
+    "save": "Save new password",
+    "createHeading": "Create your password",
+    "createSave": "Create password",
+    "createDone": "Password created. Sign in with your e-mail or phone and the new password."
   },
   "activation": {
     "emailSent": "We sent a link to your email. If you cannot find it, check your spam folder too.",
@@ -180,5 +183,14 @@
     "done": "Done. You will no longer receive these messages.",
     "invalidLink": "This link is no longer valid. Contact the team if you want to stop receiving these messages.",
     "backToSite": "Back to the website"
+  },
+  "newLink": {
+    "title": "Get a new link",
+    "lead": "This link no longer works: it expires and can be used only once. Enter your e-mail or phone and we will send a new one to your account e-mail.",
+    "identifier": "E-mail or phone",
+    "submit": "Get a new link",
+    "sent": "If there is an account with these details and an e-mail on it, the new link arrives in a few minutes. Check your spam folder too.",
+    "offer": "Would you rather get a link by e-mail to create your password?",
+    "offerButton": "Get a link by e-mail"
   }
 }

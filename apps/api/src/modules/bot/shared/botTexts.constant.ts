@@ -405,6 +405,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'O estorno do pagamento da sua reserva *{{reservationCode}}* foi feito ✅\n\nO valor volta pela mesma forma de pagamento; no cartão, pode aparecer em até duas faturas. Qualquer dúvida, é só responder aqui.',
     placeholders: ['{{reservationCode}}'],
   },
+  reservation_account_link: {
+    label: 'Reserva confirmada: link para criar a senha',
+    description: 'Enviado ao hóspede quando a reserva é confirmada e a conta dele ainda não tem senha. Só dentro das 24 horas desde a última mensagem dele no número oficial (fora disso, pela linha de pós-venda, se houver; senão vai só o e-mail). {{reservationCode}} é o código; {{accountLink}}, o link de uso único que vale 72 horas.',
+    defaultBody: 'Sua reserva *{{reservationCode}}* está confirmada ✅\n\nCrie sua senha para acompanhar tudo na sua área do hóspede: {{accountLink}}\n\nO link vale por 72 horas e só pode ser usado uma vez. Depois disso, é só pedir um novo na tela de entrar do site.',
+    placeholders: ['{{reservationCode}}', '{{accountLink}}'],
+  },
   reservation_hold_expired: {
     label: 'Pré-reserva paga: prazo encerrado',
     description: 'Enviado uma vez ao hóspede quando o prazo do sinal termina sem pagamento e as datas voltam a ficar livres. {{reservationCode}} é o código da reserva; {{bookingUrl}}, o link do site para reservar de novo.',

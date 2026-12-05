@@ -5,12 +5,14 @@ export type FakeAsaasRequest = { readonly method: string; readonly path: string;
 // `ok`: answers like the account would; `down`: 503 on everything; `rejects`: 400 when a customer or payment is created.
 export type FakeAsaasMode = 'ok' | 'down' | 'rejects';
 
-type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string | null; dueDate: string; invoiceUrl: string; bankSlipUrl: string; paymentLink?: string };
+type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string | null; dueDate: string; invoiceUrl: string; bankSlipUrl: string; paymentLink?: string; creditCard?: { creditCardNumber: string; creditCardBrand: string; creditCardToken: string } };
 type StoredLink = { id: string; url: string; billingType: string; value: number; endDate: string; externalReference: string };
 
 export const FAKE_PIX_PAYLOAD = '00020126580014br.gov.bcb.pix0136FAKE-PIX-COPY-AND-PASTE-FOR-TESTS5204000053039865802BR';
 // A Luhn-valid number the fake card network refuses (the refusal text carries digits, which must never reach the guest).
 export const FAKE_REFUSED_CARD = '4000000000000002';
+// A saved-card token the fake card network refuses (the card was cancelled after it was saved).
+export const FAKE_REFUSED_TOKEN = 'tok_refused';
 export const FAKE_BOLETO_LINE = '34191.79001 01043.510047 91020.150008 5 99990000100000';
 const JSON_HEADERS = { 'content-type': 'application/json;charset=utf-8' };
 
@@ -96,8 +98,14 @@ export function startFakeAsaas() {
       const card = body['creditCard'] as Record<string, unknown> | undefined;
       if (card && card['number'] === FAKE_REFUSED_CARD) return Response.json({ errors: [{ code: 'invalid_creditCard', description: 'Transação não autorizada. Cartão 4000 0000 0000 0002 recusado pelo emissor.' }] }, { status: 400 });
       const id = `pay_fake_${payments.size + 1}`;
+      const cardToken = typeof body['creditCardToken'] === 'string' ? body['creditCardToken'] : undefined;
+      if (cardToken === FAKE_REFUSED_TOKEN) return Response.json({ errors: [{ code: 'invalid_creditCard', description: 'Transação não autorizada pelo emissor.' }] }, { status: 400 });
+      // Like the real API, a card payment brings the token back (the brand and last 4 digits of what was typed, or of the token's card).
+      const creditCard = card ? { creditCardNumber: String(card['number']).slice(-4), creditCardBrand: 'MASTERCARD', creditCardToken: `tok_fake_${String(card['number']).slice(-4)}_${payments.size + 1}` }
+        : cardToken ? { creditCardNumber: '8829', creditCardBrand: 'MASTERCARD', creditCardToken: cardToken } : undefined;
       const payment: StoredPayment = {
-        id, status: card ? 'CONFIRMED' : 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
+        ...(creditCard ? { creditCard } : {}),
+        id, status: card || cardToken ? 'CONFIRMED' : 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
         invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf`,
       };
       payments.set(id, payment);

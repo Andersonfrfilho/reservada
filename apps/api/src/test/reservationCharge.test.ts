@@ -523,7 +523,7 @@ describe('card typed on the site: paid there, never stored', () => {
     fakeAsaas.clear();
     const approved = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) });
     expect(approved.status).toBe(200);
-    expect(dataOf<{ outcome: string }>(approved.body)).toEqual({ outcome: 'approved' });
+    expect(dataOf<{ outcome: string; savedCard: unknown }>(approved.body)).toEqual({ outcome: 'approved', savedCard: null });
     const [charge] = await chargesOf(reservationId);
     const sent = fakeAsaas.lastBodyOf('/payments');
     expect(sent).toMatchObject({ billingType: 'CREDIT_CARD', value: (charge?.amount_cents ?? 0) / 100, externalReference: `reservation:${reservationId}#${charge?.idempotency_key}`, remoteIp: 'card-1' });
@@ -533,9 +533,65 @@ describe('card typed on the site: paid there, never stored', () => {
     expect((await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) })).status).toBe(200);
     expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
     const audit = await database.execute<{ metadata: unknown }>(sql`SELECT metadata FROM audit_events WHERE target_id = ${reservationId} AND action = 'reservation.card_payment_on_site' ORDER BY created_at`);
-    expect(audit.map((row) => row.metadata)).toEqual([{ outcome: 'refused' }, { outcome: 'approved' }, { outcome: 'approved' }]);
+    expect(audit.map((row) => row.metadata)).toEqual([{ outcome: 'refused', savedCard: false }, { outcome: 'approved', savedCard: false }, { outcome: 'approved', savedCard: false }]);
     const leaks = await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM audit_events WHERE metadata::text LIKE ${`%${APPROVED_CARD.slice(-8)}%`}`);
     expect(leaks[0]?.count).toBe(0);
+  });
+
+  test('saving the card: only for the signed-in owner; the next purchase pays with it by default, without the number; removing it ends it', async () => {
+    await connectAsaas();
+    const owner = { phone: '(00) 97777-2001', cpf: buildValidCpf(7101), ip: 'card-save-a', name: 'Hospede Do Cartao' };
+    const stranger = { phone: '(00) 97777-2002', cpf: buildValidCpf(7102), ip: 'card-save-b', name: 'Hospede Sem Cartao' };
+    const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
+    const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
+    const cards = (cookie: string | undefined) => context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/cards`, ip: 'card-save-list', ...(cookie ? { headers: { cookie } } : {}) });
+
+    // Without a session the box is ignored: the card is charged and nothing is saved.
+    const anonymous = await siteHold({ method: 'card' });
+    const anonymousCode = (await holdOf(anonymous)).body.code;
+    const anonymousToken = (dataOf<{ statusToken: string }>(anonymous.body)).statusToken;
+    const paidAnonymously = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${anonymousCode}/payment/card`, ip: 'card-save-0', body: { ...cardBody({ token: anonymousToken, number: APPROVED_CARD }), saveCard: true } });
+    expect(paidAnonymously.status).toBe(200);
+    expect(dataOf<{ savedCard: unknown }>(paidAnonymously.body).savedCard).toBeNull();
+    expect((await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM payment.saved_cards`))[0]?.count).toBe(0);
+
+    const first = await siteHold({ method: 'card', cookie: ownerCookie });
+    const { body: firstBody } = await holdOf(first);
+    const firstToken = (dataOf<{ statusToken: string }>(first.body)).statusToken;
+
+    // Signed in, paying the hold just made: the card is saved and becomes the default.
+    const saved = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${firstBody.code}/payment/card`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { ...cardBody({ token: firstToken, number: APPROVED_CARD }), saveCard: true } });
+    expect(saved.status).toBe(200);
+    const savedCard = dataOf<{ savedCard: { id: string; last4: string; brand: string; isDefault: boolean } }>(saved.body).savedCard;
+    expect(savedCard).toMatchObject({ last4: '8829', brand: 'mastercard', isDefault: true });
+    const listed = await cards(ownerCookie);
+    expect(listed.status).toBe(200);
+    expect(JSON.stringify(listed.body)).not.toContain('tok_fake');
+    expect(dataOf<{ id: string }[]>(listed.body).map((card) => card.id)).toEqual([savedCard.id]);
+    expect(dataOf<unknown[]>((await cards(strangerCookie)).body)).toHaveLength(0);
+    expect((await cards(undefined)).status).toBe(401);
+    // The token is sealed in the database, never in clear.
+    const rows = await database.execute<{ token: string }>(sql`SELECT token FROM payment.saved_cards`);
+    expect(rows.every((row) => !row.token.includes('tok_fake'))).toBe(true);
+
+    // Next purchase from "Minha conta": the saved card pays without number, CVV or document.
+    const second = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
+    fakeAsaas.clear();
+    const savedPath = `/v1/public/${SLUG}/guests/me/reservations/${second.body.code}/payment/saved-card`;
+    expect((await context.request({ method: 'POST', path: savedPath, ip: 'card-save-2', headers: { cookie: strangerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
+    const paid = await context.request({ method: 'POST', path: savedPath, ip: 'card-save-2', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } });
+    expect(paid.status).toBe(200);
+    expect(fakeAsaas.lastBodyOf('/payments')).toMatchObject({ billingType: 'CREDIT_CARD', creditCardToken: expect.stringMatching(/^tok_fake_8829/) });
+    expect(fakeAsaas.lastBodyOf('/payments')?.['creditCard']).toBeUndefined();
+
+    // A stranger cannot remove it; the owner can, and then it no longer pays.
+    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-3', headers: { cookie: strangerCookie } })).status).toBe(404);
+    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-3', headers: { cookie: ownerCookie } })).status).toBe(204);
+    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(0);
+    const third = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${third.body.code}/payment/saved-card`, ip: 'card-save-4', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
+    const removedRows = await database.execute<{ token: string | null }>(sql`SELECT token FROM payment.saved_cards WHERE id = ${savedCard.id}`);
+    expect(removedRows[0]?.token).toBeNull();
   });
 
   test('a Pix reservation has no card to pay; the boleto view brings its bar code and no Asaas page', async () => {

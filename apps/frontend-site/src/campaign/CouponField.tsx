@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
@@ -19,7 +19,7 @@ type CouponFieldProps = {
   readonly contact: LaunchContact;
   // Without a price on screen the automatic discount cannot be called applied: the team takes it into the value it confirms.
   readonly isPriceShown: boolean;
-  // A refusal the server anchored on the coupon (e.g. already used by this person).
+  // A refusal the server anchored on the coupon (e.g. already used by this person): the code is then not applied, whatever the check said.
   readonly error?: string | undefined;
 };
 
@@ -30,6 +30,12 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
   const campaign = useCampaign();
   const [check, setCheck] = useState<Check>({ status: 'idle' });
   const [isFromOption, setIsFromOption] = useState(false);
+  // Cleared from outside (the remove button of the booking summary): the check of the old code no longer holds.
+  useEffect(() => {
+    if (value !== '') return;
+    setCheck({ status: 'idle' });
+    setIsFromOption(false);
+  }, [value]);
   if (campaign === undefined) return null;
 
   function handleChange(raw: string): void {
@@ -63,6 +69,8 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
     handleChange('');
   }
 
+  // The quote (or the send) refused a code the check had accepted: it is not applied, and the booking goes ahead at the full price.
+  const isRefused = error !== undefined && check.status === 'valid';
   // A typed code wins: the option is only offered while the field is empty (or holds the code the option itself brought).
   const canOffer = campaign.capturesLeads && (value === '' || isFromOption);
   return (
@@ -73,8 +81,12 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
           <input id={id} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} value={value} aria-invalid={check.status === 'invalid'} aria-describedby={`${id}Error`}
             onChange={(event) => handleChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void handleApply(); } }} />
           <button type="button" className="btn btn-ghost" disabled={value === '' || check.status === 'checking'} aria-busy={check.status === 'checking'} onClick={() => void handleApply()}>{check.status === 'checking' ? t('campaign.coupon.checking') : t('campaign.coupon.apply')}</button>
+          {value === '' ? null : (
+            <button type="button" className="btn btn-ghost coupon-field-remove" aria-label={t('campaign.coupon.remove')} title={t('campaign.coupon.remove')} onClick={handleRemove}><Icon name="x" /></button>
+          )}
         </div>
-        {check.status === 'valid' && <p className="coupon-field-status is-valid" role="status">{t('campaign.coupon.applied', { percent: check.percent })}</p>}
+        {check.status === 'valid' && !isRefused && <p className="coupon-field-status is-valid" role="status">{t('campaign.coupon.applied', { percent: check.percent })}</p>}
+        {isRefused && <p className="coupon-field-status" role="status">{t('campaign.coupon.notApplied')}</p>}
       </div>
     </PortalField>
     {canOffer && <LaunchDiscountOption campaign={campaign} contact={contact} isApplied={isFromOption && check.status === 'valid'} onGranted={handleGranted} onRemove={handleRemove} />}

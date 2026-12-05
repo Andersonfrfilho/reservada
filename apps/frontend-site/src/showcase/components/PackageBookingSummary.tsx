@@ -21,7 +21,9 @@ type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly 
   // The guest pays the whole total now instead of the deposit; the choice is offered only when a balance would remain.
   readonly isPayingInFull?: boolean | undefined; readonly onPayInFullChange?: ((isFull: boolean) => void) | undefined;
   // The way to pay the hold; a boleto needs the CPF typed on the form, so a signed-in guest (no CPF on the form) is not offered it.
-  readonly paymentMethod?: PayMethod | undefined; readonly onPaymentMethodChange?: ((method: PayMethod) => void) | undefined; readonly isBoletoAllowed?: boolean | undefined };
+  readonly paymentMethod?: PayMethod | undefined; readonly onPaymentMethodChange?: ((method: PayMethod) => void) | undefined; readonly isBoletoAllowed?: boolean | undefined;
+  // Takes the coupon off (the total is quoted again without it); offered on the discount line while a coupon is applied.
+  readonly onRemoveCoupon?: (() => void) | undefined };
 
 const METHOD_ICON: Readonly<Record<PayMethod, 'qr' | 'credit-card' | 'receipt'>> = { pix: 'qr', card: 'credit-card', boleto: 'receipt' };
 
@@ -33,7 +35,7 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
 }
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange, paymentMethod, onPaymentMethodChange, isBoletoAllowed = true }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isPayingInFull = false, onPayInFullChange, paymentMethod, onPaymentMethodChange, isBoletoAllowed = true, onRemoveCoupon }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
   const timeZone = useCompanyTimeZone();
@@ -58,6 +60,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const isPaymentMissing = isPrepaidSite && quote?.status === 'on_request';
   if (schedule === '' && estimate === undefined) return null;
   const discountCents = estimate === undefined ? 0 : Math.max(0, estimate.totalCents - estimate.finalCents);
+  const canRemoveCoupon = onRemoveCoupon !== undefined && quote?.status === 'priced' && quote.coupon?.status === 'applied';
   const guests = party === undefined ? '' : [t('reservation.packageSummary.table.adults', { n: party.adults }), party.children > 0 ? t('reservation.packageSummary.table.children', { n: party.children }) : ''].filter((part) => part !== '').join(' · ');
   const canChoose = estimate !== undefined && estimate.isPrepaid && estimate.finalCents > estimate.depositCents;
   // The company charges the whole total when booking (no deposit): the same lines as paying in full, with no choice to make.
@@ -76,7 +79,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
             {guests === '' ? null : <tr><th scope="row">{t('reservation.packageSummary.table.guests')}</th><td>{guests}</td></tr>}
             {estimate?.lines?.map((line, index) => <tr key={index}><th scope="row">{line.label}</th><td><Price cents={line.cents} /></td></tr>)}
             {estimate === undefined ? null : <>
-              {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}</th><td>−<Price cents={discountCents} /></td></tr> : null}
+              {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}{canRemoveCoupon ? <> <button type="button" className="summary-remove-coupon" onClick={onRemoveCoupon}>{t('campaign.coupon.remove')}</button></> : null}</th><td>−<Price cents={discountCents} /></td></tr> : null}
               <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.total')}</th><td><Price cents={estimate.finalCents} /></td></tr>
               {estimate.isPrepaid ? <>
                 <tr className="is-deposit"><th scope="row">{isFull ? t('reservation.packageSummary.table.paidNow') : t('reservation.packageSummary.table.deposit')}</th><td><Price cents={isFull ? estimate.finalCents : estimate.depositCents} /></td></tr>

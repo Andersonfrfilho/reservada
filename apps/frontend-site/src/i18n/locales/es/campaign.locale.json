@@ -19,6 +19,8 @@
     "checking": "Comprobando…",
     "apply": "Aplicar",
     "applied": "Cupón aplicado: {percent}% de descuento. El equipo confirma el valor final.",
+    "remove": "Quitar cupón",
+    "notApplied": "El descuento no se aplica a esta reserva. Sigue con el valor completo que se muestra abajo.",
     "launchOption": "Aplicar el {percent}% de inauguración",
     "launchHint": "Usamos el WhatsApp, el e-mail y el nombre que ya completaste arriba.",
     "launchMissing": "Completa tu WhatsApp y e-mail arriba para aplicar el descuento.",

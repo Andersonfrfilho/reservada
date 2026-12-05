@@ -19,6 +19,8 @@
     "checking": "Checking…",
     "apply": "Apply",
     "applied": "Coupon applied: {percent}% off. Our team confirms the final price.",
+    "remove": "Remove coupon",
+    "notApplied": "The discount does not apply to this booking. It goes ahead at the full price shown below.",
     "launchOption": "Apply the {percent}% opening discount",
     "launchHint": "We use the WhatsApp, e-mail and name you already filled in above.",
     "launchMissing": "Fill in your WhatsApp and e-mail above to apply the discount.",

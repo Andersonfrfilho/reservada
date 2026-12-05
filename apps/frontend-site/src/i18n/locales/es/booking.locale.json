@@ -87,6 +87,8 @@
     "suggestions": "Sugerencias de fechas",
     "seasonNotices": "Avisos de temporada",
     "holidayLegend": "Feriado",
+    "startLabel": "inicio",
+    "startableLegend": "Disponible para entrada",
     "struckLegend": "Atenuado: no es día de inicio",
     "tapDate": "Toca la fecha",
     "clear": "Limpiar",

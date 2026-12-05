@@ -29,6 +29,8 @@ type DateRangeMonthProps = {
   // Company calendar: a closed date (struck through, with its reason) and what to say about a day (season, day off).
   readonly isClosed?: (date: Date) => boolean;
   readonly describeDay?: (date: Date) => string | undefined;
+  // Fixed-length packages: the end a start implies, so hovering a start day previews the whole stay (Friday to Sunday).
+  readonly previewEnd?: (date: Date) => Date | undefined;
 };
 
 function isSameDay(first: Date | undefined, second: Date | undefined): boolean {
@@ -45,14 +47,17 @@ function bandOf(date: Date, checkIn: Date | undefined, end: Date | undefined): s
   return '';
 }
 
-function buildClassName(date: Date, selection: DateRangeSelection, end: Date | undefined): string {
+function buildClassName(date: Date, selection: DateRangeSelection, end: Date | undefined, isHoverPreview: boolean): string {
   const { checkIn, checkOut, hover } = selection;
   const classes = ['day'];
   if (findHoliday(date) !== undefined) classes.push('is-holiday');
   if (isSameDay(date, today())) classes.push('is-today');
   if (isSameDay(date, checkIn)) classes.push('is-start');
   if (isSameDay(date, checkOut)) classes.push('is-end');
-  if (checkOut === undefined && end !== undefined) classes.push('is-preview');
+  if (checkOut === undefined && end !== undefined && (checkIn !== undefined || isHoverPreview)) classes.push('is-preview');
+  // Short stays (a weekend): every night is marked as a circle, not only the two ends, so the three days read at a glance.
+  const first = checkIn ?? (isHoverPreview ? hover : undefined);
+  if (first !== undefined && end !== undefined && date > first && date < end && diffInDays(first, end) <= 4) classes.push('is-in-stay');
   const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
   if (isPreviewEnd) classes.push('is-preview-end');
   return classes.join(' ');
@@ -64,19 +69,23 @@ function buildTip(date: Date, isHeld: boolean, note: string | undefined): string
   return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
-function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
+function DayButton({ date, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
   const { checkIn, checkOut, hover, focusDate } = selection;
-  const end = checkOut ?? (hover !== undefined && checkIn !== undefined && hover > checkIn ? hover : undefined);
+  const hoverEnd = checkIn === undefined && hover !== undefined && previewEnd !== undefined && hover >= today() && !(isHeld?.(hover) ?? false) && !(isClosed?.(hover) ?? false) && !(isBlocked?.(hover) ?? false) ? previewEnd(hover) : undefined;
+  const bandStart = checkIn ?? (hoverEnd === undefined ? undefined : hover);
+  const end = checkOut ?? (hoverEnd ?? (hover !== undefined && checkIn !== undefined && hover > checkIn ? hover : undefined));
   const holiday = findHoliday(date);
   const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
-  const band = bandOf(date, checkIn, end);
+  const band = bandOf(date, bandStart, end);
   const held = isHeld?.(date) ?? false;
   const closed = isClosed?.(date) ?? false;
   const note = describeDay?.(date);
   const isHard = date < today() || held || closed;
   const isRefused = !isHard && (isBlocked?.(date) ?? false);
+  const isStartable = !isHard && !isRefused && isBlocked !== undefined;
   return (
-    <button type="button" className={`${buildClassName(date, selection, end)}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+    <button type="button" className={`${buildClassName(date, selection, end, hoverEnd !== undefined)}${isStartable ? ' is-startable' : ''}${held ? ' is-held' : ''}${closed ? ' is-closed' : ''}${isRefused ? ' is-refused' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+      data-start-label={isSameDay(date, checkIn) ? t('booking.dates.startLabel') : undefined}
       data-nights={isPreviewEnd && checkIn !== undefined ? t('booking.dates.nights', { count: diffInDays(checkIn, date) }) : undefined}
       data-tip={buildTip(date, held, note)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : t('booking.dates.dayLabelHoliday', { name: holiday })}${held ? t('booking.dates.dayLabelHeld') : ''}${note === undefined ? '' : `, ${note}`}`}
       aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}
@@ -98,7 +107,7 @@ function HolidayNotes({ monthStart }: { readonly monthStart: Date }): ReactNode 
 }
 
 // The prototype's buildMonth: day grid with range band, holiday ring and the month's holiday notes.
-export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay }: DateRangeMonthProps): ReactNode {
+export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHover, isHeld, isBlocked, isClosed, describeDay, previewEnd }: DateRangeMonthProps): ReactNode {
   const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const title = formatDateValue(monthStart, { month: 'long', year: 'numeric' });
   const weekdayHeaders = weekdayNames('narrow');
@@ -110,7 +119,7 @@ export function DateRangeMonth({ monthStart, selection, onPick, onRefused, onHov
         {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} className="day-blank" />)}
         {Array.from({ length: total }, (_, index) => (
           <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} {...(onRefused ? { onRefused } : {})} onHover={onHover} {...(isHeld ? { isHeld } : {})} {...(isBlocked ? { isBlocked } : {})}
-            {...(isClosed ? { isClosed } : {})} {...(describeDay ? { describeDay } : {})} />
+            {...(isClosed ? { isClosed } : {})} {...(describeDay ? { describeDay } : {})} {...(previewEnd ? { previewEnd } : {})} />
         ))}
       </div>
       <HolidayNotes monthStart={monthStart} />

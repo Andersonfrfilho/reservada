@@ -64,10 +64,12 @@
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
 .showcase .day:disabled, .showcase .day.is-refused { color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
-.showcase .day.is-refused { opacity: 0.5; }
+.showcase .day.is-refused { opacity: 1; color: color-mix(in srgb, var(--ink) 48%, var(--surface, #fff)); font-weight: 500; }
+.showcase .day.is-startable > span { background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 800; color: var(--ink); }
 .showcase .day.is-refused > span { text-decoration: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { text-decoration: none; }
-.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--disabled-fg); opacity: 0.5; }
+.showcase .struck-sample { font-style: normal; font-size: 0.72rem; font-weight: 500; color: color-mix(in srgb, var(--ink) 48%, var(--surface, #fff)); }
+.showcase .startable-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--ink); background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); }
 .showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
 .showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
@@ -145,3 +147,11 @@
 .showcase .typed-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .showcase .typed-dates .typed-date { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
 .showcase .typed-dates .typed-date > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Weekend stay: the nights between the ends are filled circles too, and the start day says so. */
+.showcase .day.is-in-stay > span { background: color-mix(in srgb, var(--teal) 55%, var(--surface, #fff)); color: var(--on-primary, #fff); }
+.showcase .day.is-start::after { content: attr(data-start-label); position: absolute; left: 50%; bottom: -2px; z-index: 2; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: var(--ink); color: var(--surface, #fff); font-size: 0.58rem; font-weight: 800; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+/* A slim, quiet scrollbar for the date sheet and the booking dialog (the default one was heavy next to the calendar). */
+.showcase .date-popover, .showcase .portal-dialog { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent; }
+.showcase .date-popover::-webkit-scrollbar, .showcase .portal-dialog::-webkit-scrollbar { width: 6px; }
+.showcase .date-popover::-webkit-scrollbar-thumb, .showcase .portal-dialog::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 6px; }

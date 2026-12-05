@@ -174,7 +174,8 @@ describe('push', () => {
   });
 
   test('the handler sends ONE call with every linked room, a year ahead, nights taken closed', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    // The push starts at today in the company's time zone, which is behind UTC in the evening.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
     const taken = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
     const takenEnd = new Date(Date.now() + 42 * 86_400_000).toISOString().slice(0, 10);
     await insertReservation({ packageId: packageA, checkIn: taken, checkOut: takenEnd, status: 'awaiting_payment' }).catch(() => undefined);

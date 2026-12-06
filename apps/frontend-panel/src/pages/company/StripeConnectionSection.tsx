@@ -108,7 +108,7 @@ export function StripeConnectionSection(): ReactNode {
       <h2 id="company-stripe-connection">Conexão com a Stripe</h2>
       <p className="hint">Cobra Pix, boleto e cartão (com Apple Pay e Google Pay) direto na página. O dinheiro cai na conta Stripe da empresa; as chaves ficam guardadas cifradas e nunca voltam para a tela.</p>
       <ConnectionStatus connection={connection} />
-      {connection.isConfigured ? <WebhookAddress webhookUrl={connection.webhookUrl} /> : null}
+      <WebhookAddress webhookUrl={connection.webhookUrl} />
       <div className="reservada-payments">
         <PaymentsProvider>
           <ProviderConnectionForm key={`${connection.isConfigured ? 'connected' : 'disconnected'}-${formVersion}`} providerName="Stripe" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />

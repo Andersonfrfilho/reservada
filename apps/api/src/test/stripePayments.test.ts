@@ -89,6 +89,11 @@ describe('Stripe connection per company', () => {
     expect(await database.select().from(companyStripeConnections)).toHaveLength(0);
   });
 
+  test('shows the webhook address before anything is saved', async () => {
+    const empty = await context.request({ method: 'GET', path: PATH, token: ownerToken });
+    expect(dataOf<Summary>(empty.body)).toMatchObject({ isConfigured: false, webhookUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/v1/webhooks/payments/stripe/${tenantId}` });
+  });
+
   test('saves sealed, tests with a read, and only then it charges', async () => {
     const saved = await context.request({ method: 'PUT', path: PATH, token: ownerToken, body: { secretKey: FAKE_STRIPE_SECRET_KEY, publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, webhookSecret: FAKE_STRIPE_WEBHOOK_SECRET } });
     expect(saved.status).toBe(200);

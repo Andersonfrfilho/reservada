@@ -6,7 +6,7 @@ export type PaymentConnectionTestStatus = 'valid' | 'rejected' | 'unreachable';
 
 // Metadata only: the server never sends the secret key or the webhook secret (the publishable key is public by design).
 export type StripeConnection =
-  | { readonly isConfigured: false }
+  | { readonly isConfigured: false; readonly webhookUrl: string }
   | {
     readonly isConfigured: true;
     readonly environment: PaymentConnectionEnvironment;

@@ -3,13 +3,13 @@ import { describe, expect, test } from 'bun:test';
 
 import { buildGoogleCalendarLink, buildOutlookCalendarLink } from '@/modules/mail/reservationCalendarLinks';
 
-const stay = { code: 'RES-1', title: 'Sítio · Chalé', description: '2 pessoas. Reserva RES-1.', location: 'Sítio, Cidade', checkIn: '2026-12-11', checkOut: '2026-12-13', reservedTime: null };
+const stay = { code: 'RES-1', title: 'Pousada Exemplo · Chalé', description: '2 pessoas. Reserva RES-1.', location: 'Pousada Exemplo, Cidade', checkIn: '2026-12-11', checkOut: '2026-12-13', reservedTime: null };
 
 describe('calendar links of a reservation', () => {
   test('a stay is all-day and ends the day after the check-out day', () => {
     const google = new URL(buildGoogleCalendarLink(stay));
     expect(google.searchParams.get('dates')).toBe('20261211/20261214');
-    expect(google.searchParams.get('text')).toBe('Sítio · Chalé');
+    expect(google.searchParams.get('text')).toBe('Pousada Exemplo · Chalé');
     const outlook = new URL(buildOutlookCalendarLink(stay));
     expect(outlook.searchParams.get('allday')).toBe('true');
     expect(outlook.searchParams.get('startdt')).toBe('2026-12-11');

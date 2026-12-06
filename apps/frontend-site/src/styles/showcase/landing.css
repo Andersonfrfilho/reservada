@@ -180,3 +180,4 @@
 
 .showcase .nav-sheet-preferences { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .showcase .nav-sheet .nav-sheet-preferences .language-switcher { margin-top: 0; }
+.showcase .account-link.is-signed-in { background: var(--teal-dark); color: var(--on-primary, #fff); border-color: var(--teal-dark); font-weight: 800; font-size: 1.05rem; }

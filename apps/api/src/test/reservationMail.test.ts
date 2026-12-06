@@ -91,6 +91,9 @@ describe('mails around a reservation', () => {
     const confirmed = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Reserva ${code} confirmada`));
     const attachment = (confirmed.attachments as { filename: string; url: string; contentType: string }[]).find((candidate) => candidate.filename === 'reserva.ics');
     expect(attachment).toMatchObject({ filename: 'reserva.ics', contentType: 'text/calendar' });
+    expect(confirmed.html).toContain('calendar.google.com/calendar/render?action=TEMPLATE');
+    expect(confirmed.html).toContain('outlook.live.com/calendar/0/deeplink/compose');
+    expect(confirmed.html).not.toContain(guest.guestEmail);
     const path = (attachment?.url ?? '').replace(/^https?:\/\/[^/]+/, '');
     const ics = await context.application.router.handle(new Request(`http://localhost${path}`), 'ics-ip');
     expect(ics?.status).toBe(200);

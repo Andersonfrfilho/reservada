@@ -19,3 +19,10 @@ export function stripCountryCode(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   return digits.length > 11 && digits.startsWith('55') ? digits.slice(2) : digits;
 }
+
+// Display form of a stored phone: "+55 (16) 99305-6772" (Brazilian numbers, with or without the country code); anything else is shown as stored.
+export function formatPhoneDisplay(phone: string): string {
+  const national = stripCountryCode(phone);
+  if (national.length !== 10 && national.length !== 11) return phone;
+  return `+55 ${maskPhone(national)}`;
+}

@@ -30,6 +30,7 @@
     "platform": "Reservada platform — a solution by [[link]]"
   },
   "stays": {
+    "reserveAgain": "Book again",
     "kind": {
       "lodging": "Lodging request",
       "event": "Event request",

@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "我的账户 — {siteName}",
+    "reserveAgainShort": "返回网站",
     "backToSite": "返回 {siteName} 网站",
     "logout": "退出登录",
     "checkingSession": "正在验证您的登录状态…",

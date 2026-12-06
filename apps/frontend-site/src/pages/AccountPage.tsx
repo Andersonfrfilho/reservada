@@ -33,6 +33,9 @@ export function AccountPage(): ReactNode {
           <BrandImage variant="mark" alt="" /><span>{siteName}</span>
         </Link>
         {guest !== undefined && (
+          <Link className="btn btn-ghost btn-small account-back" to="/#hospedagem"><Icon name="arrow-left" /><span>{t('account.page.reserveAgainShort')}</span></Link>
+        )}
+        {guest !== undefined && (
           <button type="button" className="btn btn-ghost btn-small" onClick={() => void logout()}><Icon name="log-out" /><span>{t('account.page.logout')}</span></button>
         )}
       </header>

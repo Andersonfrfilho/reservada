@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { Link } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GuestOrder } from '../../api/types';
@@ -137,7 +138,7 @@ export function AccountBookings(): ReactNode {
   if (state.status === 'loading') return <p className="showcase-state" role="status">{t('showcase.stays.loading')}</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
-  const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => offer.title === item.packageName)?.photos[0]?.src;
+  const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => (item.packageId !== null && offer.id === item.packageId) || offer.title === item.packageName)?.photos[0]?.src;
   const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
   const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
   if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
@@ -147,6 +148,7 @@ export function AccountBookings(): ReactNode {
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
       {editingCompanions !== undefined && <GuestCompanionsDialog stay={editingCompanions} onClose={() => setEditingCompanions(undefined)} onSaved={() => setReloadCount((count) => count + 1)} />}
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
+      <p className="stay-reserve-again"><Link className="btn btn-primary btn-small" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link></p>
       {upcoming.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>

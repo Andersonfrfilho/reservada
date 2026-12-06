@@ -169,3 +169,6 @@
 
 /* "Receber link por e-mail" under the password setup form. */
 .auth-alternative { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.showcase .account-header { flex-wrap: wrap; }
+.showcase .account-header .account-back { margin-left: auto; }
+.showcase .stay-reserve-again { margin: 0 0 12px; }

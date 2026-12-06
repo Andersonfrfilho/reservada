@@ -408,6 +408,34 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(staff.charges[0]).toMatchObject({ purpose: 'deposit', kind: 'pix', amountCents: (await rowOf(pending.reservationId))?.depositCents });
   });
 
+  test('the guest pays their own pending request: it becomes a hold with a charge; a stranger or a started stay is refused', async () => {
+    await connectStripe();
+    const owner = { phone: '(00) 97777-3101', cpf: buildValidCpf(7301), ip: 'pay-pending-a', name: 'Hospede Que Paga' };
+    const stranger = { phone: '(00) 97777-3102', cpf: buildValidCpf(7302), ip: 'pay-pending-b', name: 'Hospede De Fora' };
+    const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
+    const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
+    const pending = await holdOf(await siteHold({ cookie: ownerCookie }));
+    expect(pending.body.status).toBe('pending');
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
+    const path = `/v1/public/${SLUG}/guests/me/reservations/${pending.body.code}/payment/start`;
+    expect((await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: strangerCookie }, body: { paymentMethod: 'pix' } })).status).toBe(404);
+    const started = await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: { paymentMethod: 'pix' } });
+    expect(started.status).toBe(200);
+    expect(dataOf<{ status: string }>(started.body).status).toBe('awaiting_payment');
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${pending.reservationId}/payment`, token: ownerToken })).body);
+    expect(staff.state).toBe('ready');
+    // A second tap finds no pending request any more.
+    expect((await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: { paymentMethod: 'pix' } })).status).toBe(400);
+    // A request whose entry date already came cannot be paid: it would hold dates in the past.
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
+    const old = await holdOf(await siteHold({ cookie: ownerCookie }));
+    await database.update(reservations).set({ checkIn: '2020-01-01', checkOut: '2020-01-03' }).where(eq(reservations.id, old.reservationId));
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
+    const late = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${old.body.code}/payment/start`, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: {} });
+    expect(late.status).toBe(400);
+  });
+
   test('ids only: nothing of the guest reaches a log line or a job', async () => {
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));

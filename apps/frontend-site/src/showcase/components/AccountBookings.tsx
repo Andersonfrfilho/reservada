@@ -22,6 +22,9 @@ import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
 import { StayPayment } from './StayPayment';
+import { StayPayNow } from './StayPayNow';
+import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { todayIso } from '../../lib/format';
 import { StaySecurityDeposit } from './StaySecurityDeposit';
 import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
@@ -62,12 +65,15 @@ type StayCardProps = {
 function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
   const timeZone = useCompanyTimeZone();
+  const isPrepaid = useIsPrepaidBooking();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
   const countdown = UPCOMING.includes(item.status) ? describeCountdown({ checkIn: item.checkIn, checkOut: item.checkOut, now: new Date() }) : undefined;
   const title = item.packageName ?? t(KIND_TITLE_KEY[item.kind]);
   const isTable = item.kind === 'restaurant';
+  // A plain request (no hold, no charge yet) for a stay that has not started: the guest can ask for the payment themselves.
+  const isPayable = isPrepaid && item.status === 'pending' && item.kind === 'lodging' && item.packageId !== null && item.checkIn > todayIso();
   return (
     <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${isFocused ? ' is-focused' : ''}`}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
@@ -103,6 +109,7 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
         )}
         {(item.securityDepositCents ?? 0) > 0 && PAYABLE_STATUSES.includes(item.status) && <StaySecurityDeposit stay={item} onAccepted={onChanged} />}
         {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
+        {isPayable && <StayPayNow stay={item} onStarted={onChanged} />}
         <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} />
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>

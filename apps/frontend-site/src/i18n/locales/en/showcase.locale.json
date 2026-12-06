@@ -59,6 +59,8 @@
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",
     "orderDishes": "Order dishes",
+    "payNow": "Pay now",
+    "payNowBusy": "Preparing the payment…",
     "reschedule": "Change date",
     "directions": "Get directions",
     "loading": "Loading your bookings…",

@@ -59,6 +59,8 @@
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",
     "orderDishes": "点餐",
+    "payNow": "立即支付",
+    "payNowBusy": "正在生成付款…",
     "reschedule": "更改日期",
     "directions": "查看路线",
     "loading": "正在加载您的预订…",

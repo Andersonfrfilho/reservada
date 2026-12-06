@@ -41,6 +41,7 @@ import { buildGuestAuthRoutes } from './guestAuth.routes';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildCardPaymentRoutes } from '@/modules/payments/cardPayment/cardPayment.routes';
 import type { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
@@ -141,7 +142,7 @@ export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
-  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
+  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote' | 'convertToHold'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
   // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
   readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
@@ -355,6 +356,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
+    ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),

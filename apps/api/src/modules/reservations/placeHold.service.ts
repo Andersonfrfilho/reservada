@@ -66,6 +66,8 @@ export type PlaceHoldParams = {
 
 export type ConvertToHoldParams = ActorParams & {
   readonly reservationId: string;
+  // Who asked: the team (default) or the guest turning their own priced request into a payable hold.
+  readonly actorKind?: 'staff' | 'guest' | undefined;
   readonly paymentMethod?: PaymentMethod | undefined;
   // The value the team set: for a request without a price (a package sold on request) and, always, for a quote request (the negotiated price).
   readonly totalCents?: number | undefined;

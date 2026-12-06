@@ -53,11 +53,11 @@ export async function scheduleExpiry(params: {
   if (job.status !== PENDING_JOB_STATUS) throw new HoldTimerNotLiveError();
 }
 
-export async function recordHoldConversion(params: { readonly executor: DatabaseExecutor; readonly actor: ActorParams; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
+export async function recordHoldConversion(params: { readonly executor: DatabaseExecutor; readonly actor: ActorParams & { readonly actorKind?: 'staff' | 'guest' | undefined }; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
   const { before, after } = params;
   const priceChange = PRICE_TRACKED_FIELDS.filter((field) => before[field] !== after[field]).map((field) => ({ field, from: before[field], to: after[field] }));
   await recordAudit({
-    executor: params.executor, tenantId: params.actor.tenantId, actorId: params.actor.actorId, ip: params.actor.ip, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: after.id,
+    executor: params.executor, tenantId: params.actor.tenantId, actorId: params.actor.actorId, ...(params.actor.actorKind ? { actorKind: params.actor.actorKind } : {}), ip: params.actor.ip, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: after.id,
     metadata: {
       from: before.status, to: after.status, note: '', origin: CHANGE_ORIGIN.PANEL, changes: [...diffReservationRows({ before, after }), ...priceChange],
       hold: { totalCents: after.paymentTotalCents, depositCents: after.depositCents, balanceCents: after.balanceCents, paymentMethod: after.paymentMethod, expiresAt: after.holdExpiresAt?.toISOString() ?? null },

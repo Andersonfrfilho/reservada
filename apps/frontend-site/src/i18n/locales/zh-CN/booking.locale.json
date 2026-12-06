@@ -89,6 +89,8 @@
     "holidayLegend": "节假日",
     "startLabel": "入住",
     "endLabel": "退房",
+    "ownStay": "您的预订",
+    "ownStayLegend": "您的预订",
     "startableLegend": "入住日",
     "packageLegend": "套餐包含（住宿与退房）",
     "tapDate": "点击日期",

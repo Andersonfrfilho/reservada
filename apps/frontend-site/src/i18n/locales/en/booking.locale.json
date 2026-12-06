@@ -89,6 +89,8 @@
     "holidayLegend": "Holiday",
     "startLabel": "check-in",
     "endLabel": "check-out",
+    "ownStay": "Your booking",
+    "ownStayLegend": "Your booking",
     "startableLegend": "Check-in day",
     "packageLegend": "Part of the package (stay and check-out)",
     "tapDate": "Tap the date",

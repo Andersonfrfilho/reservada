@@ -24,7 +24,8 @@ const saveBodySchema = z.object({
 // Only the owner. No route returns the secret key or the webhook secret; the publishable key is public by design.
 export function buildStripeConnectionRoutes({ stripeConnection, publicBaseUrl }: { readonly stripeConnection: StripeConnectionService; readonly publicBaseUrl: string }): RouteDefinition[] {
   const permission = PERMISSION.COMPANY_MANAGE;
-  const withWebhookUrl = <TSummary extends StripeConnectionSummary>(summary: TSummary, companyId: string) => (summary.isConfigured ? { ...summary, webhookUrl: buildStripeWebhookUrl({ publicBaseUrl, companyId }) } : summary);
+  // The address is known before anything is saved: Stripe asks for it first and only then gives the whsec_ secret.
+  const withWebhookUrl = <TSummary extends StripeConnectionSummary>(summary: TSummary, companyId: string) => ({ ...summary, webhookUrl: buildStripeWebhookUrl({ publicBaseUrl, companyId }) });
   return [
     defineRoute({
       method: 'GET', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Conexão com a Stripe (nunca devolve a chave secreta nem o segredo do webhook)',

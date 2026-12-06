@@ -50,12 +50,13 @@ if (PROCESS_ROLE === 'cron') await runDailyJobsAndExit();
 if (isServingHttp) await application.initialize();
 if (PROCESS_ROLE === 'all') {
   application.services.certificateExpiryCheck.start();
+  application.services.pendingReservationExpiry.start();
   application.services.exchangeRatesJob?.start();
 }
 
 // The daily jobs as a Railway cron service: each run does its work once and the process leaves.
 async function runDailyJobsAndExit(): Promise<never> {
-  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
+  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.pendingReservationExpiry.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
   for (const result of results) {
     if (result.status !== 'rejected') continue;
     logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });

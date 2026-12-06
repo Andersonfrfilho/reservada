@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 
 import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import { auditEvents, contacts, guestAccounts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
-import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
@@ -336,6 +336,33 @@ export class ReservationsService {
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
+  }
+
+  // A request still `pending` on the day its stay starts (or an event day that came) was never confirmed: nobody can honour it any more, so it is
+  // cancelled by the system (coupon use given back, audited) and stops showing as an open request. Demo data and quotes are left alone.
+  async expireStalePending(params: { readonly tenantId: string; readonly today: string }): Promise<number> {
+    const stale = await this.database.select().from(reservations).where(and(
+      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'pending'), eq(reservations.requestType, 'reservation'),
+      lte(reservations.checkIn, params.today),
+    ));
+    let expired = 0;
+    for (const current of stale) {
+      const note = 'Pré-reserva vencida: a data de entrada chegou sem confirmação.';
+      const [row] = await this.database.update(reservations).set({ status: 'cancelled', statusNote: note, updatedAt: new Date() })
+        .where(and(eq(reservations.id, current.id), eq(reservations.status, 'pending'))).returning();
+      if (!row) continue;
+      await this.syncCouponWithStatus({ tenantId: params.tenantId, before: current, after: row });
+      await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
+        .where(and(eq(reservationClaimTokens.reservationId, row.id), isNull(reservationClaimTokens.usedAt)));
+      await recordAudit({
+        executor: this.database, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM,
+        action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
+        metadata: { from: 'pending', to: 'cancelled', note, origin: 'system', changes: [{ field: 'status', from: 'pending', to: 'cancelled' }] },
+      });
+      this.publish({ tenantId: params.tenantId, reservationId: row.id });
+      expired += 1;
+    }
+    return expired;
   }
 
   // Days held by confirmed reservations on the spaces of the package(s) (pending ones hold nothing). `to` is exclusive.

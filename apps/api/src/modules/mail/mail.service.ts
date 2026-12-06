@@ -28,6 +28,7 @@ import { isDemoPhoneNumber } from './demoRecipients';
 import { isNotificationDedupeConflict } from './dedupeConflict';
 import { findMailAddress } from './mailAddress';
 import { describeHoldPayment } from './mailPaymentDetails';
+import { buildGoogleCalendarLink, buildOutlookCalendarLink, describeCalendarEvent } from './reservationCalendarLinks';
 import { buildMailContact, buildSystemHtmlVariables, placeUrlOf, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
 import { describeAccountInvite, describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
@@ -141,6 +142,12 @@ export class MailService {
       : ACCOUNT_ACCESS_TEMPLATES.has(mail.templateKey) ? await this.confirmationAccess({ row, locale }) : await this.passwordSetupAccess({ row, locale });
     if (access?.isPrimary) buttons.push(access.button);
     if (mail.buttons === 'location' && placeUrl) buttons.push({ label: 'Como chegar', url: placeUrl });
+    // The confirmation also offers the web calendars (template links, no OAuth); the .ics attachment keeps serving Apple and the others.
+    if (mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED) {
+      const place = [tenant.name, settings.cityLabel?.trim()].filter(Boolean).join(', ');
+      const event = { code: row.code, title: `${tenant.name} · ${row.packageName ?? texts.reservationFallback}`, description: describeCalendarEvent({ code: row.code, guests: row.guests, locale }), location: place, checkIn: row.checkIn, checkOut: row.checkOut, reservedTime: row.reservedTime };
+      buttons.push({ label: 'Adicionar ao Google Agenda', url: buildGoogleCalendarLink(event) }, { label: 'Adicionar ao Outlook', url: buildOutlookCalendarLink(event) });
+    }
     if (mail.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
     const invite = mail.buttons === 'invite' && !access ? await this.buildAccountButton({ tenantId: mail.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
     if (mail.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });

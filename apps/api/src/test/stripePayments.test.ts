@@ -8,6 +8,7 @@ import { companyStripeConnections, reservations, tenants } from '@/infra/databas
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { GuestPaymentView } from '@/modules/payments/reservationCharge.types';
+import { maskSecret } from '@/modules/payments/stripeConnection.service';
 
 
 import { buildValidCpf } from './cpfFixture';
@@ -21,7 +22,7 @@ const PATH = '/v1/payments/stripe-connection';
 const MILLISECONDS_PER_DAY = 86_400_000;
 const PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 100_000 }] };
 
-type Summary = { isConfigured: boolean; environment?: string; publishableKey?: string; hasWebhookSecret?: boolean; lastTestStatus?: string | null; webhookUrl?: string; test?: { status: string } };
+type Summary = { isConfigured: boolean; secretKeyHint?: string; webhookSecretHint?: string | null; environment?: string; publishableKey?: string; hasWebhookSecret?: boolean; lastTestStatus?: string | null; webhookUrl?: string; test?: { status: string } };
 type HoldResponse = { code: string; status: string; payment?: GuestPaymentView };
 
 const fakeStripe = startFakeStripe();
@@ -100,6 +101,10 @@ describe('Stripe connection per company', () => {
     const summary = dataOf<Summary>(saved.body);
     expect(summary).toMatchObject({ isConfigured: true, environment: 'sandbox', publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, hasWebhookSecret: true, lastTestStatus: null });
     expect(summary.webhookUrl).toBe(`${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/v1/webhooks/payments/stripe/${tenantId}`);
+    expect(summary.secretKeyHint).toBe('sk_test_••••0001');
+    expect(summary.webhookSecretHint).toBe('whsec_••••0001');
+    expect(maskSecret('rk_live_abc')).toBe('rk_live_••••');
+    expect(maskSecret('rk_test_51AbCdEfGh1234')).toBe('rk_test_••••1234');
     expect(JSON.stringify(saved.body)).not.toContain(FAKE_STRIPE_SECRET_KEY);
     expect(JSON.stringify(saved.body)).not.toContain(FAKE_STRIPE_WEBHOOK_SECRET);
     const [row] = await database.select().from(companyStripeConnections).where(eq(companyStripeConnections.tenantId, tenantId));

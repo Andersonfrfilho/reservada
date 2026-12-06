@@ -32,6 +32,9 @@ export type StripeConnectionSummary =
     readonly environment: PaymentEnvironment;
     readonly publishableKey: string;
     readonly hasWebhookSecret: boolean;
+    // Prefix plus the last 4 characters only (rk_test_••••abcd): enough to recognize which key is stored, never enough to use it.
+    readonly secretKeyHint: string;
+    readonly webhookSecretHint: string | null;
     readonly lastTestedAt: string | null;
     readonly lastTestStatus: PaymentConnectionTestStatus | null;
     readonly updatedAt: string;
@@ -76,7 +79,12 @@ export class StripeConnectionService {
 
   async getSummary(tenantId: string): Promise<StripeConnectionSummary> {
     const row = await this.findRow(tenantId);
-    return row ? summarize(row) : { isConfigured: false };
+    if (!row) return { isConfigured: false };
+    const [secretKey, webhookSecret] = await Promise.all([
+      this.vault.open({ tenantId, sealed: row.sealedSecretKey, field: 'stripeSecretKey' }),
+      row.sealedWebhookSecret ? this.vault.open({ tenantId, sealed: row.sealedWebhookSecret, field: 'stripeWebhookSecret' }) : Promise.resolve(null),
+    ]);
+    return summarize(row, { secretKeyHint: maskSecret(secretKey), webhookSecretHint: webhookSecret === null ? null : maskSecret(webhookSecret) });
   }
 
   // Stripe charges only with a tested key and a webhook secret (a payment nobody hears about would never confirm the reservation).
@@ -176,9 +184,19 @@ export class StripeConnectionService {
   }
 }
 
-function summarize(row: ConnectionRow): StripeConnectionSummary {
+const MASK_VISIBLE_TAIL = 4;
+const MASK_DOTS = '••••';
+
+// Keeps the key's own prefix (sk_test_, rk_live_, whsec_) and the last 4 characters; a value too short to hide anything shows only the dots.
+export function maskSecret(secret: string): string {
+  const prefix = /^[a-z]+_(?:(?:test|live)_)?/.exec(secret)?.[0] ?? '';
+  const rest = secret.slice(prefix.length);
+  return rest.length <= MASK_VISIBLE_TAIL * 2 ? `${prefix}${MASK_DOTS}` : `${prefix}${MASK_DOTS}${rest.slice(-MASK_VISIBLE_TAIL)}`;
+}
+
+function summarize(row: ConnectionRow, hints: { readonly secretKeyHint: string; readonly webhookSecretHint: string | null }): StripeConnectionSummary {
   return {
-    isConfigured: true, environment: row.environment as PaymentEnvironment, publishableKey: row.publishableKey, hasWebhookSecret: row.sealedWebhookSecret !== null,
+    isConfigured: true, environment: row.environment as PaymentEnvironment, publishableKey: row.publishableKey, hasWebhookSecret: row.sealedWebhookSecret !== null, ...hints,
     lastTestedAt: row.lastTestedAt?.toISOString() ?? null, lastTestStatus: row.lastTestStatus as PaymentConnectionTestStatus | null, updatedAt: row.updatedAt.toISOString(),
   };
 }

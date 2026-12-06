@@ -12,6 +12,9 @@ export type StripeConnection =
     readonly environment: PaymentConnectionEnvironment;
     readonly publishableKey: string;
     readonly hasWebhookSecret: boolean;
+    // Prefix and last 4 characters only (rk_test_••••abcd); the full secret key and webhook secret never leave the server.
+    readonly secretKeyHint: string;
+    readonly webhookSecretHint: string | null;
     // The address to register in the company's Stripe account (Desenvolvedores → Webhooks).
     readonly webhookUrl: string;
     readonly lastTestedAt: string | null;

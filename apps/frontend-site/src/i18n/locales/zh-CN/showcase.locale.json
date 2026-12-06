@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}，返回首页",
     "sections": "栏目",
     "account": "我的账户",
+    "accountSignedIn": "我的账户（{name}，已登录）",
     "book": "预订",
     "openMenu": "打开菜单",
     "shortcuts": "栏目（快捷入口）",

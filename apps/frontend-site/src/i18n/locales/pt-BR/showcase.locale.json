@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, início",
     "sections": "Seções",
     "account": "Minha conta",
+    "accountSignedIn": "Minha conta ({name}, conectado)",
     "book": "Reservar",
     "openMenu": "Abrir menu",
     "shortcuts": "Seções (atalhos)",

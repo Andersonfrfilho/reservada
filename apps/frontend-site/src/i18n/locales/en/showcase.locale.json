@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, home",
     "sections": "Sections",
     "account": "My account",
+    "accountSignedIn": "My account ({name}, signed in)",
     "book": "Book",
     "openMenu": "Open menu",
     "shortcuts": "Sections (shortcuts)",

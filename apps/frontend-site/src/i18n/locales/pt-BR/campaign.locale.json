@@ -35,7 +35,8 @@
     "launchAlreadyRegistered": "Você já pediu este desconto: digite o código enviado para o seu e-mail no campo acima.",
     "launchAutomatic": "O desconto de inauguração de {percent}% já está aplicado, sem cupom.",
     "launchAutomaticByTeam": "O desconto de inauguração de {percent}% será considerado pela equipe no valor que ela confirmar, sem cupom.",
-    "alreadyUsed": "Este desconto já foi usado por você em outra reserva."
+    "alreadyUsed": "Este desconto já foi usado por você em outra reserva.",
+    "launchChecking": "Conferindo seu desconto…"
   },
   "dialog": {
     "percentBadge": "-{percent}%",

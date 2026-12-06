@@ -309,6 +309,8 @@ export type PublicCampaign = {
   // False for an automatic campaign: the discount needs no coupon, so there is no contact to ask for.
   readonly capturesLeads: boolean;
 };
+export type CouponEligibility = { readonly isEligible: boolean };
+export type CouponEligibilityBody = { readonly phone?: string; readonly email?: string; readonly captchaToken?: string };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
 export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 // What the site reads of `POST /quotes`: the price of a stay, computed by the server (the site never prices a stay itself).

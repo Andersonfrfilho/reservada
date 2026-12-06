@@ -788,7 +788,14 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
-    ...buildCampaignsRoutes({ campaigns, tenantsService }),
+    ...buildCampaignsRoutes({
+      campaigns, tenantsService, database, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }),
+      canDisclose: Boolean(environment.TURNSTILE_SECRET_KEY) || resolveAppEnvironment(environment) !== 'production',
+      guestIdOf: async (context, tenantId) => {
+        const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
+        return principal && principal.tenantId === tenantId ? principal.guestId : undefined;
+      },
+    }),
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),

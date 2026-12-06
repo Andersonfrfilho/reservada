@@ -24,6 +24,15 @@
 .showcase .guest-payment .apy-button--done { color: var(--apy-success); }
 .guest-payment .apy-copy-value { overflow-wrap: anywhere; word-break: break-all; }
 
+/* Pix copy-and-paste / boleto line: the code on its own full-width block (small, at most 3 lines, the whole value still copies), the copy button full width underneath at a comfortable touch height. */
+.guest-payment .apy-copy-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+.guest-payment .apy-copy-value {
+  flex: 0 0 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  padding: 10px 12px; font-size: 0.72rem; line-height: 1.45; letter-spacing: 0; text-align: left;
+}
+.guest-payment .apy-copy-row > .apy-button { width: 100%; min-height: 48px; font-size: 1rem; }
+.guest-payment .apy-copy-feedback { text-align: center; }
+
 /* The payer card fills the modal and sits in the middle: the SDK caps it at 26rem and left-aligns it, which left an empty strip on the right. */
 .guest-payment .apy-payer { width: 100%; max-width: none; box-sizing: border-box; }
 .guest-payment .apy-payer-wrap, .guest-payment .apy-root { align-items: stretch; width: 100%; }

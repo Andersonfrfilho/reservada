@@ -74,3 +74,6 @@
 .stripe-pay-element { min-height: 120px; }
 .stripe-pay .btn { width: 100%; justify-content: center; }
 .stripe-pay-secure { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+
+.stripe-pay-or { margin: 4px 0; font-size: 0.9rem; opacity: 0.75; }
+.checkout-actions .pay-later { width: 100%; justify-content: center; }

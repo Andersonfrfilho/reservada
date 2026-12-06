@@ -56,7 +56,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
       {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
       {isAwaitingPayment
-        ? <div className="checkout-actions"><button type="button" className="btn btn-ghost" onClick={onClose}><span>{t('reservation.common.payLater')}</span></button></div>
+        ? <div className="checkout-actions"><button type="button" className="btn btn-ghost pay-later" onClick={onClose}><Icon name="clock" /><span>{t('reservation.common.payLater')}</span></button></div>
         : <div className="checkout-actions">
           <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
           <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>

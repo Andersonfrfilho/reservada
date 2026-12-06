@@ -86,7 +86,8 @@
     "savedExpired": "Expired",
     "submitSaved": "Pay {amount} with card ending {last4}",
     "savedNow": "Card saved. Next time it will already be selected.",
-    "otherCardOption": "Another card"
+    "otherCardOption": "Another card",
+    "orPayWith": "Or pay with Google Pay, Apple Pay or another card"
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",

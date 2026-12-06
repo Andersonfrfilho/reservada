@@ -150,6 +150,7 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
+import { StalePendingExpiry } from '@/modules/reservations/stalePendingExpiry';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { IntegrationsOverviewService } from '@/modules/integrations/integrationsOverview.service';
 import { buildIntegrationsRoutes } from '@/modules/integrations/integrationsOverview.routes';
@@ -338,6 +339,7 @@ export type Application = {
     readonly reservationCharges: ReservationChargeService;
     readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
+    readonly stalePendingExpiry: StalePendingExpiry;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
     readonly mediaStore: TenantMediaStore;
@@ -434,6 +436,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   reservationsService.jobScheduler = reservationJobs.scheduler;
+  const stalePendingExpiry = new StalePendingExpiry(database, reservationsService, params.now);
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
@@ -846,7 +849,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -59,6 +59,8 @@
     "onBehalf": "A nombre de {company}",
     "companions": "Acompañantes",
     "orderDishes": "Pedir platos",
+    "payNow": "Pagar",
+    "payNowBusy": "Preparando el pago…",
     "reschedule": "Cambiar fecha",
     "directions": "Cómo llegar",
     "loading": "Cargando tus reservas…",

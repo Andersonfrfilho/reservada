@@ -130,6 +130,9 @@ export const publicApi = {
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit/acceptance`, { method: 'POST', body: { termVersion } })),
   issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress }): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),
+  // A pre-reservation still without a charge becomes a hold with its payment (same conversion the team does), then the payment is read as usual.
+  startReservationPayment: (code: string, paymentMethod?: 'pix' | 'card' | 'boleto'): Promise<{ readonly code: string; readonly status: string }> =>
+    basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/start`, { method: 'POST', body: paymentMethod ? { paymentMethod } : {} })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment`)),
   fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>

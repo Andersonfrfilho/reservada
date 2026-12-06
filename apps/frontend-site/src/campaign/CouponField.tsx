@@ -1,12 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
+import { useGuest } from '../context/GuestContext';
 import { useCampaign } from './CampaignContext';
+import { useLaunchEligibility } from './useLaunchEligibility';
 import { LaunchDiscountOption, type LaunchContact } from './LaunchDiscountOption';
 
 type CouponFieldProps = {
@@ -30,6 +32,10 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
   const campaign = useCampaign();
   const [check, setCheck] = useState<Check>({ status: 'idle' });
   const [isFromOption, setIsFromOption] = useState(false);
+  const { guest } = useGuest();
+  const challengeRef = useRef<HTMLDivElement>(null);
+  // The launch offer is only shown once we know this person has not used it yet (asked after typing a phone or e-mail, or at once when signed in).
+  const eligibility = useLaunchEligibility({ campaign, identity: { phone: contact.phone, email: contact.email }, isSignedIn: guest !== undefined, challengeRef });
   // Cleared from outside (the remove button of the booking summary): the check of the old code no longer holds.
   useEffect(() => {
     if (value !== '') return;
@@ -72,7 +78,8 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
   // The quote (or the send) refused a code the check had accepted: it is not applied, and the booking goes ahead at the full price.
   const isRefused = error !== undefined && check.status === 'valid';
   // A typed code wins: the option is only offered while the field is empty (or holds the code the option itself brought).
-  const canOffer = campaign.capturesLeads && (value === '' || isFromOption);
+  const canOffer = campaign.capturesLeads && (value === '' || isFromOption) && (eligibility === 'eligible' || isFromOption);
+  const isChecking = campaign.capturesLeads && value === '' && eligibility === 'checking';
   return (
     <>
     <PortalField id={id} label={t('campaign.coupon.label')} icon="sparkles" hint={t('campaign.coupon.optional')} error={check.status === 'invalid' ? check.message : error}>
@@ -89,6 +96,8 @@ export function CouponField({ id, value, onChange, onResolved, contact, isPriceS
         {isRefused && <p className="coupon-field-status" role="status">{t('campaign.coupon.notApplied')}</p>}
       </div>
     </PortalField>
+    <div ref={challengeRef} className="launch-challenge" />
+    {isChecking && <div className="launch-option-skeleton" role="status" aria-busy="true" aria-label={t('campaign.coupon.launchChecking')}><span className="skeleton-line" /></div>}
     {canOffer && <LaunchDiscountOption campaign={campaign} contact={contact} isApplied={isFromOption && check.status === 'valid'} onGranted={handleGranted} onRemove={handleRemove} />}
     {!campaign.capturesLeads && campaign.isAutomatic && value === '' && (
       <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t(isPriceShown ? 'campaign.coupon.launchAutomatic' : 'campaign.coupon.launchAutomaticByTeam', { percent: campaign.discountPercent })}</span></p>

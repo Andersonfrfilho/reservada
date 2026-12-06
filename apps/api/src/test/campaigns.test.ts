@@ -8,6 +8,7 @@ import { auditEvents, guestAccounts, reservations, tenants } from '@/infra/datab
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { COUPONS_BASE_PATH, DEFAULT_LEAD_TAG, LEAD_CONSENT_TEXT } from '@/modules/campaigns/campaign.constant';
+import { createCaptchaVerifier } from '@/infra/http/captcha';
 import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { readAnnotations } from '@/modules/customers/customerAnnotations.routes';
@@ -407,6 +408,26 @@ describe('one use of the coupon per person', () => {
     expect(applied?.couponDiscountPercent).toBe(20);
     expect(skipped?.couponDiscountPercent).toBeNull();
     await saveCampaign();
+  });
+
+  test('the eligibility check says who already used the coupon, only with a valid challenge, and never lets one IP map people', async () => {
+    await saveCampaign();
+    const first = await bookAs({ phone: '(11) 98888-7301', email: 'usou7301@exemplo.test', cpf: 7301 });
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const check = (body: Record<string, unknown>, ip: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/campaign/eligibility`, ip, body });
+    expect(dataOf<{ isEligible: boolean }>((await check({ phone: '(11) 98888-7301' }, 'elig-a')).body).isEligible).toBe(false);
+    expect(dataOf<{ isEligible: boolean }>((await check({ email: 'USOU7301@exemplo.test' }, 'elig-b')).body).isEligible).toBe(false);
+    expect(dataOf<{ isEligible: boolean }>((await check({ email: 'novo@exemplo.test' }, 'elig-c')).body).isEligible).toBe(true);
+    expect((await check({}, 'elig-d')).status).toBe(400);
+    // The per-IP ceiling (10 per 10 minutes) stops scanning many identities from one address.
+    let last = 200;
+    for (let attempt = 0; attempt < 12; attempt += 1) last = (await check({ email: `varre${attempt}@exemplo.test` }, 'elig-scan')).status;
+    expect(last).toBe(429);
+    // The challenge (shared Turnstile verifier): a missing or refused token is rejected, an accepted one passes.
+    const verifier = createCaptchaVerifier({ secretKey: 'secret', fetch: async (_url, init) => Response.json({ success: (init.body as URLSearchParams).get('response') === 'good' }) });
+    await expect(verifier.assertHuman({ token: undefined, ip: '1.1.1.1' })).rejects.toThrow();
+    await expect(verifier.assertHuman({ token: 'bad', ip: '1.1.1.1' })).rejects.toThrow();
+    await expect(verifier.assertHuman({ token: 'good', ip: '1.1.1.1' })).resolves.toBeUndefined();
   });
 });
 

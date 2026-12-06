@@ -166,7 +166,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const [row] = await chargesOf(reservationId);
     expect(row).toMatchObject({ tenant_key: tenantId, reference: `reservation:${reservationId}`, purpose: 'deposit', kind: 'pix', amount_cents: body.hold?.depositCents, status: 'pending', idempotency_key: `${reservationId}:deposit` });
     const sent = fakeStripe.lastBodyOf(INTENTS);
-    expect(sent?.get('payment_method_types[0]')).toBe('pix');
+    expect(sent?.get('allowed_payment_method_types[0]')).toBe('pix');
     expect(Number(sent?.get('amount'))).toBe(body.hold?.depositCents ?? 0);
     expect(sent?.get('payment_method_data[billing_details][name]')).toBe(GUEST_NAME);
     expect(fakeStripe.requests.find((request) => request.path === INTENTS)?.idempotencyKey).toBe(`${reservationId}:deposit`);
@@ -511,7 +511,7 @@ describe('boleto through Stripe: CPF and address typed in "Minha conta", never s
     expect(issued.status).toBe(200);
     expect(dataOf<GuestPaymentView>(issued.body).charges[0]).toMatchObject({ kind: 'boleto', amountCents: body.hold?.depositCents, boleto: { identificationField: FAKE_STRIPE_BOLETO_NUMBER, url: expect.stringContaining('.pdf') } });
     const sent = fakeStripe.lastBodyOf(INTENTS);
-    expect(sent?.get('payment_method_types[0]')).toBe('boleto');
+    expect(sent?.get('allowed_payment_method_types[0]')).toBe('boleto');
     expect(sent?.get('payment_method_data[boleto][tax_id]')).toBe(cpf.replace(/\D/g, ''));
     expect(sent?.get('payment_method_data[billing_details][address][postal_code]')).toBe('01001000');
     expect(sent?.get('payment_method_data[billing_details][address][state]')).toBe('SP');

@@ -47,7 +47,7 @@ export function startFakeStripe() {
   function createIntent(body: URLSearchParams, key: string): Intent {
     counter += 1;
     const id = `pi_fake_${counter}`;
-    const type = body.get('payment_method_types[0]') ?? 'card';
+    const type = body.get('allowed_payment_method_types[0]') ?? 'card';
     const isConfirmed = body.get('confirm') === 'true';
     const nextAction = type === 'pix'
       ? { type: 'pix_display_qr_code', pix_display_qr_code: { data: FAKE_STRIPE_PIX_DATA, expires_at: nowSeconds() + 3600, image_url_png: 'https://example.invalid/qr.png', hosted_instructions_url: 'https://example.invalid/pix' } }
@@ -193,7 +193,7 @@ export function startFakeStripe() {
     underpay: (id: string, receivedCents: number) => { const intent = intentOrThrow(id); markSucceeded(intent, { type: intent.payment_method_types[0] ?? 'card' }); intent.amount_received = receivedCents; },
     // Somebody else's payment at the same account: a succeeded intent with a reference no charge of ours has.
     stranger: () => {
-      const intent = createIntent(new URLSearchParams({ amount: '10000', currency: 'brl', 'payment_method_types[0]': 'card', 'metadata[reference]': `reservation:${crypto.randomUUID()}` }), '');
+      const intent = createIntent(new URLSearchParams({ amount: '10000', currency: 'brl', 'allowed_payment_method_types[0]': 'card', 'metadata[reference]': `reservation:${crypto.randomUUID()}` }), '');
       markSucceeded(intent, { type: 'card' });
       return intent.id;
     },

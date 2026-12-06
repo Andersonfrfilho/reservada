@@ -172,3 +172,34 @@
 .showcase .account-header { flex-wrap: wrap; }
 .showcase .account-header .account-back { margin-left: auto; }
 .showcase .stay-reserve-again { margin: 0 0 12px; }
+
+/* Link "Acompanhar em Minha conta" (?reserva=<código>): destaca a reserva aberta. */
+.showcase .stay-card.is-focused { border-color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal-tint), var(--shadow); }
+
+/* Computador: largura útil maior, reservas em grade e perfil em duas colunas; o celular não muda. */
+@media (min-width: 1024px) {
+  .showcase .account-header { max-width: 1240px; margin: 0 auto; width: 100%; padding: 16px 32px; box-sizing: border-box; }
+  .showcase .account-main { max-width: 1240px; padding: 16px 32px 64px; }
+  .showcase .welcome { gap: 16px; margin: 16px 0 24px; }
+  .showcase .welcome h1 { font-size: 2.4rem; }
+  .showcase .avatar { width: 64px; height: 64px; }
+  .showcase .tabs { max-width: 520px; }
+  .showcase .tab-panel { margin-top: 28px; }
+  .showcase .stay-section h2 { margin: 32px 0 18px; font-size: 1.4rem; }
+  .showcase .stay-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .showcase .stay-list > .stay-card.is-hero { grid-column: 1 / -1; }
+  .showcase .stay-card:not(.is-hero) { grid-template-columns: minmax(0, 1fr); }
+  .showcase .stay-card:not(.is-hero) img { height: 190px; }
+  .showcase .stay-body { gap: 10px; padding: 22px 26px 26px; font-size: 1.05rem; }
+  .showcase .stay-top h3 { font-size: 1.5rem; }
+  .showcase .stay-actions { gap: 10px; margin-top: 12px; }
+  .showcase .stay-action { font-size: 1rem; padding: 10px 18px; }
+  .showcase .profile-form { padding: 32px; border-radius: 28px; }
+  .showcase .profile-column { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+  .showcase .profile-column > h3, .showcase .profile-column > .stay-line { grid-column: 1 / -1; }
+  .showcase .profile-column h3 { font-size: 1.3rem; }
+}
+@media (min-width: 1500px) {
+  .showcase .account-header, .showcase .account-main { max-width: 1360px; }
+  .showcase .stay-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

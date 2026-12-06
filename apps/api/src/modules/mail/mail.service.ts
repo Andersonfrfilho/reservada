@@ -145,7 +145,7 @@ export class MailService {
     const invite = mail.buttons === 'invite' && !access ? await this.buildAccountButton({ tenantId: mail.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
     if (mail.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
     else if (access && !access.isPrimary) buttons.push(access.button);
-    else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+    else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(`${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(row.code)}`) });
     const priceFromText = row.packageId && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
       ? await this.dependencies.describePackagePrice?.({ tenantId: mail.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
     // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
@@ -213,7 +213,7 @@ export class MailService {
     if (row.guestAccountId) {
       const link = await this.passwordSetupLinkOf?.({ tenantId: row.tenantId, guestId: row.guestAccountId, email: row.guestEmail }).catch(() => undefined);
       if (link) return { button: { label: 'Criar minha senha', url: link }, isPrimary: true, text: texts.accountInvite.setPassword.replace('{code}', row.code) };
-      return { button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) }, isPrimary: false };
+      return { button: { label: 'Acessar minha área', url: this.siteUrl(`${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(row.code)}`) }, isPrimary: false };
     }
     const invite = await this.buildAccountButton({ tenantId: row.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row });
     return { button: invite.button, isPrimary: !invite.hasAccount, text: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) };
@@ -230,12 +230,12 @@ export class MailService {
 
   // "Criar minha conta" until the address has an account, then "Acessar minha área". A reservation not yet on an account travels in the link as a single-use claim; the site opens sign-up with the address filled in.
   // Only people with no account yet are invited to create one; whoever has one (by e-mail or phone) just gets the way into the guest area.
-  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean; readonly isLinked: boolean }> {
+  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly code?: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean; readonly isLinked: boolean }> {
     const { claims, database } = this.dependencies;
     const hasAccount = Boolean(params.reservation?.guestAccountId) || (await findGuestAccountIds({ executor: database, tenantId: params.tenantId, email: params.email, phone: params.phone })).length > 0;
     const isLinked = Boolean(params.reservation?.guestAccountId);
     // An account exists but this booking is not on it: the owner links it after logging in, with the same single-use claim.
-    if (hasAccount && (isLinked || !params.reservation)) return { hasAccount, isLinked, button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) } };
+    if (hasAccount && (isLinked || !params.reservation)) return { hasAccount, isLinked, button: { label: 'Acessar minha área', url: this.siteUrl(params.reservation?.code ? `${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(params.reservation.code)}` : ACCOUNT_PAGE_PATH) } };
     const token = params.reservation ? await claims.issue({ tenantId: params.tenantId, reservationId: params.reservation.id, channel: CLAIM_CHANNEL.EMAIL }) : undefined;
     return { hasAccount, isLinked, button: { label: hasAccount ? 'Acessar minha área' : 'Criar minha conta', url: claims.buildAccountLink({ token, email: params.email, mode: hasAccount ? 'enter' : 'create' }) } };
   }

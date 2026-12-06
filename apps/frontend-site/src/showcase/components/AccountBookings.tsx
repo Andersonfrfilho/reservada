@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GuestOrder } from '../../api/types';
@@ -55,11 +55,11 @@ const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event'
 
 type StayCardProps = {
   readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly rescheduleState: RescheduleState | undefined;
-  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>;
+  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>; readonly isFocused?: boolean;
   readonly onOrder: (item: GuestReservation) => void; readonly onReschedule: (item: GuestReservation) => void; readonly onCompanions: (item: GuestReservation) => void; readonly onChanged: () => void;
 };
 
-function StayCard({ item, photo, isHero, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
+function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
   const timeZone = useCompanyTimeZone();
   const style = STATUS_STYLE[item.status];
@@ -69,7 +69,7 @@ function StayCard({ item, photo, isHero, rescheduleState, orders, changedCodes, 
   const title = item.packageName ?? t(KIND_TITLE_KEY[item.kind]);
   const isTable = item.kind === 'restaurant';
   return (
-    <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
+    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${isFocused ? ' is-focused' : ''}`}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><TipTarget key={item.status} className={`status-chip ${style.className}${changedCodes.has(item.code) ? ' is-changed' : ''}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
@@ -125,6 +125,16 @@ export function AccountBookings(): ReactNode {
   const [rescheduleStates, setRescheduleStates] = useState<Record<string, RescheduleState>>({});
   const [reloadCount, setReloadCount] = useState(0);
   const { reload } = live;
+  // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
+  const [searchParams] = useSearchParams();
+  const focusCode = searchParams.get('reserva')?.trim().toUpperCase() || undefined;
+  const isListReady = live.state.status === 'ready';
+  useEffect(() => {
+    if (focusCode === undefined || !isListReady) return;
+    const target = document.getElementById(`reserva-${focusCode}`);
+    if (target === null) return;
+    target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  }, [focusCode, isListReady]);
   useEffect(() => {
     let isActive = true;
     publicApi.fetchRescheduleStates().then((states) => { if (isActive) setRescheduleStates(states); }).catch(() => undefined);
@@ -152,13 +162,13 @@ export function AccountBookings(): ReactNode {
       {upcoming.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>
-          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}
       {history.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="history" />{t('showcase.stays.history')}</h2>
-          <div className="stay-list">{history.map((item) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{history.map((item) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}
     </div>

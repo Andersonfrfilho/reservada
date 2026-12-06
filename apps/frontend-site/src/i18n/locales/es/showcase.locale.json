@@ -30,6 +30,7 @@
     "platform": "Plataforma Reservada — una solución de [[link]]"
   },
   "stays": {
+    "reserveAgain": "Reservar de nuevo",
     "kind": {
       "lodging": "Solicitud de alojamiento",
       "event": "Solicitud de evento",

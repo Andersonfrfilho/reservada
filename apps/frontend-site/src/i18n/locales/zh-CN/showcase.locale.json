@@ -30,6 +30,7 @@
     "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
   },
   "stays": {
+    "reserveAgain": "再次预订",
     "kind": {
       "lodging": "住宿预订申请",
       "event": "活动预订申请",

@@ -6,7 +6,7 @@ import type { GuestMe, PhoneVerificationStart } from '../../api/types';
 import { useGuest } from '../../context/GuestContext';
 import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { t } from '../../i18n/messages';
-import { isCompletePhone, maskPhone } from '../../lib/phoneMask';
+import { formatPhoneDisplay, isCompletePhone, maskPhone } from '../../lib/phoneMask';
 import { Icon } from '../../showcase/components/Icon';
 import { PortalField } from '../../showcase/components/PortalField';
 import { PasswordInput } from '../PasswordInput';
@@ -35,7 +35,7 @@ export function ChangePhoneSection({ guest, onVerificationStarted }: { readonly 
 
   return (
     <AccountSection icon="phone" title={t('common.phone')} badge={<StatusPill isOk={guest.phoneVerified} okText={t('account.changePhone.verified')} pendingText={t('account.changePhone.notVerified')} />}>
-      <p className="stay-line"><Icon name="phone" />{guest.phone}</p>
+      <p className="stay-line"><Icon name="phone" />{formatPhoneDisplay(guest.phone)}</p>
       <form className="account-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
         <PortalField id="account-new-phone" label={t('account.changePhone.newPhone')} icon="phone" error={action.error?.field === 'phone' ? action.error.message : undefined}>
           <input id="account-new-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" required value={phone} onChange={(event) => { setPhone(maskPhone(event.target.value)); action.reset(); }} />

@@ -70,6 +70,8 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
       });
       const element = elements.create('payment', { layout: 'tabs', wallets: { applePay: 'auto', googlePay: 'auto' } });
       element.on('ready', () => { if (isActive) setPhase((current) => (current === 'loading' ? 'ready' : current)); });
+      // Typing or picking a wallet in Stripe's form means "pay with something new": it takes the selection from a saved card.
+      element.on('change', (event) => { if (isActive && !event.empty) { hasChosenRef.current = true; setChoice(NEW_CARD); } });
       element.on('loaderror', () => { if (isActive) setPhase('unavailable'); });
       element.mount(mountRef.current);
       elementsRef.current = elements;
@@ -202,8 +204,9 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
         </fieldset>
       )}
       {phase === 'unavailable' ? <p className="portal-note" role="alert">{t('payment.stripe.loadFailed')}</p> : null}
-      {/* Kept mounted while a saved card is chosen, so going back to "another card" does not reload Stripe's frames. */}
-      <div ref={mountRef} className="stripe-pay-element" hidden={chosenCard !== undefined} aria-busy={phase === 'loading'} />
+      {savedCards.length === 0 ? null : <p className="stripe-pay-or">{t('payment.card.orPayWith')}</p>}
+      {/* Always visible, so Google Pay, Apple Pay and a new card stay one tap away even with a saved card chosen. */}
+      <div ref={mountRef} className="stripe-pay-element" aria-busy={phase === 'loading'} />
       {canUseSavedCards && chosenCard === undefined ? (
         <label className="card-pay-save">
           <input type="checkbox" checked={isSaveAsked} disabled={isBusy} onChange={(event) => setIsSaveAsked(event.target.checked)} />

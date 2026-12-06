@@ -86,7 +86,8 @@
     "savedExpired": "Vencido",
     "submitSaved": "Pagar {amount} com o final {last4}",
     "savedNow": "Cartão salvo. Na próxima compra ele já vem selecionado.",
-    "otherCardOption": "Outro cartão"
+    "otherCardOption": "Outro cartão",
+    "orPayWith": "Ou pague com Google Pay, Apple Pay ou outro cartão"
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",

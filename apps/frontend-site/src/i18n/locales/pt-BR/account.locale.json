@@ -107,7 +107,11 @@
     "title": "Ative sua conta",
     "progressLabel": "{done} de 2 etapas concluídas",
     "progress": "{done} de 2",
-    "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas."
+    "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas.",
+    "missingPhone": "Falta confirmar o celular",
+    "missingEmail": "Falta confirmar o e-mail",
+    "finish": "Continuar",
+    "hide": "Recolher"
   },
   "changeEmail": {
     "notConfirmed": "Não confirmado",

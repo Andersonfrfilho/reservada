@@ -93,6 +93,19 @@
       "notifyOff": "Avisos del navegador activados",
       "notifyBlocked": "El navegador bloqueó los avisos",
       "updated": "Actualizado ahora"
+    },
+    "filter": {
+      "groupLabel": "Filtrar reservas",
+      "searchLabel": "Buscar en tus reservas",
+      "placeholder": "Buscar por código, paquete, fecha o estado",
+      "clear": "Borrar búsqueda",
+      "all": "Todas",
+      "upcoming": "Próximas",
+      "awaiting": "Pendientes",
+      "history": "Historial",
+      "noResults": "No se encontró ninguna reserva. Prueba otro código, paquete o fecha.",
+      "results": "{count, plural, one {# reserva encontrada} other {# reservas encontradas}}",
+      "showMore": "Mostrar más ({count})"
     }
   },
   "calendar": {

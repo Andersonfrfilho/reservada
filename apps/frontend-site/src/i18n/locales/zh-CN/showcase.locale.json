@@ -93,6 +93,19 @@
       "notifyOff": "浏览器提醒已开启",
       "notifyBlocked": "浏览器已阻止提醒",
       "updated": "刚刚更新"
+    },
+    "filter": {
+      "groupLabel": "筛选预订",
+      "searchLabel": "搜索您的预订",
+      "placeholder": "按编号、套餐、日期或状态搜索",
+      "clear": "清除搜索",
+      "all": "全部",
+      "upcoming": "即将到来",
+      "awaiting": "待处理",
+      "history": "历史",
+      "noResults": "未找到预订。请尝试其他编号、套餐或日期。",
+      "results": "{count, plural, other {找到 # 个预订}}",
+      "showMore": "显示更多（{count}）"
     }
   },
   "calendar": {

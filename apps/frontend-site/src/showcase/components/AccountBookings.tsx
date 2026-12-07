@@ -2,6 +2,8 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { countByFilter, isoDateAliases, matchesFilter, matchesQuery, STAY_FILTER_IDS, type StayFilterId } from '../../lib/stayFilter';
+
 import type { GuestOrder } from '../../api/types';
 import { showBrowserNotice } from '../../lib/browserNotice';
 import type { LiveChange } from '../../lib/guestLiveChanges';
@@ -51,6 +53,7 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
 };
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
+const PAGE_SIZE = 6;
 // A prepaid hold still waiting for the deposit, or a confirmed stay whose balance may be open.
 const PAYABLE_STATUSES: readonly ReservationStatus[] = ['awaiting_payment', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
@@ -131,6 +134,9 @@ export function AccountBookings(): ReactNode {
   const [editingCompanions, setEditingCompanions] = useState<GuestReservation | undefined>(undefined);
   const [rescheduleStates, setRescheduleStates] = useState<Record<string, RescheduleState>>({});
   const [reloadCount, setReloadCount] = useState(0);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<StayFilterId>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { reload } = live;
   // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
   const [searchParams] = useSearchParams();
@@ -156,28 +162,60 @@ export function AccountBookings(): ReactNode {
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => (item.packageId !== null && offer.id === item.packageId) || offer.title === item.packageName)?.photos[0]?.src;
-  const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
-  const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
   if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
+  const counts = countByFilter(state.items);
+  const searchTextOf = (item: GuestReservation): string => [
+    item.code, item.packageName ?? '', t(KIND_TITLE_KEY[item.kind]), t(`showcase.stays.status.${item.status}`), isoDateAliases(item.checkIn), isoDateAliases(item.checkOut),
+    ...orders.filter((order) => order.reservationCode === item.code).flatMap((order) => [order.code, ...order.items.map((entry) => entry.name)]),
+  ].join(' ');
+  const isFiltering = query.trim() !== '' || filter !== 'all';
+  const shown = state.items.filter((item) => matchesFilter(item.status, filter) && matchesQuery(searchTextOf(item), query));
+  const upcoming = shown.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
+  const history = shown.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
+  const visibleUpcoming = upcoming.slice(0, visibleCount);
+  const visibleHistory = history.slice(0, Math.max(0, visibleCount - visibleUpcoming.length));
+  const hiddenCount = shown.length - visibleUpcoming.length - visibleHistory.length;
+  const refresh = (): void => setReloadCount((count) => count + 1);
+  const FILTER_LABEL_KEY: Readonly<Record<StayFilterId, string>> = { all: 'showcase.stays.filter.all', upcoming: 'showcase.stays.filter.upcoming', awaiting: 'showcase.stays.filter.awaiting', history: 'showcase.stays.filter.history' };
+  const renderCard = (item: GuestReservation, isHero: boolean): ReactNode => (
+    <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={isHero} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={refresh} />
+  );
   return (
     <div className="tab-panel">
-      <LiveNotices changes={liveChanges} onDismiss={(change) => setLiveChanges((current) => current.filter((candidate) => candidate !== change))} />
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
       {editingCompanions !== undefined && <GuestCompanionsDialog stay={editingCompanions} onClose={() => setEditingCompanions(undefined)} onSaved={() => setReloadCount((count) => count + 1)} />}
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
-      <p className="stay-reserve-again"><Link className="btn btn-primary btn-small" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link></p>
-      {upcoming.length > 0 && (
+      <div className="stay-toolbar">
+        <div className="stay-search">
+          <Icon name="search" />
+          <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(PAGE_SIZE); }} placeholder={t('showcase.stays.filter.placeholder')} aria-label={t('showcase.stays.filter.searchLabel')} autoComplete="off" enterKeyHint="search" />
+          {query !== '' && <button type="button" className="icon-button" aria-label={t('showcase.stays.filter.clear')} onClick={() => { setQuery(''); setVisibleCount(PAGE_SIZE); }}><Icon name="x" /></button>}
+        </div>
+        <Link className="btn btn-primary btn-small stay-reserve-again" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link>
+      </div>
+      <div className="stay-filters" role="group" aria-label={t('showcase.stays.filter.groupLabel')}>
+        {STAY_FILTER_IDS.filter((id) => id === 'all' || counts[id] > 0 || filter === id).map((id) => (
+          <button key={id} type="button" className="stay-filter" aria-pressed={filter === id} onClick={() => { setFilter(id); setVisibleCount(PAGE_SIZE); }}>
+            {t(FILTER_LABEL_KEY[id])}<span className="stay-filter-count">{counts[id]}</span>
+          </button>
+        ))}
+      </div>
+      <LiveNotices changes={liveChanges} onDismiss={(change) => setLiveChanges((current) => current.filter((candidate) => candidate !== change))} />
+      {shown.length === 0 && <p className="empty-note" role="status"><Icon name="search" />{t('showcase.stays.filter.noResults')}</p>}
+      {isFiltering && shown.length > 0 && <p className="stay-result-count" role="status">{t('showcase.stays.filter.results', { count: shown.length })}</p>}
+      {visibleUpcoming.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>
-          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{visibleUpcoming.map((item, index) => renderCard(item, index === 0 && !isFiltering))}</div>
         </section>
       )}
-      {history.length > 0 && (
+      {visibleHistory.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="history" />{t('showcase.stays.history')}</h2>
-          <div className="stay-list">{history.map((item) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{visibleHistory.map((item) => renderCard(item, false))}</div>
         </section>
       )}
+      {hiddenCount > 0 && <p className="stay-more"><button type="button" className="btn btn-ghost" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>{t('showcase.stays.filter.showMore', { count: hiddenCount })}</button></p>}
     </div>
   );
 }

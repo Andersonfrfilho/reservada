@@ -40,6 +40,7 @@ export const AUDIT_ACTION = {
   // Money taken at the front desk: charge id, method, amount and whether a receipt was attached (never the receipt itself).
   RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
   // Someone asked for a charge that was not made to be made again (a new creation job).
+  RESERVATION_PAYMENT_METHOD_CHANGED: 'reservation.payment_method_changed',
   RESERVATION_CHARGE_RETRIED: 'reservation.charge_retried',
   RESERVATION_CARD_PAYMENT: 'reservation.card_payment_on_site',
   GUEST_SAVED_CARD_REMOVED: 'guest_account.saved_card_removed',

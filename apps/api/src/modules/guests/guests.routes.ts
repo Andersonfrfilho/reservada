@@ -44,6 +44,8 @@ import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesD
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
 import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
+import { buildGuestPaymentMethodRoutes } from './guestPaymentMethod.routes';
+import type { PaymentMethodChangeService } from '@/modules/reservations/paymentMethodChange.service';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildCardPaymentRoutes } from '@/modules/payments/cardPayment/cardPayment.routes';
 import type { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
@@ -140,6 +142,7 @@ export type GuestsRoutesDependencies = {
   // Optional Turnstile check on the booking form (a hold blocks dates; a script must not place them).
   readonly captcha?: CaptchaVerifier | undefined;
   readonly postalCodeLookup?: PostalCodeLookupService | undefined;
+  readonly paymentMethodChange?: PaymentMethodChangeService | undefined;
   // Guest routes built elsewhere with this file's guest check (the site chat).
   readonly guestExtraRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
   readonly suggestions: SuggestionRulesService;
@@ -172,7 +175,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { captcha, postalCodeLookup, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService } = dependencies;
+  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -364,6 +367,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf, captcha }),
+    ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
     ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),

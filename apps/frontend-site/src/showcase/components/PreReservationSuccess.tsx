@@ -12,6 +12,7 @@ import type { GuestPayment, ReservationHold } from '../../api/types';
 import { usePaymentWatch } from '../../hooks/usePaymentWatch';
 import { Icon } from './Icon';
 import { BoletoCpfForm } from './BoletoCpfForm';
+import { PaymentMethodSwitch } from './PaymentMethodSwitch';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
 import { paymentStepOf } from '../paymentStep';
 import { ReservationJourney } from './ReservationJourney';
@@ -25,8 +26,10 @@ const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep'))
 export function PreReservationSuccess({ code, title, hold, payment, statusToken, isGuestSignedIn = false, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
   // A signed-in guest has no CPF on the form: a boleto the hold could not issue is asked for here (CPF and address, never stored) and issued through the guest's own route.
   const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
+  const [changedMethod, setChangedMethod] = useState<ReservationHold['paymentMethod'] | undefined>(undefined);
   const shownPayment = issuedPayment ?? payment;
-  const isBoletoAsked = isGuestSignedIn && paymentStepOf(shownPayment, hold?.paymentMethod).kind === 'boletoLater';
+  const shownMethod = changedMethod ?? hold?.paymentMethod;
+  const isBoletoAsked = isGuestSignedIn && paymentStepOf(shownPayment, shownMethod).kind === 'boletoLater';
   const timeZone = useCompanyTimeZone();
   const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
   const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
@@ -48,7 +51,8 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
       {isBoletoAsked && watch === 'waiting' && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
-      {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={shownPayment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
+      {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
+      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && <PaymentMethodSwitch code={code} method={shownMethod} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>

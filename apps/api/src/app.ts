@@ -223,6 +223,7 @@ import { ReservationClaimsService } from '@/modules/guests/reservationClaims.ser
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationCompanionsRoutes } from '@/modules/reservations/reservationCompanions.routes';
 import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import { PaymentMethodChangeService } from '@/modules/reservations/paymentMethodChange.service';
 import { PostalCodeLookupService, type PostalCodeFetch } from '@/modules/guests/postalCodeLookup.service';
 import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
@@ -622,6 +623,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
   placeHoldRef.current = placeHold;
+  const paymentMethodChange = new PaymentMethodChangeService({ database, quotes, scheduler: reservationJobs.scheduler, charges: reservationCharges, reservationsService, now: params.now });
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
@@ -810,7 +812,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

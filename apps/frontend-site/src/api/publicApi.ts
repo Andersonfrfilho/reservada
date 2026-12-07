@@ -21,6 +21,8 @@ export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis' } | 
 // Who pays: right after the hold (the status token, plus the guest's session for a saved card) or the signed-in guest in "Minha conta".
 export type CardPayer = { readonly mode: 'token'; readonly code: string; readonly token: string } | { readonly mode: 'guest'; readonly code: string };
 export type PostalCodeLookup = { readonly status: 'found'; readonly street: string; readonly district: string; readonly city: string; readonly state: string } | { readonly status: 'not-found' | 'unavailable' };
+export type PayMethod = 'pix' | 'card' | 'boleto';
+export type PaymentMethodOptions = { readonly current: PayMethod | null; readonly allowed: readonly PayMethod[]; readonly changesLeft: number };
 export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
 
 const cardPaymentBase = (base: string, payer: CardPayer): string => (payer.mode === 'token'
@@ -141,6 +143,10 @@ export const publicApi = {
   issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress; readonly captchaToken?: string }): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),
   // A pre-reservation still without a charge becomes a hold with its payment (same conversion the team does), then the payment is read as usual.
+  fetchPaymentMethodOptions: (code: string): Promise<PaymentMethodOptions> =>
+    basePath().then((base) => request<PaymentMethodOptions>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/methods`)),
+  changePaymentMethod: (code: string, paymentMethod: PayMethod): Promise<{ readonly code: string; readonly paymentMethod: PayMethod }> =>
+    basePath().then((base) => request<{ readonly code: string; readonly paymentMethod: PayMethod }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/method`, { method: 'PUT', body: { paymentMethod } })),
   startReservationPayment: (code: string, paymentMethod?: 'pix' | 'card' | 'boleto'): Promise<{ readonly code: string; readonly status: string }> =>
     basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/start`, { method: 'POST', body: paymentMethod ? { paymentMethod } : {} })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>

@@ -1,0 +1,57 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, useState, type ReactNode } from 'react';
+
+import { describeError } from '../../api/ApiError';
+import { publicApi, type PayMethod } from '../../api/publicApi';
+import type { GuestPayment } from '../../api/types';
+import { t } from '../../i18n/messages';
+import { Icon } from './Icon';
+
+type PaymentMethodSwitchProps = {
+  readonly code: string;
+  // The way to pay now: changes after a swap, and the options are read again.
+  readonly method: PayMethod | undefined;
+  readonly onChanged: (params: { readonly method: PayMethod; readonly payment: GuestPayment }) => void;
+};
+
+// While nothing was paid, a signed-in guest can pick another way (the server takes the old charge off the provider and makes the new one). Nothing shows when
+// no other way fits these dates, the changes ran out or the reservation is not waiting for payment any more.
+export function PaymentMethodSwitch({ code, method, onChanged }: PaymentMethodSwitchProps): ReactNode {
+  const [allowed, setAllowed] = useState<readonly PayMethod[]>([]);
+  const [busy, setBusy] = useState<PayMethod | undefined>(undefined);
+  const [failure, setFailure] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    let isActive = true;
+    publicApi.fetchPaymentMethodOptions(code).then((options) => { if (isActive) setAllowed(options.allowed); }).catch(() => { if (isActive) setAllowed([]); });
+    return () => { isActive = false; };
+  }, [code, method]);
+
+  async function change(next: PayMethod): Promise<void> {
+    setBusy(next);
+    setFailure(undefined);
+    try {
+      await publicApi.changePaymentMethod(code, next);
+      onChanged({ method: next, payment: await publicApi.fetchReservationPayment(code) });
+    } catch (error: unknown) {
+      setFailure(describeError(error));
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  if (allowed.length === 0) return null;
+  return (
+    <div className="payment-switch">
+      <p className="portal-note"><Icon name="receipt" /><span><strong>{t('payment.switch.title')}</strong> {t('payment.switch.hint')}</span></p>
+      <div className="checkout-actions">
+        {allowed.map((option) => (
+          <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
+            <span>{busy === option ? t('payment.switch.busy') : t('payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
+          </button>
+        ))}
+      </div>
+      {failure === undefined ? null : <p className="card-pay-error" role="alert">{failure}</p>}
+    </div>
+  );
+}

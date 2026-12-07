@@ -99,5 +99,15 @@
     "loadFailed": "We could not open the payment right now. Reload the page or contact the team.",
     "refused": "The payment was not approved. Check the details or try another card.",
     "secure": "Your card details go straight to Stripe, which processes the payment; we never see the number."
+  },
+  "switch": {
+    "title": "Prefer to pay another way?",
+    "hint": "As long as nothing has been paid, you can switch. The previous payment, still unpaid, stops being valid.",
+    "pix": "Pix",
+    "card": "Credit card",
+    "boleto": "Boleto",
+    "action": "Switch to {method}",
+    "busy": "Switching…",
+    "failed": "We could not switch now. Please try again."
   }
 }

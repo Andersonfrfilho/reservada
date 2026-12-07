@@ -655,3 +655,67 @@ describe('card in the Stripe form: saved only for the signed-in owner, paid agai
     expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${pix.body.code}/payment/saved-card`, ip: 'card-refused-3', headers: { cookie }, body: { savedCardId: card.id } })).status).toBe(400);
   });
 });
+
+describe('the guest changes the way to pay while nothing was paid', () => {
+  test('Pix to boleto to card: one payable charge at a time, the old one taken off the provider, the deadline follows the method, paid or too many changes are refused', async () => {
+    await connectStripe();
+    fakeStripe.clear();
+    const guest = { phone: '(00) 97777-3201', cpf: buildValidCpf(7401), ip: 'method-a', name: 'Hospede Que Troca' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const stranger = await signUpGuest({ context, slug: SLUG, phone: '(00) 97777-3202', cpf: buildValidCpf(7402), ip: 'method-b', name: 'Outro Hospede' });
+    const { body, reservationId } = await holdOf(await siteHold({ method: 'pix', cookie }));
+    const base = `/v1/public/${SLUG}/guests/me/reservations/${body.code}/payment`;
+    const call = (params: { method: 'GET' | 'PUT' | 'POST'; path: string; cookie?: string; body?: unknown }) =>
+      context.request({ method: params.method, path: params.path, ip: 'method-1', headers: { cookie: params.cookie ?? cookie }, ...(params.body ? { body: params.body } : {}) });
+
+    const options = dataOf<{ current: string; allowed: string[]; changesLeft: number }>((await call({ method: 'GET', path: `${base}/methods` })).body);
+    expect(options).toMatchObject({ current: 'pix', changesLeft: 3 });
+    expect([...options.allowed].sort()).toEqual(['boleto', 'card']);
+    expect((await call({ method: 'PUT', path: `${base}/method`, cookie: stranger, body: { paymentMethod: 'card' } })).status).toBe(404);
+    expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'pix' } })).status).toBe(400);
+
+    const holdBefore = (await rowOf(reservationId))?.holdExpiresAt?.getTime() ?? 0;
+    const toBoleto = await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'boleto' } });
+    expect(toBoleto.status).toBe(200);
+    const afterBoleto = await rowOf(reservationId);
+    expect(afterBoleto?.paymentMethod).toBe('boleto');
+    // The boleto holds the dates longer than Pix did.
+    expect(afterBoleto?.holdExpiresAt?.getTime() ?? 0).toBeGreaterThan(holdBefore);
+    let charges = await chargesOf(reservationId);
+    expect(charges.map((charge) => [charge.kind, charge.status])).toEqual([['pix', 'failed']]);
+    const timers = (await jobsOf(reservationId)).filter((job) => job.kind === 'expire_hold' && job.status === 'pending');
+    expect(timers).toHaveLength(1);
+    expect(timers[0]?.runAt.getTime()).toBe(afterBoleto?.holdExpiresAt?.getTime());
+
+    // The boleto needs the payer data: typed here, it makes the second charge with its own key.
+    const payer = { cpf: buildValidCpf(7403), address: { postalCode: '01001-000', street: 'Rua Fictícia', number: '10', city: 'Cidade Exemplo', state: 'SP' } };
+    expect((await call({ method: 'POST', path: `${base}/boleto`, body: payer })).status).toBe(200);
+    charges = await chargesOf(reservationId);
+    expect(charges.map((charge) => [charge.kind, charge.status])).toEqual([['pix', 'failed'], ['boleto', 'pending']]);
+    expect(charges[1]?.idempotency_key).toBe(`${reservationId}:deposit:1`);
+
+    // Back to the quick window: the boleto is cancelled and the card charge is the only one open.
+    expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'card' } })).status).toBe(200);
+    expect((await rowOf(reservationId))?.holdExpiresAt?.getTime() ?? 0).toBeLessThan(afterBoleto?.holdExpiresAt?.getTime() ?? 0);
+    charges = await chargesOf(reservationId);
+    expect(charges.filter((charge) => charge.status === 'pending').map((charge) => charge.kind)).toEqual(['embedded']);
+    expect(charges.filter((charge) => charge.status === 'failed').map((charge) => charge.kind)).toEqual(['pix', 'boleto']);
+    const view = dataOf<GuestPaymentView>((await call({ method: 'GET', path: base })).body);
+    expect(view.charges).toHaveLength(1);
+    expect(view.charges[0]?.kind).toBe('embedded');
+
+    // Two changes left: pix and then the limit.
+    expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'pix' } })).status).toBe(200);
+    expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'card' } })).status).toBe(400);
+    expect(dataOf<{ allowed: string[]; changesLeft: number }>((await call({ method: 'GET', path: `${base}/methods` })).body)).toMatchObject({ allowed: [], changesLeft: 0 });
+
+    // Money involved: no change, whatever is left.
+    const payerCookie = await signUpGuest({ context, slug: SLUG, phone: '(00) 97777-3203', cpf: buildValidCpf(7404), ip: 'method-c', name: 'Hospede Que Pagou' });
+    const paid = await holdOf(await siteHold({ method: 'pix', cookie: payerCookie }));
+    await database.execute(sql`UPDATE payment.charges SET status = 'approved' WHERE reference = ${`reservation:${paid.reservationId}`}`);
+    const refused = await call({ method: 'PUT', cookie: payerCookie, path: `/v1/public/${SLUG}/guests/me/reservations/${paid.body.code}/payment/method`, body: { paymentMethod: 'card' } });
+    expect(refused.status).toBe(409);
+    expect((refused.body as { error: { code: string } }).error.code).toBe('PAYMENT_ALREADY_RECEIVED');
+    expect((await rowOf(paid.reservationId))?.paymentMethod).toBe('pix');
+  });
+});

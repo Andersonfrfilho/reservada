@@ -82,6 +82,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   reservation_ask_payment_method: 'How would you like to pay? 💳',
   reservation_pay_pix: 'To pay by Pix, copy the code in the next message and paste it in your bank app (Pix copy and paste) 👇',
   reservation_pay_card: 'Pay by card through the secure link 👇',
+  reservation_pay_boleto: 'To pay by boleto, open your guest area and enter the CPF and address of the person paying. The boleto is valid until the reservation deadline 👇',
   reservation_security_deposit: 'This reservation is inside the cancellation period and has a *security deposit of {{securityDepositAmount}}*, charged separately and returned after check-out. To finish, read and accept the terms in your guest area 👇',
   reservation_track: 'Create your account on the site and follow your reservation there 👇',
   reservation_track_account: 'See your reservation in your guest area 👇',

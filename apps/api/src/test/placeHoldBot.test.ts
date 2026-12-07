@@ -22,12 +22,12 @@ let ownerToken = '';
 let packageId = '';
 const openChat = createChatOpener({ getContext: () => context, phonePrefix: '55009952' });
 
-async function reserveThroughTheBot(paymentChoice?: string): Promise<string> {
+async function reserveThroughTheBot(paymentChoice?: string, dates: readonly [string, string] = ['11/12', '12/12']): Promise<string> {
   const chat = openChat();
   await chat.text('oi');
   await chat.tap('lodging_packages', 'list');
-  await chat.text('11/12');
-  await chat.text('12/12');
+  await chat.text(dates[0]);
+  await chat.text(dates[1]);
   await chat.tap('2', 'list');
   await chat.tap('0', 'list');
   await chat.tap(packageId, 'list');
@@ -104,5 +104,18 @@ describe('bot channel', () => {
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
     expect(row?.paymentMethod).toBe('card');
     expect(fakeStripe.countOf('POST', '/v1/payment_intents')).toBeGreaterThan(0);
+  });
+
+  test('the guest who picks the boleto gets a button to the guest area, where CPF and address are asked, and no Pix code', async () => {
+    await database.delete(reservations).where(eq(reservations.packageId, packageId));
+    fakeStripe.clear();
+    const rules = { isPrepaidBookingEnabled: true, paymentPlan: 'full', boletoMinDaysBeforeCheckIn: 0, securityDeposit: { mode: 'none', defaultAmountCents: 0, cancellationDeadlineDays: 7, guestRules: '' } };
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: rules })).status).toBe(200);
+    const answer = await reserveThroughTheBot('boleto', ['18/12', '19/12']);
+    expect(answer).toContain('Para pagar por boleto, abra sua área do hóspede');
+    expect(answer).not.toContain(FAKE_STRIPE_PIX_DATA);
+    expect(answer).not.toContain('{{');
+    const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
+    expect(row?.paymentMethod).toBe('boleto');
   });
 });

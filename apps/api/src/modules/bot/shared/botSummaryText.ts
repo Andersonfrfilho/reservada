@@ -14,7 +14,7 @@ const SUMMARY_PT = {
   'priceOnRequest': 'Valor sob consulta', 'discount': 'Desconto de {percent}%', 'offer': 'Oferta {name}', 'withDiscount': 'Valor com desconto', 'upTo': '👥 Até {capacity}', 'holiday': 'feriado de {name}', 'order': '🍽️ Pedido', 'total': 'Total', 'paidOnSite': 'Pago no local', 'includedSide': 'incluso no prato',
   'time': 'Horário', 'onBehalfOf': '🙋 Em nome de', 'tableAtRestaurant': '🍽️ Mesa no restaurante', 'reservationTitle': '🙋 Reserva', 'companions': 'Acompanhantes informados: {count}',
   'company': '🏢 Empresa', 'status': '📌 Situação', 'today': '📅 Hoje', 'afterChange': '📅 Depois da troca', 'at': 'às', 'lodging': '🏡 Hospedagem', 'event': '🎉 Evento',
-  'statusPending': 'aguardando a confirmação da equipe', 'statusPaymentConfirming': 'em confirmação (pagamento aprovado, aguardando a compensação)', 'statusConfirmed': 'confirmada',
+  'statusPending': 'aguardando a confirmação da equipe', 'statusAwaitingPayment': 'reserva aguardando pagamento', 'statusPaymentConfirming': 'em confirmação (pagamento aprovado, aguardando a compensação)', 'statusConfirmed': 'confirmada',
   'months': 'jan,fev,mar,abr,mai,jun,jul,ago,set,out,nov,dez',
 } as const;
 
@@ -29,7 +29,7 @@ const SUMMARY_EN: SummaryDictionary = {
   'priceOnRequest': 'Price on request', 'discount': '{percent}% discount', 'offer': 'Offer {name}', 'withDiscount': 'Price with discount', 'upTo': '👥 Up to {capacity}', 'holiday': 'public holiday: {name}', 'order': '🍽️ Order', 'total': 'Total', 'paidOnSite': 'Paid on site', 'includedSide': 'included with the dish',
   'time': 'Time', 'onBehalfOf': '🙋 In the name of', 'tableAtRestaurant': '🍽️ Table at the restaurant', 'reservationTitle': '🙋 Reservation', 'companions': 'Companions registered: {count}',
   'company': '🏢 Company', 'status': '📌 Status', 'today': '📅 Today', 'afterChange': '📅 After the change', 'at': 'at', 'lodging': '🏡 Lodging', 'event': '🎉 Event',
-  'statusPending': 'awaiting the team confirmation', 'statusPaymentConfirming': 'being confirmed (payment approved, waiting for it to clear)', 'statusConfirmed': 'confirmed',
+  'statusPending': 'awaiting the team confirmation', 'statusAwaitingPayment': 'reservation awaiting payment', 'statusPaymentConfirming': 'being confirmed (payment approved, waiting for it to clear)', 'statusConfirmed': 'confirmed',
   'months': 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
 };
 
@@ -41,7 +41,7 @@ const SUMMARY_ES: SummaryDictionary = {
   'priceOnRequest': 'Precio a consultar', 'discount': 'Descuento del {percent}%', 'offer': 'Oferta {name}', 'withDiscount': 'Valor con descuento', 'upTo': '👥 Hasta {capacity}', 'holiday': 'feriado: {name}', 'order': '🍽️ Pedido', 'total': 'Total', 'paidOnSite': 'Se paga en el lugar', 'includedSide': 'incluido en el plato',
   'time': 'Hora', 'onBehalfOf': '🙋 A nombre de', 'tableAtRestaurant': '🍽️ Mesa en el restaurante', 'reservationTitle': '🙋 Reserva', 'companions': 'Acompañantes informados: {count}',
   'company': '🏢 Empresa', 'status': '📌 Situación', 'today': '📅 Hoy', 'afterChange': '📅 Después del cambio', 'at': 'a las', 'lodging': '🏡 Alojamiento', 'event': '🎉 Evento',
-  'statusPending': 'a la espera de la confirmación del equipo', 'statusPaymentConfirming': 'en confirmación (pago aprobado, a la espera de la compensación)', 'statusConfirmed': 'confirmada',
+  'statusPending': 'a la espera de la confirmación del equipo', 'statusAwaitingPayment': 'reserva a la espera del pago', 'statusPaymentConfirming': 'en confirmación (pago aprobado, a la espera de la compensación)', 'statusConfirmed': 'confirmada',
   'months': 'ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic',
 };
 
@@ -53,7 +53,7 @@ const SUMMARY_ZH: SummaryDictionary = {
   'priceOnRequest': '价格面议', 'discount': '{percent}% 折扣', 'offer': '优惠 {name}', 'withDiscount': '折后价格', 'upTo': '👥 最多 {capacity}', 'holiday': '公共假日：{name}', 'order': '🍽️ 订餐', 'total': '合计', 'paidOnSite': '到店付款', 'includedSide': '含在主菜内',
   'time': '时间', 'onBehalfOf': '🙋 登记姓名', 'tableAtRestaurant': '🍽️ 餐厅餐桌', 'reservationTitle': '🙋 预订', 'companions': '已登记的同行人员：{count}',
   'company': '🏢 公司', 'status': '📌 状态', 'today': '📅 目前', 'afterChange': '📅 更改后', 'at': '', 'lodging': '🏡 住宿', 'event': '🎉 活动',
-  'statusPending': '等待团队确认', 'statusPaymentConfirming': '确认中（付款已批准，等待到账）', 'statusConfirmed': '已确认',
+  'statusPending': '等待团队确认', 'statusAwaitingPayment': '预订等待付款', 'statusPaymentConfirming': '确认中（付款已批准，等待到账）', 'statusConfirmed': '已确认',
   'months': '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月',
 };
 

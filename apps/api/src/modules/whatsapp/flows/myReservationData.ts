@@ -18,7 +18,8 @@ export function reservationKindLabel(kind: string): string {
 }
 
 export function statusWord(status: string): string {
-  if (status === 'pending' || status === 'awaiting_payment') return summaryText('statusPending');
+  if (status === 'awaiting_payment') return summaryText('statusAwaitingPayment');
+  if (status === 'pending') return summaryText('statusPending');
   if (status === 'payment_confirming') return summaryText('statusPaymentConfirming');
   return status === 'confirmed' ? summaryText('statusConfirmed') : status;
 }

@@ -163,8 +163,8 @@
   },
   "profileName": {
     "title": "您的姓名",
-    "success": "姓名已更新。",
-    "submit": "保存姓名"
+    "hint": "如需更正姓名或 CPF，请联系我们的团队。",
+    "contact": "联系团队"
   },
   "countdown": {
     "days": "还有 {days} 天",

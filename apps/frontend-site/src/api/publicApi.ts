@@ -99,8 +99,6 @@ export const publicApi = {
   confirmGuestPasswordReset: (body: PasswordResetBody): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/password-reset/confirm`, { method: 'POST', body })),
   logoutGuest: (): Promise<void> => basePath().then((base) => request<void>(`${base}/guests/logout`, { method: 'POST' })),
-  updateGuestName: (name: string): Promise<GuestMe> =>
-    basePath().then((base) => request<GuestMe>(`${base}/guests/me`, { method: 'PATCH', body: { name } })),
   changeGuestPassword: (body: { readonly currentPassword: string; readonly newPassword: string }): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/me/password`, { method: 'POST', body })),
   requestGuestEmailChange: (body: { readonly currentPassword: string; readonly newEmail: string }): Promise<void> =>

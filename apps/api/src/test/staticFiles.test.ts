@@ -217,3 +217,23 @@ describe('indexação por buscadores', () => {
     }
   });
 });
+
+describe('páginas inexistentes (indexação)', () => {
+  test('endereço que não existe responde 404 com noindex, sem virar cópia da home', async () => {
+    const response = await fetchResponse({ path: '/pagina-que-nao-existe' });
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect((await fetchResponse({ path: '/en/nada/aqui' })).status).toBe(404);
+  });
+
+  test('páginas reais seguem 200 e indexáveis; a área do hóspede sai do índice mas deixa seguir links', async () => {
+    for (const path of ['/', '/produtos', '/en/produtos', '/zh/nossa-historia', '/privacidade', '/novidades', '/novidades/abc123-um-post', '/cardapio', '/links']) {
+      const response = await fetchResponse({ path });
+      expect(response.status).toBe(200);
+      expect(await response.text()).not.toContain('name="robots"');
+    }
+    const account = await fetchResponse({ path: '/conta/redefinir-senha' });
+    expect(account.status).toBe(200);
+    expect(await account.text()).toContain('<meta name="robots" content="noindex, follow" />');
+  });
+});

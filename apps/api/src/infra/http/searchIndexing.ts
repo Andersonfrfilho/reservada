@@ -5,6 +5,8 @@ export const ROBOTS_TXT_PATH = '/robots.txt';
 export const ROBOTS_HEADER = 'x-robots-tag';
 export const NOINDEX_DIRECTIVE = 'noindex, nofollow';
 const NOINDEX_META = `<meta name="robots" content="${NOINDEX_DIRECTIVE}" />`;
+// Pages that exist for people but must stay out of search results; their links may still be followed.
+const NOINDEX_FOLLOW_META = '<meta name="robots" content="noindex, follow" />';
 const ROBOTS_CACHE_CONTROL = 'public, max-age=300';
 
 export type RobotsTxtParams = {
@@ -39,4 +41,8 @@ export function withNoindexHeader(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set(ROBOTS_HEADER, NOINDEX_DIRECTIVE);
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export function withNoindexFollowMeta(html: string): string {
+  return html.replace('<head>', `<head>${NOINDEX_FOLLOW_META}`);
 }

@@ -14,6 +14,7 @@ import { LegalLinks } from '../legal/LegalLinks';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
 import { GuestChat } from '../chat/GuestChat';
+import { GuestAvatar } from '../components/account/GuestAvatar';
 import { AccountTabs } from './AccountTabs';
 
 // Account page: own header, login card, then the guest's bookings and the chat with the robot and the team (guest-area conversation).
@@ -55,7 +56,7 @@ export function AccountPage(): ReactNode {
         {!isChecking && guest !== undefined && !isClaiming && (
           <section className="dashboard">
             <div className="welcome">
-              <span className={guest.isActivated ? 'avatar' : 'avatar has-pending'} aria-hidden="true"><Icon name="user" /></span>
+              <GuestAvatar guest={guest} className={guest.isActivated ? 'avatar' : 'avatar has-pending'} />
               <div><p>{t('account.page.hello')}</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1>{!guest.isActivated && <p className="welcome-pending">{t('account.page.pendingActivation')}</p>}</div>
             </div>
             <ActivationCard guest={guest} verification={pendingVerification} />

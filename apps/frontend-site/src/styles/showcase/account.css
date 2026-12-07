@@ -203,3 +203,11 @@
   .showcase .account-header, .showcase .account-main { max-width: 1360px; }
   .showcase .stay-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Foto de perfil: o avatar redondo mostra a foto quando há; sem ela, o ícone de sempre. */
+.showcase .avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.showcase .avatar.avatar-large { width: 80px; height: 80px; flex: none; }
+.showcase .account-photo { display: flex; align-items: center; gap: 16px; }
+.showcase .account-photo-actions { display: grid; gap: 8px; min-width: 0; }
+.showcase .account-photo-actions .stay-line { margin: 0; }
+.showcase .account-photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

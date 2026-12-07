@@ -156,6 +156,8 @@ export type GuestMe = {
   readonly cpfMasked: string | null;
   // Agreed to personalised offers (separate from the privacy consent); revocable in the profile.
   readonly offersConsent: boolean;
+  // Id of the profile photo (cache-buster for the guest-only photo URL); null = no photo; absent on an older API.
+  readonly photoVersion?: string | null;
 };
 
 // `unknown`: the server could not read the charges; the diagram then never claims a payment or its absence.

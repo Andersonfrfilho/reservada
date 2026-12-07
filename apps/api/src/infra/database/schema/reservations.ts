@@ -30,6 +30,8 @@ export const guestAccounts = pgTable(
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
     locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
+    // The profile photo: id of the file in the private bucket (`product_images`, served only to the signed-in guest); null = none.
+    photoMediaId: uuid('photo_media_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

@@ -147,6 +147,9 @@ export const publicApi = {
     basePath().then((base) => request<{ readonly code: string; readonly paymentMethod: PayMethod }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/method`, { method: 'PUT', body: { paymentMethod } })),
   startReservationPayment: (code: string, paymentMethod?: 'pix' | 'card' | 'boleto'): Promise<{ readonly code: string; readonly status: string }> =>
     basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/start`, { method: 'POST', body: paymentMethod ? { paymentMethod } : {} })),
+  // The guest gives up a reservation that has no payment yet; with money on it the server refuses (409) and the guest talks to the team.
+  cancelUnpaidReservation: (code: string): Promise<{ readonly code: string; readonly status: string }> =>
+    basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: {} })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment`)),
   fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>

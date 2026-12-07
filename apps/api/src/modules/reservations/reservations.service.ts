@@ -14,7 +14,7 @@ import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/a
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
-import { FrozenPriceEditRefusedError, NotFoundError, PriceChangedMeanwhileError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
+import { FrozenPriceEditRefusedError, NotFoundError, PaymentAlreadyReceivedError, PriceChangedMeanwhileError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
@@ -439,6 +439,32 @@ export class ReservationsService {
     if (!row) return { changed: false, before };
     await this.syncCouponWithStatus({ tenantId: params.tenantId, before, after: row });
     return { changed: true, before };
+  }
+
+  // The guest gives up a reservation that is still waiting for payment (or a plain request) and has no money on it: closed as `cancelled`, timers and the open charge
+  // taken back in the same transaction, coupon use given back, audited as the guest's own act. Paid, authorized or reversed money refuses it (409): that goes to the team.
+  async cancelUnpaidByGuest(params: TenantReservation & { readonly guestAccountId: string; readonly ip?: string | undefined }): Promise<{ readonly changed: boolean }> {
+    const [row, before] = await guardOverlap(() => this.database.transaction(async (transaction) => {
+      const [locked] = await transaction.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).for('update');
+      if (!locked || locked.guestAccountId !== params.guestAccountId) throw new NotFoundError('Reserva');
+      if (locked.status !== 'pending' && locked.status !== 'awaiting_payment') return [undefined, locked] as const;
+      const money = await transaction.execute(sql`SELECT 1 AS found FROM payment.charges c WHERE c.tenant_key = ${params.tenantId} AND c.reference = ${`reservation:${params.reservationId}`} AND c.status IN ('approved', 'authorized', 'refunded', 'chargeback') LIMIT 1`);
+      if (money.length > 0) throw new PaymentAlreadyReceivedError('Esta reserva já tem pagamento. Para cancelar e pedir a devolução, fale com a equipe.');
+      const [updated] = await transaction.update(reservations).set({ status: 'cancelled', updatedAt: new Date() }).where(eq(reservations.id, params.reservationId)).returning();
+      if (this.jobScheduler) {
+        await this.jobScheduler.cancelPending({ reservationId: params.reservationId }, { transaction });
+        await scheduleChargeCancellation({ scheduler: this.jobScheduler, executor: transaction, tenantId: params.tenantId, reservationId: params.reservationId });
+      }
+      await transaction.update(reservationClaimTokens).set({ usedAt: new Date() }).where(and(eq(reservationClaimTokens.reservationId, params.reservationId), isNull(reservationClaimTokens.usedAt)));
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: params.reservationId,
+        metadata: { from: locked.status, to: 'cancelled', reason: 'guest_cancelled_unpaid', origin: CHANGE_ORIGIN.GUEST, changes: [{ field: 'status', from: locked.status, to: 'cancelled' }] },
+      });
+      return [updated, locked] as const;
+    }));
+    if (!row) return { changed: false };
+    await this.syncCouponWithStatus({ tenantId: params.tenantId, before, after: row });
+    return { changed: true };
   }
 
   // Days held by confirmed reservations on the spaces of the package(s) (pending ones hold nothing). `to` is exclusive.

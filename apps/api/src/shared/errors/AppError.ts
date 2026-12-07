@@ -102,6 +102,12 @@ export class ChargeNotCancellableError extends DomainError {
   }
 }
 
+export class PaymentAlreadyReceivedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.PAYMENT_ALREADY_RECEIVED, message: 'Já recebemos o pagamento desta reserva: não dá mais para trocar a forma de pagamento.', status: 409 });
+  }
+}
+
 export class RefundInvalidAmountError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.REFUND_INVALID, message: 'O valor do estorno passa do que ainda pode ser devolvido, ou a cobrança não está paga.', status: 400 });

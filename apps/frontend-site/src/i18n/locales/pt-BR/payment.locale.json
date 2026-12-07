@@ -99,5 +99,15 @@
     "loadFailed": "Não conseguimos abrir o pagamento agora. Recarregue a página ou fale com a equipe.",
     "refused": "O pagamento não foi aprovado. Confira os dados ou tente outro cartão.",
     "secure": "Os dados do cartão vão direto para a Stripe, que processa o pagamento; nós nunca vemos o número."
+  },
+  "switch": {
+    "title": "Prefere pagar de outra forma?",
+    "hint": "Enquanto não houver pagamento, você pode trocar. O pagamento anterior, ainda não pago, deixa de valer.",
+    "pix": "Pix",
+    "card": "Cartão de crédito",
+    "boleto": "Boleto",
+    "action": "Trocar para {method}",
+    "busy": "Trocando…",
+    "failed": "Não foi possível trocar agora. Tente de novo."
   }
 }

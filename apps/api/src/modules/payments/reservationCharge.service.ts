@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto';
 import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
 import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer, type ChargePayerAddress } from '@adatechnology/payment-contracts';
 import { ChargeInvalidStateError, toChargeDto, type ChargeModule } from '@adatechnology/payment-module';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { reservations, securityDepositAcceptances } from '@/infra/database/schema';
+import { auditEvents, reservations, securityDepositAcceptances } from '@/infra/database/schema';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
@@ -16,7 +16,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError, PaymentAlreadyReceivedError, ValidationError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -25,7 +25,7 @@ import { PAYMENT_PROVIDER, type PaymentProviderName } from './paymentConnection.
 import type { StripeConnectionService } from './stripeConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
-  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
+  HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
 import type { EmbeddedPaymentView, EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 import { isValidPaymentStatusToken } from './paymentStatusToken';
@@ -37,6 +37,8 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.EMBEDDED, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
 type ChargeRoute = { readonly provider: PaymentProviderName; readonly kind: ChargeKind };
 const CLOSED_RESERVATION_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
+// Paid, held on the card or reversed: the guest can no longer swap the way to pay.
+const MONEY_INVOLVED_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.APPROVED, CHARGE_STATUS.AUTHORIZED, CHARGE_STATUS.REFUNDED, CHARGE_STATUS.CHARGEBACK]);
 const OPEN_CHARGE_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.PENDING, CHARGE_STATUS.AUTHORIZED]);
 const MILLISECONDS_PER_HOUR = 3_600_000;
 
@@ -55,7 +57,9 @@ export const buildChargeReference = (reservationId: string): string => `${RESERV
 // One charge per reservation and purpose, whatever the retries: the key is what makes a repeated call return the same charge. (The provider joins it to the reference: at most 100 characters.)
 // `security_deposit` is too long for that limit with a UUID on both sides: its key uses a short alias (the charge's own purpose stays `security_deposit`).
 const IDEMPOTENCY_ALIAS_OF_PURPOSE: Readonly<Partial<Record<ReservationChargePurpose, string>>> = { security_deposit: 'guarantee' };
-export const buildChargeIdempotencyKey = (params: { readonly reservationId: string; readonly purpose: ReservationChargePurpose }): string => `${params.reservationId}:${IDEMPOTENCY_ALIAS_OF_PURPOSE[params.purpose] ?? params.purpose}`;
+// `round` is how many times the guest changed the way to pay: a charge cancelled by a change keeps its key, so the new one needs its own (round 0 keeps the original key).
+export const buildChargeIdempotencyKey = (params: { readonly reservationId: string; readonly purpose: ReservationChargePurpose; readonly round?: number | undefined }): string =>
+  `${params.reservationId}:${IDEMPOTENCY_ALIAS_OF_PURPOSE[params.purpose] ?? params.purpose}${params.round ? `:${params.round}` : ''}`;
 
 // The charge of a pre-reservation (the deposit, or the whole value when the balance date has already passed), in the company's own Stripe account.
 // A company without a tested connection and paid pre-reservations is untouched: no job, no charge, nothing to show.
@@ -174,7 +178,7 @@ export class ReservationChargeService {
     const { created } = await this.dependencies.charges.createCharge({
       tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
       description: `${purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
-      idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose }), expiresAt: this.expiryOf({ kind, row }),
+      idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose, round: await this.methodChangesOf({ tenantId, reservationId }) }), expiresAt: this.expiryOf({ kind, row }),
       payer: payerOf({ row, params }),
     });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
@@ -194,6 +198,35 @@ export class ReservationChargeService {
         cancelled += 1;
       } catch (error) {
         if (!(error instanceof ChargeInvalidStateError)) throw error;
+      }
+    }
+    return cancelled;
+  }
+
+  // How many times the guest changed the way to pay this reservation (the audit trail is the record).
+  async methodChangesOf(params: { readonly tenantId: string; readonly reservationId: string }): Promise<number> {
+    const [row] = await this.dependencies.database.select({ total: count() }).from(auditEvents)
+      .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.action, AUDIT_ACTION.RESERVATION_PAYMENT_METHOD_CHANGED), eq(auditEvents.targetId, params.reservationId)));
+    return row?.total ?? 0;
+  }
+
+  // Before the guest changes the way to pay: refuses when any stay charge was paid, authorized or reversed (money is already involved); otherwise takes the open ones
+  // off the provider so two charges are never payable at once. One paid meanwhile (the provider refuses the cancellation) is the same refusal.
+  async assertNoStayPayment(params: { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    if (charges.some((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && MONEY_INVOLVED_STATUSES.has(charge.status))) throw new PaymentAlreadyReceivedError();
+  }
+
+  async cancelStayChargesForChange(params: { readonly tenantId: string; readonly reservationId: string }): Promise<number> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    let cancelled = 0;
+    for (const charge of charges.filter((candidate) => HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING)) {
+      try {
+        await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
+        cancelled += 1;
+      } catch (error) {
+        if (error instanceof ChargeInvalidStateError) throw new PaymentAlreadyReceivedError();
+        throw error;
       }
     }
     return cancelled;

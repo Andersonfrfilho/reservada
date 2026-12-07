@@ -45,7 +45,7 @@ export function buildTerms(params: { readonly quote: PricedStayQuote; readonly p
 // The key of a timer that was cancelled or has run is never revived by the queue, and two holds of one reservation can share the same deadline
 // (a reopened reservation converted again the same day): every hold gets a fresh nonce, and a timer that is not live is a failure, never a silent skip.
 export async function scheduleExpiry(params: {
-  readonly scheduler: ReservationJobScheduler; readonly tenantId: string; readonly reservationId: string; readonly terms: ReservationHoldTerms; readonly transaction: DatabaseExecutor;
+  readonly scheduler: ReservationJobScheduler; readonly tenantId: string; readonly reservationId: string; readonly terms: Pick<ReservationHoldTerms, 'holdExpiresAt'>; readonly transaction: DatabaseExecutor;
 }): Promise<void> {
   const job = await params.scheduler.schedule({
     kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: params.tenantId, reservationId: params.reservationId, runAt: params.terms.holdExpiresAt, suffix: randomUUID(),

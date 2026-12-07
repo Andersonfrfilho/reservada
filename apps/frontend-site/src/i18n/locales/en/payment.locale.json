@@ -53,6 +53,7 @@
   "boleto": {
     "title": "Pay by boleto",
     "hint": "In your bank app, scan the bar code or paste the payment line.",
+    "dueOn": "Due on {date}",
     "barcodeAlt": "Boleto bar code",
     "line": "Payment line",
     "copy": "Copy payment line",
@@ -107,6 +108,7 @@
     "card": "Credit card",
     "boleto": "Boleto",
     "action": "Switch to {method}",
+    "regenerate": "Create the payment by {method}",
     "busy": "Switching…",
     "failed": "We could not switch now. Please try again."
   }

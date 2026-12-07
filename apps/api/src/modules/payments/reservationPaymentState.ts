@@ -47,7 +47,10 @@ export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<str
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
 export function dueAtShownOf(charge: StoredCharge, holdExpiresAt: Date | null): Date | null {
   const isHoldCharge = charge.purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT || charge.purpose === RESERVATION_CHARGE_PURPOSE.FULL;
-  if (!isHoldCharge || charge.kind === 'boleto' || holdExpiresAt === null) return charge.dueAt;
+  // A boleto is not a countdown of minutes: the date it shows is the one the reservation honors (the boleto's days plus the extra business days, never past the payment cutoff),
+  // not the provider's voucher date, which the test mode shortens to minutes.
+  if (isHoldCharge && charge.kind === 'boleto' && holdExpiresAt !== null) return holdExpiresAt;
+  if (!isHoldCharge || holdExpiresAt === null) return charge.dueAt;
   return charge.dueAt === null || holdExpiresAt.getTime() < charge.dueAt.getTime() ? holdExpiresAt : charge.dueAt;
 }
 

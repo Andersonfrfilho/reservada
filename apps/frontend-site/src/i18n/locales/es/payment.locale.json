@@ -53,6 +53,7 @@
   "boleto": {
     "title": "Paga con boleto",
     "hint": "En la app de tu banco, lee el código de barras o pega la línea digitable.",
+    "dueOn": "Vence el {date}",
     "barcodeAlt": "Código de barras del boleto",
     "line": "Línea digitable",
     "copy": "Copiar línea digitable",
@@ -107,6 +108,7 @@
     "card": "Tarjeta de crédito",
     "boleto": "Boleto",
     "action": "Cambiar a {method}",
+    "regenerate": "Generar el pago por {method}",
     "busy": "Cambiando…",
     "failed": "No pudimos cambiar ahora. Inténtalo de nuevo."
   }

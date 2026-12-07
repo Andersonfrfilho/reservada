@@ -47,7 +47,7 @@ export function PaymentMethodSwitch({ code, method, onChanged }: PaymentMethodSw
       <div className="checkout-actions">
         {allowed.map((option) => (
           <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
-            <span>{busy === option ? t('payment.switch.busy') : t('payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
+            <span>{busy === option ? t('payment.switch.busy') : t(option === method ? 'payment.switch.regenerate' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
           </button>
         ))}
       </div>

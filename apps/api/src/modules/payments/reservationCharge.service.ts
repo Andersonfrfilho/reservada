@@ -217,6 +217,12 @@ export class ReservationChargeService {
     if (charges.some((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && MONEY_INVOLVED_STATUSES.has(charge.status))) throw new PaymentAlreadyReceivedError();
   }
 
+  // True when the guest has a stay charge to pay right now; false means the reservation is awaiting payment with nothing to pay (the charge expired or was never made).
+  async hasStayChargeToPay(params: { readonly tenantId: string; readonly reservationId: string }): Promise<boolean> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    return charges.some((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.PENDING);
+  }
+
   async cancelStayChargesForChange(params: { readonly tenantId: string; readonly reservationId: string }): Promise<number> {
     const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
     let cancelled = 0;

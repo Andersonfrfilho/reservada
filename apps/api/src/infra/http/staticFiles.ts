@@ -15,7 +15,8 @@ import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
 import { withPrerenderedBody } from './sitePrerender';
 import { readSitePageQuery, resolveSitePage, type SitePageQuery } from './siteSeo';
 import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
-import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexMeta } from './searchIndexing';
+import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexFollowMeta, withNoindexMeta } from './searchIndexing';
+import { isAccountPath, isKnownSitePath } from './siteRoutes';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
 import { buildPanelContentSecurityPolicy, buildSiteContentSecurityPolicy, PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS } from './securityHeaders.constant';
 
@@ -187,12 +188,22 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });
   const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBodySafely({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
-  const html = params.isNoindex ? withNoindexMeta(withBody) : withBody;
+  const isMissing = isMissingSitePage({ ...params, seoPage });
+  // A missing page answers 404 (the SPA still draws its shell for the visitor) and stays out of the index; the guest area is never indexed.
+  const html = params.isNoindex || isMissing ? withNoindexMeta(withBody) : isAccountPath(params.pagePath) ? withNoindexFollowMeta(withBody) : withBody;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
   headers.set('content-security-policy', params.csp);
-  return new Response(html, { headers });
+  return new Response(html, { status: isMissing ? 404 : 200, headers });
+}
+
+// Unknown path or unknown offer in /detalhe. News posts are not judged here: a lookup that fails looks the same as a post that is gone. Only judged when the data to judge it was loaded,
+// so a failure to load the bootstrap or the post never turns a good page into a 404.
+function isMissingSitePage(params: ServeSiteIndexParams & { readonly seoPage: ReturnType<typeof resolveSitePage> | undefined }): boolean {
+  if (!isKnownSitePath(params.pagePath)) return true;
+  if (params.pagePath === '/detalhe') return params.seoPage !== undefined && params.seoPage.kind === 'other';
+  return false;
 }
 
 async function serveThemeCss(params: StaticHandlerParams & { readonly request: Request; readonly csp: string }): Promise<Response> {

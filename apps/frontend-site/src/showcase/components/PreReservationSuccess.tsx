@@ -39,6 +39,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       </svg>
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
+      {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>
@@ -52,7 +53,6 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       {watch === 'expired' ? <p className="portal-note is-refused" role="status"><Icon name="message" /><span>{t('reservation.paymentWatch.expiredText')}</span></p> : null}
       <ReservationJourney {...(isPaid && hold !== undefined ? { status: isConfirmed ? 'confirmed' as const : 'payment_confirming' as const, isPrepaid: true, paymentOutcome: 'received' as const } : journeyInputOfPayment({ hold: hold !== undefined, payment }))} paymentMethod={hold?.paymentMethod} deadline={isPaid ? undefined : deadline} />
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
-      {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
       <div className="checkout-actions">
         <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
         <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>

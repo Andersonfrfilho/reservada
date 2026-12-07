@@ -138,7 +138,7 @@ export class PlaceHoldService {
       try {
         return await database.transaction(async (transaction) => {
           const now = this.injectedNow();
-          const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler });
+          const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut });
           if (params.channel === 'site') await assertNetworkHoldLimit({ executor: transaction, tenantId: params.tenantId, ip: params.ip, maximum: rules.maxActiveHoldsPerIp, now });
           sweptIds = [...supersededIds, ...(await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler }))];
           const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
@@ -197,7 +197,7 @@ export class PlaceHoldService {
       // The quote was made from the row read before the lock: an edit in between would be priced with stale dates.
       if (locked.updatedAt.getTime() !== row.updatedAt.getTime()) throw new ReservationChangedMeanwhileError();
       const now = this.injectedNow();
-      const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler });
+      const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler, checkIn: locked.checkIn, checkOut: locked.checkOut, exceptReservationId: locked.id });
       sweptIds = [...supersededIds, ...(await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId, checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler }))];
       const [updated] = await transaction.update(reservations).set({
         status: HOLD_STATUS.AWAITING_PAYMENT, holdExpiresAt: terms.holdExpiresAt, paymentTotalCents: terms.paymentTotalCents, depositCents: terms.depositCents,

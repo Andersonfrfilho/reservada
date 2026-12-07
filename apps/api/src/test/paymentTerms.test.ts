@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { createHolidayCalendar } from '@adatechnology/holidays';
 
-import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
+import { boletoClearsBeforeCheckIn, boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
 
 const NOW = new Date('2030-06-15T15:00:00Z');
 const TODAY = '2030-06-15';
@@ -117,5 +117,19 @@ describe('boletoHoldExpiresAt', () => {
   test('never past noon of the day before the check-in', () => {
     expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar: createHolidayCalendar(), checkIn: '2030-06-21' })).toBe('2030-06-20T15:00:00.000Z');
     expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar: createHolidayCalendar(), checkIn: '2030-07-01' })).toBe('2030-06-22T02:59:59.000Z');
+  });
+});
+
+describe('boletoClearsBeforeCheckIn', () => {
+  const calendar = createHolidayCalendar();
+  test('boleto pago no último dia compensa em até 3 dias úteis: só vale se isso termina antes da entrada', () => {
+    // paid by Tue 2030-06-18 (end of day) clears by Fri 06-21: fine for a check-in on 06-28, not for 06-20.
+    const holdExpiresAt = boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 0, calendar });
+    expect(boletoClearsBeforeCheckIn({ holdExpiresAt, checkIn: '2030-06-28', calendar })).toBe(true);
+    expect(boletoClearsBeforeCheckIn({ holdExpiresAt, checkIn: '2030-06-20', calendar })).toBe(false);
+  });
+  test('o prazo limitado pela véspera da entrada nunca deixa o boleto compensar a tempo', () => {
+    const holdExpiresAt = boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 0, calendar, checkIn: '2030-06-19' });
+    expect(boletoClearsBeforeCheckIn({ holdExpiresAt, checkIn: '2030-06-19', calendar })).toBe(false);
   });
 });

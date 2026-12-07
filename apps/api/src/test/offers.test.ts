@@ -682,7 +682,7 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     test('the converted hold blocks the dates: the same dates again are refused by the database, and a lodging quote without check-out is refused', async () => {
       const { params, request } = await strictRequest();
       await convert(request.id, 150_000);
-      const second = await context.application.services.placeHold.requestQuote({ ...params, input: { ...params.input, guestPhone: `5500997${String(counter + 500).padStart(6, '0')}` } });
+      const second = await context.application.services.placeHold.requestQuote({ ...params, input: { ...params.input, guestPhone: `5500997${String(counter + 500).padStart(6, '0')}`, guestEmail: `outra${counter}@example.invalid` } });
       await expect(convert(second.id, 150_000)).rejects.toMatchObject({ status: 409 });
       expect((await rowOf(second.id))?.status).toBe('pending');
       const noCheckOut = await context.application.services.placeHold.requestQuote(holdParams());

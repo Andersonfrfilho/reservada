@@ -188,10 +188,17 @@ describe('POST /v1/public/:slug/quotes: payment terms', () => {
   });
 
   test('boleto only from the minimum days before check-in', async () => {
-    expect((await quoted({ checkIn: '2030-06-25', checkOut: '2030-06-26' })).paymentMethods).toContain('boleto');
+    expect((await quoted({ checkIn: '2030-07-05', checkOut: '2030-07-06' })).paymentMethods).toContain('boleto');
     const close = await quoted({ checkIn: '2030-06-24', checkOut: '2030-06-26' });
     expect(close.paymentMethods).toEqual(['pix', 'card']);
     expect(close.reasons).toEqual(expect.arrayContaining([expect.stringContaining('Boleto indisponível')]));
+  });
+
+  test('boleto is hidden when its clearing (up to 3 business days after the last day to pay) would end after the check-in', async () => {
+    // Ten days away passes the minimum, but the boleto's last day to pay (3 business days after due, +3 extra) plus 3 clearing days ends on 06-26.
+    const tight = await quoted({ checkIn: '2030-06-25', checkOut: '2030-06-26' });
+    expect(tight.paymentMethods).toEqual(['pix', 'card']);
+    expect((tight as QuoteBody & { boletoHoldExpiresAt?: string | null }).boletoHoldExpiresAt ?? null).toBeNull();
   });
 
   test('the site hold follows the company rule', async () => {

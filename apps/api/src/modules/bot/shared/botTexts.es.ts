@@ -82,6 +82,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   reservation_ask_payment_method: '¿Cómo prefieres pagar? 💳',
   reservation_pay_pix: 'Para pagar por Pix, copia el código del próximo mensaje y pégalo en la app de tu banco (Pix copia y pega) 👇',
   reservation_pay_card: 'Paga con tarjeta por el enlace seguro 👇',
+  reservation_pay_boleto: 'Para pagar con boleto, abre tu área de huésped e informa el CPF y la dirección de quien va a pagar. El boleto vale hasta el plazo de la reserva 👇',
   reservation_security_deposit: 'Esta reserva está dentro del plazo de cancelación y tiene un *depósito de garantía de {{securityDepositAmount}}*, cobrado aparte y devuelto después de la salida. Para terminar, lee y acepta el término en tu área de huésped 👇',
   reservation_track: 'Crea tu cuenta en la web y sigue tu reserva allí 👇',
   reservation_track_account: 'Mira tu reserva en tu área de huésped 👇',

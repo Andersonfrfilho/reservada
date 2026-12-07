@@ -356,6 +356,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       return { context: {
         [CONTEXT_KEY.CHECK_PASSED]: isChoice, [CONTEXT_KEY.PAYMENT_METHOD_CHOICE]: isChoice ? null : methods?.[0] ?? null,
         [CONTEXT_KEY.HAS_BOLETO_OPTION]: methods?.includes(PAYMENT_METHOD.BOLETO) ?? false,
+        [CONTEXT_KEY.HAS_CARD_OPTION]: methods?.includes(PAYMENT_METHOD.CARD) ?? false,
       } };
     },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
@@ -377,6 +378,8 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,
         ...paymentContext,
+        // The boleto is issued in the guest area (CPF and address are asked there): the button there replaces the Pix code and the card link.
+        [CONTEXT_KEY.HAS_PAYMENT_BOLETO]: isHold && reservationParams.paymentMethod === PAYMENT_METHOD.BOLETO && !paymentContext[CONTEXT_KEY.HAS_PAYMENT_PIX] && !paymentContext[CONTEXT_KEY.HAS_PAYMENT_CARD],
         // Rendered here with its amount: a flow text is filled with the company variables only, never with this turn's.
         ...(paymentContext.securityDepositAmount ? { [CONTEXT_KEY.SECURITY_DEPOSIT_TEXT]: await botTexts.renderBotText({
           tenantId: session.companyId, key: 'reservation_security_deposit', variables: { securityDepositAmount: String(paymentContext.securityDepositAmount) },

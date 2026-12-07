@@ -211,6 +211,8 @@ export const CONTEXT_KEY = {
   // The way the guest picked to pay the paid pre-reservation (pix | card | boleto), and whether boleto fits this stay.
   PAYMENT_METHOD_CHOICE: 'paymentMethodChoice',
   HAS_BOLETO_OPTION: 'hasBoletoOption',
+  HAS_CARD_OPTION: 'hasCardOption',
+  HAS_PAYMENT_BOLETO: 'hasPaymentBoleto',
   // The deposit text, rendered by the action with its amount (Robô > Textos, "Pré-reserva: termo de caução").
   SECURITY_DEPOSIT_TEXT: 'securityDepositText',
   GUEST_EMAIL_ASKED: 'guestEmailAsked',
@@ -252,7 +254,7 @@ export const PARTY_CONTEXT = {
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp', PAY_CARD: 'Pagar com cartão', ACCEPT_TERM: 'Ler e aceitar' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp', PAY_CARD: 'Pagar com cartão', PAY_BOLETO: 'Gerar boleto', ACCEPT_TERM: 'Ler e aceitar' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 

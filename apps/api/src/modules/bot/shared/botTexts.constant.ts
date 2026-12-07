@@ -495,6 +495,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Pague com cartão pelo link seguro 👇',
     placeholders: [],
   },
+  reservation_pay_boleto: {
+    label: 'Reserva aguardando pagamento: boleto',
+    description: 'Quando o hóspede escolheu boleto. O boleto precisa de CPF e endereço de quem paga, que não passam pelo chat: o botão leva à área do hóspede, onde o boleto é gerado.',
+    defaultBody: 'Para pagar por boleto, abra sua área do hóspede e informe o CPF e o endereço de quem vai pagar. O boleto vale até o prazo da reserva 👇',
+    placeholders: [],
+  },
   reservation_security_deposit: {
     label: 'Reserva: termo de caução',
     description: 'Quando a reserva foi feita dentro do prazo de cancelamento e tem caução. {{securityDepositAmount}} é o valor da caução; o botão leva à área do hóspede, onde o hóspede lê e aceita o termo.',

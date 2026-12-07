@@ -32,6 +32,7 @@ export const BOT_LABELS = {
   label_pay_pix: label('💠 Pix', '💠 Pix', '💠 Pix', '💠 Pix'),
   label_pay_credit_card: label('💳 Cartão de crédito', '💳 Credit card', '💳 Tarjeta crédito', '💳 信用卡'),
   label_pay_boleto: label('🧾 Boleto', '🧾 Boleto', '🧾 Boleto', '🧾 Boleto'),
+  label_pay_boleto_link: label('Gerar boleto', 'Get the boleto', 'Generar boleto', '生成 Boleto'),
   label_pay_card: label('Pagar com cartão', 'Pay by card', 'Pagar con tarjeta', '银行卡支付'),
   label_accept_term: label('Ler e aceitar', 'Read and accept', 'Leer y aceptar', '阅读并接受'),
   label_view_packages: label('Ver pacotes', 'View packages', 'Ver paquetes', '查看套餐'),

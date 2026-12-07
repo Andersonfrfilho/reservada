@@ -82,6 +82,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   reservation_ask_payment_method: '您想用哪种方式付款？💳',
   reservation_pay_pix: '如需用 Pix 支付，请复制下一条消息中的代码，粘贴到您的银行应用（Pix 复制粘贴）👇',
   reservation_pay_card: '通过安全链接用银行卡支付 👇',
+  reservation_pay_boleto: '如需用 Boleto 支付，请打开您的住客专区，填写付款人的 CPF 和地址。Boleto 在预订截止时间前有效 👇',
   reservation_security_deposit: '此预订已在取消期限内，需支付*押金 {{securityDepositAmount}}*，单独收取，退房后退还。请在您的账户中阅读并接受条款以完成预订 👇',
   reservation_track: '在网站创建账户，即可在那里跟进您的预订 👇',
   reservation_track_account: '请在您的住客专区查看预订 👇',

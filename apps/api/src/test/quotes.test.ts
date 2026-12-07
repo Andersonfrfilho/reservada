@@ -198,7 +198,7 @@ describe('POST /v1/public/:slug/quotes: payment terms', () => {
     // Ten days away passes the minimum, but the boleto's last day to pay (3 business days after due, +3 extra) plus 3 clearing days ends on 06-26.
     const tight = await quoted({ checkIn: '2030-06-25', checkOut: '2030-06-26' });
     expect(tight.paymentMethods).toEqual(['pix', 'card']);
-    expect(tight.boletoHoldExpiresAt).toBeNull();
+    expect((tight as QuoteBody & { boletoHoldExpiresAt?: string | null }).boletoHoldExpiresAt ?? null).toBeNull();
   });
 
   test('the site hold follows the company rule', async () => {

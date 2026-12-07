@@ -631,7 +631,7 @@ describe('ids only: nothing personal reaches a log line or a job', () => {
   });
 });
 
-describe('the balance of a pre-reservation paid by deposit (T3.4)', () => {
+describe('the balance of a reservation paid by deposit (T3.4)', () => {
   type BalanceCharge = { id: string; provider_charge_id: string; purpose: string; kind: string; status: string; amount_cents: number };
   const balanceChargeOf = async (reservationId: string) => (await database.execute<BalanceCharge>(sql`SELECT id, provider_charge_id, purpose, kind, status, amount_cents FROM payment.charges WHERE reference = ${`reservation:${reservationId}`} AND purpose = 'balance'`))[0];
 
@@ -751,7 +751,7 @@ describe('money taken at the front desk (T3.6)', () => {
   });
 });
 
-describe('guest e-mails of a paid pre-reservation', () => {
+describe('guest e-mails of a paid reservation', () => {
   const formatted = (cents: number): string => `R$ ${(cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d),)/g, '.')}`;
   const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const guestEmailOf = async (reservationId: string): Promise<string> => (await rowOf(reservationId))?.guestEmail ?? '';

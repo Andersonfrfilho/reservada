@@ -56,9 +56,9 @@ export function PaymentSummaryCards(): ReactNode {
               <li><span>Saldos a cobrar ({data.receivable.balanceToChargeCount})</span><strong>{formatCents(data.receivable.balanceToChargeCents)}</strong></li>
             </ul>
           </Card>
-          <Card icon="check" title="Conversão" value={rate === null || rate === undefined ? 'Sem pré-reservas' : `${Math.round(rate * 100)}%`} hint="Das pré-reservas pagas feitas no período, quantas viraram estadia confirmada.">
+          <Card icon="check" title="Conversão" value={rate === null || rate === undefined ? 'Sem reservas' : `${Math.round(rate * 100)}%`} hint="Das reservas aguardando pagamento feitas no período, quantas viraram estadia confirmada.">
             <ul className="summary-list">
-              <li><span>Pré-reservas</span><strong>{data.conversion.holds}</strong></li>
+              <li><span>Reservas</span><strong>{data.conversion.holds}</strong></li>
               <li><span>Confirmadas</span><strong>{data.conversion.confirmed}</strong></li>
               <li><span>Aguardando pagamento</span><strong>{data.conversion.waiting}</strong></li>
               <li><span>Expiradas</span><strong>{data.conversion.expired}</strong></li>

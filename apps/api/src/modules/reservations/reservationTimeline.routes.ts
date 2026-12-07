@@ -23,7 +23,7 @@ export function buildReservationTimelineRoutes(dependencies: { readonly timeline
   return [
     defineRoute({
       auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: 'Reservas', method: 'GET', path: '/v1/reservations/timeline',
-      summary: 'Agenda: unidades x dias com pré-reservas, reservas, portais, bloqueios e feriados', querySchema,
+      summary: 'Agenda: unidades x dias com reservas (inclusive aguardando pagamento), portais, bloqueios e feriados', querySchema,
       handler: async (context) => {
         const { from, to } = context.query;
         const days = daysBetweenIso({ from, to });
@@ -33,7 +33,7 @@ export function buildReservationTimelineRoutes(dependencies: { readonly timeline
     }),
     defineRoute({
       auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: 'Reservas', method: 'GET', path: '/v1/reservations/agenda-overview',
-      summary: 'Agenda: entradas e saídas dos próximos dias, pré-reservas aguardando pagamento e reservas de portais',
+      summary: 'Agenda: entradas e saídas dos próximos dias, reservas aguardando pagamento e reservas de portais',
       handler: async (context) => {
         const today = readLocalClock({ now: now(), timezone: BUSINESS_TIME_ZONE }).date;
         // From the day before, so a stay leaving today (its last night was yesterday) is read too.

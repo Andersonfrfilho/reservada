@@ -103,7 +103,7 @@ const queuedNotices = async (reservationId: string): Promise<number> =>
   (await database.select().from(whatsappOutboundJobs).where(and(eq(whatsappOutboundJobs.reservationId, reservationId), like(whatsappOutboundJobs.idempotencyKey, 'wa:hold-expired:%')))).length;
 
 async function expiryMailsTo(email: string): Promise<number> {
-  return (await listOutbox()).filter((mail) => mail.toAddress === email && mail.subject.includes('pré-reserva') && mail.subject.includes('terminou')).length;
+  return (await listOutbox()).filter((mail) => mail.toAddress === email && mail.subject.includes('reserva') && mail.subject.includes('terminou')).length;
 }
 
 async function saveCampaign(): Promise<void> {

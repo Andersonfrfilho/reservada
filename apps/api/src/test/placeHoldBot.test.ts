@@ -57,7 +57,7 @@ beforeAll(async () => {
 afterAll(async () => { fakeStripe.stop(); await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('bot channel', () => {
-  test('without paid pre-reservation the robot records the usual pending request', async () => {
+  test('without paid reservation the robot records the usual pending request', async () => {
     const answer = await reserveThroughTheBot();
     expect(answer).toContain('Seu pedido de reserva foi anotado');
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));

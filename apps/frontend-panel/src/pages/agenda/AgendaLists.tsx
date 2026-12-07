@@ -62,8 +62,8 @@ function MovementsPanel({ overview, onOpen }: { readonly overview: AgendaOvervie
 function HoldsPanel({ overview, onOpen }: { readonly overview: AgendaOverview; readonly onOpen: OpenHandler }): ReactNode {
   const now = useMinuteClock();
   return (
-    <Panel icon="clock" title="Pré-reservas aguardando pagamento" total={overview.counts.holds} shown={overview.holds.length}>
-      {overview.holds.length === 0 ? <p className="agenda-panel-empty">Nenhuma pré-reserva esperando pagamento.</p> : (
+    <Panel icon="clock" title="Reservas aguardando pagamento" total={overview.counts.holds} shown={overview.holds.length}>
+      {overview.holds.length === 0 ? <p className="agenda-panel-empty">Nenhuma reserva esperando pagamento.</p> : (
         <ul className="agenda-entries">
           {overview.holds.map((entry) => {
             const deadline = describeHoldDeadline({ holdExpiresAt: entry.holdExpiresAt, now });

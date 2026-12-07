@@ -7,13 +7,13 @@ export const TIMELINE_STATUS = { HOLD: 'hold', CONFIRMED: 'confirmed', PORTAL: '
 export type TimelineStatusKey = (typeof TIMELINE_STATUS)[keyof typeof TIMELINE_STATUS];
 
 export const TIMELINE_STATUSES: readonly TimelineStatus[] = [
-  { key: TIMELINE_STATUS.HOLD, label: 'Pré-reserva' },
+  { key: TIMELINE_STATUS.HOLD, label: 'Reserva' },
   { key: TIMELINE_STATUS.CONFIRMED, label: 'Confirmada' },
   { key: TIMELINE_STATUS.PORTAL, label: 'Portal' },
   { key: TIMELINE_STATUS.BLOCKED, label: 'Bloqueio' },
 ];
 
-const HOLD_DESCRIPTION = 'Pré-reserva aguardando pagamento';
+const HOLD_DESCRIPTION = 'Reserva aguardando pagamento';
 
 export function statusOfReservation(row: Pick<TimelineReservationRow, 'status' | 'channel'>): TimelineStatusKey {
   if (row.status === 'awaiting_payment') return TIMELINE_STATUS.HOLD;

@@ -109,7 +109,7 @@ async function stepA(page, shotsDir) {
   await tapLast(simulator, 'Enviar pedido');
   await simulator.getByText('foi anotado').waitFor();
   const code = (await simulator.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];
-  check('a', 'o código da pré-reserva aparece no chat', code !== undefined, code);
+  check('a', 'o código da reserva aparece no chat', code !== undefined, code);
   const claimLink = (await simulator.innerText()).match(/https?:\/\/\S+\/conta\?vincular=[\w-]{40,}/)?.[0];
   check('a', 'a confirmação do robô traz o link para acompanhar a reserva no site', claimLink !== undefined && (await simulator.innerText()).includes('Crie sua conta no site'));
   await page.screenshot({ path: join(shotsDir, '1-conversa-com-codigo.png') });
@@ -126,7 +126,7 @@ async function openReservation(page, code) {
 
 async function stepB(page, code, shotsDir) {
   await openReservation(page, code);
-  check('b', 'o pedido aparece como pré-reserva do canal WhatsApp', /Pré-reserva[\s\S]*WhatsApp/.test(await page.locator('main').innerText()));
+  check('b', 'o pedido aparece como reserva do canal WhatsApp', /Reserva[\s\S]*WhatsApp/.test(await page.locator('main').innerText()));
   await expectAdaFooter(page, 'd', 'Reservas do painel');
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await page.getByText('Status atualizado.').waitFor();
@@ -198,10 +198,10 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   await dialog.getByRole('button', { name: /Enviar|Pedir|Reservar/i }).last().click();
   await dialog.getByText(/RES-[A-Z0-9]{5}/).first().waitFor();
   const siteCode = (await dialog.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];
-  check('c', 'pré-reserva feita logado no site gera código', siteCode !== undefined, siteCode);
+  check('c', 'reserva feita logado no site gera código', siteCode !== undefined, siteCode);
 
   await openReservation(ownerPage, siteCode);
-  check('c', 'painel mostra o pedido do canal Site', /Pré-reserva[\s\S]*Site/.test(await ownerPage.locator('main').innerText()));
+  check('c', 'painel mostra o pedido do canal Site', /Reserva[\s\S]*Site/.test(await ownerPage.locator('main').innerText()));
   await ownerPage.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await ownerPage.getByText('Status atualizado.').waitFor();
 

@@ -55,8 +55,8 @@
     "sendRequest": "Send request"
   },
   "preReservation": {
-    "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
-    "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "sent": "Booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "sentFor": "Booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "held": "Dates held for you until {deadline}. Deposit of {deposit} (total: {total}). Once the deposit is paid the booking is guaranteed; without payment by the deadline, the dates become available again.",
     "discountNotApplied": "The discount was not applied to this booking.",
     "notSure": "I don't know yet",
@@ -66,8 +66,8 @@
     "title": "Book",
     "titleEvent": "Book the event date",
     "fallbackTitle": "Booking request",
-    "intro": "This is a pre-booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
-    "introPrepaid": "This is a pre-booking request: once the price is set, the dates are held for you until the payment deadline. The status appears in your Guest area.",
+    "intro": "This is a booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
+    "introPrepaid": "This is a booking request: once the price is set, the dates are held for you until the payment deadline. The status appears in your Guest area.",
     "introUndecided": "The price and how the booking works appear as soon as you choose your dates. The status appears in your Guest area.",
     "package": "Package",
     "eventDate": "Event date",
@@ -133,7 +133,7 @@
   "paymentWatch": {
     "paidTitle": "Payment confirmed!",
     "paidText": "We received your deposit and your reservation is confirmed. We sent the details by e-mail, and you can follow everything in My account.",
-    "expiredText": "This pre-reservation has expired or was closed. If you still want the dates, make a new reservation.",
+    "expiredText": "This reservation has expired or was closed. If you still want the dates, make a new reservation.",
     "paidTextFull": "We received your payment and your reservation is confirmed, with nothing left to pay. Details were sent by e-mail; follow everything in My account.",
     "clearingText": "We received notice of your payment and are confirming the reservation. Follow it in My account.",
     "paidBalance": "Remaining balance: {balance}.",

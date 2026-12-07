@@ -73,7 +73,7 @@ afterAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('the owner dashboard', () => {
-  test('received by method (the deposit apart, refunds netted), still to receive, deposits held and the conversion of the pre-reservations', async () => {
+  test('received by method (the deposit apart, refunds netted), still to receive, deposits held and the conversion of the reservations', async () => {
     const before = await summaryOf();
     const paid = await siteHold();
     const waiting = await siteHold();

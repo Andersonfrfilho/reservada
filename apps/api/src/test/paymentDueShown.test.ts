@@ -8,7 +8,7 @@ const hold = new Date('2026-12-05T14:00:00Z');
 const charge = (overrides: Partial<StoredCharge>): StoredCharge => ({ purpose: 'deposit', kind: 'pix', dueAt: year, ...overrides } as StoredCharge);
 
 describe('prazo mostrado ao hóspede', () => {
-  test('Pix do sinal mostra o prazo da pré-reserva, não a validade de um ano do QR', () => {
+  test('Pix do sinal mostra o prazo da reserva, não a validade de um ano do QR', () => {
     expect(dueAtShownOf(charge({}), hold)).toEqual(hold);
   });
   test('boleto, saldo e caução mantêm o prazo da própria cobrança', () => {

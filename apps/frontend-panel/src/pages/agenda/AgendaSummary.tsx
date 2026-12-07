@@ -39,19 +39,19 @@ export function AgendaSummary({ timeline, overview }: AgendaSummaryProps): React
         icon="activity" tone="teal" title="Ocupação do período"
         value={occupancy.rate === undefined ? '—' : `${Math.round(occupancy.rate * 100)}%`}
         detail={`${occupancy.takenNights} de ${occupancy.openNights} diárias de unidade`}
-        hint="Diárias com reserva ou pré-reserva sobre as diárias abertas do período na tela (bloqueios ficam fora da conta)."
+        hint="Diárias com reserva ou reserva aguardando pagamento sobre as diárias abertas do período na tela (bloqueios ficam fora da conta)."
       />
       <SummaryCard
         icon="calendar" tone="green" title="Próximos 7 dias"
         value={counts ? plural(counts.arrivals, 'entrada', 'entradas') : '—'}
         detail={counts ? plural(counts.departures, 'saída', 'saídas') : 'Carregando…'}
-        hint="Reservas e pré-reservas que chegam ou saem de hoje até daqui a 6 dias."
+        hint="Reservas e reservas aguardando pagamento que chegam ou saem de hoje até daqui a 6 dias."
       />
       <SummaryCard
         icon="clock" tone="amber" title="Aguardando pagamento"
-        value={counts ? plural(counts.holds, 'pré-reserva', 'pré-reservas') : '—'}
+        value={counts ? plural(counts.holds, 'reserva', 'reservas') : '—'}
         detail={nextHold ? `A próxima ${describeHoldDeadline({ holdExpiresAt: nextHold.holdExpiresAt, now: Date.now() }).text}` : 'Nenhum prazo correndo'}
-        hint="Pré-reservas seguram as datas até o prazo do pagamento; vencido o prazo, as datas voltam a ficar livres."
+        hint="Reservas seguram as datas até o prazo do pagamento; vencido o prazo, as datas voltam a ficar livres."
       />
       <SummaryCard
         icon="sparkles" tone="peach" title="Datas especiais"

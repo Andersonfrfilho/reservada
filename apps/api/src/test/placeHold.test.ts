@@ -8,7 +8,7 @@ import { auditEvents, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { PlaceHoldService, type PlaceHoldParams } from '@/modules/reservations/placeHold.service';
-import { ActiveHoldsLimitReachedError, ReservationChangedMeanwhileError, ReservationDatesUnavailableError } from '@/shared/errors/AppError';
+import { ReservationChangedMeanwhileError, ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 
 import { buildValidCpf } from './cpfFixture';
 import { TenantsService } from '@/modules/tenants/tenants.service';
@@ -84,7 +84,7 @@ beforeAll(async () => {
 
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
-describe('prepaid pre-reservation off: the flows keep creating the pending request', () => {
+describe('prepaid reservation off: the flows keep creating the pending request', () => {
   test('site and panel requests stay pending, with no hold terms and no timer', async () => {
     const packageId = await createPackage({ name: 'Chalé sem sinal' });
     const response = await siteRequest({ packageId, checkIn: '2030-08-05', checkOut: '2030-08-07' });
@@ -283,15 +283,17 @@ describe('the sweep keeps the swept hold\'s expire_hold and cancels its other ti
 });
 
 describe('concurrency and limits', () => {
-  test('the limit holds by e-mail too: two simultaneous holds of one e-mail with different phones, limit one', async () => {
+  test('the limit counts the e-mail too: simultaneous holds of one e-mail with different phones leave one open and invalidate the older ones, nothing is refused', async () => {
     await enablePrepaid({ maxActiveHoldsPerContact: 1 });
     try {
       const packageId = await createPackage({ name: 'Chalé limite e-mail' });
       const email = 'hospede.ficticio@example.invalid';
       const attempt = (checkIn: string, checkOut: string) => placeHold({ ...holdParams({ packageId, checkIn, checkOut }), input: { ...holdParams({ packageId, checkIn, checkOut }).input, guestEmail: email } });
       const results = await Promise.allSettled([attempt('2031-07-01', '2031-07-03'), attempt('2031-07-08', '2031-07-10'), attempt('2031-07-15', '2031-07-17')]);
-      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-      expect(results.filter((result): result is PromiseRejectedResult => result.status === 'rejected').every((result) => result.reason instanceof ActiveHoldsLimitReachedError)).toBe(true);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(3);
+      const [open] = await database.select({ total: sql<number>`count(*)::int` }).from(reservations)
+        .where(and(eq(reservations.guestEmail, email), eq(reservations.status, 'awaiting_payment')));
+      expect(open?.total).toBe(1);
     } finally {
       await enablePrepaid({ maxActiveHoldsPerContact: 2 });
     }
@@ -306,17 +308,15 @@ describe('concurrency and limits', () => {
     expect(failures.every((failure) => failure.reason instanceof ReservationDatesUnavailableError)).toBe(true);
   });
 
-  test('a contact has a limit of active holds (default 2) by phone, however the number is written; an expired hold does not count', async () => {
+  test('a contact keeps at most 2 reservations waiting for payment (default), by phone however the number is written; the oldest is invalidated instead of refusing the new one', async () => {
     const packageId = await createPackage({ name: 'Chalé do limite' });
     const phone = '0099977100';
     const first = await placeHold(holdParams({ packageId, checkIn: '2031-02-03', checkOut: '2031-02-05', phone }));
     await placeHold(holdParams({ packageId, checkIn: '2031-02-10', checkOut: '2031-02-12', phone: '+55 00 99977100' }));
-    const refused = placeHold(holdParams({ packageId, checkIn: '2031-02-17', checkOut: '2031-02-19', phone }));
-    await expect(refused).rejects.toBeInstanceOf(ActiveHoldsLimitReachedError);
-    await refused.catch((error: ActiveHoldsLimitReachedError) => {
-      expect(error.status).toBe(409);
-      expect(error.message).toContain('2 pré-reservas aguardando pagamento');
-    });
+    // The third request is not refused: the oldest open reservation is invalidated and its dates are freed.
+    const third = await placeHold(holdParams({ packageId, checkIn: '2031-02-17', checkOut: '2031-02-19', phone }));
+    expect(third.isHold).toBe(true);
+    expect((await rowOf(first.reservation.id))?.status).toBe('expired');
     expect(first.isHold).toBe(true);
     current = new Date(current.getTime() + 25 * 3_600_000);
     try {
@@ -332,13 +332,15 @@ describe('concurrency and limits', () => {
       const packageId = await createPackage({ name: 'Chalé limite um' });
       const phone = '0099977200';
       await placeHold(holdParams({ packageId, checkIn: '2031-03-03', checkOut: '2031-03-05', phone }));
-      await expect(placeHold(holdParams({ packageId, checkIn: '2031-03-10', checkOut: '2031-03-12', phone }))).rejects.toBeInstanceOf(ActiveHoldsLimitReachedError);
+      expect((await placeHold(holdParams({ packageId, checkIn: '2031-03-10', checkOut: '2031-03-12', phone }))).isHold).toBe(true);
+      const [open] = await database.select({ total: sql<number>`count(*)::int` }).from(reservations).where(and(eq(reservations.packageId, packageId), eq(reservations.status, 'awaiting_payment')));
+      expect(open?.total).toBe(1);
     } finally {
       await enablePrepaid({ maxActiveHoldsPerContact: 2 });
     }
   });
 
-  test('the site answers the limit with 409 and a clear message', async () => {
+  test('the site never turns the guest away because of reservations waiting for payment: the third request goes through', async () => {
     const packageId = await createPackage({ name: 'Chalé limite site' });
     const guest = nextGuest();
     const send = (checkIn: string, checkOut: string) => context.request({
@@ -347,8 +349,6 @@ describe('concurrency and limits', () => {
     });
     expect((await send('2031-04-07', '2031-04-09')).status).toBe(201);
     expect((await send('2031-04-14', '2031-04-16')).status).toBe(201);
-    const refused = await send('2031-04-21', '2031-04-23');
-    expect(refused.status).toBe(409);
-    expect(JSON.stringify(refused.body)).toContain('pré-reservas aguardando pagamento');
+    expect((await send('2031-04-21', '2031-04-23')).status).toBe(201);
   });
 });

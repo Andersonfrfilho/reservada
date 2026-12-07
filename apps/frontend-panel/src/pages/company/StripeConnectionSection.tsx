@@ -102,7 +102,7 @@ export function StripeConnectionSection(): ReactNode {
   }
 
   async function handleRemove(): Promise<void> {
-    const isConfirmed = await confirm({ title: 'Desconectar a Stripe?', message: 'As chaves guardadas serão apagadas e as novas pré-reservas deixam de ser cobradas. Cobranças já criadas continuam na Stripe.', confirmLabel: 'Desconectar', isDestructive: true });
+    const isConfirmed = await confirm({ title: 'Desconectar a Stripe?', message: 'As chaves guardadas serão apagadas e as novas reservas deixam de ser cobradas. Cobranças já criadas continuam na Stripe.', confirmLabel: 'Desconectar', isDestructive: true });
     if (!isConfirmed) return;
     setIsRemoving(true);
     try {

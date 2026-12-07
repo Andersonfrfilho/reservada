@@ -5,7 +5,7 @@ export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] 
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
 
 export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: 'Pré-reserva', awaiting_payment: 'Aguardando pagamento', payment_confirming: 'Em confirmação', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
+  pending: 'Reserva', awaiting_payment: 'Aguardando pagamento', payment_confirming: 'Em confirmação', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
 };
 export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
   pending: 'amber', awaiting_payment: 'peach', payment_confirming: 'teal', confirmed: 'green', expired: 'gray', refused: 'red', cancelled: 'gray',
@@ -13,7 +13,7 @@ export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
 // One short sentence per status, for the tooltip of the status pill.
 export const RESERVATION_STATUS_DESCRIPTION: Record<ReservationStatus, string> = {
   pending: 'Pedido recebido: a equipe ainda precisa confirmar ou recusar. Sem pagamento antecipado.',
-  awaiting_payment: 'Pré-reserva: as datas ficam bloqueadas até o prazo para pagar. Sem pagamento, expira sozinha.',
+  awaiting_payment: 'Reserva: as datas ficam bloqueadas até o prazo para pagar. Sem pagamento, expira sozinha.',
   payment_confirming: 'Pagamento aprovado, aguardando a compensação (Pix confirma ao receber, boleto leva de 1 a 3 dias úteis, cartão espera a operadora). As datas seguem bloqueadas.',
   confirmed: 'Reserva confirmada: as datas estão garantidas.',
   expired: 'O prazo para pagar terminou e as datas foram liberadas.',

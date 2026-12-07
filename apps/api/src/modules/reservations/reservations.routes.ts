@@ -155,7 +155,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       handler: async (context) => ({ data: await reservationsService.setStatus({ ...actorOf(context), reservationId: reservationId(context.params), ...context.body }) }),
     }),
     defineRoute({
-      method: 'POST', path: '/v1/reservations/:id/hold', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Transformar o pedido em pré-reserva aguardando pagamento',
+      method: 'POST', path: '/v1/reservations/:id/hold', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Transformar o pedido em reserva aguardando pagamento',
       bodySchema: z.object({ paymentMethod: z.enum(PAYMENT_METHODS).optional(), totalCents: z.number().int().min(1).max(MAXIMUM_TOTAL_CENTS).optional() }),
       handler: async (context) => ({ data: await placeHold.convertToHold({ ...actorOf(context), reservationId: reservationId(context.params), ...context.body }) }),
     }),

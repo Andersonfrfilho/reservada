@@ -38,7 +38,7 @@
       "restaurant": "Mesa no restaurante"
     },
     "status": {
-      "pending": "Pré-reserva",
+      "pending": "Reserva",
       "awaiting_payment": "Aguardando pagamento",
       "payment_confirming": "Em confirmação",
       "confirmed": "Confirmada",

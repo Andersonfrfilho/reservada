@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, packageResources, reservationResourceClaims, reservations } from '@/infra/database/schema';
@@ -8,7 +8,7 @@ import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.const
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { BOOKING_RULES_LIMITS } from '@/shared/booking/bookingRules.constant';
-import { ActiveHoldsLimitReachedError, ActiveHoldsPerNetworkLimitReachedError } from '@/shared/errors/AppError';
+import { ActiveHoldsPerNetworkLimitReachedError } from '@/shared/errors/AppError';
 import { canonicalPhone, canonicalPhoneSql, normalizePhone } from '@/shared/text/formatters';
 import { addDaysToIso } from '@/shared/time/dates';
 
@@ -17,6 +17,7 @@ import type { ReservationRow } from './reservation.types';
 const HOLDABLE_KINDS: readonly string[] = ['lodging', 'event'];
 export const HOLD_STATUS = { AWAITING_PAYMENT: 'awaiting_payment', PAYMENT_CONFIRMING: 'payment_confirming', EXPIRED: 'expired' } as const;
 export const HOLD_SWEEP_ORIGIN = 'hold_deadline';
+export const HOLD_SUPERSEDED_ORIGIN = 'superseded_by_new_hold';
 // Claims of a stay can reach one day past its check-out (shared space that holds the check-out day): the window is widened, and sweeping an expired hold nearby is harmless.
 const SWEEP_MARGIN_DAYS = 2;
 
@@ -75,9 +76,13 @@ export async function expireCollidingHolds(params: {
 
 // One contact at a time: two holds of the same person on different dates cannot both pass the limit. The phone and the e-mail are both identities
 // of the contact, so both are locked, always in the same order (no deadlock between two requests that share one of them). The keys are hashed in the database.
-export async function assertHoldLimit(params: {
+// The limit never turns the guest away (decision of the owner, 2026-12-07): when the contact already has `maximum` reservations waiting for payment, the oldest ones
+// are invalidated (status `expired`, dates freed, their timers and open charges cancelled, audited) so the new one fits. A reservation with money on it is never
+// `awaiting_payment` (the first approved payment moves it on), so nothing paid is ever invalidated. The caller gives the coupon uses back after the commit.
+export async function makeRoomForHold(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string; readonly email: string | null | undefined; readonly maximum: number; readonly now: Date | undefined;
-}): Promise<void> {
+  readonly scheduler: ReservationJobScheduler | undefined;
+}): Promise<string[]> {
   const { executor } = params;
   const phone = contactPhoneOf(params.phone);
   const email = params.email?.trim().toLowerCase();
@@ -86,10 +91,24 @@ export async function assertHoldLimit(params: {
   const sameContact = email
     ? or(eq(canonicalPhoneSql(reservations.guestPhone), phone), eq(sql`lower(${reservations.guestEmail})`, email))
     : eq(canonicalPhoneSql(reservations.guestPhone), phone);
-  const [row] = await executor.select({ total: sql<number>`count(*)::int` }).from(reservations).where(and(
+  const open = await executor.select({ id: reservations.id }).from(reservations).where(and(
     eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, referenceInstant(params.now)), sameContact,
-  ));
-  if ((row?.total ?? 0) >= params.maximum) throw new ActiveHoldsLimitReachedError(params.maximum);
+  )).orderBy(asc(reservations.createdAt)).for('update');
+  const surplus = open.length - (params.maximum - 1);
+  if (surplus <= 0) return [];
+  const ids = open.slice(0, surplus).map((row) => row.id);
+  const invalidated = await executor.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() })
+    .where(and(inArray(reservations.id, ids), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT))).returning({ id: reservations.id });
+  for (const { id } of invalidated) {
+    // The guest just asked for another reservation: no "deadline passed" notice, so every timer goes.
+    await params.scheduler?.cancelPending({ reservationId: id }, { transaction: executor });
+    if (params.scheduler) await scheduleChargeCancellation({ scheduler: params.scheduler, executor, tenantId: params.tenantId, reservationId: id });
+    await recordAudit({
+      executor, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: id,
+      metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: HOLD_SUPERSEDED_ORIGIN },
+    });
+  }
+  return invalidated.map(({ id }) => id);
 }
 
 // The longest a hold can wait for payment, plus a day: an older creation cannot be behind an open hold, so the audit scan stays short.

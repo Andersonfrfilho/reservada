@@ -22,8 +22,8 @@ export const RESERVATION_KINDS = ['lodging', 'event', 'restaurant'] as const;
 export type ReservationRequestType = 'reservation' | 'quote';
 
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
-  pending: 'Pré-reserva (aguardando confirmação)',
-  awaiting_payment: 'Pré-reserva (aguardando pagamento)',
+  pending: 'Reserva (aguardando confirmação)',
+  awaiting_payment: 'Reserva (aguardando pagamento)',
   payment_confirming: 'Em confirmação',
   confirmed: 'Confirmada',
   expired: 'Expirada',

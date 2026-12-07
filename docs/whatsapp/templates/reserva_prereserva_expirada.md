@@ -1,6 +1,6 @@
 # Modelo da Meta: `reserva_prereserva_expirada`
 
-Aviso enviado ao hóspede quando o prazo da pré-reserva paga termina e as datas voltam a ficar livres. Só sai fora da janela de 24 h
+Aviso enviado ao hóspede quando o prazo da reserva aguardando pagamento termina e as datas voltam a ficar livres. Só sai fora da janela de 24 h
 (dentro dela vai o texto editável do robô, em Robô → Textos). Quem submete na Meta é o dono; o sistema **não** chama a API da Meta para criar modelos.
 
 ## Dados do modelo
@@ -30,9 +30,9 @@ O sistema escolhe o idioma pelo idioma do contato (o do site quando ele reservou
 
 | Idioma na Meta | Código | Texto do corpo |
 |---|---|---|
-| Português (BR) | `pt_BR` | Oi, {{1}}! O prazo da sua pré-reserva *{{2}}* terminou e as datas voltaram a ficar livres. Se ainda quiser, responda esta mensagem que te ajudamos a reservar de novo. |
-| Inglês (EUA) | `en_US` | Hi, {{1}}! The deadline for your pre-reservation *{{2}}* has passed and the dates are available again. If you still want them, reply to this message and we will help you book again. |
-| Espanhol | `es` | ¡Hola, {{1}}! Venció el plazo de tu prerreserva *{{2}}* y las fechas volvieron a quedar libres. Si todavía las quieres, responde este mensaje y te ayudamos a reservar de nuevo. |
+| Português (BR) | `pt_BR` | Oi, {{1}}! O prazo da sua reserva *{{2}}* terminou e as datas voltaram a ficar livres. Se ainda quiser, responda esta mensagem que te ajudamos a reservar de novo. |
+| Inglês (EUA) | `en_US` | Hi, {{1}}! The deadline for your reservation *{{2}}* has passed and the dates are available again. If you still want them, reply to this message and we will help you book again. |
+| Espanhol | `es` | ¡Hola, {{1}}! Venció el plazo de tu reserva *{{2}}* y las fechas volvieron a quedar libres. Si todavía las quieres, responde este mensaje y te ayudamos a reservar de nuevo. |
 | Chinês (simplificado) | `zh_CN` | 您好，{{1}}！您的预订 *{{2}}* 的保留期限已到，日期已重新开放。如果您仍想预订，请回复此消息，我们来帮您重新预订。 |
 
 Os textos são os mesmos de `apps/api/src/modules/whatsapp/templates/reservationTemplates.ts` (`HOLD_EXPIRED_VARIANTS`): mudou um, muda o outro, e o modelo precisa ser submetido de novo.

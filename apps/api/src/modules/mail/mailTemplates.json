@@ -2,7 +2,7 @@
  {
   "key": "mail.guest.prebooking-received",
   "file": "guest-prebooking-received.html",
-  "label": "E-mail: pré-reserva recebida",
+  "label": "E-mail: reserva recebida",
   "description": "Enviado ao hóspede assim que o pedido chega, em qualquer canal (site, WhatsApp ou painel), com o botão para criar a conta ou acessar a área do hóspede.",
   "subject": "Recebemos seu pedido de reserva {{reservationCode}}",
   "variables": [
@@ -272,9 +272,9 @@
  {
   "key": "mail.guest.hold-expired",
   "file": "guest-hold-expired.html",
-  "label": "E-mail: prazo da pré-reserva encerrado",
-  "description": "Enviado ao hóspede quando o prazo para pagar a pré-reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
-  "subject": "O prazo da sua pré-reserva {{reservationCode}} terminou",
+  "label": "E-mail: prazo da reserva encerrado",
+  "description": "Enviado ao hóspede quando o prazo para pagar a reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
+  "subject": "O prazo da sua reserva {{reservationCode}} terminou",
   "variables": [
    {
     "name": "tenantName",
@@ -650,8 +650,8 @@
  {
   "key": "mail.staff.new-prebooking",
   "file": "staff-new-prebooking.html",
-  "label": "E-mail: nova pré-reserva (equipe)",
-  "description": "Enviado à equipe quando chega uma pré-reserva.",
+  "label": "E-mail: nova reserva (equipe)",
+  "description": "Enviado à equipe quando chega uma reserva.",
   "subject": "{{staffHeading}} · {{reservationCode}}",
   "variables": [
    {
@@ -721,7 +721,7 @@
    },
    {
     "name": "staffHeading",
-    "description": "Título: reserva aguardando pagamento ou pré-reserva para conferir",
+    "description": "Título: reserva aguardando pagamento ou reserva para conferir",
     "example": "Nova reserva aguardando pagamento"
    },
    {

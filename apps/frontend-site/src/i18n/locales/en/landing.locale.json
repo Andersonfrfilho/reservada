@@ -28,7 +28,7 @@
     "guests": "Guests",
     "viewOptions": "See options",
     "hintSteps": "Book in a few steps: our team confirms the date and the price, and the status shows up in your Guest area.",
-    "hintNoPayment": "Pre-booking with no payment: our team confirms availability and the price, and you follow the status in your Guest area.",
+    "hintNoPayment": "Booking with no payment: our team confirms availability and the price, and you follow the status in your Guest area.",
     "terms": "Terms"
   },
   "events": {

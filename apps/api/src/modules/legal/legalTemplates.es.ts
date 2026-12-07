@@ -101,9 +101,9 @@ const TERMS = `Estos términos explican cómo usar la web y la atención por Wha
 
 La web presenta la empresa y permite enviar solicitudes de reserva, presupuesto, reserva de mesa y pedidos anticipados. La atención por WhatsApp responde dudas y recoge las mismas solicitudes, con la ayuda de un robot y, cuando es necesario, de una persona del equipo.
 
-## 3. Las reservas son prerreservas
+## 3. Cómo funciona la solicitud de reserva
 
-- La solicitud hecha por la web o por WhatsApp es una **prerreserva**: solo queda garantizada después de que nuestro equipo la **confirme** por correo electrónico, WhatsApp o en tu área del huésped.
+- La solicitud hecha por la web o por WhatsApp es una **solicitud de reserva**: solo queda garantizada después de que nuestro equipo la **confirme** por correo electrónico, WhatsApp o en tu área del huésped.
 - Hasta la confirmación, la fecha puede ser rechazada o ajustada, por ejemplo si ya está ocupada.
 - Eres responsable de la veracidad de los datos indicados (nombre, teléfono, CPF, número de personas y fechas).
 

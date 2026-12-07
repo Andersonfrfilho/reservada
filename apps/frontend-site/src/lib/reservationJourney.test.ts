@@ -7,7 +7,7 @@ import { buildJourney, journeyInputOfPayment } from './reservationJourney';
 const statesOf = (journey: ReturnType<typeof buildJourney>): string => journey.steps.map((step) => `${step.id}:${step.state}`).join(' ');
 
 describe('buildJourney: prepaid path', () => {
-  test('a pre-reservation waiting for payment is on the payment step, bar a little past the first step', () => {
+  test('a reservation waiting for payment is on the payment step, bar a little past the first step', () => {
     const journey = buildJourney({ status: 'awaiting_payment', isPrepaid: true });
     expect(statesOf(journey)).toBe('held:done payment:current clearing:upcoming confirmed:upcoming');
     expect(journey.percent).toBe(38);
@@ -53,7 +53,7 @@ describe('buildJourney: the path follows what really happened', () => {
     expect(statesOf(buildJourney({ status: 'awaiting_payment', isPrepaid: false }))).toBe('request:current confirmed:upcoming');
     expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: false, paymentOutcome: null }))).toBe('request:done confirmed:done');
   });
-  test('a pre-reservation sent back to pending frees its dates: it is a plain request again', () => {
+  test('a reservation sent back to pending frees its dates: it is a plain request again', () => {
     const journey = buildJourney({ status: 'pending', isPrepaid: true });
     expect(statesOf(journey)).toBe('request:current confirmed:upcoming');
     expect(journey.currentId).toBe('request');

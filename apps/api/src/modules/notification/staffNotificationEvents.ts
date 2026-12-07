@@ -27,7 +27,7 @@ export function buildReservationNotice(view: ReservationView): Parameters<Notify
   const isQuote = view.requestType === 'quote';
   return {
     tenantId: '', category: isQuote ? STAFF_NOTIFICATION_CATEGORY.QUOTE : STAFF_NOTIFICATION_CATEGORY.RESERVATION,
-    title: isQuote ? `Novo pedido de orçamento ${CHANNEL_LABEL[view.channel]}` : `Nova pré-reserva ${CHANNEL_LABEL[view.channel]}`,
+    title: isQuote ? `Novo pedido de orçamento ${CHANNEL_LABEL[view.channel]}` : `Nova reserva ${CHANNEL_LABEL[view.channel]}`,
     message: describeStay(view), link: PANEL_LINK.RESERVATION(view.code), dedupeKey: `reservation:created:${view.id}`,
   };
 }

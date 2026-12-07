@@ -108,9 +108,9 @@ const TERMS_TEMPLATE = `Estes termos explicam como usar o site e o atendimento p
 
 O site apresenta a empresa e permite enviar pedidos de reserva, orçamento, reserva de mesa e pedidos antecipados. O atendimento por WhatsApp responde dúvidas e coleta os mesmos pedidos, com ajuda de um robô e, quando necessário, de uma pessoa da equipe.
 
-## 3. Reservas são pré-reservas
+## 3. Como funciona o pedido de reserva
 
-- O pedido feito pelo site ou pelo WhatsApp é uma **pré-reserva**: ele só está garantido depois que a nossa equipe **confirma** por e-mail, WhatsApp ou na sua área do hóspede.
+- O pedido feito pelo site ou pelo WhatsApp é um **pedido de reserva**: ele só está garantido depois que a nossa equipe **confirma** por e-mail, WhatsApp ou na sua área do hóspede.
 - Até a confirmação, a data pode ser negada ou ajustada, por exemplo se já estiver ocupada.
 - Você é responsável pela veracidade dos dados informados (nome, telefone, CPF, número de pessoas e datas).
 

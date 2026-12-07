@@ -64,7 +64,7 @@ export class ActiveHoldsPerNetworkLimitReachedError extends DomainError {
   constructor() {
     super({
       code: ERROR_CODES.ACTIVE_HOLDS_PER_NETWORK_LIMIT_REACHED, status: 409,
-      message: 'Há muitas pré-reservas aguardando pagamento feitas a partir desta conexão. Pague uma delas ou aguarde o prazo para fazer outra.',
+      message: 'Há muitas reservas aguardando pagamento feitas a partir desta conexão. Pague uma delas ou aguarde o prazo para fazer outra.',
     });
   }
 }
@@ -79,14 +79,14 @@ export class ActiveHoldsLimitReachedError extends DomainError {
   constructor(maximum: number) {
     super({
       code: ERROR_CODES.ACTIVE_HOLDS_LIMIT_REACHED, status: 409, details: { maximum },
-      message: `Você já tem ${maximum} pré-reserva${maximum === 1 ? '' : 's'} aguardando pagamento. Pague ou aguarde o prazo de uma delas para fazer outra.`,
+      message: `Você já tem ${maximum} reserva${maximum === 1 ? '' : 's'} aguardando pagamento. Pague ou aguarde o prazo de uma delas para fazer outra.`,
     });
   }
 }
 
 export class HoldTimerNotLiveError extends DomainError {
   constructor() {
-    super({ code: ERROR_CODES.HOLD_TIMER_NOT_LIVE, message: 'Não foi possível agendar o prazo da pré-reserva. Tente novamente.', status: 500 });
+    super({ code: ERROR_CODES.HOLD_TIMER_NOT_LIVE, message: 'Não foi possível agendar o prazo da reserva. Tente novamente.', status: 500 });
   }
 }
 

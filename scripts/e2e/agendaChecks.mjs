@@ -87,9 +87,9 @@ async function checkWidth(browser, width) {
   const result = await measure(page);
   const tag = `${width}px:`;
   check(`${tag} ${phone ? 'lista por dia (sem grade)' : 'grade com barras (sem lista)'}`, phone ? !result.hasGrid && result.cards > 0 : result.hasGrid && result.bars >= 6);
-  check(`${tag} legenda com as quatro situações`, ['Pré-reserva', 'Confirmada', 'Portal', 'Bloqueio'].every((text) => result.legend.includes(text)), result.legend);
-  check(`${tag} pré-reserva mostra a contagem regressiva`, /expira em/.test(result.countdown), result.countdown);
-  check(`${tag} pré-reserva, confirmada, portal e bloqueio aparecem`, result.statuses.length === 4, result.statuses.join(','));
+  check(`${tag} legenda com as quatro situações`, ['Reserva', 'Confirmada', 'Portal', 'Bloqueio'].every((text) => result.legend.includes(text)), result.legend);
+  check(`${tag} reserva mostra a contagem regressiva`, /expira em/.test(result.countdown), result.countdown);
+  check(`${tag} reserva, confirmada, portal e bloqueio aparecem`, result.statuses.length === 4, result.statuses.join(','));
   check(`${tag} página sem rolagem horizontal`, result.pageOverflow <= 0, `${result.pageOverflow}px`);
   check(`${tag} agenda sem estouro lateral (a grade rola por dentro)`, result.timelineOverflow <= 0 || !phone, `${result.timelineOverflow}px`);
   check(`${tag} botões da barra sem sobreposição nem encostar (folga ${MINIMUM_GAP_PX}px)`, result.toolbarOverlaps.length === 0, result.toolbarOverlaps.join(';'));

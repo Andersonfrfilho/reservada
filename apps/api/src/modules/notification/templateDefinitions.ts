@@ -57,7 +57,7 @@ const STAFF_NOTICE_DEFINITION: TemplateDefinition = {
   description: 'Item do sino do painel: título e resumo vêm de cada evento (reserva, pedido, conversa).',
   subject: '{{title}}', body: '{{message}}',
   variables: [
-    { name: 'title', required: true, example: 'Nova pré-reserva pelo site', description: 'Título do aviso' },
+    { name: 'title', required: true, example: 'Nova reserva pelo site', description: 'Título do aviso' },
     { name: 'message', required: false, example: 'Maria · Chalé · 12/12 a 14/12 · 3 pessoas', description: 'Resumo do que chegou' },
   ],
 };

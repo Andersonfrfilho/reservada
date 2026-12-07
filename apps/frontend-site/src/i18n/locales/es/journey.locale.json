@@ -9,7 +9,7 @@
   },
   "step": {
     "request": "Solicitud",
-    "held": "Prerreserva",
+    "held": "Reserva hecha",
     "payment": "Pago",
     "clearing": "En confirmación",
     "confirmed": "Confirmada",

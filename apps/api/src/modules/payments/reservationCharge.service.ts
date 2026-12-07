@@ -100,7 +100,7 @@ export class ReservationChargeService {
     const view = await this.staffView({ tenantId: actor.tenantId, reservationId: params.reservationId });
     if (view.state !== RESERVATION_PAYMENT_STATE.CHARGE_FAILED) throw new ValidationError('Só uma cobrança que não foi gerada pode ser gerada de novo');
     const row = await this.findRow({ tenantId: actor.tenantId, reservationId: params.reservationId });
-    if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) throw new ValidationError('O prazo desta pré-reserva acabou: gere uma nova pré-reserva');
+    if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) throw new ValidationError('O prazo desta reserva acabou: gere uma nova reserva');
     await this.dependencies.database.transaction(async (transaction) => {
       await this.dependencies.scheduler.schedule({ kind: RESERVATION_JOB_KIND.CREATE_CHARGE, tenantId: actor.tenantId, reservationId: row.id, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: randomUUID() }, { transaction });
       await recordAudit({ executor: transaction, tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, action: AUDIT_ACTION.RESERVATION_CHARGE_RETRIED, targetKind: 'reservation', targetId: row.id, metadata: { origin: 'panel' } });

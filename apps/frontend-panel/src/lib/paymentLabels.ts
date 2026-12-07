@@ -23,7 +23,7 @@ export const PAYMENT_STATE_VIEW: Readonly<Record<string, { readonly label: strin
 const FAILURE_REASON_TEXT: Readonly<Record<string, string>> = {
   PAYMENT_CONFIG_INVALID: 'A Stripe recusou a chave ou um dado obrigatório. Confira a conexão em Empresa > Pagamento.',
   PAYMENT_PROVIDER_NOT_CONFIGURED: 'A empresa não tem conexão com a Stripe ativa. Conecte em Empresa > Pagamento.',
-  PAYMENT_CONNECTION_UNAVAILABLE: 'A conexão com a Stripe deixou de valer depois da pré-reserva. Teste a conexão em Empresa > Pagamento.',
+  PAYMENT_CONNECTION_UNAVAILABLE: 'A conexão com a Stripe deixou de valer depois da reserva. Teste a conexão em Empresa > Pagamento.',
   PAYMENT_PROVIDER_UNAVAILABLE: 'A Stripe não respondeu nas tentativas. Gere a cobrança de novo mais tarde.',
   PAYMENT_CHARGE_VALIDATION: 'Faltou um dado para a cobrança (o boleto precisa do CPF do hóspede).',
   PAYMENT_CHARGE_CONFLICT: 'Já existe uma cobrança desta reserva com outro valor. Confira as cobranças abaixo.',

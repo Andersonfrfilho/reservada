@@ -67,7 +67,7 @@ export function buildCardPaymentRoutes(dependencies: {
     }),
   ];
   return [
-    ...paymentRoutes('/v1/public/:slug/reservation-requests/:code/payment', byToken, 'logo depois da pré-reserva, hóspede logado'),
+    ...paymentRoutes('/v1/public/:slug/reservation-requests/:code/payment', byToken, 'logo depois da reserva, hóspede logado'),
     ...paymentRoutes('/v1/public/:slug/guests/me/reservations/:code/payment', (context) => asGuest(context), 'minha reserva'),
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/cards', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Meus cartões salvos (bandeira e final, nunca o número)',

@@ -72,6 +72,7 @@ export const BOT_LABELS = {
   label_finish_order: label('✅ Finalizar pedido', '✅ Finish order', '✅ Finalizar pedido', '✅ 完成下单'),
   label_change_date: label('📅 Trocar data', '📅 Change date', '📅 Cambiar fecha', '📅 更改日期'),
   label_companions: label('👥 Acompanhantes', '👥 Companions', '👥 Acompañantes', '👥 同行人员'),
+  label_cancel_reservation: label('❌ Cancelar reserva', '❌ Cancel booking', '❌ Cancelar reserva', '❌ 取消预订'),
   label_order_dishes: label('🍽️ Pedir pratos', '🍽️ Order dishes', '🍽️ Pedir platos', '🍽️ 点菜'),
   label_directions_pin: label('📍 Como chegar', '📍 Directions', '📍 Cómo llegar', '📍 查看路线'),
   label_new_reservation: label('🆕 Nova reserva', '🆕 New reservation', '🆕 Nueva reserva', '🆕 新预订'),

@@ -381,6 +381,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Este desconto já foi usado por você em outra reserva. Vou seguir sem o cupom 💛',
     placeholders: [],
   },
+  reservation_cancel_blocked: {
+    label: 'Reserva: limite de cancelamentos no ano',
+    description: 'Quando a pessoa já cancelou o máximo de reservas pagas permitido no ano e a equipe ainda não liberou uma nova reserva.',
+    defaultBody: 'Não consegui registrar uma nova reserva por aqui: você já cancelou o máximo de reservas pagas permitido neste ano 😕 Fale com a equipe para a gente liberar e seguir com você.',
+    placeholders: [],
+  },
   reservation_ask_notes: {
     label: 'Reserva: observação',
     description: 'Pergunta observações (pet, ocasião especial…).',
@@ -643,6 +649,12 @@ export const BOT_TEXT_DEFINITIONS = {
     label: 'Minha reserva: acompanhantes',
     description: 'Antes do botão que leva à área do hóspede no site (nomes e idades não são pedidos no chat).',
     defaultBody: 'Para informar quem vem com você, entre na sua área do hóspede 👇 Lá os dados ficam protegidos.',
+    placeholders: [],
+  },
+  my_reservation_cancel: {
+    label: 'Minha reserva: cancelar',
+    description: 'Antes do botão que leva à área do hóspede para cancelar: o cancelamento nunca é feito no chat, só por quem entrou na conta.',
+    defaultBody: 'Para cancelar, entre na sua área do hóspede 👇 Lá você vê o prazo, o valor que volta pela regra e outras datas possíveis, e a gente confirma que é você mesmo quem está pedindo.',
     placeholders: [],
   },
   my_reservation_order_day: {

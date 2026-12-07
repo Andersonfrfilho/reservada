@@ -108,6 +108,25 @@ export class PaymentAlreadyReceivedError extends DomainError {
   }
 }
 
+export class CancellationWindowClosedError extends DomainError {
+  constructor(message: string) {
+    super({ code: ERROR_CODES.CANCELLATION_WINDOW_CLOSED, message, status: 409 });
+  }
+}
+
+export class CancellationAlreadyRequestedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.CANCELLATION_ALREADY_REQUESTED, message: 'Já recebemos o seu pedido de cancelamento desta reserva. A equipe responde em breve.', status: 409 });
+  }
+}
+
+// The guest cancelled as many paid reservations as the company allows in the year: new bookings wait for the team (the message names the way to reach them).
+export class GuestBookingBlockedError extends DomainError {
+  constructor(message: string) {
+    super({ code: ERROR_CODES.GUEST_BOOKING_BLOCKED, message, status: 403 });
+  }
+}
+
 export class RefundInvalidAmountError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.REFUND_INVALID, message: 'O valor do estorno passa do que ainda pode ser devolvido, ou a cobrança não está paga.', status: 400 });

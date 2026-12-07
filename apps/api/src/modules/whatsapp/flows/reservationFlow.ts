@@ -238,7 +238,9 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'pay_method_two', question: texts.reservation_ask_payment_method, options: [PAY_OPTION.PIX, PAY_OPTION.CARD], contextKey: CONTEXT_KEY.PAYMENT_METHOD_CHOICE,
         byAnswer: { pix: 'create', card: 'create' }, fallback: texts.fallback,
       }),
-      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
+      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart', whenBlocked: 'create_blocked' }, next: 'confirmed' }), possibleNext: ['restart', 'create_blocked'] },
+      // Cancelled as many paid reservations as the company allows this year: the booking waits for the team.
+      create_blocked: messageNode({ id: 'create_blocked', text: texts.reservation_cancel_blocked, next: ANYTHING_ELSE }),
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
       // The code goes alone, in monospace, so it is easy to copy.
       confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'pay_pix_gate' }),

@@ -15,7 +15,7 @@ import { priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { GuestBookingBlockedError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
@@ -364,7 +364,15 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       if (!reservationParams) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const placeHold = services.placeHold();
       // A company that takes paid pre-reservations holds the dates for a priced stay; everything else stays the usual request.
-      const { reservation, isHold, payment } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false, payment: undefined };
+      const created = await (placeHold ? placeHold.holdOrRequest(reservationParams) : reservationsService.create(reservationParams).then((reservation) => ({ reservation, isHold: false, payment: undefined }))).catch((error: unknown) => {
+        if (error instanceof GuestBookingBlockedError) return undefined;
+        throw error;
+      });
+      if (!created) {
+        const notice = await botTexts.renderBotText({ tenantId: session.companyId, key: 'reservation_cancel_blocked', variables: {} });
+        return { context: { [botTextVariable('reservation_cancel_blocked')]: notice }, next: String(node.actionParams?.['whenBlocked'] ?? '') };
+      }
+      const { reservation, isHold, payment } = created;
       // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
       const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));

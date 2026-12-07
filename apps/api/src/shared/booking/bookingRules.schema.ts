@@ -50,6 +50,8 @@ export const bookingRulesSchema = z.object({
       });
     })
     .default(DEFAULTS.cancellationBands.map((band) => ({ ...band }))),
+  guestCancelMinDaysBeforeCheckIn: boundedInteger({ range: LIMITS.guestCancelMinDaysBeforeCheckIn, fallback: DEFAULTS.guestCancelMinDaysBeforeCheckIn }),
+  guestCancelLimitPerYear: boundedInteger({ range: LIMITS.guestCancelLimitPerYear, fallback: DEFAULTS.guestCancelLimitPerYear }),
   maxActiveHoldsPerContact: boundedInteger({ range: LIMITS.maxActiveHoldsPerContact, fallback: DEFAULTS.maxActiveHoldsPerContact }),
   maxActiveHoldsPerIp: boundedInteger({ range: LIMITS.maxActiveHoldsPerIp, fallback: DEFAULTS.maxActiveHoldsPerIp }),
 });

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { desc, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { advanceOrders, auditEvents, reservations, tenants } from '@/infra/database/schema';
+import { advanceOrders, auditEvents, cancellationRequests, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { ReservationKind } from '@/modules/reservations/reservation.types';
@@ -23,9 +23,9 @@ const openChat = createChatOpener({ getContext: () => context, phonePrefix: '550
 const openWithoutNinthDigit = createChatOpener({ getContext: () => context, phonePrefix: '55118123' });
 const lastOf = (messages: readonly SentMessage[]): SentMessage | undefined => messages.at(-1);
 
-const LODGING_OPTIONS = ['reschedule', 'companions', 'orders', 'directions', 'human', 'new', 'back'];
+const LODGING_OPTIONS = ['reschedule', 'companions', 'cancel', 'orders', 'directions', 'human', 'new', 'back'];
 const TABLE_OPTIONS = ['reschedule', 'directions', 'human', 'new', 'back'];
-const EVENT_OPTIONS = ['companions', 'directions', 'human', 'new', 'back'];
+const EVENT_OPTIONS = ['companions', 'cancel', 'directions', 'human', 'new', 'back'];
 
 type Booking = {
   readonly kind?: ReservationKind;
@@ -321,6 +321,21 @@ describe('the other options', () => {
     expect(link?.link?.url).toMatch(/\/conta\?vincular=\w+$/);
     expect(bodiesOf(replies)).not.toMatch(/nome|CPF|idade/i);
     expect(optionIdsOf(lastOf(replies))).toEqual(['menu', 'human', 'thanks']);
+  });
+
+  test('Cancelar reserva never cancels in the chat: it sends the guest area link, where the signed-in account proves who asks', async () => {
+    const chat = openChat();
+    await book(chat, stay());
+    await chat.text('oi');
+    await chat.tap('my_reservation', 'list');
+    const statusesBefore = JSON.stringify((await database.select({ id: reservations.id, status: reservations.status }).from(reservations)).sort((a, b) => a.id.localeCompare(b.id)));
+    const replies = await chat.tap('cancel', 'list');
+    const link = replies.find((message) => message.kind === 'cta_url');
+    expect(link?.link?.displayText).toBe('Minha área');
+    expect(link?.link?.url).toMatch(/\/conta/);
+    expect(bodiesOf(replies)).toMatch(/entre na sua área do hóspede/i);
+    expect((await database.select().from(cancellationRequests))).toHaveLength(0);
+    expect(JSON.stringify((await database.select({ id: reservations.id, status: reservations.status }).from(reservations)).sort((a, b) => a.id.localeCompare(b.id)))).toBe(statusesBefore);
   });
 
   test('Pedir pratos reuses the order flow with the days of the stay, the name and the people already filled in', async () => {

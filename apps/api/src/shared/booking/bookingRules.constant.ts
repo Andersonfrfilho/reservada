@@ -21,6 +21,9 @@ export const BOOKING_RULES_LIMITS = {
   securityDepositGuestRulesLength: { minimum: 0, maximum: 2000 },
   cancellationBandDays: { minimum: 0, maximum: 730 },
   cancellationBandCount: { minimum: 1, maximum: 10 },
+  // The guest's own cancellation of a PAID reservation (owner decision 2026-12-07): last day (counted before the check-in) to ask, and how many paid ones a guest may cancel in a calendar year (0 = no limit).
+  guestCancelMinDaysBeforeCheckIn: { minimum: 0, maximum: 365 },
+  guestCancelLimitPerYear: { minimum: 0, maximum: 20 },
   maxActiveHoldsPerContact: { minimum: 1, maximum: 20 },
   maxActiveHoldsPerIp: { minimum: 1, maximum: 50 },
 } as const;
@@ -48,6 +51,8 @@ export const BOOKING_RULES_DEFAULTS = {
     { minDaysBeforeCheckIn: 30, refundPercent: 50 },
     { minDaysBeforeCheckIn: 0, refundPercent: 0 },
   ],
+  guestCancelMinDaysBeforeCheckIn: 7,
+  guestCancelLimitPerYear: 2,
   maxActiveHoldsPerContact: 2,
   // Unpaid site holds per network address (a family or an office shares one): stops one person blocking the calendar with many phones.
   maxActiveHoldsPerIp: 4,

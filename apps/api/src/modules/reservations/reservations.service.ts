@@ -124,6 +124,8 @@ export class ReservationsService {
   resolveAttributionId?: (params: { readonly tenantId: string; readonly phone: string }) => Promise<string | undefined>;
   // Plugged by the application: the company's holidays, so the stored estimate follows the package's holiday price rule. Absent, no night is a holiday.
   holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'>;
+  // Plugged by the application: refuses a new booking (site or WhatsApp) from a person who reached the yearly limit of paid cancellations. Absent (demo data), nothing is refused.
+  bookingGate?: (params: { readonly tenantId: string; readonly person: { readonly phone: string; readonly email: string | null | undefined; readonly guestAccountId: string | null | undefined }; readonly contact: string }) => Promise<void>;
   campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'resolveLegacyDiscount' | 'findAutomatic' | 'redeemForBooking' | 'releaseBooking' | 'estimateBooking'>;
 
   constructor(
@@ -134,6 +136,10 @@ export class ReservationsService {
 
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
+    // A person who cancelled as many paid reservations as the company allows this year waits for the team (the panel's own bookings and quote requests are never held back).
+    if (this.bookingGate && params.createdByStaffId === undefined && params.requestType !== 'quote' && params.channel !== 'panel') {
+      await this.bookingGate({ tenantId: params.tenantId, person: { phone: params.input.guestPhone, email: params.input.guestEmail, guestAccountId: params.guestAccountId }, contact: '' });
+    }
     const party = resolveParty(params.input);
     const prepared = await preparePackageBooking({
       executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote',

@@ -37,6 +37,11 @@ export const AUDIT_ACTION = {
   RESERVATION_CHARGE_CANCELLED: 'reservation.charge_cancelled',
   // A refund step by a person (proposed, approved, sent, retried, reconciled): charge id and step, plus the amount on the proposal; the reason stays in the refund itself.
   RESERVATION_REFUND_STEP: 'reservation.refund_step',
+  // The guest asked to cancel a paid reservation (days before, paid and suggested amounts) and the team's answer (approved with the amount, or declined); never the reason text.
+  RESERVATION_CANCELLATION_REQUESTED: 'reservation.cancellation_requested',
+  RESERVATION_CANCELLATION_DECIDED: 'reservation.cancellation_decided',
+  // The team let a guest book again after the yearly limit of cancellations.
+  GUEST_CANCEL_BLOCK_RELEASED: 'guest_account.cancel_block_released',
   // Money taken at the front desk: charge id, method, amount and whether a receipt was attached (never the receipt itself).
   RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
   // Someone asked for a charge that was not made to be made again (a new creation job).

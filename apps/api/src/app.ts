@@ -65,6 +65,8 @@ import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant'
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { buildSecurityDepositStaffRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
+import { GuestCancellationService } from '@/modules/reservations/guestCancellation.service';
+import { buildCancellationRequestsRoutes } from '@/modules/reservations/guestCancellation.routes';
 import { buildStayRecordsRoutes } from '@/modules/reservations/stayRecords.routes';
 import { StayRecordsService } from '@/modules/reservations/stayRecords.service';
 import { DisputeEvidenceService } from '@/modules/securityDeposit/disputeEvidence.service';
@@ -570,6 +572,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  const guestCancellation = new GuestCancellationService({
+    database, tenantsService, reservationsService, reschedule: rescheduleService, charges: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff,
+    staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }), holidayCalendars, ...(params.now ? { now: params.now } : {}),
+  });
+  reservationsService.bookingGate = (gate) => guestCancellation.assertNotBlocked({ tenantId: gate.tenantId, person: gate.person, contact: gate.contact }).then(() => undefined);
   guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   securityDepositChargeRef.current = createSecurityDepositChargeHandler({ charges: reservationCharges });
@@ -742,6 +749,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),
     ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
+    ...buildCancellationRequestsRoutes({ cancellations: guestCancellation }),
     ...buildStayRecordsRoutes({ stayRecords: new StayRecordsService(database, params.now) }),
     ...buildSecurityDepositStaffRoutes({ securityDeposit, disputeEvidence: new DisputeEvidenceService({
       database, storage: getObjectStorage(), tenantsService, findTaxId: (tenantId) => companyService.findTaxId(tenantId), charges: chargeModule.useCases,
@@ -815,7 +823,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

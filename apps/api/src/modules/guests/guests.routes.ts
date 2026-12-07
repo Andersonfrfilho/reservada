@@ -43,6 +43,8 @@ import type { GuestPhotoService } from './guestPhoto.service';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import type { GuestCancellationService } from '@/modules/reservations/guestCancellation.service';
+import { buildGuestCancellationRoutes } from '@/modules/reservations/guestCancellation.routes';
 import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
 import { buildGuestPaymentMethodRoutes } from './guestPaymentMethod.routes';
 import type { PaymentMethodChangeService } from '@/modules/reservations/paymentMethodChange.service';
@@ -143,6 +145,7 @@ export type GuestsRoutesDependencies = {
   readonly captcha?: CaptchaVerifier | undefined;
   readonly postalCodeLookup?: PostalCodeLookupService | undefined;
   readonly paymentMethodChange?: PaymentMethodChangeService | undefined;
+  readonly guestCancellation?: GuestCancellationService | undefined;
   // Guest routes built elsewhere with this file's guest check (the site chat).
   readonly guestExtraRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
   readonly suggestions: SuggestionRulesService;
@@ -368,6 +371,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf, captcha }),
     ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
+    ...(dependencies.guestCancellation ? buildGuestCancellationRoutes({ cancellations: dependencies.guestCancellation, activeGuestOf }) : []),
     ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),

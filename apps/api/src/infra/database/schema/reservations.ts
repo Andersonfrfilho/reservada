@@ -32,6 +32,8 @@ export const guestAccounts = pgTable(
     locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     // The profile photo: id of the file in the private bucket (`product_images`, served only to the signed-in guest); null = none.
     photoMediaId: uuid('photo_media_id'),
+    // When the team released the guest from the block of too many cancellations in the year: only cancellations after it count again.
+    cancelBlockReleasedAt: timestamp('cancel_block_released_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

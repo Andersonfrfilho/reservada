@@ -7,6 +7,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { companyStripeConnections, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { BOLETO_ISSUED_NOTICE, createBoletoIssuedSender } from '@/modules/whatsapp/guestBoletoWhatsApp';
 import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { GuestPaymentView, StaffPaymentView } from '@/modules/payments/reservationCharge.types';
@@ -547,6 +548,41 @@ describe('boleto through Stripe: CPF and address typed in "Minha conta", never s
     const stored = await database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM payment.charges WHERE row_to_json(charges)::text LIKE ${`%${cpf.replace(/\D/g, '')}%`} OR row_to_json(charges)::text LIKE '%Fictícia%'`);
     expect(stored[0]?.found).toBe(0);
     for (const job of await jobsOf(reservationId)) expect(JSON.stringify(job.payload)).not.toContain('Fictícia');
+
+    // The boleto is announced on WhatsApp once (a repeat of the same boleto queues nothing new), as ids only.
+    const noticeJobs = () => database.execute<{ template_name: string }>(sql`SELECT * FROM whatsapp_outbound_jobs WHERE reservation_id = ${reservationId} AND idempotency_key LIKE 'wa:boleto-issued:%'`);
+    expect((await noticeJobs()).map((job) => job.template_name)).toEqual([BOLETO_ISSUED_NOTICE]);
+    await context.request({ method: 'POST', path, ip: 'boleto-1', headers: { cookie: ownerCookie }, body: payer });
+    expect(await noticeJobs()).toHaveLength(1);
+    expect(JSON.stringify((await noticeJobs())[0])).not.toContain(cpf.replace(/\D/g, ''));
+
+    // The sender: inside the 24 h window and to a phone the owner's account proved it sends the PDF link, then the typeable line alone; otherwise nothing.
+    const [owned] = await database.select({ tenantId: reservations.tenantId }).from(reservations).where(eq(reservations.id, reservationId));
+    const texts: string[] = [];
+    let isWindowOpen = true;
+    const sender = createBoletoIssuedSender({
+      database, isDeliveryEnabled: true, timeZoneOf: async () => 'America/Sao_Paulo',
+      conversationsService: { windowStateForPhone: async () => ({ isWindowOpen }) as never, sendSystemText: async ({ body }: { body: string }) => { texts.push(body); return undefined as never; } },
+      botTexts: { renderBotText: async ({ key, variables }: { key: string; variables?: Record<string, string> }) => `${key} ${variables?.boletoUrl ?? ''}` } as never,
+      openBoletoOf: async () => ({ url: 'https://example.invalid/boleto/x.pdf', identificationField: FAKE_STRIPE_BOLETO_NUMBER, dueAt: new Date().toISOString() }),
+    });
+    const run = () => sender({ tenantId: owned?.tenantId ?? '', reservationId } as never);
+    await run();
+    expect(texts).toEqual([]); // the phone is not proven yet
+    expect(texts).toEqual([]);
+    // Demo numbers (DDD 00) never get messages, so the test moves the owner to a real-looking one and proves it.
+    await database.execute(sql`UPDATE guest_accounts SET phone = '+5541998761234', phone_verified_at = now() WHERE id = (SELECT guest_account_id FROM reservations WHERE id = ${reservationId})`);
+    await database.execute(sql`UPDATE reservations SET guest_phone = '+55 41 99876-1234' WHERE id = ${reservationId}`);
+    isWindowOpen = false;
+    await run();
+    expect(texts).toEqual([]); // window closed: nothing automatic
+    isWindowOpen = true;
+    await run();
+    expect(texts).toEqual(['payment_boleto_issued https://example.invalid/boleto/x.pdf', FAKE_STRIPE_BOLETO_NUMBER]);
+    await database.update(reservations).set({ status: 'cancelled' }).where(eq(reservations.id, reservationId));
+    texts.length = 0;
+    await run();
+    expect(texts).toEqual([]); // no longer awaiting payment
   });
 });
 

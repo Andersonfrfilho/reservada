@@ -381,11 +381,14 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         tenantId: session.companyId, key: isHold && hold?.expiresAt ? (hold.balanceCents <= 0 ? 'reservation_hold_confirmed_full' : 'reservation_hold_confirmed') : 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
-      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: claimUrl });
+      // The payment link opens "Minha conta" on this very reservation (`?reserva=`): the guest signs in as the owner (a stranger finds nothing, the code is not a credential)
+      // and the card form or the boleto form is right there; the one-time claim token, when there is one, links the reservation to the account on the way.
+      const payUrl = withReservationFocus({ url: claimUrl, code: reservation.code });
+      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: payUrl });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,
-        ...paymentContext,
+        ...paymentContext, [CONTEXT_KEY.PAYMENT_PAGE_URL]: payUrl,
         // The boleto is issued in the guest area (CPF and address are asked there): the button there replaces the Pix code and the card link.
         [CONTEXT_KEY.HAS_PAYMENT_BOLETO]: isHold && reservationParams.paymentMethod === PAYMENT_METHOD.BOLETO && !paymentContext[CONTEXT_KEY.HAS_PAYMENT_PIX] && !paymentContext[CONTEXT_KEY.HAS_PAYMENT_CARD],
         // Rendered here with its amount: a flow text is filled with the company variables only, never with this turn's.
@@ -422,4 +425,11 @@ function reservationParamsOf(params: { readonly session: { readonly companyId: s
       ...occasionOfContext(context),
     },
   };
+}
+
+// "?reserva=<code>" is what the site's "Minha conta" scrolls to; appended to the claim link (which may already carry its token).
+export function withReservationFocus(params: { readonly url: string; readonly code: string }): string {
+  const link = new URL(params.url);
+  link.searchParams.set('reserva', params.code);
+  return link.toString();
 }

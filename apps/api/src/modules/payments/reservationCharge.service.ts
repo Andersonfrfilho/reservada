@@ -51,6 +51,8 @@ type Dependencies = {
   readonly scheduler: ReservationJobScheduler;
   readonly queue: Pick<JobQueuePort, 'listByReference'>;
   readonly now?: (() => Date) | undefined;
+  // Told when a boleto charge is created (best effort: a failure here never undoes the charge); the app queues the WhatsApp notice with its line and PDF link.
+  readonly onBoletoIssued?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly round: number }) => Promise<unknown>) | undefined;
 };
 
 export const buildChargeReference = (reservationId: string): string => `${RESERVATION_CHARGE_REFERENCE_PREFIX}${reservationId}`;
@@ -139,6 +141,22 @@ export class ReservationChargeService {
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
   }
 
+  private async announceBoleto(params: { readonly tenantId: string; readonly reservationId: string; readonly round: number }): Promise<void> {
+    try {
+      await this.dependencies.onBoletoIssued?.(params);
+    } catch (error) {
+      logger.warn('boleto notice could not be queued', { reservationId: params.reservationId, error: describeError(error) });
+    }
+  }
+
+  // The boleto the guest can still pay (its voucher link, typeable line and the date the reservation honors it), for the WhatsApp notice. Null when none is open.
+  async openBoletoOf(params: { readonly tenantId: string; readonly reservationId: string }): Promise<{ readonly url: string | null; readonly identificationField: string | null; readonly dueAt: string | null } | null> {
+    const row = await this.findRow(params);
+    if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return null;
+    const open = toGuestView(await this.snapshotOf(row)).charges.find((charge) => charge.kind === 'boleto' && charge.status === 'pending' && charge.boleto !== null);
+    return open?.boleto ? { url: open.boleto.url, identificationField: open.boleto.identificationField, dueAt: open.dueAt } : null;
+  }
+
   // Pix and card get at least a day (the hold's deadline when that is later): a term accepted on a confirmed stay still has time to be paid.
   private securityDepositExpiryOf(params: { readonly kind: ChargeKind; readonly row: ReservationRow }): Date {
     if (params.kind === CHARGE_KIND.BOLETO) return new Date(this.now().getTime() + BOLETO_DUE_DAYS * MILLISECONDS_PER_DAY);
@@ -181,6 +199,7 @@ export class ReservationChargeService {
       idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose, round: await this.methodChangesOf({ tenantId, reservationId }) }), expiresAt: this.expiryOf({ kind, row }),
       payer: payerOf({ row, params }),
     });
+    if (created && method === PAYMENT_METHOD.BOLETO) await this.announceBoleto({ tenantId, reservationId, round: await this.methodChangesOf({ tenantId, reservationId }) });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
   }
 

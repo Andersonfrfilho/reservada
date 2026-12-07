@@ -69,6 +69,8 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   reservation_hold_confirmed: '搞定！🎉 您的预订已登记，*日期为您保留至 {{holdDeadline}}*。\n\n定金：*{{depositAmount}}*（总价：{{totalAmount}}）。编号在下面这条消息里 👇\n\n定金到账确认后，预订才算成功。逾期未付款，日期将重新开放。',
   reservation_hold_confirmed_full: '搞定！🎉 您的预订已登记，*日期为您保留至 {{holdDeadline}}*。\n\n总价：*{{totalAmount}}*。编号在下面这条消息里 👇\n\n付款确认后，预订才算成功。逾期未付款，日期将重新开放。',
   reservation_account_link: '您的预订 *{{reservationCode}}* 已确认 ✅\n\n创建密码，即可在住客专区查看全部信息：{{accountLink}}\n\n链接有效期 72 小时，仅可使用一次。过期后请在网站登录页面申请新链接。',
+  payment_boleto_issued: '您的预订 *{{reservationCode}}* 的 Boleto 已生成 🧾\n\n在此打开 PDF：{{boletoUrl}}\n请在 *{{boletoDueDate}}* 前付款。付款后到账最多需 3 个工作日。可输入的条码行在下一条消息里，方便复制 👇',
+  payment_boleto_issued_line: '您的预订 *{{reservationCode}}* 的 Boleto 已生成 🧾\n\n请在 *{{boletoDueDate}}* 前付款。付款后到账最多需 3 个工作日。可输入的条码行在下一条消息里，方便复制 👇',
   payment_refunded: '您的预订 *{{reservationCode}}* 的退款已完成 ✅\n\n款项将原路退回；如为银行卡，可能在两期账单内到账。如有疑问，直接在这里回复即可。',
   reservation_hold_expired: '您的预订 *{{reservationCode}}* 的保留期限已到，日期已重新开放 🕒\n\n如果您仍想预订，可以在这里重新预订：{{bookingUrl}} — 也可以直接回复此消息，我们来帮您。',
   summary_window_note: 'ℹ️ 该套餐的时段为 {{windowFrom}} 至 {{windowTo}}；加住的一晚由团队与您确认。',

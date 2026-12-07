@@ -5,6 +5,7 @@ import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe, PhoneVerificationStart } from '../../api/types';
 import { t } from '../../i18n/messages';
+import { formatPhoneDisplay } from '../../lib/phoneMask';
 import { maskEmail } from '../../lib/accountSelfService';
 import { Icon } from '../../showcase/components/Icon';
 import { StatusPill } from './AccountSection';
@@ -51,7 +52,7 @@ function PhoneStep({ guest, verification }: { readonly guest: GuestMe; readonly 
         <h3><Icon name="phone" />{t('account.activation.mobile')}</h3>
         <StatusPill isOk={guest.phoneVerified} okText={t('common.confirmed')} pendingText={t('common.pending')} />
       </div>
-      {guest.phoneVerified ? <p className="activation-detail">{guest.phone}</p> : <PhoneVerificationCard guest={guest} initial={verification} />}
+      {guest.phoneVerified ? <p className="activation-detail">{formatPhoneDisplay(guest.phone)}</p> : <PhoneVerificationCard guest={guest} initial={verification} />}
     </li>
   );
 }

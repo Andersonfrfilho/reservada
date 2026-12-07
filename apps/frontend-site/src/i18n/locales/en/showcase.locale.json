@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, home",
     "sections": "Sections",
     "account": "My account",
+    "accountSignedIn": "My account ({name}, signed in)",
     "book": "Book",
     "openMenu": "Open menu",
     "shortcuts": "Sections (shortcuts)",
@@ -30,6 +31,7 @@
     "platform": "Reservada platform — a solution by [[link]]"
   },
   "stays": {
+    "reserveAgain": "Book again",
     "kind": {
       "lodging": "Lodging request",
       "event": "Event request",
@@ -57,6 +59,8 @@
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",
     "orderDishes": "Order dishes",
+    "payNow": "Pay now",
+    "payNowBusy": "Preparing the payment…",
     "reschedule": "Change date",
     "directions": "Get directions",
     "loading": "Loading your bookings…",
@@ -88,11 +92,6 @@
       "notifyOff": "Browser notices on",
       "notifyBlocked": "The browser blocked notices",
       "updated": "Updated just now"
-    },
-    "invoices": {
-      "title": "Invoices",
-      "number": "Invoice no. {number}",
-      "unnumbered": "Invoice"
     }
   },
   "calendar": {

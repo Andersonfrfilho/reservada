@@ -33,7 +33,7 @@ export function TableBookingSuccess({ result, date, time, partyLabel, onClose }:
         <span>{describeOutcome({ result, date, time, partyLabel })}</span>
       </p>
       <div className="checkout-actions">
-        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('table.success.track')}</span></Link>
+        <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(result.code)}`} onClick={onClose}><Icon name="user" /><span>{t('table.success.track')}</span></Link>
         <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('table.success.done')}</span></button>
       </div>
     </div>

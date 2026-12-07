@@ -123,7 +123,7 @@ export function buildStaffChargesRoutes({ staffCharges, staffRefunds, deskPaymen
       handler: async (context) => ({ data: await staffRefunds.approve({ actor: actorOf(context), chargeId: chargeIdOf(context.params), refundId: context.params['refundId'] ?? '' }) }),
     }),
     ...(Object.keys(REFUND_SEND_STEPS) as (keyof typeof REFUND_SEND_STEPS)[]).map((action) => defineRoute({
-      method: 'POST', path: `${PATH}/:id/refunds/:refundId/${action}`, auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: TAG, summary: `Estorno aprovado: ${action === 'send' ? 'enviar ao Asaas' : action === 'retry' ? 'tentar o envio de novo' : 'conferir no Asaas um envio que não concluiu'}`,
+      method: 'POST', path: `${PATH}/:id/refunds/:refundId/${action}`, auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: TAG, summary: `Estorno aprovado: ${action === 'send' ? 'enviar à Stripe' : action === 'retry' ? 'tentar o envio de novo' : 'conferir na Stripe um envio que não concluiu'}`,
       handler: async (context) => ({ data: await staffRefunds.send({ actor: actorOf(context), chargeId: chargeIdOf(context.params), refundId: context.params['refundId'] ?? '', step: REFUND_SEND_STEPS[action] }) }),
     })),
   ];

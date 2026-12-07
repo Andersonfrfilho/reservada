@@ -8,10 +8,10 @@ import { companyStripeConnections, reservations, tenants } from '@/infra/databas
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { GuestPaymentView } from '@/modules/payments/reservationCharge.types';
+import { maskSecret } from '@/modules/payments/stripeConnection.service';
 
 
 import { buildValidCpf } from './cpfFixture';
-import { startFakeAsaas } from './fakeAsaas';
 import { FAKE_STRIPE_PIX_DATA, FAKE_STRIPE_PUBLISHABLE_KEY, FAKE_STRIPE_SECRET_KEY, FAKE_STRIPE_WEBHOOK_SECRET, startFakeStripe } from './fakeStripe';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
@@ -22,12 +22,10 @@ const PATH = '/v1/payments/stripe-connection';
 const MILLISECONDS_PER_DAY = 86_400_000;
 const PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 100_000 }] };
 
-type Summary = { isConfigured: boolean; environment?: string; publishableKey?: string; hasWebhookSecret?: boolean; methods?: string[]; lastTestStatus?: string | null; webhookUrl?: string; test?: { status: string } };
+type Summary = { isConfigured: boolean; secretKeyHint?: string; webhookSecretHint?: string | null; environment?: string; publishableKey?: string; hasWebhookSecret?: boolean; lastTestStatus?: string | null; webhookUrl?: string; test?: { status: string } };
 type HoldResponse = { code: string; status: string; payment?: GuestPaymentView };
 
-const fakeAsaas = startFakeAsaas();
 const fakeStripe = startFakeStripe();
-const providerFetch = (input: string, init?: RequestInit) => (input.startsWith('https://api.stripe.com') ? fakeStripe.fetch(input, init) : fakeAsaas.fetch(input, init));
 
 let context: TestContext;
 let ownerToken = '';
@@ -66,7 +64,7 @@ function sendWebhook(params: { readonly rawBody: string; readonly signature: str
 const runWorker = () => context.application.reservationJobs.worker.runOnce();
 
 beforeAll(async () => {
-  context = await createTestContext({ paymentProviderFetch: providerFetch });
+  context = await createTestContext({ paymentProviderFetch: fakeStripe.fetch });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
@@ -78,7 +76,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   fakeStripe.stop();
-  await fakeAsaas.stop();
   await context.stop();
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -93,17 +90,26 @@ describe('Stripe connection per company', () => {
     expect(await database.select().from(companyStripeConnections)).toHaveLength(0);
   });
 
-  test('saves sealed, tests with a read, and only then the methods count', async () => {
-    const saved = await context.request({ method: 'PUT', path: PATH, token: ownerToken, body: { secretKey: FAKE_STRIPE_SECRET_KEY, publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, webhookSecret: FAKE_STRIPE_WEBHOOK_SECRET, methods: ['card', 'pix'] } });
+  test('shows the webhook address before anything is saved', async () => {
+    const empty = await context.request({ method: 'GET', path: PATH, token: ownerToken });
+    expect(dataOf<Summary>(empty.body)).toMatchObject({ isConfigured: false, webhookUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/v1/webhooks/payments/stripe/${tenantId}` });
+  });
+
+  test('saves sealed, tests with a read, and only then it charges', async () => {
+    const saved = await context.request({ method: 'PUT', path: PATH, token: ownerToken, body: { secretKey: FAKE_STRIPE_SECRET_KEY, publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, webhookSecret: FAKE_STRIPE_WEBHOOK_SECRET } });
     expect(saved.status).toBe(200);
     const summary = dataOf<Summary>(saved.body);
-    expect(summary).toMatchObject({ isConfigured: true, environment: 'sandbox', publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, hasWebhookSecret: true, methods: ['card', 'pix'], lastTestStatus: null });
+    expect(summary).toMatchObject({ isConfigured: true, environment: 'sandbox', publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, hasWebhookSecret: true, lastTestStatus: null });
     expect(summary.webhookUrl).toBe(`${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/v1/webhooks/payments/stripe/${tenantId}`);
+    expect(summary.secretKeyHint).toBe('sk_test_••••0001');
+    expect(summary.webhookSecretHint).toBe('whsec_••••0001');
+    expect(maskSecret('rk_live_abc')).toBe('rk_live_••••');
+    expect(maskSecret('rk_test_51AbCdEfGh1234')).toBe('rk_test_••••1234');
     expect(JSON.stringify(saved.body)).not.toContain(FAKE_STRIPE_SECRET_KEY);
     expect(JSON.stringify(saved.body)).not.toContain(FAKE_STRIPE_WEBHOOK_SECRET);
     const [row] = await database.select().from(companyStripeConnections).where(eq(companyStripeConnections.tenantId, tenantId));
     expect(row?.sealedSecretKey).not.toContain(FAKE_STRIPE_SECRET_KEY);
-    expect(await context.application.services.stripeConnection.activeMethods(tenantId)).toEqual([]);
+    expect(await context.application.services.stripeConnection.isReady(tenantId)).toBe(false);
 
     fakeStripe.setRefusingKey(true);
     const refused = await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken });
@@ -112,7 +118,7 @@ describe('Stripe connection per company', () => {
     const tested = await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken });
     expect(dataOf<Summary>(tested.body)).toMatchObject({ lastTestStatus: 'valid', test: { status: 'valid' } });
     expect(fakeStripe.requests.filter((request) => request.path === '/v1/balance').every((request) => request.method === 'GET')).toBe(true);
-    expect(await context.application.services.stripeConnection.activeMethods(tenantId)).toEqual(['card', 'pix']);
+    expect(await context.application.services.stripeConnection.isReady(tenantId)).toBe(true);
   });
 });
 
@@ -127,7 +133,6 @@ describe('a card hold is paid in the page through Stripe', () => {
     expect(card?.paymentUrl).toBeNull();
     const stored = await database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM payment.charges WHERE row_to_json(charges)::text LIKE ${'%_secret_%'}`);
     expect(stored[0]?.found).toBe(0);
-    expect(fakeAsaas.requests).toHaveLength(0);
   });
 
   test('a signed notice, confirmed by reading the PaymentIntent, confirms the reservation (Apple Pay)', async () => {

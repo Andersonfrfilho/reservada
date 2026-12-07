@@ -151,6 +151,16 @@ describe('older accounts: the CPF is asked once to create the password', () => {
     expect((await login(identity, 'outra-senha-qualquer')).status).toBe(401);
   });
 
+  test('e-mail login of a passwordless account also asks for the setup instead of "does not match"', async () => {
+    const identity = nextIdentity();
+    const email = `sem-senha-${identity.phone.replace(/\D/g, '')}@exemplo.test`;
+    const booked = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity, { guestEmail: email }) });
+    expect(booked.status).toBe(201);
+    const asked = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: identity.ip, body: { identifier: email, password: PASSWORD } });
+    expect(asked.status).toBe(401);
+    expect((asked.body['error'] as { code: string }).code).toBe('GUEST_PASSWORD_SETUP_REQUIRED');
+  });
+
   test('the setup refuses a weak password and an e-mail that belongs to another account', async () => {
     const first = nextIdentity();
     const second = nextIdentity();

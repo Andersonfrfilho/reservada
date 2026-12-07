@@ -29,8 +29,6 @@ export type GuestPaymentOutcome = (typeof GUEST_PAYMENT_OUTCOME)[keyof typeof GU
 
 // The site and the robot try the charge right away with the guest's document (never stored); the durable job only takes over after this grace.
 export const CHARGE_CREATION_GRACE_MS = 120_000;
-// No company rule for installments yet: the deposit link is paid in full (a follow-up in tasks.md asks for the rule).
-export const CARD_LINK_MAX_INSTALLMENTS = 1;
 // Mirrors the quote: a boleto falls due this many days after the hold (the hold deadline already counts them).
 export const BOLETO_DUE_DAYS = 3;
 export const BRAZILIAN_CURRENCY = 'BRL';
@@ -40,7 +38,7 @@ export const SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS = 24;
 export const CHARGE_DESCRIPTION = { DEPOSIT: 'Sinal da reserva', FULL: 'Pagamento da reserva', BALANCE: 'Saldo da reserva', SECURITY_DEPOSIT: 'Caução da reserva' } as const;
 
 // `awaiting_acceptance`: the reservation owes a security deposit whose term the guest has not accepted yet: nothing is charged before the acceptance.
-export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed', AWAITING_ACCEPTANCE: 'awaiting_acceptance' } as const;
+export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed', AWAITING_ACCEPTANCE: 'awaiting_acceptance', AWAITING_PAYER: 'awaiting_payer' } as const;
 export type ChargeCreationOutcome = (typeof CHARGE_CREATION_OUTCOME)[keyof typeof CHARGE_CREATION_OUTCOME];
 
 // The guest waits for the right-away attempt at most this long; the durable job (and the provider lookup by reference) finishes what the response left behind.

@@ -28,7 +28,7 @@ export function createPaymentReversalRecorder(database: Database): RecordPayment
       if (existing) return;
       await recordAudit({
         executor: transaction, tenantId: row.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_PAYMENT_REVERSED, targetKind: 'reservation', targetId: row.id,
-        metadata: { origin: CHANGE_ORIGIN.ASAAS, eventId, amountCents: charge.amountCents, changes: [{ field: 'payment', from: previousStatus ?? null, to: charge.status }] },
+        metadata: { origin: CHANGE_ORIGIN.STRIPE, eventId, amountCents: charge.amountCents, changes: [{ field: 'payment', from: previousStatus ?? null, to: charge.status }] },
       });
     });
   };

@@ -6,7 +6,7 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
-import { SECRET_MAXIMUM_LENGTH, STRIPE_METHOD } from './paymentConnection.constant';
+import { SECRET_MAXIMUM_LENGTH } from './paymentConnection.constant';
 import type { StripeConnectionService, StripeConnectionSummary } from './stripeConnection.service';
 import { buildStripeWebhookUrl } from './stripeWebhook.routes';
 
@@ -19,14 +19,13 @@ const saveBodySchema = z.object({
   secretKey: secret('Informe a chave secreta da Stripe').optional(),
   publishableKey: secret('Informe a chave publicável da Stripe').optional(),
   webhookSecret: secret('Informe o segredo do webhook da Stripe').optional(),
-  // Boleto stays with Asaas for now: Stripe's boleto needs the payer's full address, which the booking form does not ask.
-  methods: z.array(z.enum([STRIPE_METHOD.CARD, STRIPE_METHOD.PIX])).min(1, 'Escolha ao menos uma forma de pagamento').max(2).optional(),
 });
 
 // Only the owner. No route returns the secret key or the webhook secret; the publishable key is public by design.
 export function buildStripeConnectionRoutes({ stripeConnection, publicBaseUrl }: { readonly stripeConnection: StripeConnectionService; readonly publicBaseUrl: string }): RouteDefinition[] {
   const permission = PERMISSION.COMPANY_MANAGE;
-  const withWebhookUrl = <TSummary extends StripeConnectionSummary>(summary: TSummary, companyId: string) => (summary.isConfigured ? { ...summary, webhookUrl: buildStripeWebhookUrl({ publicBaseUrl, companyId }) } : summary);
+  // The address is known before anything is saved: Stripe asks for it first and only then gives the whsec_ secret.
+  const withWebhookUrl = <TSummary extends StripeConnectionSummary>(summary: TSummary, companyId: string) => ({ ...summary, webhookUrl: buildStripeWebhookUrl({ publicBaseUrl, companyId }) });
   return [
     defineRoute({
       method: 'GET', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Conexão com a Stripe (nunca devolve a chave secreta nem o segredo do webhook)',

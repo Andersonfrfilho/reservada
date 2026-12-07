@@ -55,7 +55,7 @@ if (PROCESS_ROLE === 'all') {
 
 // The daily jobs as a Railway cron service: each run does its work once and the process leaves.
 async function runDailyJobsAndExit(): Promise<never> {
-  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce(), application.reservationJobs.worker.purgeFinished(),
+  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce(), application.services.stalePendingExpiry.runOnce(), application.reservationJobs.worker.purgeFinished(),
     // Fixed accounts to pay: keeps the next months of due dates of every company (idempotent).
     application.services.expenses.expenses.generateOccurrences()]);
   for (const result of results) {

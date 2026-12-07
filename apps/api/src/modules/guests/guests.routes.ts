@@ -41,6 +41,7 @@ import { buildGuestAuthRoutes } from './guestAuth.routes';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildCardPaymentRoutes } from '@/modules/payments/cardPayment/cardPayment.routes';
 import type { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
@@ -134,17 +135,17 @@ const stayOrderSchema = z.object({ ...marketingFieldsShape, ...slotFields, birth
 export type GuestsRoutesDependencies = {
   // Optional Turnstile check on the booking form (a hold blocks dates; a script must not place them).
   readonly captcha?: CaptchaVerifier | undefined;
-  // The guest's issued NFS-e (M6), built by the invoices module with this file's guest check.
-  readonly guestInvoiceRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
+  // Guest routes built elsewhere with this file's guest check (the site chat).
+  readonly guestExtraRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
   readonly suggestions: SuggestionRulesService;
   readonly siteBookingsService: SiteBookingsService;
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
-  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
+  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote' | 'convertToHold'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
-  // The card typed on the site, paid there (no Asaas page).
-  readonly cardPayments?: Pick<CardPaymentService, 'payByToken' | 'payAsGuest' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
+  // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
+  readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
   readonly vapidPublicKey: string | undefined;
@@ -355,10 +356,11 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
+    ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),
-    ...(dependencies.guestInvoiceRoutes?.(guestOf) ?? []),
+    ...(dependencies.guestExtraRoutes?.(guestOf) ?? []),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];

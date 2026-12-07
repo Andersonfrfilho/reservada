@@ -2,8 +2,8 @@
 import type { ChipTone } from '@/ui/Chip';
 import type { IconName } from '@/ui/Icon';
 
-// Who took the money: the company's Asaas account, or the team at the front desk.
-export const CHARGE_PROVIDER_LABEL: Readonly<Record<string, string>> = { asaas: 'Asaas', manual: 'Balcão' };
+// Who took the money: the company's Stripe account (Asaas only on old charges), or the team at the front desk.
+export const CHARGE_PROVIDER_LABEL: Readonly<Record<string, string>> = { stripe: 'Stripe', asaas: 'Asaas', manual: 'Balcão' };
 
 export const CHARGE_PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total', balance: 'Saldo', security_deposit: 'Caução' };
 
@@ -21,14 +21,14 @@ export const PAYMENT_STATE_VIEW: Readonly<Record<string, { readonly label: strin
 
 // Stable codes of a charge that was not made → what the team can do about it. Never the provider's own message.
 const FAILURE_REASON_TEXT: Readonly<Record<string, string>> = {
-  PAYMENT_CONFIG_INVALID: 'A conta do Asaas recusou a chave ou um dado obrigatório. Confira a conexão em Empresa > Pagamento.',
-  PAYMENT_PROVIDER_NOT_CONFIGURED: 'A empresa não tem conexão com o Asaas ativa. Conecte em Empresa > Pagamento.',
-  PAYMENT_CONNECTION_UNAVAILABLE: 'A conexão com o Asaas deixou de valer depois da pré-reserva. Teste a conexão em Empresa > Pagamento.',
-  PAYMENT_PROVIDER_UNAVAILABLE: 'O Asaas não respondeu nas tentativas. Gere a cobrança de novo mais tarde.',
+  PAYMENT_CONFIG_INVALID: 'A Stripe recusou a chave ou um dado obrigatório. Confira a conexão em Empresa > Pagamento.',
+  PAYMENT_PROVIDER_NOT_CONFIGURED: 'A empresa não tem conexão com a Stripe ativa. Conecte em Empresa > Pagamento.',
+  PAYMENT_CONNECTION_UNAVAILABLE: 'A conexão com a Stripe deixou de valer depois da pré-reserva. Teste a conexão em Empresa > Pagamento.',
+  PAYMENT_PROVIDER_UNAVAILABLE: 'A Stripe não respondeu nas tentativas. Gere a cobrança de novo mais tarde.',
   PAYMENT_CHARGE_VALIDATION: 'Faltou um dado para a cobrança (o boleto precisa do CPF do hóspede).',
   PAYMENT_CHARGE_CONFLICT: 'Já existe uma cobrança desta reserva com outro valor. Confira as cobranças abaixo.',
 };
-const FAILURE_REASON_FALLBACK = 'O Asaas não gerou a cobrança. Confira a conexão em Empresa > Pagamento ou combine o pagamento com o hóspede.';
+const FAILURE_REASON_FALLBACK = 'A Stripe não gerou a cobrança. Confira a conexão em Empresa > Pagamento ou combine o pagamento com o hóspede.';
 
 export function describeChargeFailure(reason: string | null | undefined): string {
   return (reason ? FAILURE_REASON_TEXT[reason] : undefined) ?? FAILURE_REASON_FALLBACK;

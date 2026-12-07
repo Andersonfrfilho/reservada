@@ -26,6 +26,8 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
   const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
   const isPaid = watch === 'paid';
   const isConfirmed = isPaid && settledStatus === 'confirmed';
+  // The charge is still open: nothing here may read as finished until the payment is confirmed.
+  const isAwaitingPayment = payment !== undefined && watch === 'waiting';
   const balanceCents = hold?.balanceCents ?? 0;
   // Paid: only the settled words, never the hold's deadline or the wait for the money.
   const paidText = !isPaid ? undefined : !isConfirmed ? t('reservation.paymentWatch.clearingText')
@@ -33,10 +35,10 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
     : t(hold !== undefined && balanceCents === 0 ? 'reservation.paymentWatch.paidTextFull' : 'reservation.paymentWatch.paidText');
   return (
     <div className="success-panel" role="status">
-      <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
+      {isAwaitingPayment ? null : <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
         <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
         <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
-      </svg>
+      </svg>}
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
       {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
@@ -53,11 +55,13 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       {watch === 'expired' ? <p className="portal-note is-refused" role="status"><Icon name="message" /><span>{t('reservation.paymentWatch.expiredText')}</span></p> : null}
       <ReservationJourney {...(isPaid && hold !== undefined ? { status: isConfirmed ? 'confirmed' as const : 'payment_confirming' as const, isPrepaid: true, paymentOutcome: 'received' as const } : journeyInputOfPayment({ hold: hold !== undefined, payment }))} paymentMethod={hold?.paymentMethod} deadline={isPaid ? undefined : deadline} />
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
-      <div className="checkout-actions">
-        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
-        <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
-        <WhatsAppAlt />
-      </div>
+      {isAwaitingPayment
+        ? null
+        : <div className="checkout-actions">
+          <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
+          <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
+          <WhatsAppAlt />
+        </div>}
     </div>
   );
 }

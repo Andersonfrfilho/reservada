@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, início",
     "sections": "Seções",
     "account": "Minha conta",
+    "accountSignedIn": "Minha conta ({name}, conectado)",
     "book": "Reservar",
     "openMenu": "Abrir menu",
     "shortcuts": "Seções (atalhos)",
@@ -30,6 +31,7 @@
     "platform": "Plataforma Reservada — uma solução [[link]]"
   },
   "stays": {
+    "reserveAgain": "Reservar de novo",
     "kind": {
       "lodging": "Pedido de hospedagem",
       "event": "Pedido de evento",
@@ -57,6 +59,8 @@
     "onBehalf": "Em nome de {company}",
     "companions": "Acompanhantes",
     "orderDishes": "Pedir pratos",
+    "payNow": "Pagar",
+    "payNowBusy": "Gerando o pagamento…",
     "reschedule": "Trocar data",
     "directions": "Como chegar",
     "loading": "Carregando suas reservas…",
@@ -88,11 +92,6 @@
       "notifyOff": "Avisos no navegador ligados",
       "notifyBlocked": "O navegador bloqueou os avisos",
       "updated": "Atualizado agora"
-    },
-    "invoices": {
-      "title": "Notas fiscais",
-      "number": "Nota nº {number}",
-      "unnumbered": "Nota fiscal"
     }
   },
   "calendar": {

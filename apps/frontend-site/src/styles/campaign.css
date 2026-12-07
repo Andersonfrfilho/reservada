@@ -66,3 +66,10 @@
 .coupon-field-remove { min-width: 44px; padding-inline: 10px; }
 .summary-remove-coupon { margin-left: 6px; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .summary-remove-coupon:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; border-radius: 4px; }
+
+/* Local skeleton of the launch-discount offer: only this block waits for the "already used?" answer, never the page. */
+.launch-challenge:empty { display: none; }
+.launch-option-skeleton { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line, currentColor); border-radius: 12px; }
+.launch-option-skeleton .skeleton-line { display: block; height: 18px; width: 70%; border-radius: 6px; background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: launch-skeleton 1.2s linear infinite; }
+@keyframes launch-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .launch-option-skeleton .skeleton-line { animation: none; } }

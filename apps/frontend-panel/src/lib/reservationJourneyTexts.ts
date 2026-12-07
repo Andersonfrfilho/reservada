@@ -13,13 +13,13 @@ export const JOURNEY_STEP_HINT: Record<JourneyId, string> = {
   request: 'Pedido recebido. Confirme ou recuse pelo painel; a pessoa não é avisada sozinha, use Responder pelo WhatsApp.',
   held: 'Pré-reserva criada: as datas ficam bloqueadas até o prazo para pagar.',
   payment: 'Aguardando o pagamento. Se o prazo vencer sem pagamento, a reserva expira sozinha e as datas são liberadas.',
-  clearing: 'Pagamento aprovado, aguardando a compensação. As datas seguem bloqueadas e a reserva confirma sozinha quando o Asaas avisar o recebimento.',
+  clearing: 'Pagamento aprovado, aguardando a compensação. As datas seguem bloqueadas e a reserva confirma sozinha quando o pagamento for confirmado.',
   confirmed: 'Reserva confirmada: as datas estão garantidas.',
   expired: 'O prazo venceu sem pagamento e as datas foram liberadas. Se a pessoa ainda quiser, crie uma nova reserva; um pagamento que chegar depois reabre esta se as datas estiverem livres.',
   cancelled: 'Reserva cancelada e datas liberadas. Se já houve pagamento, confira o estorno com a pessoa.',
   refused: 'Pedido recusado. Avise a pessoa pelo WhatsApp e ofereça outra data.',
   refunded: 'O valor foi estornado. Confira se a reserva deve ser cancelada e avise a pessoa.',
-  chargeback: 'O pagamento foi contestado no banco ou no cartão. A reserva não é cancelada sozinha: decida com a pessoa e reúna os comprovantes no Asaas.',
+  chargeback: 'O pagamento foi contestado no banco ou no cartão. A reserva não é cancelada sozinha: decida com a pessoa e reúna os comprovantes na Stripe.',
 };
 
 export const JOURNEY_METHOD_HINT: Record<'payment' | 'clearing', Record<JourneyPaymentMethod, string>> = {

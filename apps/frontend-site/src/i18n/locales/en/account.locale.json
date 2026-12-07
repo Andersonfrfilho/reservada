@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "My account — {siteName}",
+    "reserveAgainShort": "Back to website",
     "backToSite": "Back to the {siteName} website",
     "logout": "Sign out",
     "checkingSession": "Checking your session…",

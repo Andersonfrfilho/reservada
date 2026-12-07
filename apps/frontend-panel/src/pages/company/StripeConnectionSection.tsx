@@ -5,13 +5,12 @@ import { useState, type ReactNode } from 'react';
 
 import { errorMessage } from '@/api/http';
 import {
-  fetchStripeConnection, removeStripeConnection, saveStripeConnection, testStripeConnection, type SaveStripeConnectionInput, type StripeConnection, type StripeMethod,
+  fetchStripeConnection, removeStripeConnection, saveStripeConnection, testStripeConnection, type SaveStripeConnectionInput, type StripeConnection,
 } from '@/api/stripeConnectionApi';
 import { useResource } from '@/hooks/useResource';
 import { formatDateTime } from '@/lib/format';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
-import { Toggle } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
@@ -22,11 +21,6 @@ import '@/styles/payments.css';
 import { ConnectionValue } from './ConnectionValue';
 import { describeStripeTestStatus as describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
 
-const METHOD_LABEL: Readonly<Record<StripeMethod, string>> = {
-  card: 'Cartão, Apple Pay e Google Pay (pagos na própria página)',
-  pix: 'Pix',
-};
-
 function toInput(values: Readonly<Record<string, string>>): SaveStripeConnectionInput {
   return {
     ...(values['secretKey'] ? { secretKey: values['secretKey'] } : {}),
@@ -36,14 +30,26 @@ function toInput(values: Readonly<Record<string, string>>): SaveStripeConnection
 }
 
 function ConnectionStatus({ connection }: { readonly connection: StripeConnection }): ReactNode {
-  if (!connection.isConfigured) return <p className="muted">Sem a Stripe, tudo continua sendo cobrado pelo Asaas.</p>;
+  if (!connection.isConfigured) return <p className="muted">Sem a Stripe conectada, nada é cobrado pelo site nem pelo robô: Pix, cartão e boleto ficam desligados.</p>;
   const outcome = describeTestStatus(connection.lastTestStatus);
   return (
     <div className="payment-connection-status">
       <Chip tone="teal">{ENVIRONMENT_LABEL[connection.environment]}</Chip>
       {outcome ? <Chip tone={outcome.isOk ? 'green' : 'red'}><Icon name={outcome.isOk ? 'check' : 'close'} />{outcome.isOk ? 'Testada' : 'Teste falhou'} em {formatDateTime(connection.lastTestedAt)}</Chip> : <Chip tone="amber">Ainda não testada</Chip>}
-      <span className="muted">Segredo do webhook: {connection.hasWebhookSecret ? 'configurado' : 'não configurado'}</span>
-    </div>
+          </div>
+  );
+}
+
+function StoredKeys({ connection }: { readonly connection: Extract<StripeConnection, { isConfigured: true }> }): ReactNode {
+  const rows: readonly (readonly [string, string])[] = [
+    ['Chave secreta', connection.secretKeyHint],
+    ['Chave publicável', connection.publishableKey],
+    ['Segredo do webhook', connection.webhookSecretHint ?? 'não configurado'],
+  ];
+  return (
+    <dl className="connection-stored-keys" aria-label="Chaves guardadas">
+      {rows.map(([label, value]) => (<div key={label}><dt>{label}</dt><dd><code>{value}</code></dd></div>))}
+    </dl>
   );
 }
 
@@ -64,36 +70,7 @@ function WebhookAddress({ webhookUrl }: { readonly webhookUrl: string }): ReactN
   );
 }
 
-function MethodsChoice({ connection, onSaved }: { readonly connection: Extract<StripeConnection, { isConfigured: true }>; readonly onSaved: (next: StripeConnection) => void }): ReactNode {
-  const toast = useToast();
-  const [isSaving, setIsSaving] = useState(false);
-  async function toggle(method: StripeMethod, isOn: boolean): Promise<void> {
-    const next = isOn ? [...connection.methods, method] : connection.methods.filter((candidate) => candidate !== method);
-    if (next.length === 0) {
-      toast.error('Deixe ao menos uma forma de pagamento na Stripe, ou desconecte.');
-      return;
-    }
-    setIsSaving(true);
-    try {
-      onSaved(await saveStripeConnection({ methods: next }));
-    } catch (caught) {
-      toast.error(errorMessage(caught));
-    } finally {
-      setIsSaving(false);
-    }
-  }
-  return (
-    <fieldset className="stripe-methods">
-      <legend>O que cobrar pela Stripe (o resto segue pelo Asaas)</legend>
-      {(Object.keys(METHOD_LABEL) as StripeMethod[]).map((method) => (
-        <Toggle key={method} label={METHOD_LABEL[method]} isChecked={connection.methods.includes(method)} isDisabled={isSaving} onChange={(isOn) => void toggle(method, isOn)} />
-      ))}
-      <p className="hint">Boleto continua pelo Asaas. A Stripe só passa a cobrar depois do teste da chave e com o segredo do webhook salvo.</p>
-    </fieldset>
-  );
-}
-
-// The company's Stripe account, beside the Asaas one, for a gradual move: the form never gets a secret back.
+// The company's Stripe account, the only gateway: card (with Apple Pay and Google Pay), Pix and boleto. The form never gets a secret back.
 export function StripeConnectionSection(): ReactNode {
   const toast = useToast();
   const confirm = useConfirm();
@@ -107,9 +84,9 @@ export function StripeConnectionSection(): ReactNode {
   if (!connection) return null;
 
   const fields: readonly ProviderFieldConfig[] = [
-    { key: 'secretKey', label: 'Chave secreta', isSecret: true, isRequired: !connection.isConfigured, isConfigured: connection.isConfigured, hint: 'Começa com sk_test_ (teste) ou sk_live_ (produção): o ambiente vem da chave.' },
-    { key: 'publishableKey', label: 'Chave publicável', isRequired: !connection.isConfigured, hint: connection.isConfigured ? `Guardada: ${connection.publishableKey.slice(0, 12)}…` : 'Começa com pk_test_ ou pk_live_, do mesmo modo da chave secreta.' },
-    { key: 'webhookSecret', label: 'Segredo do webhook', isSecret: true, isConfigured: connection.isConfigured && connection.hasWebhookSecret, hint: 'Começa com whsec_. Aparece na Stripe depois de cadastrar o endereço do aviso.' },
+    { key: 'secretKey', label: 'Chave secreta', isSecret: true, isRequired: !connection.isConfigured, isConfigured: connection.isConfigured, hint: connection.isConfigured ? `Guardada: ${connection.secretKeyHint}. Para trocar, digite a nova; em branco mantém esta.` : 'Prefira uma chave restrita (rk_test_ ou rk_live_), só com as permissões necessárias; a chave secreta completa (sk_test_ ou sk_live_) também vale. O ambiente vem da chave.' },
+    { key: 'publishableKey', label: 'Chave publicável', isRequired: !connection.isConfigured, hint: connection.isConfigured ? `Guardada: ${connection.publishableKey}. Para trocar, digite a nova; em branco mantém esta.` : 'Começa com pk_test_ ou pk_live_, do mesmo modo da chave secreta.' },
+    { key: 'webhookSecret', label: 'Segredo do webhook', isSecret: true, isConfigured: connection.isConfigured && connection.hasWebhookSecret, hint: connection.isConfigured && connection.webhookSecretHint ? `Guardado: ${connection.webhookSecretHint}. Para trocar, digite o novo; em branco mantém este.` : 'Começa com whsec_. Aparece na Stripe depois de cadastrar o endereço do aviso.' },
   ];
 
   async function handleSave(values: Readonly<Record<string, string>>): Promise<void> {
@@ -125,7 +102,7 @@ export function StripeConnectionSection(): ReactNode {
   }
 
   async function handleRemove(): Promise<void> {
-    const isConfirmed = await confirm({ title: 'Desconectar a Stripe?', message: 'As chaves guardadas serão apagadas e tudo volta a ser cobrado pelo Asaas. Cobranças já criadas continuam na Stripe.', confirmLabel: 'Desconectar', isDestructive: true });
+    const isConfirmed = await confirm({ title: 'Desconectar a Stripe?', message: 'As chaves guardadas serão apagadas e as novas pré-reservas deixam de ser cobradas. Cobranças já criadas continuam na Stripe.', confirmLabel: 'Desconectar', isDestructive: true });
     if (!isConfirmed) return;
     setIsRemoving(true);
     try {
@@ -141,10 +118,10 @@ export function StripeConnectionSection(): ReactNode {
   return (
     <section className="card company-card" aria-labelledby="company-stripe-connection">
       <h2 id="company-stripe-connection">Conexão com a Stripe</h2>
-      <p className="hint">Para cobrar cartão com Apple Pay e Google Pay direto na página. O dinheiro cai na conta Stripe da empresa; as chaves ficam guardadas cifradas e nunca voltam para a tela.</p>
+      <p className="hint">Cobra Pix, boleto e cartão (com Apple Pay e Google Pay) direto na página. O dinheiro cai na conta Stripe da empresa; as chaves ficam guardadas cifradas e nunca voltam para a tela.</p>
       <ConnectionStatus connection={connection} />
-      {connection.isConfigured ? <WebhookAddress webhookUrl={connection.webhookUrl} /> : null}
-      {connection.isConfigured ? <MethodsChoice connection={connection} onSaved={resource.setData} /> : null}
+      {connection.isConfigured ? <StoredKeys connection={connection} /> : null}
+      <WebhookAddress webhookUrl={connection.webhookUrl} />
       <div className="reservada-payments">
         <PaymentsProvider>
           <ProviderConnectionForm key={`${connection.isConfigured ? 'connected' : 'disconnected'}-${formVersion}`} providerName="Stripe" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />

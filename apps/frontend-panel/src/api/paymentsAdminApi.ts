@@ -46,7 +46,7 @@ export const paymentsAdminApi: PaymentsAdminApi = {
     formData.append('file', file);
     return request<{ readonly objectKey: string }>('/payments/receipts', { method: 'POST', formData });
   },
-  // Payment notices from Asaas that did not settle: by page on the server, processed again one by one (the SDK runs the bulk and shows the summary).
+  // Payment notices from Stripe that did not settle: by page on the server, processed again one by one (the SDK runs the bulk and shows the summary).
   listWebhookEvents: async (params) => {
     const page = await requestRaw<Paginated<ReservadaWebhookNotice>>('/payments/webhook-notices', { query: noticesQuery(params) });
     return { ...page, data: page.data.map((notice) => ({ ...notice, reference: notice.reservationCode ? `Reserva ${notice.reservationCode}` : notice.reference })) };

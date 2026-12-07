@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GuestOrder } from '../../api/types';
@@ -6,7 +7,6 @@ import { showBrowserNotice } from '../../lib/browserNotice';
 import type { LiveChange } from '../../lib/guestLiveChanges';
 import { useGuestLiveData } from '../hooks/useGuestLiveData';
 import { describeLiveChange, LiveNotices } from './LiveNotices';
-import { StayInvoices } from './StayInvoices';
 import { StayOrders } from './StayOrders';
 
 import { publicApi } from '../../api/publicApi';
@@ -22,6 +22,9 @@ import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
 import { StayPayment } from './StayPayment';
+import { StayPayNow } from './StayPayNow';
+import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { todayIso } from '../../lib/format';
 import { StaySecurityDeposit } from './StaySecurityDeposit';
 import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
@@ -55,21 +58,24 @@ const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event'
 
 type StayCardProps = {
   readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly rescheduleState: RescheduleState | undefined;
-  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>;
+  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>; readonly isFocused?: boolean;
   readonly onOrder: (item: GuestReservation) => void; readonly onReschedule: (item: GuestReservation) => void; readonly onCompanions: (item: GuestReservation) => void; readonly onChanged: () => void;
 };
 
-function StayCard({ item, photo, isHero, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
+function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
   const timeZone = useCompanyTimeZone();
+  const isPrepaid = useIsPrepaidBooking();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
   const countdown = UPCOMING.includes(item.status) ? describeCountdown({ checkIn: item.checkIn, checkOut: item.checkOut, now: new Date() }) : undefined;
   const title = item.packageName ?? t(KIND_TITLE_KEY[item.kind]);
   const isTable = item.kind === 'restaurant';
+  // A plain request (no hold, no charge yet) for a stay that has not started: the guest can ask for the payment themselves.
+  const isPayable = isPrepaid && item.status === 'pending' && item.kind === 'lodging' && item.packageId !== null && item.checkIn > todayIso();
   return (
-    <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
+    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${isFocused ? ' is-focused' : ''}`}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><TipTarget key={item.status} className={`status-chip ${style.className}${changedCodes.has(item.code) ? ' is-changed' : ''}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
@@ -103,7 +109,7 @@ function StayCard({ item, photo, isHero, rescheduleState, orders, changedCodes, 
         )}
         {(item.securityDepositCents ?? 0) > 0 && PAYABLE_STATUSES.includes(item.status) && <StaySecurityDeposit stay={item} onAccepted={onChanged} />}
         {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
-        {['confirmed', 'completed'].includes(item.status) && <StayInvoices code={item.code} />}
+        {isPayable && <StayPayNow stay={item} onStarted={onChanged} />}
         <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} />
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>
@@ -126,6 +132,16 @@ export function AccountBookings(): ReactNode {
   const [rescheduleStates, setRescheduleStates] = useState<Record<string, RescheduleState>>({});
   const [reloadCount, setReloadCount] = useState(0);
   const { reload } = live;
+  // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
+  const [searchParams] = useSearchParams();
+  const focusCode = searchParams.get('reserva')?.trim().toUpperCase() || undefined;
+  const isListReady = live.state.status === 'ready';
+  useEffect(() => {
+    if (focusCode === undefined || !isListReady) return;
+    const target = document.getElementById(`reserva-${focusCode}`);
+    if (target === null) return;
+    target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  }, [focusCode, isListReady]);
   useEffect(() => {
     let isActive = true;
     publicApi.fetchRescheduleStates().then((states) => { if (isActive) setRescheduleStates(states); }).catch(() => undefined);
@@ -139,7 +155,7 @@ export function AccountBookings(): ReactNode {
   if (state.status === 'loading') return <p className="showcase-state" role="status">{t('showcase.stays.loading')}</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
-  const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => offer.title === item.packageName)?.photos[0]?.src;
+  const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => (item.packageId !== null && offer.id === item.packageId) || offer.title === item.packageName)?.photos[0]?.src;
   const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
   const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
   if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
@@ -149,16 +165,17 @@ export function AccountBookings(): ReactNode {
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
       {editingCompanions !== undefined && <GuestCompanionsDialog stay={editingCompanions} onClose={() => setEditingCompanions(undefined)} onSaved={() => setReloadCount((count) => count + 1)} />}
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
+      <p className="stay-reserve-again"><Link className="btn btn-primary btn-small" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link></p>
       {upcoming.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>
-          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}
       {history.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="history" />{t('showcase.stays.history')}</h2>
-          <div className="stay-list">{history.map((item) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
+          <div className="stay-list">{history.map((item) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}
     </div>

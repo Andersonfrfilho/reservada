@@ -5,7 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
+import { companyStripeConnections, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -15,14 +15,12 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { buildValidCpf } from './cpfFixture';
-import { FAKE_BOLETO_LINE, FAKE_PIX_PAYLOAD, FAKE_REFUSED_CARD, startFakeAsaas } from './fakeAsaas';
+import { connectFakeStripe, FAKE_STRIPE_3DS_METHOD, FAKE_STRIPE_BOLETO_NUMBER, FAKE_STRIPE_PIX_DATA, FAKE_STRIPE_PUBLISHABLE_KEY, FAKE_STRIPE_REFUSED_METHOD, FAKE_STRIPE_SECRET_KEY, FAKE_STRIPE_WEBHOOK_SECRET, startFakeStripe } from './fakeStripe';
 import { buildExtraTenantParams, createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-charge-tests-0001';
-const WEBHOOK_TOKEN = 'webhook-token-for-charge-tests-0123456789abcdef';
 const GUEST_NAME = 'Hóspede Cobrança Fictício';
 const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4], priceCents: 100_000 }, { weekdays: [5, 6], priceCents: 200_000 }] };
 const MILLISECONDS_PER_DAY = 86_400_000;
@@ -30,7 +28,8 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 type HoldResponse = { code: string; status: string; hold: { depositCents: number; totalCents: number } | null; payment?: GuestPaymentView };
 type ChargeRow = { tenant_key: string; reference: string; purpose: string; kind: string; amount_cents: number; status: string; idempotency_key: string; provider_charge_id: string | null };
 
-const fakeAsaas = startFakeAsaas();
+const fakeStripe = startFakeStripe();
+const INTENTS = '/v1/payment_intents';
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
@@ -96,14 +95,14 @@ async function tokenOfNewOwner(slug: string): Promise<string> {
   return (await userModule.useCases.authenticateLocal.execute({ email, password: 'senha-forte-123', companyId: other.id, ipAddress: '127.0.0.1' })).accessToken;
 }
 
-async function connectAsaas(): Promise<void> {
-  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
-  const tested = await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken });
-  expect(dataOf<{ lastTestStatus: string }>(tested.body).lastTestStatus).toBe('valid');
+async function connectStripe(): Promise<void> {
+  await connectFakeStripe({ request: context.request, ownerToken });
 }
 
+const setConnection = (values: Partial<typeof companyStripeConnections.$inferInsert>) => database.update(companyStripeConnections).set(values).where(eq(companyStripeConnections.tenantId, tenantId));
+
 beforeAll(async () => {
-  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  context = await createTestContext({ paymentProviderFetch: fakeStripe.fetch });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
@@ -115,7 +114,7 @@ beforeAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
-  await fakeAsaas.stop();
+  fakeStripe.stop();
   await context.stop();
 }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -130,64 +129,66 @@ describe('a company without a tested connection: the hold is exactly what it was
     const response = await holdOf(await siteHold());
     expect(response.body.payment).toBeUndefined();
     expect(response.body.status).toBe('awaiting_payment');
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
   });
 
-  test('a saved but untested connection, a refused one, or a tested one without the webhook token does not charge either', async () => {
-    expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
+  test('a saved but untested connection, a refused one, or a tested one without the webhook secret does not charge either', async () => {
+    expect((await context.request({ method: 'PUT', path: '/v1/payments/stripe-connection', token: ownerToken, body: { secretKey: FAKE_STRIPE_SECRET_KEY, publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, webhookSecret: FAKE_STRIPE_WEBHOOK_SECRET } })).status).toBe(200);
     const untested = await holdOf(await siteHold({ method: 'pix' }));
     expect(untested.body.payment).toBeUndefined();
     expect((await jobsOf(untested.reservationId)).map((job) => job.kind)).toEqual(['expire_hold']);
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await setConnection({ lastTestStatus: 'rejected' });
     const rejected = await holdOf(await siteHold({ method: 'pix' }));
     expect(rejected.body.payment).toBeUndefined();
     expect(await chargesOf(rejected.reservationId)).toHaveLength(0);
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid', sealedWebhookToken: null }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await setConnection({ lastTestStatus: 'valid', sealedWebhookSecret: null });
     const withoutToken = await holdOf(await siteHold({ method: 'pix' }));
     expect(withoutToken.body.payment).toBeUndefined();
     expect(await chargesOf(withoutToken.reservationId)).toHaveLength(0);
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
   });
 });
 
 describe('a company with a tested connection and paid pre-reservations', () => {
-  beforeAll(async () => { await connectAsaas(); });
+  beforeAll(async () => { await connectStripe(); });
 
   test('Pix: the deposit charge is born with the hold; the response carries only what the guest needs to pay', async () => {
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
     expect(body.status).toBe('awaiting_payment');
     expect(body.payment?.state).toBe('ready');
     const [charge] = body.payment?.charges ?? [];
-    expect(charge).toMatchObject({ purpose: 'deposit', kind: 'pix', status: 'pending', amountCents: body.hold?.depositCents, currency: 'BRL', pix: { copyPaste: FAKE_PIX_PAYLOAD }, paymentUrl: null, boleto: null });
+    expect(charge).toMatchObject({ purpose: 'deposit', kind: 'pix', status: 'pending', amountCents: body.hold?.depositCents, currency: 'BRL', pix: { copyPaste: FAKE_STRIPE_PIX_DATA }, paymentUrl: null, boleto: null });
     expect(charge?.dueAt).toBeTruthy();
     expect(Object.keys(charge ?? {}).sort()).toEqual(['amountCents', 'boleto', 'currency', 'dueAt', 'embedded', 'kind', 'paymentUrl', 'pix', 'purpose', 'status']);
     const text = JSON.stringify(body);
-    for (const secret of ['pay_fake', 'cus_fake', 'idempotency', 'tenantKey', 'providerCharge', reservationId, tenantId, API_KEY]) expect(text).not.toContain(secret);
+    for (const secret of ['pi_fake', '_secret_fake', 'idempotency', 'tenantKey', 'providerCharge', reservationId, tenantId, FAKE_STRIPE_SECRET_KEY]) expect(text).not.toContain(secret);
     const [row] = await chargesOf(reservationId);
     expect(row).toMatchObject({ tenant_key: tenantId, reference: `reservation:${reservationId}`, purpose: 'deposit', kind: 'pix', amount_cents: body.hold?.depositCents, status: 'pending', idempotency_key: `${reservationId}:deposit` });
-    expect(fakeAsaas.lastBodyOf('/customers')).toMatchObject({ name: GUEST_NAME });
-    expect(fakeAsaas.lastBodyOf('/payments')).toMatchObject({ billingType: 'PIX', value: (body.hold?.depositCents ?? 0) / 100 });
+    const sent = fakeStripe.lastBodyOf(INTENTS);
+    expect(sent?.get('allowed_payment_method_types[0]')).toBe('pix');
+    expect(Number(sent?.get('amount'))).toBe(body.hold?.depositCents ?? 0);
+    expect(sent?.get('payment_method_data[billing_details][name]')).toBe(GUEST_NAME);
+    expect(fakeStripe.requests.find((request) => request.path === INTENTS)?.idempotencyKey).toBe(`${reservationId}:deposit`);
     const job = await chargeJobOf(reservationId);
     expect(job).toMatchObject({ status: 'pending', ownerRef: tenantId, payload: { tenantId, reservationId } });
     expect(Object.keys(job.payload).sort()).toEqual(['reservationId', 'tenantId']);
     expect(job.runAt.getTime()).toBeGreaterThan(Date.now() + 60_000);
   });
 
-  test('card: a payment link paid in full, no customer needed; boleto with the form CPF: slip and line; deposit 100% charges the whole stay', async () => {
-    fakeAsaas.clear();
+  test('card: an intent paid in the Stripe form (secret only for the page); boleto waits for the payer address; deposit 100% charges the whole stay', async () => {
+    fakeStripe.clear();
     const card = await holdOf(await siteHold({ method: 'card' }));
-    expect(card.body.payment?.charges[0]).toMatchObject({ kind: 'payment_link', purpose: 'deposit', amountCents: card.body.hold?.depositCents, paymentUrl: expect.stringContaining('sandbox.asaas.test/c/'), pix: null });
-    expect(fakeAsaas.countOf('POST', '/customers')).toBe(0);
-    expect(fakeAsaas.lastBodyOf('/paymentLinks')).toMatchObject({ billingType: 'CREDIT_CARD', chargeType: 'DETACHED', value: (card.body.hold?.depositCents ?? 0) / 100 });
-    expect(fakeAsaas.lastBodyOf('/paymentLinks')).not.toHaveProperty('maxInstallmentCount');
+    const [cardRow] = await chargesOf(card.reservationId);
+    expect(card.body.payment?.charges[0]).toMatchObject({ kind: 'embedded', purpose: 'deposit', amountCents: card.body.hold?.depositCents, paymentUrl: null, pix: null, embedded: { provider: 'stripe', publishableKey: FAKE_STRIPE_PUBLISHABLE_KEY, clientSecret: `${cardRow?.provider_charge_id}_secret_fake` } });
+    expect(fakeStripe.lastBodyOf(INTENTS)?.get('confirm')).toBeNull();
+    // The site form sends the CPF but no address: Stripe's boleto cannot be made yet, nothing is called.
+    fakeStripe.clear();
     const boleto = await holdOf(await siteHold({ method: 'boleto' }));
-    expect(boleto.body.payment?.charges[0]).toMatchObject({ kind: 'boleto', amountCents: boleto.body.hold?.depositCents, boleto: { identificationField: FAKE_BOLETO_LINE, url: expect.stringContaining('.pdf') } });
-    const customer = fakeAsaas.lastBodyOf('/customers');
-    expect(String(customer?.['cpfCnpj'])).toMatch(/^\d{11}$/);
-    const dueDate = String(fakeAsaas.lastBodyOf('/payments')?.['dueDate']);
-    const expectedDue = new Date(Date.now() + 3 * MILLISECONDS_PER_DAY - 3 * 3_600_000).toISOString().slice(0, 10);
-    expect(dueDate).toBe(expectedDue);
+    expect(boleto.body.status).toBe('awaiting_payment');
+    expect(await chargesOf(boleto.reservationId)).toHaveLength(0);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(0);
+    expect((await chargeJobOf(boleto.reservationId)).status).not.toBe('failed');
     expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'full', depositPercent: 50 } })).status).toBe(200);
     const full = await holdOf(await siteHold({ method: 'pix' }));
     expect(full.body.payment?.charges[0]).toMatchObject({ purpose: 'full', amountCents: full.body.hold?.totalCents });
@@ -197,29 +198,28 @@ describe('a company with a tested connection and paid pre-reservations', () => {
   });
 
   test('boleto is refused when the check-in is inside the configured minimum: no hold, no charge, no call', async () => {
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const checkIn = new Date(Date.now() + 3 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
     const checkOut = new Date(Date.now() + 5 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
     const response = await siteHold({ method: 'boleto', dates: { checkIn, checkOut } });
     expect(response.status).toBe(400);
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
   });
 
   test('a retry never creates a second charge: repeated and concurrent attempts and the durable job all find the same one', async () => {
     const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const { reservationCharges } = context.application.services;
     const outcomes = await Promise.all(Array.from({ length: 5 }, () => reservationCharges.ensureCharge({ tenantId, reservationId })));
     expect(outcomes.every((outcome) => outcome === 'existing')).toBe(true);
     const job = await runChargeJob(reservationId);
     expect(job.status).toBe('done');
     expect(await chargesOf(reservationId)).toHaveLength(1);
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
-    expect(fakeAsaas.countOf('POST', '/customers')).toBe(0);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(0);
   });
 
   test('the hold is created even when the provider is down: the charge goes to the durable retry and the status says so; later it is made once', async () => {
-    fakeAsaas.setMode('down');
+    fakeStripe.setMode('down');
     const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
     expect(body).toMatchObject({ status: 'awaiting_payment', payment: { state: 'charge_pending', charges: [] } });
     expect(await chargesOf(reservationId)).toHaveLength(0);
@@ -232,17 +232,17 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
     expect(staff).toMatchObject({ state: 'charge_pending', charges: [], creation: { attempts: 1, maxAttempts: 5 } });
 
-    fakeAsaas.setMode('ok');
-    fakeAsaas.clear();
+    fakeStripe.setMode('ok');
+    fakeStripe.clear();
     expect((await runChargeJob(reservationId)).status).toBe('done');
     expect(await chargesOf(reservationId)).toHaveLength(1);
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(1);
     const after = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
     expect(after).toMatchObject({ state: 'ready', creation: null });
   });
 
   test('a refusal that will not improve ends the job failed for the team to see; the hold stays', async () => {
-    fakeAsaas.setMode('rejects');
+    fakeStripe.setMode('rejects');
     const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
     expect(body.payment?.state).toBe('charge_pending');
     const failed = await runChargeJob(reservationId);
@@ -251,20 +251,20 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(failed.lastError).not.toContain(GUEST_NAME);
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
     expect(staff).toMatchObject({ state: 'charge_failed', charges: [], creation: null, failureReason: 'PAYMENT_CONFIG_INVALID' });
-    expect(JSON.stringify(staff)).not.toContain('dados do cliente');
+    expect(JSON.stringify(staff)).not.toContain('invalid payer data');
     expect((await rowOf(reservationId))?.status).toBe('awaiting_payment');
-    fakeAsaas.setMode('ok');
+    fakeStripe.setMode('ok');
   });
 
-  test('a boleto placed without a CPF (panel, robot) cannot be made by the provider: it fails visibly instead of inventing a document', async () => {
-    fakeAsaas.clear();
+  test('a boleto placed without the payer data (panel, robot) waits for the guest instead of inventing a document', async () => {
+    fakeStripe.clear();
     const placed = await panelHold('boleto');
     expect(placed.isHold).toBe(true);
-    expect(placed.payment).toMatchObject({ state: 'charge_pending', charges: [] });
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
-    const failed = await runChargeJob(placed.reservation.id);
-    expect(failed).toMatchObject({ status: 'failed' });
-    expect(failed.lastError).toContain('PAYMENT_CONFIG_INVALID');
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(0);
+    const job = await runChargeJob(placed.reservation.id);
+    expect(job.status).toBe('done');
+    expect(await chargesOf(placed.reservation.id)).toHaveLength(0);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(0);
   });
 
   test('the process dies after the hold commits and before the provider call: the worker makes exactly one charge later, even with two workers at once', async () => {
@@ -282,12 +282,12 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const reservationId = placed.reservation.id;
     expect(await chargesOf(reservationId)).toHaveLength(0);
     expect(placed.payment?.state).toBe('charge_pending');
-    fakeAsaas.clear();
+    fakeStripe.clear();
     const job = await chargeJobOf(reservationId);
     await context.application.reservationJobs.queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date() });
     await Promise.all([context.application.reservationJobs.worker.runOnce(), context.application.reservationJobs.worker.runOnce()]);
     expect(await chargesOf(reservationId)).toHaveLength(1);
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(1);
     expect((await chargeJobOf(reservationId)).status).toBe('done');
   });
 
@@ -301,14 +301,14 @@ describe('a company with a tested connection and paid pre-reservations', () => {
       },
     });
     counter += 1;
-    fakeAsaas.clear();
-    fakeAsaas.setWriteDelay(1500);
+    fakeStripe.clear();
+    fakeStripe.setWriteDelay(1500);
     const startedAt = Date.now();
     const placed = await impatient.holdOrRequest({
       tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'pix',
       input: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00980${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
     });
-    fakeAsaas.setWriteDelay(0);
+    fakeStripe.setWriteDelay(0);
     expect(Date.now() - startedAt).toBeLessThan(1400);
     expect(placed.payment).toMatchObject({ state: 'charge_pending', charges: [] });
     const reservationId = placed.reservation.id;
@@ -317,24 +317,19 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const job = await runChargeJob(reservationId);
     expect(job.status).toBe('done');
     expect(await chargesOf(reservationId)).toHaveLength(1);
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+    expect(fakeStripe.countOf('POST', INTENTS)).toBe(1);
   });
 
-  test('the provider already holds the payment (the answer was lost): ensureCharge finds it by reference, makes no new payment and stores one local row', async () => {
-    const first = await holdOf(await siteHold({ method: 'pix' }));
-    const sent = String(fakeAsaas.lastBodyOf('/payments')?.['externalReference']);
-    expect(sent).toContain(first.reservationId);
-    fakeAsaas.setMode('down');
-    const second = await holdOf(await siteHold({ method: 'pix' }));
-    fakeAsaas.setMode('ok');
-    expect(await chargesOf(second.reservationId)).toHaveLength(0);
-    fakeAsaas.seedPayment(sent.split(first.reservationId).join(second.reservationId), (second.body.hold?.depositCents ?? 0) / 100);
-    fakeAsaas.clear();
-    expect(await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: second.reservationId })).toBe('created');
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
-    expect(await chargesOf(second.reservationId)).toHaveLength(1);
-    expect(await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: second.reservationId })).toBe('existing');
-    expect(await chargesOf(second.reservationId)).toHaveLength(1);
+  test('the answer was lost: a second attempt sends the same idempotency key and Stripe answers with the same intent', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    const [stored] = await chargesOf(reservationId);
+    await database.execute(sql`DELETE FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`);
+    fakeStripe.clear();
+    expect(await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId })).toBe('created');
+    const [again] = await chargesOf(reservationId);
+    expect(again?.provider_charge_id).toBe(stored?.provider_charge_id ?? '');
+    expect(fakeStripe.requests.find((request) => request.path === INTENTS)?.idempotencyKey).toBe(`${reservationId}:deposit`);
+    expect(fakeStripe.intentsOf(`reservation:${reservationId}`)).toHaveLength(1);
   });
 
   test('a provider message that echoes the guest CPF and e-mail reaches neither a log line nor the job nor the team view', async () => {
@@ -342,12 +337,12 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const mail = 'hospede.exposto@example.invalid';
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));
-    fakeAsaas.setRejectDescription(`CPF ${cpf} invalido para ${mail}`);
-    fakeAsaas.setMode('rejects');
+    fakeStripe.setRejectMessage(`CPF ${cpf} invalido para ${mail}`);
+    fakeStripe.setMode('rejects');
     const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
     const failed = await runChargeJob(reservationId);
-    fakeAsaas.setMode('ok');
-    fakeAsaas.setRejectDescription('dados do cliente invalidos');
+    fakeStripe.setMode('ok');
+    fakeStripe.setRejectMessage('invalid payer data');
     setLogSink(undefined);
     const staff = await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken });
     for (const echoed of [cpf, cpf.replace(/\D/g, ''), mail]) {
@@ -367,38 +362,38 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect((await jobsOf(reservationId)).find((job) => job.kind === 'expire_hold')?.status).toBe('pending');
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
     expect(staff.charges).toHaveLength(1);
-    expect(staff.charges[0]).toMatchObject({ status: 'failed', kind: 'payment_link' });
+    expect(staff.charges[0]).toMatchObject({ status: 'failed', kind: 'embedded' });
     expect(staff.state).toBe('none');
   });
 
   test('the timer does nothing once the hold is closed: no call to the provider, no charge', async () => {
-    fakeAsaas.setMode('down');
+    fakeStripe.setMode('down');
     const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
-    fakeAsaas.setMode('ok');
-    fakeAsaas.clear();
+    fakeStripe.setMode('ok');
+    fakeStripe.clear();
     await database.update(reservations).set({ status: 'expired' }).where(eq(reservations.id, reservationId));
     expect((await runChargeJob(reservationId)).status).toBe('done');
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
     expect(await chargesOf(reservationId)).toHaveLength(0);
   });
 
   test('the company stops charging after the hold: the job ends failed with a stable reason instead of a silent done, unless a charge already exists', async () => {
-    fakeAsaas.setMode('down');
+    fakeStripe.setMode('down');
     const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
-    fakeAsaas.setMode('ok');
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
-    fakeAsaas.clear();
+    fakeStripe.setMode('ok');
+    await setConnection({ lastTestStatus: 'rejected' });
+    fakeStripe.clear();
     const failed = await runChargeJob(reservationId);
     expect(failed).toMatchObject({ status: 'failed' });
     expect(failed.lastError).toContain('charge unavailable: PAYMENT_CONNECTION_UNAVAILABLE');
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
     expect(staff).toMatchObject({ state: 'charge_failed', failureReason: 'PAYMENT_CONNECTION_UNAVAILABLE' });
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await setConnection({ lastTestStatus: 'valid' });
     const withCharge = await holdOf(await siteHold({ method: 'pix' }));
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await setConnection({ lastTestStatus: 'rejected' });
     expect((await runChargeJob(withCharge.reservationId)).status).toBe('done');
-    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await setConnection({ lastTestStatus: 'valid' });
   });
 
   test('converting a pending request into a hold charges it too', async () => {
@@ -413,18 +408,46 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(staff.charges[0]).toMatchObject({ purpose: 'deposit', kind: 'pix', amountCents: (await rowOf(pending.reservationId))?.depositCents });
   });
 
+  test('the guest pays their own pending request: it becomes a hold with a charge; a stranger or a started stay is refused', async () => {
+    await connectStripe();
+    const owner = { phone: '(00) 97777-3101', cpf: buildValidCpf(7301), ip: 'pay-pending-a', name: 'Hospede Que Paga' };
+    const stranger = { phone: '(00) 97777-3102', cpf: buildValidCpf(7302), ip: 'pay-pending-b', name: 'Hospede De Fora' };
+    const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
+    const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
+    const pending = await holdOf(await siteHold({ cookie: ownerCookie }));
+    expect(pending.body.status).toBe('pending');
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
+    const path = `/v1/public/${SLUG}/guests/me/reservations/${pending.body.code}/payment/start`;
+    expect((await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: strangerCookie }, body: { paymentMethod: 'pix' } })).status).toBe(404);
+    const started = await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: { paymentMethod: 'pix' } });
+    expect(started.status).toBe(200);
+    expect(dataOf<{ status: string }>(started.body).status).toBe('awaiting_payment');
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${pending.reservationId}/payment`, token: ownerToken })).body);
+    expect(staff.state).toBe('ready');
+    // A second tap finds no pending request any more.
+    expect((await context.request({ method: 'POST', path, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: { paymentMethod: 'pix' } })).status).toBe(400);
+    // A request whose entry date already came cannot be paid: it would hold dates in the past.
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
+    const old = await holdOf(await siteHold({ cookie: ownerCookie }));
+    await database.update(reservations).set({ checkIn: '2020-01-01', checkOut: '2020-01-03' }).where(eq(reservations.id, old.reservationId));
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'deposit' } })).status).toBe(200);
+    const late = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${old.body.code}/payment/start`, ip: 'pay-pending-1', headers: { cookie: ownerCookie }, body: {} });
+    expect(late.status).toBe(400);
+  });
+
   test('ids only: nothing of the guest reaches a log line or a job', async () => {
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));
-    fakeAsaas.setMode('down');
+    fakeStripe.setMode('down');
     const { reservationId, body } = await holdOf(await siteHold({ method: 'pix' }));
     await runChargeJob(reservationId);
-    fakeAsaas.setMode('ok');
+    fakeStripe.setMode('ok');
     await runChargeJob(reservationId);
     setLogSink(undefined);
     const logged = lines.join('\n');
     expect(logged).toContain('reservation-charge');
-    for (const personal of [GUEST_NAME, 'example.invalid', '00977', FAKE_PIX_PAYLOAD, API_KEY, 'cpfCnpj', body.code]) expect(logged).not.toContain(personal);
+    for (const personal of [GUEST_NAME, 'example.invalid', '00977', FAKE_STRIPE_PIX_DATA, FAKE_STRIPE_SECRET_KEY, 'cpfCnpj', body.code]) expect(logged).not.toContain(personal);
     for (const job of await jobsOf(reservationId)) expect(JSON.stringify(job.payload)).not.toContain('Hóspede');
   });
 });
@@ -433,13 +456,13 @@ describe('who may read a charge (BOLA)', () => {
   test('staff: only the reservation of the token company; another company gets 404 and the provider is never asked', async () => {
     const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
     const otherToken = await tokenOfNewOwner('outra-cobranca');
-    fakeAsaas.clear();
+    fakeStripe.clear();
     expect((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: otherToken })).status).toBe(404);
     expect((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment` })).status).toBe(401);
     const own = await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken });
     expect(own.status).toBe(200);
     expect(JSON.stringify(own.body)).not.toContain('providerChargeId');
-    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(fakeStripe.requests).toHaveLength(0);
   });
 
   test('guest: only the signed-in guest of that reservation; another guest, no session and another company all fail', async () => {
@@ -454,7 +477,7 @@ describe('who may read a charge (BOLA)', () => {
     expect(mine.status).toBe(200);
     const view = dataOf<GuestPaymentView>(mine.body);
     expect(view.state).toBe('ready');
-    expect(view.charges[0]).toMatchObject({ kind: 'pix', pix: { copyPaste: FAKE_PIX_PAYLOAD } });
+    expect(view.charges[0]).toMatchObject({ kind: 'pix', pix: { copyPaste: FAKE_STRIPE_PIX_DATA } });
     expect((await read(strangerCookie)).status).toBe(404);
     expect((await read(undefined)).status).toBe(401);
     const other = await new TenantsService(database).create(buildExtraTenantParams('outra-cobranca-hospede'));
@@ -498,118 +521,137 @@ describe('the team reads and cancels the company charges (T3.8)', () => {
   });
 });
 
-describe('card typed on the site: paid there, never stored', () => {
-  const APPROVED_CARD = '5162306219378829';
-  const cardBody = (params: { readonly token: string; readonly number: string }) => ({
-    token: params.token, card: { holderName: 'TITULAR FICTICIO', number: params.number, expiryMonth: '12', expiryYear: '2035', cvv: '123' }, document: buildValidCpf(901), postalCode: '01001-000', addressNumber: '10',
+describe('boleto through Stripe: CPF and address typed in "Minha conta", never stored', () => {
+  test('the guest types the payer data and gets the line and the PDF; another guest gets 404', async () => {
+    await connectStripe();
+    const owner = { phone: '(00) 97777-3001', cpf: buildValidCpf(7201), ip: 'boleto-a', name: 'Hospede Do Boleto' };
+    const stranger = { phone: '(00) 97777-3002', cpf: buildValidCpf(7202), ip: 'boleto-b', name: 'Hospede Sem Boleto' };
+    const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
+    const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
+    const { body, reservationId } = await holdOf(await siteHold({ method: 'boleto', cookie: ownerCookie }));
+    const path = `/v1/public/${SLUG}/guests/me/reservations/${body.code}/payment/boleto`;
+    const cpf = buildValidCpf(7203);
+    const payer = { cpf, address: { postalCode: '01001-000', street: 'Rua Fictícia', number: '10', city: 'Cidade Exemplo', state: 'sp' } };
+    expect((await context.request({ method: 'POST', path, ip: 'boleto-1', headers: { cookie: strangerCookie }, body: payer })).status).toBe(404);
+    expect((await context.request({ method: 'POST', path, ip: 'boleto-1', headers: { cookie: ownerCookie }, body: { ...payer, address: { ...payer.address, postalCode: '123' } } })).status).toBe(400);
+    fakeStripe.clear();
+    const issued = await context.request({ method: 'POST', path, ip: 'boleto-1', headers: { cookie: ownerCookie }, body: payer });
+    expect(issued.status).toBe(200);
+    expect(dataOf<GuestPaymentView>(issued.body).charges[0]).toMatchObject({ kind: 'boleto', amountCents: body.hold?.depositCents, boleto: { identificationField: FAKE_STRIPE_BOLETO_NUMBER, url: expect.stringContaining('.pdf') } });
+    const sent = fakeStripe.lastBodyOf(INTENTS);
+    expect(sent?.get('allowed_payment_method_types[0]')).toBe('boleto');
+    expect(sent?.get('payment_method_data[boleto][tax_id]')).toBe(cpf.replace(/\D/g, ''));
+    expect(sent?.get('payment_method_data[billing_details][address][postal_code]')).toBe('01001000');
+    expect(sent?.get('payment_method_data[billing_details][address][state]')).toBe('SP');
+    // Nothing of the payer stays with us.
+    const stored = await database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM payment.charges WHERE row_to_json(charges)::text LIKE ${`%${cpf.replace(/\D/g, '')}%`} OR row_to_json(charges)::text LIKE '%Fictícia%'`);
+    expect(stored[0]?.found).toBe(0);
+    for (const job of await jobsOf(reservationId)) expect(JSON.stringify(job.payload)).not.toContain('Fictícia');
   });
+});
 
-  test('a refusal says why (without digits) and leaves the charge open; the approved card pays the same charge once, removes the link and never lands in the database', async () => {
-    await connectAsaas();
-    const placed = await siteHold({ method: 'card' });
-    const { body, reservationId } = await holdOf(placed);
-    const token = (dataOf<{ statusToken: string }>(placed.body)).statusToken;
-    const path = `/v1/public/${SLUG}/reservation-requests/${body.code}/payment/card`;
-    expect((await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token: 'x', number: APPROVED_CARD }) })).status).toBe(404);
-    const invalid = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: '4111111111111112' }) });
-    expect(invalid.status).toBe(400);
-    const refused = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: FAKE_REFUSED_CARD }) });
-    expect(refused.status).toBe(402);
-    const refusal = (refused.body as { error: { code: string; message: string } }).error;
-    expect(refusal.code).toBe('CARD_PAYMENT_REFUSED');
-    expect(refusal.message).toContain('Transação não autorizada');
-    expect(refusal.message).not.toMatch(/\d{4}/);
-    expect((await chargesOf(reservationId))[0]?.status).toBe('pending');
-    fakeAsaas.clear();
-    const approved = await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) });
-    expect(approved.status).toBe(200);
-    expect(dataOf<{ outcome: string; savedCard: unknown }>(approved.body)).toEqual({ outcome: 'approved', savedCard: null });
-    const [charge] = await chargesOf(reservationId);
-    const sent = fakeAsaas.lastBodyOf('/payments');
-    expect(sent).toMatchObject({ billingType: 'CREDIT_CARD', value: (charge?.amount_cents ?? 0) / 100, externalReference: `reservation:${reservationId}#${charge?.idempotency_key}`, remoteIp: 'card-1' });
-    expect(fakeAsaas.deletedIds).toContain((charge?.provider_charge_id ?? '').replace('link:', ''));
-    // A repeat (lost answer, double click) finds the payment instead of charging again.
-    fakeAsaas.clear();
-    expect((await context.request({ method: 'POST', path, ip: 'card-1', body: cardBody({ token, number: APPROVED_CARD }) })).status).toBe(200);
-    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
-    const audit = await database.execute<{ metadata: unknown }>(sql`SELECT metadata FROM audit_events WHERE target_id = ${reservationId} AND action = 'reservation.card_payment_on_site' ORDER BY created_at`);
-    expect(audit.map((row) => row.metadata)).toEqual([{ outcome: 'refused', savedCard: false }, { outcome: 'approved', savedCard: false }, { outcome: 'approved', savedCard: false }]);
-    const leaks = await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM audit_events WHERE metadata::text LIKE ${`%${APPROVED_CARD.slice(-8)}%`}`);
-    expect(leaks[0]?.count).toBe(0);
-  });
+describe('card in the Stripe form: saved only for the signed-in owner, paid again without the number', () => {
+  type SavedCard = { id: string; last4: string; brand: string; isDefault: boolean };
+  const statusTokenOf = (response: { body: unknown }) => dataOf<{ statusToken: string }>(response.body as Record<string, unknown>).statusToken;
+  const cardsOf = (cookie: string | undefined) => context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/cards`, ip: 'card-save-list', ...(cookie ? { headers: { cookie } } : {}) });
+  const intentIdOf = async (reservationId: string) => (await chargesOf(reservationId)).find((charge) => charge.kind === 'embedded')?.provider_charge_id ?? '';
 
-  test('saving the card: only for the signed-in owner; the next purchase pays with it by default, without the number; removing it ends it', async () => {
-    await connectAsaas();
+  test('without a session nothing is saved; the owner saves it, pays the next one with it (3DS and refusal included) and removes it', async () => {
+    await connectStripe();
     const owner = { phone: '(00) 97777-2001', cpf: buildValidCpf(7101), ip: 'card-save-a', name: 'Hospede Do Cartao' };
     const stranger = { phone: '(00) 97777-2002', cpf: buildValidCpf(7102), ip: 'card-save-b', name: 'Hospede Sem Cartao' };
     const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
     const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
-    const cards = (cookie: string | undefined) => context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/cards`, ip: 'card-save-list', ...(cookie ? { headers: { cookie } } : {}) });
 
-    // Without a session the box is ignored: the card is charged and nothing is saved.
+    // No session: asking to save the card is a 404 that says nothing; the payment itself is Stripe's form.
     const anonymous = await siteHold({ method: 'card' });
-    const anonymousCode = (await holdOf(anonymous)).body.code;
-    const anonymousToken = (dataOf<{ statusToken: string }>(anonymous.body)).statusToken;
-    const paidAnonymously = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${anonymousCode}/payment/card`, ip: 'card-save-0', body: { ...cardBody({ token: anonymousToken, number: APPROVED_CARD }), saveCard: true } });
-    expect(paidAnonymously.status).toBe(200);
-    expect(dataOf<{ savedCard: unknown }>(paidAnonymously.body).savedCard).toBeNull();
-    expect((await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM payment.saved_cards`))[0]?.count).toBe(0);
+    const anonymousHold = await holdOf(anonymous);
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${anonymousHold.body.code}/payment/card/save`, ip: 'card-save-0', body: { token: statusTokenOf(anonymous) } })).status).toBe(404);
 
+    // Signed in, right after the hold: the intent gets a customer and is set to keep the card.
     const first = await siteHold({ method: 'card', cookie: ownerCookie });
-    const { body: firstBody } = await holdOf(first);
-    const firstToken = (dataOf<{ statusToken: string }>(first.body)).statusToken;
-
-    // Signed in, paying the hold just made: the card is saved and becomes the default.
-    const saved = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${firstBody.code}/payment/card`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { ...cardBody({ token: firstToken, number: APPROVED_CARD }), saveCard: true } });
-    expect(saved.status).toBe(200);
-    const savedCard = dataOf<{ savedCard: { id: string; last4: string; brand: string; isDefault: boolean } }>(saved.body).savedCard;
-    expect(savedCard).toMatchObject({ last4: '8829', brand: 'mastercard', isDefault: true });
-    const listed = await cards(ownerCookie);
-    expect(listed.status).toBe(200);
-    expect(JSON.stringify(listed.body)).not.toContain('tok_fake');
-    expect(dataOf<{ id: string }[]>(listed.body).map((card) => card.id)).toEqual([savedCard.id]);
-    expect(dataOf<unknown[]>((await cards(strangerCookie)).body)).toHaveLength(0);
-    expect((await cards(undefined)).status).toBe(401);
-    // The token is sealed in the database, never in clear.
+    const firstHold = await holdOf(first);
+    const base = `/v1/public/${SLUG}/reservation-requests/${firstHold.body.code}/payment`;
+    expect((await context.request({ method: 'POST', path: `${base}/card/save`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { token: 'x' } })).status).toBe(404);
+    expect((await context.request({ method: 'POST', path: `${base}/card/save`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { token: statusTokenOf(first) } })).status).toBe(200);
+    const firstIntent = fakeStripe.intent(await intentIdOf(firstHold.reservationId));
+    expect(firstIntent?.customer).toMatch(/^cus_fake_/);
+    expect(firstIntent?.setup_future_usage).toBe('on_session');
+    // Before the payment there is no card to remember.
+    expect(dataOf<{ savedCard: unknown }>((await context.request({ method: 'POST', path: `${base}/card/remember`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { token: statusTokenOf(first) } })).body).savedCard).toBeNull();
+    fakeStripe.pay(firstIntent?.id ?? '');
+    const remembered = await context.request({ method: 'POST', path: `${base}/card/remember`, ip: 'card-save-1', headers: { cookie: ownerCookie }, body: { token: statusTokenOf(first) } });
+    expect(remembered.status).toBe(200);
+    const savedCard = dataOf<{ savedCard: SavedCard }>(remembered.body).savedCard;
+    expect(savedCard).toMatchObject({ last4: '4242', brand: 'visa', isDefault: true });
+    const listed = await cardsOf(ownerCookie);
+    expect(JSON.stringify(listed.body)).not.toContain('pm_fake');
+    expect(dataOf<SavedCard[]>(listed.body).map((card) => card.id)).toEqual([savedCard.id]);
+    expect(dataOf<unknown[]>((await cardsOf(strangerCookie)).body)).toHaveLength(0);
+    expect((await cardsOf(undefined)).status).toBe(401);
     const rows = await database.execute<{ token: string }>(sql`SELECT token FROM payment.saved_cards`);
-    expect(rows.every((row) => !row.token.includes('tok_fake'))).toBe(true);
+    expect(rows.every((row) => !row.token.includes('pm_fake'))).toBe(true);
 
-    // Next purchase from "Minha conta": the saved card pays without number, CVV or document.
+    // Next purchase from "Minha conta": the saved card confirms the intent at Stripe.
     const second = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
-    fakeAsaas.clear();
-    const savedPath = `/v1/public/${SLUG}/guests/me/reservations/${second.body.code}/payment/saved-card`;
-    expect((await context.request({ method: 'POST', path: savedPath, ip: 'card-save-2', headers: { cookie: strangerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
-    const paid = await context.request({ method: 'POST', path: savedPath, ip: 'card-save-2', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } });
+    const savedPath = (code: string) => `/v1/public/${SLUG}/guests/me/reservations/${code}/payment/saved-card`;
+    expect((await context.request({ method: 'POST', path: savedPath(second.body.code), ip: 'card-save-2', headers: { cookie: strangerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
+    fakeStripe.clear();
+    const paid = await context.request({ method: 'POST', path: savedPath(second.body.code), ip: 'card-save-2', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } });
     expect(paid.status).toBe(200);
-    expect(fakeAsaas.lastBodyOf('/payments')).toMatchObject({ billingType: 'CREDIT_CARD', creditCardToken: expect.stringMatching(/^tok_fake_8829/) });
-    expect(fakeAsaas.lastBodyOf('/payments')?.['creditCard']).toBeUndefined();
+    expect(dataOf<{ outcome: string }>(paid.body).outcome).toBe('approved');
+    const secondIntentId = await intentIdOf(second.reservationId);
+    expect(fakeStripe.lastBodyOf(`${INTENTS}/${secondIntentId}/confirm`)?.get('payment_method')).toBe(`pm_fake_saved_${firstIntent?.id}`);
+    const audit = await database.execute<{ metadata: unknown }>(sql`SELECT metadata FROM audit_events WHERE target_id = ${second.reservationId} AND action = 'reservation.card_payment_on_site'`);
+    expect(audit.map((row) => row.metadata)).toEqual([{ outcome: 'approved', savedCard: true }]);
 
-    // A stranger cannot remove it; the owner can, and then it no longer pays.
-    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-3', headers: { cookie: strangerCookie } })).status).toBe(404);
-    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-3', headers: { cookie: ownerCookie } })).status).toBe(204);
-    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(0);
-    const third = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
-    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${third.body.code}/payment/saved-card`, ip: 'card-save-4', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
-    const removedRows = await database.execute<{ token: string | null }>(sql`SELECT token FROM payment.saved_cards WHERE id = ${savedCard.id}`);
-    expect(removedRows[0]?.token).toBeNull();
+    // A card the bank sends to 3DS: the page gets the client secret to finish it; a declined one says so.
+    const third = await siteHold({ method: 'card', cookie: ownerCookie });
+    const thirdHold = await holdOf(third);
+    const thirdBase = `/v1/public/${SLUG}/reservation-requests/${thirdHold.body.code}/payment`;
+    expect((await context.request({ method: 'POST', path: `${thirdBase}/card/save`, ip: 'card-save-3', headers: { cookie: ownerCookie }, body: { token: statusTokenOf(third) } })).status).toBe(200);
+    fakeStripe.pay(await intentIdOf(thirdHold.reservationId), undefined, FAKE_STRIPE_3DS_METHOD);
+    const strongCard = dataOf<{ savedCard: SavedCard }>((await context.request({ method: 'POST', path: `${thirdBase}/card/remember`, ip: 'card-save-3', headers: { cookie: ownerCookie }, body: { token: statusTokenOf(third) } })).body).savedCard;
+    expect(strongCard).toMatchObject({ last4: '3184', isDefault: true });
+    const fourth = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
+    const action = await context.request({ method: 'POST', path: savedPath(fourth.body.code), ip: 'card-save-4', headers: { cookie: ownerCookie }, body: { savedCardId: strongCard.id } });
+    expect(action.status).toBe(200);
+    expect(dataOf<{ outcome: string; clientSecret: string }>(action.body)).toEqual({ outcome: 'action', clientSecret: `${await intentIdOf(fourth.reservationId)}_secret_fake` });
 
-    // Asking to erase the account takes every saved card at once, without waiting for the team.
-    const resaved = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${third.body.code}/payment/card`, ip: 'card-save-5', headers: { cookie: ownerCookie }, body: { ...cardBody({ token: '', number: APPROVED_CARD }), saveCard: true } });
-    expect(resaved.status).toBe(200);
-    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(1);
-    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/data-deletion-request`, ip: 'card-save-6', headers: { cookie: ownerCookie } })).status).toBe(201);
-    expect(dataOf<unknown[]>((await cards(ownerCookie)).body)).toHaveLength(0);
+    // Removing: a stranger cannot; the owner can, the method is detached at Stripe, and it no longer pays.
+    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-5', headers: { cookie: strangerCookie } })).status).toBe(404);
+    fakeStripe.clear();
+    expect((await context.request({ method: 'DELETE', path: `/v1/public/${SLUG}/guests/me/cards/${savedCard.id}`, ip: 'card-save-5', headers: { cookie: ownerCookie } })).status).toBe(204);
+    expect(fakeStripe.detached).toEqual([`pm_fake_saved_${firstIntent?.id}`]);
+    expect(dataOf<SavedCard[]>((await cardsOf(ownerCookie)).body).map((card) => card.id)).toEqual([strongCard.id]);
+    const fifth = await holdOf(await siteHold({ method: 'card', cookie: ownerCookie }));
+    expect((await context.request({ method: 'POST', path: savedPath(fifth.body.code), ip: 'card-save-6', headers: { cookie: ownerCookie }, body: { savedCardId: savedCard.id } })).status).toBe(404);
+
+    // Asking to erase the account takes every saved card at once.
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/data-deletion-request`, ip: 'card-save-7', headers: { cookie: ownerCookie } })).status).toBe(201);
+    expect(dataOf<unknown[]>((await cardsOf(ownerCookie)).body)).toHaveLength(0);
     const erased = await database.execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM payment.saved_cards WHERE token IS NOT NULL`);
     expect(erased[0]?.count).toBe(0);
   });
 
-  test('a Pix reservation has no card to pay; the boleto view brings its bar code and no Asaas page', async () => {
-    const pix = await siteHold({ method: 'pix' });
-    const { body } = await holdOf(pix);
-    const token = (dataOf<{ statusToken: string }>(pix.body)).statusToken;
-    const response = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests/${body.code}/payment/card`, ip: 'card-2', body: cardBody({ token, number: APPROVED_CARD }) });
-    expect(response.status).toBe(400);
-    const boleto = await holdOf(await siteHold({ method: 'boleto' }));
-    expect(boleto.body.payment?.charges[0]).toMatchObject({ kind: 'boleto', paymentUrl: null, boleto: { barCode: expect.stringMatching(/^\d{44}$/) } });
+  test('a declined saved card answers 402 without digits and leaves the charge open; a Pix reservation has no card to pay', async () => {
+    await connectStripe();
+    const guest = { phone: '(00) 97777-2101', cpf: buildValidCpf(7111), ip: 'card-refused-a', name: 'Hospede Recusado' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const first = await siteHold({ method: 'card', cookie });
+    const firstHold = await holdOf(first);
+    const base = `/v1/public/${SLUG}/reservation-requests/${firstHold.body.code}/payment`;
+    await context.request({ method: 'POST', path: `${base}/card/save`, ip: 'card-refused-1', headers: { cookie }, body: { token: statusTokenOf(first) } });
+    fakeStripe.pay(await intentIdOf(firstHold.reservationId), undefined, FAKE_STRIPE_REFUSED_METHOD);
+    const card = dataOf<{ savedCard: SavedCard }>((await context.request({ method: 'POST', path: `${base}/card/remember`, ip: 'card-refused-1', headers: { cookie }, body: { token: statusTokenOf(first) } })).body).savedCard;
+    const second = await holdOf(await siteHold({ method: 'card', cookie }));
+    const refused = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${second.body.code}/payment/saved-card`, ip: 'card-refused-2', headers: { cookie }, body: { savedCardId: card.id } });
+    expect(refused.status).toBe(402);
+    const refusal = (refused.body as { error: { code: string; message: string } }).error;
+    expect(refusal.code).toBe('CARD_PAYMENT_REFUSED');
+    expect(refusal.message).not.toMatch(/\d{4}/);
+    expect((await chargesOf(second.reservationId))[0]?.status).toBe('pending');
+    const pix = await holdOf(await siteHold({ method: 'pix', cookie }));
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/${pix.body.code}/payment/saved-card`, ip: 'card-refused-3', headers: { cookie }, body: { savedCardId: card.id } })).status).toBe(400);
   });
 });

@@ -7,7 +7,7 @@ export type NavGroupConfig = { readonly id: string; readonly label: string; read
 export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'operation', label: 'Operação', entries: [
     { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
-    { to: '/pagamentos', label: 'Pagamentos', icon: 'download', permission: 'reservations:manage', keywords: 'cobrança pix cartão boleto caução estorno asaas avisos recebido conversão' },
+    { to: '/pagamentos', label: 'Pagamentos', icon: 'download', permission: 'reservations:manage', keywords: 'cobrança pix cartão boleto caução estorno stripe avisos recebido conversão' },
     { to: '/contas-a-pagar', label: 'Contas a pagar', icon: 'out', permission: 'company:manage', keywords: 'despesas boleto fornecedor vencimento aluguel energia financeiro' },
     { to: '/resultado', label: 'Resultado', icon: 'activity', permission: 'company:manage', keywords: 'lucro receita despesas margem financeiro relatório' },
     { to: '/agenda', label: 'Agenda', icon: 'calendar', permission: 'reservations:manage', keywords: 'unidades dias grade ocupação pré-reserva bloqueio feriado portal' },
@@ -35,7 +35,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
-    { to: '/integracoes', label: 'Integrações', icon: 'plug', permission: 'company:manage', keywords: 'portais beds24 booking airbnb expedia decolar asaas pagamento conectado sincronização' },
+    { to: '/integracoes', label: 'Integrações', icon: 'plug', permission: 'company:manage', keywords: 'portais beds24 booking airbnb expedia decolar stripe pagamento conectado sincronização' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
     { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
     { to: '/privacidade', label: 'Privacidade', icon: 'file', permission: 'customers:write', keywords: 'lgpd exclusão de dados pedidos' },

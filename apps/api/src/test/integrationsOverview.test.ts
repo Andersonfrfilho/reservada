@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { channelRoomLinks, companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
+import { channelRoomLinks, companyStripeConnections, reservations, tenants } from '@/infra/database/schema';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -66,7 +66,7 @@ describe('integrations overview', () => {
   });
 
   test('payment shows the environment and never a secret', async () => {
-    await database.insert(companyPaymentConnections).values({ tenantId, provider: 'asaas', environment: 'sandbox', sealedApiKey: SECRET_MARKER, sealedWebhookToken: SECRET_MARKER, lastTestStatus: 'rejected', lastTestedAt: new Date() });
+    await database.insert(companyStripeConnections).values({ tenantId, environment: 'sandbox', sealedSecretKey: SECRET_MARKER, publishableKey: 'pk_test_FAKE-overview', sealedWebhookSecret: SECRET_MARKER, lastTestStatus: 'rejected', lastTestedAt: new Date() });
     const response = await context.request({ method: 'GET', path: '/v1/integrations/overview', token: ownerToken });
     const text = JSON.stringify(response.body);
     expect(text).not.toContain(SECRET_MARKER);
@@ -74,7 +74,7 @@ describe('integrations overview', () => {
     const result = dataOf<Overview>(response.body);
     expect(result.payment).toMatchObject({ isConnected: true, environment: 'sandbox', hasWebhookToken: true, lastTestStatus: 'rejected' });
     expect(result.payment.lastWebhookAt).toBeNull();
-    await database.update(companyPaymentConnections).set({ environment: 'production' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await database.update(companyStripeConnections).set({ environment: 'production' }).where(eq(companyStripeConnections.tenantId, tenantId));
     expect((await overview()).payment.environment).toBe('production');
   });
 
@@ -111,7 +111,7 @@ describe('integrations overview', () => {
   test('another company does not see this one, and the other way round', async () => {
     const [other] = await database.insert(tenants).values({ slug: `outra-${randomUUID().slice(0, 6)}`, name: 'Outra', timezone: 'America/Sao_Paulo', siteSettings: {} } as never).returning();
     const otherId = other?.id ?? '';
-    await database.insert(companyPaymentConnections).values({ tenantId: otherId, provider: 'asaas', environment: 'sandbox', sealedApiKey: SECRET_MARKER, sealedWebhookToken: null });
+    await database.insert(companyStripeConnections).values({ tenantId: otherId, environment: 'sandbox', sealedSecretKey: SECRET_MARKER, publishableKey: 'pk_test_FAKE-other', sealedWebhookSecret: null });
     await database.insert(channelRoomLinks).values({ tenantId: otherId, packageId: randomUUID(), externalRoomId: '9999' });
     const result = await overview();
     expect(result.payment.environment).toBe('production');

@@ -46,10 +46,11 @@
 .showcase .offer-price small { font-size: 0.76rem; color: var(--ink-soft); }
 .showcase .offer-price strong { font-size: 1.3rem; letter-spacing: -0.03em; }
 .showcase .offer-price span { font-size: 0.78rem; color: var(--ink-soft); }
-.showcase .offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.showcase .offer-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 /* One row at every width: the two buttons share what the round WhatsApp button leaves (basis 0, so the icon never wraps alone under them). */
-.showcase .offer-actions .btn { flex: 1 1 auto; min-width: 0; justify-content: center; min-height: 44px; white-space: nowrap; }
-@media (max-width: 400px) { .showcase .offer-actions .btn { padding-inline: 10px; gap: 6px; } }
+.showcase .offer-actions .btn { flex: 1 1 0; min-width: 0; overflow: hidden; justify-content: center; min-height: 44px; white-space: nowrap; }
+@media (max-width: 400px) { .showcase .offer-actions { gap: 6px; } .showcase .offer-actions .btn { padding-inline: 8px; gap: 5px; font-size: 0.9rem; } .showcase .offer-actions .btn > span { overflow: hidden; text-overflow: ellipsis; } }
+.showcase .offer-actions .wa-alt { flex: 0 0 auto; }
 
 .showcase .offer-card-feature { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 24px; box-shadow: var(--shadow); }
 .showcase .offer-card-feature .card-carousel { aspect-ratio: auto; min-height: 340px; height: 100%; }

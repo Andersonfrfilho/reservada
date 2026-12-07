@@ -309,6 +309,8 @@ export type PublicCampaign = {
   // False for an automatic campaign: the discount needs no coupon, so there is no contact to ask for.
   readonly capturesLeads: boolean;
 };
+export type CouponEligibility = { readonly isEligible: boolean };
+export type CouponEligibilityBody = { readonly phone?: string; readonly email?: string; readonly captchaToken?: string };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
 export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 // What the site reads of `POST /quotes`: the price of a stay, computed by the server (the site never prices a stay itself).
@@ -352,7 +354,7 @@ export type GuestCharge = {
   // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay). The client secret only confirms this one payment.
   readonly embedded?: { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string } | null;
 };
-// Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
+// Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {
   readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[];
   // The security deposit's own charge, apart from the stay's.
@@ -495,4 +497,3 @@ export type GuestOrder = {
 };
 
 // An NFS-e already issued for the guest's own stay; the file links last a few minutes.
-export type GuestInvoice = { readonly id: string; readonly number: string | null; readonly amountCents: number; readonly authorizedAt: string | null; readonly pdfUrl: string | null; readonly xmlUrl: string | null };

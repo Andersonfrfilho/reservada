@@ -10,7 +10,7 @@ export function buildIntegrationsRoutes({ overview }: { readonly overview: Integ
   return [
     defineRoute({
       method: 'GET', path: '/v1/integrations/overview', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Integrações',
-      summary: 'Pagamento (Asaas), Beds24 e o estado de cada produto nos portais (nunca devolve chave, token nem segredo)',
+      summary: 'Pagamento (Stripe), Beds24 e o estado de cada produto nos portais (nunca devolve chave, token nem segredo)',
       handler: async (context) => ({ data: await overview.getOverview(actorOf(context).tenantId) }),
     }),
   ];

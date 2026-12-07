@@ -28,6 +28,7 @@ import { isDemoPhoneNumber } from './demoRecipients';
 import { isNotificationDedupeConflict } from './dedupeConflict';
 import { findMailAddress } from './mailAddress';
 import { describeHoldPayment } from './mailPaymentDetails';
+import { buildGoogleCalendarLink, buildOutlookCalendarLink, describeCalendarEvent } from './reservationCalendarLinks';
 import { buildMailContact, buildSystemHtmlVariables, placeUrlOf, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
 import { describeAccountInvite, describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
@@ -35,6 +36,8 @@ import { describeAccountInvite, describeDay, describeDayAtTime, describeDayRange
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
 const MENU_PAGE_PATH = '/cardapio';
+// Guest e-mails that carry the way into the guest area (the "create your password" link while the account has none).
+const ACCOUNT_ACCESS_TEMPLATES: ReadonlySet<string> = new Set([MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, MAIL_TEMPLATE_KEY.GUEST_PAYMENT_CONFIRMING]);
 const PANEL_ROUTE_PATH = '/painel/reservas';
 const RECIPIENT_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER];
 // Booking mails (new pre-booking, guest reschedule) also reach the front desk, who answers the guests.
@@ -133,15 +136,23 @@ export class MailService {
     const settings = tenant.siteSettings;
     const buttons: MailButton[] = [];
     const placeUrl = placeUrlOf(settings.location);
-    // The confirmation opens the way into the guest area first: the guest of an account with no password gets the single-use link to create it.
-    const access = mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? await this.confirmationAccess({ row, locale }) : undefined;
+    // The confirmation (and the "approved, waiting to clear" notice, which can take days for a card) opens the way into the guest area first: the guest of an account with no password gets the single-use link to create it.
+    // Every other guest e-mail (but the expired hold's) also turns its account button into "create your password" while the account has none: only e-mail links do this.
+    const access = mail.buttons === 'rebook' ? undefined
+      : ACCOUNT_ACCESS_TEMPLATES.has(mail.templateKey) ? await this.confirmationAccess({ row, locale }) : await this.passwordSetupAccess({ row, locale });
     if (access?.isPrimary) buttons.push(access.button);
     if (mail.buttons === 'location' && placeUrl) buttons.push({ label: 'Como chegar', url: placeUrl });
+    // The confirmation also offers the web calendars (template links, no OAuth); the .ics attachment keeps serving Apple and the others.
+    if (mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED) {
+      const place = [tenant.name, settings.cityLabel?.trim()].filter(Boolean).join(', ');
+      const event = { code: row.code, title: `${tenant.name} · ${row.packageName ?? texts.reservationFallback}`, description: describeCalendarEvent({ code: row.code, guests: row.guests, locale }), location: place, checkIn: row.checkIn, checkOut: row.checkOut, reservedTime: row.reservedTime };
+      buttons.push({ label: 'Adicionar ao Google Agenda', url: buildGoogleCalendarLink(event) }, { label: 'Adicionar ao Outlook', url: buildOutlookCalendarLink(event) });
+    }
     if (mail.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
-    const invite = mail.buttons === 'invite' ? await this.buildAccountButton({ tenantId: mail.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
+    const invite = mail.buttons === 'invite' && !access ? await this.buildAccountButton({ tenantId: mail.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
     if (mail.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
     else if (access && !access.isPrimary) buttons.push(access.button);
-    else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+    else if (!access) buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(`${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(row.code)}`) });
     const priceFromText = row.packageId && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && mail.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
       ? await this.dependencies.describePackagePrice?.({ tenantId: mail.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
     // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
@@ -209,20 +220,29 @@ export class MailService {
     if (row.guestAccountId) {
       const link = await this.passwordSetupLinkOf?.({ tenantId: row.tenantId, guestId: row.guestAccountId, email: row.guestEmail }).catch(() => undefined);
       if (link) return { button: { label: 'Criar minha senha', url: link }, isPrimary: true, text: texts.accountInvite.setPassword.replace('{code}', row.code) };
-      return { button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) }, isPrimary: false };
+      return { button: { label: 'Acessar minha área', url: this.siteUrl(`${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(row.code)}`) }, isPrimary: false };
     }
     const invite = await this.buildAccountButton({ tenantId: row.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row });
     return { button: invite.button, isPrimary: !invite.hasAccount, text: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) };
   }
 
+  // The single-use "create your password" button of a booking whose account has no password yet; undefined otherwise (the e-mail keeps its usual button).
+  private async passwordSetupAccess(params: { readonly row: typeof reservations.$inferSelect; readonly locale: SiteLocale }): Promise<{ readonly button: MailButton; readonly isPrimary: boolean; readonly text?: string } | undefined> {
+    const { row, locale } = params;
+    if (!row.guestEmail || !row.guestAccountId) return undefined;
+    const link = await this.passwordSetupLinkOf?.({ tenantId: row.tenantId, guestId: row.guestAccountId, email: row.guestEmail }).catch(() => undefined);
+    if (!link) return undefined;
+    return { button: { label: 'Criar minha senha', url: link }, isPrimary: true, text: mailTextsOf(locale).accountInvite.setPassword.replace('{code}', row.code) };
+  }
+
   // "Criar minha conta" until the address has an account, then "Acessar minha área". A reservation not yet on an account travels in the link as a single-use claim; the site opens sign-up with the address filled in.
   // Only people with no account yet are invited to create one; whoever has one (by e-mail or phone) just gets the way into the guest area.
-  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean; readonly isLinked: boolean }> {
+  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly code?: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean; readonly isLinked: boolean }> {
     const { claims, database } = this.dependencies;
     const hasAccount = Boolean(params.reservation?.guestAccountId) || (await findGuestAccountIds({ executor: database, tenantId: params.tenantId, email: params.email, phone: params.phone })).length > 0;
     const isLinked = Boolean(params.reservation?.guestAccountId);
     // An account exists but this booking is not on it: the owner links it after logging in, with the same single-use claim.
-    if (hasAccount && (isLinked || !params.reservation)) return { hasAccount, isLinked, button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) } };
+    if (hasAccount && (isLinked || !params.reservation)) return { hasAccount, isLinked, button: { label: 'Acessar minha área', url: this.siteUrl(params.reservation?.code ? `${ACCOUNT_PAGE_PATH}?reserva=${encodeURIComponent(params.reservation.code)}` : ACCOUNT_PAGE_PATH) } };
     const token = params.reservation ? await claims.issue({ tenantId: params.tenantId, reservationId: params.reservation.id, channel: CLAIM_CHANNEL.EMAIL }) : undefined;
     return { hasAccount, isLinked, button: { label: hasAccount ? 'Acessar minha área' : 'Criar minha conta', url: claims.buildAccountLink({ token, email: params.email, mode: hasAccount ? 'enter' : 'create' }) } };
   }

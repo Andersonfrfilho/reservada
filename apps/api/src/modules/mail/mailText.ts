@@ -94,7 +94,7 @@ const ENGLISH: MailTexts = {
   validUntil: 'Valid until {date}.', priceFrom: 'from {price}',
   duration: { hours: '{count} hours', oneHour: '1 hour', minutes: '{count} minutes' },
   buttons: {
-    'Como chegar': 'Get directions', 'Avaliar a estadia': 'Review your stay', 'Ver minha conta': 'View my account', 'Reservar novamente': 'Book again', 'Confirmar meu e-mail': 'Confirm my e-mail', 'Criar uma nova senha': 'Create a new password',
+    'Como chegar': 'Get directions', 'Adicionar ao Google Agenda': 'Add to Google Calendar', 'Adicionar ao Outlook': 'Add to Outlook', 'Avaliar a estadia': 'Review your stay', 'Ver minha conta': 'View my account', 'Reservar novamente': 'Book again', 'Confirmar meu e-mail': 'Confirm my e-mail', 'Criar uma nova senha': 'Create a new password',
     'Confirmar novo e-mail': 'Confirm new e-mail', 'Ir para o site': 'Go to the website', 'Reservar com desconto': 'Book with a discount', 'Criar minha conta': 'Create my account', 'Acessar minha área': 'Open my guest area', 'Criar minha senha': 'Create my password',
   },
 };
@@ -129,7 +129,7 @@ const SPANISH: MailTexts = {
   validUntil: 'Válido hasta el {date}.', priceFrom: 'desde {price}',
   duration: { hours: '{count} horas', oneHour: '1 hora', minutes: '{count} minutos' },
   buttons: {
-    'Como chegar': 'Cómo llegar', 'Avaliar a estadia': 'Valorar tu estancia', 'Ver minha conta': 'Ver mi cuenta', 'Reservar novamente': 'Reservar de nuevo', 'Confirmar meu e-mail': 'Confirmar mi correo', 'Criar uma nova senha': 'Crear una contraseña nueva',
+    'Como chegar': 'Cómo llegar', 'Adicionar ao Google Agenda': 'Añadir a Google Calendar', 'Adicionar ao Outlook': 'Añadir a Outlook', 'Avaliar a estadia': 'Valorar tu estancia', 'Ver minha conta': 'Ver mi cuenta', 'Reservar novamente': 'Reservar de nuevo', 'Confirmar meu e-mail': 'Confirmar mi correo', 'Criar uma nova senha': 'Crear una contraseña nueva',
     'Confirmar novo e-mail': 'Confirmar el nuevo correo', 'Ir para o site': 'Ir a la web', 'Reservar com desconto': 'Reservar con descuento', 'Criar minha conta': 'Crear mi cuenta', 'Acessar minha área': 'Entrar en mi área', 'Criar minha senha': 'Crear mi contraseña',
   },
 };
@@ -164,7 +164,7 @@ const CHINESE: MailTexts = {
   validUntil: '有效期至 {date}。', priceFrom: '{price} 起',
   duration: { hours: '{count} 小时', oneHour: '1 小时', minutes: '{count} 分钟' },
   buttons: {
-    'Como chegar': '查看路线', 'Avaliar a estadia': '评价您的住宿', 'Ver minha conta': '查看我的账户', 'Reservar novamente': '重新预订', 'Confirmar meu e-mail': '确认我的邮箱', 'Criar uma nova senha': '创建新密码',
+    'Como chegar': '查看路线', 'Adicionar ao Google Agenda': '添加到 Google 日历', 'Adicionar ao Outlook': '添加到 Outlook', 'Avaliar a estadia': '评价您的住宿', 'Ver minha conta': '查看我的账户', 'Reservar novamente': '重新预订', 'Confirmar meu e-mail': '确认我的邮箱', 'Criar uma nova senha': '创建新密码',
     'Confirmar novo e-mail': '确认新邮箱', 'Ir para o site': '前往网站', 'Reservar com desconto': '享折扣预订', 'Criar minha conta': '创建我的账户', 'Acessar minha área': '进入我的专区', 'Criar minha senha': '创建我的密码',
   },
 };

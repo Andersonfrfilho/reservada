@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}，返回首页",
     "sections": "栏目",
     "account": "我的账户",
+    "accountSignedIn": "我的账户（{name}，已登录）",
     "book": "预订",
     "openMenu": "打开菜单",
     "shortcuts": "栏目（快捷入口）",
@@ -30,6 +31,7 @@
     "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
   },
   "stays": {
+    "reserveAgain": "再次预订",
     "kind": {
       "lodging": "住宿预订申请",
       "event": "活动预订申请",
@@ -57,6 +59,8 @@
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",
     "orderDishes": "点餐",
+    "payNow": "立即支付",
+    "payNowBusy": "正在生成付款…",
     "reschedule": "更改日期",
     "directions": "查看路线",
     "loading": "正在加载您的预订…",
@@ -88,11 +92,6 @@
       "notifyOff": "浏览器提醒已开启",
       "notifyBlocked": "浏览器已阻止提醒",
       "updated": "刚刚更新"
-    },
-    "invoices": {
-      "title": "发票",
-      "number": "发票号 {number}",
-      "unnumbered": "发票"
     }
   },
   "calendar": {

@@ -93,6 +93,8 @@ const environmentSchema = z
     TRANSLATION_PROVIDER: z.enum(TRANSLATION_PROVIDER_NAMES).default('none'),
     // Converted prices on the site: bcb (Banco Central PTAX, Frankfurter fallback), fake (tests/demos only, never in production) or none (feature off).
     EXCHANGE_RATES_PROVIDER: z.enum(EXCHANGE_RATES_PROVIDER_NAMES).default('bcb'),
+    // Stripe API version sent as `Stripe-Version` (for example 2026-11-18.endive); empty keeps the version pinned by the provider package.
+    STRIPE_API_VERSION: z.string().regex(/^\d{4}-\d{2}-\d{2}(\.[a-z]+)?$/).optional(),
   })
   .superRefine((value, context) => {
     if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {

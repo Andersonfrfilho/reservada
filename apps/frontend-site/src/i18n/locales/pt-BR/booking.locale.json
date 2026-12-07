@@ -89,6 +89,8 @@
     "holidayLegend": "Feriado",
     "startLabel": "entrada",
     "endLabel": "saída",
+    "ownStay": "Sua reserva",
+    "ownStayLegend": "Sua reserva",
     "startableLegend": "Dia de entrada",
     "packageLegend": "Faz parte do pacote (estadia e saída)",
     "tapDate": "Toque na data",

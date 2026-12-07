@@ -66,12 +66,14 @@ export type PlaceHoldParams = {
 
 export type ConvertToHoldParams = ActorParams & {
   readonly reservationId: string;
+  // Who asked: the team (default) or the guest turning their own priced request into a payable hold.
+  readonly actorKind?: 'staff' | 'guest' | undefined;
   readonly paymentMethod?: PaymentMethod | undefined;
   // The value the team set: for a request without a price (a package sold on request) and, always, for a quote request (the negotiated price).
   readonly totalCents?: number | undefined;
 };
 
-// `payment` is only present when the company charges its holds (a tested Asaas connection): the guest's own view of the charge, or of its pending creation.
+// `payment` is only present when the company charges its holds (a tested Stripe connection): the guest's own view of the charge, or of its pending creation.
 export type HoldOrRequestResult = { readonly reservation: ReservationView; readonly isHold: boolean; readonly payment?: GuestPaymentView | undefined };
 
 type PlaceHoldDependencies = {

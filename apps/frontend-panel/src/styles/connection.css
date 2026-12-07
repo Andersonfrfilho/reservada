@@ -39,3 +39,7 @@
 .whatsapp-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 640px) { .whatsapp-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .whatsapp-profile-grid { align-items: start; }
+.connection-stored-keys { display: grid; gap: 6px; margin: 0; }
+.connection-stored-keys > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.connection-stored-keys dt { min-width: 160px; font-weight: 600; }
+.connection-stored-keys dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

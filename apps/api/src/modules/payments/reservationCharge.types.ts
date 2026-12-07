@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ChargeDto } from '@adatechnology/payment-contracts';
+import type { ChargeDto, ChargePayerAddress } from '@adatechnology/payment-contracts';
 
 import type { ReservationPaymentState } from './reservationCharge.constant';
 
@@ -38,4 +38,6 @@ export type EnsureChargeParams = {
   readonly reservationId: string;
   // The guest's CPF/CNPJ typed on the form: lives only in this call (a boleto needs it; the product never stores it).
   readonly payerDocument?: string | undefined;
+  // Stripe's boleto also needs the payer's address: typed with the CPF, lives only in this call.
+  readonly payerAddress?: ChargePayerAddress | undefined;
 };

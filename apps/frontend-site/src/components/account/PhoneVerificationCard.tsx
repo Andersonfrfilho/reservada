@@ -5,6 +5,7 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestMe, PhoneVerificationStart } from '../../api/types';
 import { useGuest } from '../../context/GuestContext';
 import { t } from '../../i18n/messages';
+import { formatPhoneDisplay } from '../../lib/phoneMask';
 import { buildWhatsappLink } from '../../lib/accountSelfService';
 import { Icon } from '../../showcase/components/Icon';
 import { PortalField } from '../../showcase/components/PortalField';
@@ -47,7 +48,7 @@ export function PhoneVerificationCard({ guest, initial }: { readonly guest: Gues
 
   return (
     <div className="phone-verification" role="region" aria-label={t('account.phoneVerification.region')}>
-      <p><Icon name="phone" />{t('account.phoneVerification.confirmThat', { phone: guest.phone })}</p>
+      <p><Icon name="phone" />{t('account.phoneVerification.confirmThat', { phone: formatPhoneDisplay(guest.phone) })}</p>
       {start === undefined && (
         <button type="button" className="btn btn-primary" disabled={starting.isSending} onClick={() => void handleGenerate()}>
           <Icon name="whatsapp" />{starting.isSending ? t('account.phoneVerification.preparing') : t('account.phoneVerification.viaWhatsapp')}

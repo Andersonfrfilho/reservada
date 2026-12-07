@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
-import { companyPaymentConnections } from '@/infra/database/schema';
+import { companyStripeConnections } from '@/infra/database/schema';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 
@@ -17,7 +17,7 @@ export async function scheduleChargeCancellation(params: {
   readonly reservationId: string;
 }): Promise<void> {
   const { executor, tenantId, reservationId } = params;
-  const [connection] = await executor.select({ tenantId: companyPaymentConnections.tenantId }).from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId));
+  const [connection] = await executor.select({ tenantId: companyStripeConnections.tenantId }).from(companyStripeConnections).where(eq(companyStripeConnections.tenantId, tenantId));
   if (!connection) return;
   await params.scheduler.schedule({ kind: RESERVATION_JOB_KIND.CANCEL_CHARGE, tenantId, reservationId, runAt: new Date(), suffix: randomUUID() }, { transaction: executor });
 }

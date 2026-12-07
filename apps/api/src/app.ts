@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createAsaasPaymentProvider, type FetchLike } from '@adatechnology/asaas-payment-provider';
-import { createStripePaymentProvider } from '@adatechnology/stripe-payment-provider';
+import { createStripePaymentProvider, type FetchLike } from '@adatechnology/stripe-payment-provider';
 import { CHARGE_JOB_KIND, DrizzleSavedCardStore, createChargeModule, createSavedCardsModule } from '@adatechnology/payment-module';
 import { eq } from 'drizzle-orm';
 
@@ -52,19 +51,16 @@ import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcome
 import { createPaymentReversalRecorder } from '@/modules/payments/paymentReversalAudit';
 import { createChargeBalanceHandler, createRemindBalanceHandler } from '@/modules/payments/balanceJobs.handler';
 import { ReservationBalanceService } from '@/modules/payments/reservationBalance.service';
-import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { createProviderPaymentVerifier } from '@/modules/payments/providerPaymentVerifier';
 import { StripeConnectionService } from '@/modules/payments/stripeConnection.service';
 import { buildStripeConnectionRoutes } from '@/modules/payments/stripeConnection.routes';
 import { StripePaymentVerifier } from '@/modules/payments/stripePaymentVerifier';
 import { buildStripeWebhookRoutes } from '@/modules/payments/stripeWebhook.routes';
-import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { buildStaffChargesRoutes } from '@/modules/payments/staffCharges.routes';
 import { StaffChargesService } from '@/modules/payments/staffCharges.service';
 import { StaffRefundsService } from '@/modules/payments/staffRefunds.service';
 import { DeskPaymentsService } from '@/modules/payments/deskPayments.service';
 import { getObjectStorage } from '@/infra/storage/createObjectStorage';
-import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
 import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
@@ -74,7 +70,6 @@ import { StayRecordsService } from '@/modules/reservations/stayRecords.service';
 import { DisputeEvidenceService } from '@/modules/securityDeposit/disputeEvidence.service';
 import { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
-import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
 import { GuestPushService } from '@/modules/guests/guestPush.service';
@@ -84,7 +79,6 @@ import { PaymentClosingService } from '@/modules/payments/paymentClosing.service
 import { buildPaymentSummaryRoutes } from '@/modules/payments/paymentSummary.routes';
 import { PaymentSummaryService } from '@/modules/payments/paymentSummary.service';
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
-import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.routes';
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
@@ -111,10 +105,6 @@ import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivit
 import { readQueueHealth } from '@/modules/whatsapp/resilience/queueHealth';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
 import { createEvolutionGateway } from '@/modules/whatsapp/evolution/evolutionGateway';
-import { FiscalSettingsService, invoiceGatewayOf } from '@/modules/invoices/fiscalSettings.service';
-import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/invoices/serviceInvoiceJobs';
-import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
-import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
 import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
 import { PostSaleService } from '@/modules/postSale/postSale.service';
@@ -160,6 +150,7 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
+import { StalePendingExpiry } from '@/modules/reservations/stalePendingExpiry';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { IntegrationsOverviewService } from '@/modules/integrations/integrationsOverview.service';
 import { buildIntegrationsRoutes } from '@/modules/integrations/integrationsOverview.routes';
@@ -298,7 +289,7 @@ export type CreateApplicationParams = {
   readonly emailProvider?: EmailDriverPort;
   // Meta Conversions API transport; tests inject one that records what would leave the server.
   readonly metaConversionsClient?: MetaConversionsClient;
-  // Transport to the payment provider (Asaas); tests point it at a local fake so no real account is ever called.
+  // Transport to the payment provider (Stripe); tests point it at a local fake so no real account is ever called.
   readonly paymentProviderFetch?: FetchLike;
   // Tests answer the captcha check without the network.
   readonly captchaFetch?: CaptchaFetch;
@@ -341,7 +332,6 @@ export type Application = {
     // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
     readonly notifyStaff: NotifyStaff;
     readonly mailService: MailService;
-    readonly paymentConnection: PaymentConnectionService;
     readonly stripeConnection: StripeConnectionService;
     readonly packagesService: PackagesService;
     readonly channelConnections: ChannelConnectionService;
@@ -349,6 +339,7 @@ export type Application = {
     readonly reservationCharges: ReservationChargeService;
     readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
+    readonly stalePendingExpiry: StalePendingExpiry;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
     readonly mediaStore: TenantMediaStore;
@@ -384,8 +375,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const paymentVault = createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
-  const paymentConnection = new PaymentConnectionService(database, paymentVault, params.paymentProviderFetch, params.now);
-  const stripeConnection = new StripeConnectionService(database, paymentVault, params.paymentProviderFetch, params.now);
+  const stripeConnection = new StripeConnectionService(database, paymentVault, params.paymentProviderFetch, params.now, environment.STRIPE_API_VERSION);
   const botSettings = new BotSettingsService(database);
   const evolutionLines = new EvolutionLinesService({
     database, vaultKey: { keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }, instancePrefix: `reservada-${resolveAppEnvironment(environment)}`,
@@ -427,8 +417,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
   const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
-  const issueInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
-  const syncInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
   const postSaleRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
@@ -440,13 +428,15 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
-      [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
-      [RESERVATION_JOB_KIND.SYNC_INVOICE]: (execution) => (syncInvoiceRef.current ?? failNotReady)(execution),
+      // The NFS-e by Asaas was removed (the invoice will come from the city's own issuer): a job queued before that ends without doing anything.
+      [RESERVATION_JOB_KIND.ISSUE_INVOICE]: async () => undefined,
+      [RESERVATION_JOB_KIND.SYNC_INVOICE]: async () => undefined,
       [RESERVATION_JOB_KIND.POST_SALE]: (execution) => (postSaleRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
   reservationsService.jobScheduler = reservationJobs.scheduler;
+  const stalePendingExpiry = new StalePendingExpiry(database, reservationsService, params.now);
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
@@ -535,14 +525,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
-  // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
-  // NFS-e by the company's Asaas account (M6): the gateway is opened per call from the same sealed key as the charges.
-  const invoiceGatewayFor = (tenantId: string) => invoiceGatewayOf({ loadProviderConfig: (id) => paymentConnection.loadProviderConfig(id), tenantId });
-  const fiscalSettings = new FiscalSettingsService({ database, gatewayOf: invoiceGatewayFor, certificateOf: (tenantId) => certificateService.openForProvider(tenantId) });
-  const serviceInvoices = new ServiceInvoicesService({ database, storage: getObjectStorage(), scheduler: () => reservationJobs.scheduler, gatewayOf: invoiceGatewayFor, now: params.now });
-  issueInvoiceRef.current = createIssueInvoiceHandler({ invoices: serviceInvoices });
-  syncInvoiceRef.current = createSyncInvoiceHandler({ invoices: serviceInvoices });
-  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, onApproved: (charge) => serviceInvoices.onChargeApproved(charge), reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
+  // The company's own Stripe account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff,
     recordReversal: createPaymentReversalRecorder(database),
     // E-mail always; WhatsApp only inside the 24-hour window (decided when the queue sends it). Both dedupe on the provider's notice.
     notifyGuestOfRefund: async ({ row, eventId }) => {
@@ -572,15 +556,12 @@ export function createApplication(params: CreateApplicationParams): Application 
       onChargeRefunded: (hook) => paymentSettlement.noticeRefunded(hook),
     },
     resolveProvider: async ({ tenantKey, provider }) => {
-      if (provider === PAYMENT_PROVIDER.STRIPE) {
-        const stripeConfig = await stripeConnection.loadProviderConfig(tenantKey);
-        return stripeConfig ? createStripePaymentProvider(stripeConfig) : undefined;
-      }
-      const config = provider === PAYMENT_PROVIDER.ASAAS ? await paymentConnection.loadProviderConfig(tenantKey) : undefined;
-      return config ? createAsaasPaymentProvider(config) : undefined;
+      if (provider !== PAYMENT_PROVIDER.STRIPE) return undefined;
+      const stripeConfig = await stripeConnection.loadProviderConfig(tenantKey);
+      return stripeConfig ? createStripePaymentProvider(stripeConfig) : undefined;
     },
   });
-  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
   guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   securityDepositChargeRef.current = createSecurityDepositChargeHandler({ charges: reservationCharges });
@@ -596,7 +577,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   remindBalanceRef.current = createRemindBalanceHandler({ balance });
   chargeBalanceRef.current = createChargeBalanceHandler({ balance });
   const verifiedWebhooks = createVerifiedWebhookProcessor({
-    charges: chargeModule, verifier: createProviderPaymentVerifier({ asaas: new AsaasPaymentVerifier({ database, connection: paymentConnection }), stripe: new StripePaymentVerifier({ connection: stripeConnection }) }), settlement: paymentSettlement, reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
+    charges: chargeModule, verifier: createProviderPaymentVerifier({ stripe: new StripePaymentVerifier({ connection: stripeConnection }) }), reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
   });
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
@@ -628,9 +609,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const savedCards = createSavedCardsModule({
     store: new DrizzleSavedCardStore(database), tokenCipher: createSavedCardVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), clock: params.now ? { now: params.now } : undefined,
   });
-  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now,
-    isCardElsewhere: async (tenantId) => (await stripeConnection.activeMethods(tenantId)).includes('card'),
-  });
+  const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => stripeConnection.loadProviderConfig(tenantId), now: params.now });
   dataDeletionService.eraseOnRequest = async (account) => {
     await cardPayments.removeAllCards(account);
   };
@@ -780,7 +759,6 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN, panelOrigin: environment.PANEL_ORIGIN, captchaSiteKey: environment.TURNSTILE_SITE_KEY }),
     ...buildCompanyRoutes({ companyService, certificateService }),
-    ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildStripeConnectionRoutes({ stripeConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildChannelConnectionRoutes({ connections: channelConnections, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildIntegrationsRoutes({ overview: new IntegrationsOverviewService({ database, packages: packagesService, connections: channelConnections, now: channelNow }) }),
@@ -793,9 +771,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       }),
     }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
       deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
-    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection, onInvoiceNotice: (notice) => serviceInvoices.syncByProviderId(notice) }),
     ...buildStripeWebhookRoutes({ charges: chargeModule.useCases, stripeConnection }),
-    ...buildServiceInvoiceRoutes({ database, fiscalSettings, invoices: serviceInvoices, signingSecret: environment.JWT_SECRET, now: params.now }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildPaymentSummaryRoutes({ summary: paymentSummary }),
     ...buildPaymentClosingRoutes({ closing: paymentClosing, database }),
@@ -815,12 +791,18 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
-    ...buildCampaignsRoutes({ campaigns, tenantsService }),
+    ...buildCampaignsRoutes({
+      campaigns, tenantsService, database, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }),
+      canDisclose: Boolean(environment.TURNSTILE_SECRET_KEY) || resolveAppEnvironment(environment) !== 'production',
+      guestIdOf: async (context, tenantId) => {
+        const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
+        return principal && principal.tenantId === tenantId ? principal.guestId : undefined;
+      },
+    }),
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => [
-      ...buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }),
+    ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
     ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
@@ -867,7 +849,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

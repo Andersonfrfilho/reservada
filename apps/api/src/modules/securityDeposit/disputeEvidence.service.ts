@@ -39,7 +39,7 @@ function methodOf(charge: StoredCharge): string {
   return METHOD_LABEL[charge.manualMethod ?? charge.kind] ?? charge.kind;
 }
 
-// The dossier the owner sends with a card dispute answer (Asaas: PDF, up to 10 pages): built at the moment it is opened, by a short signed link, from what the system already keeps.
+// The dossier the owner sends with a card dispute answer (a PDF to upload to the Stripe dispute): built at the moment it is opened, by a short signed link, from what the system already keeps.
 // Opening it is recorded in the reservation history (who, when), because it carries the guest's data out of the panel.
 export class DisputeEvidenceService {
   constructor(private readonly dependencies: Dependencies) {}

@@ -25,6 +25,7 @@
     "INVALID_CREDENTIALS": "The email, phone or password does not match.",
     "GUEST_IDENTITY_CONFLICT": "Could not complete with these details. If you already have an account, sign in to the Guest area with your phone and ID number; if not, check the phone number and use a different email.",
     "GUEST_PASSWORD_SETUP_REQUIRED": "Create your password to continue. We will confirm your CPF just once.",
+    "GUEST_PASSWORD_LINK_SENT": "We sent a link to create your password to your account e-mail. It works for 72 hours.",
     "GUEST_EMAIL_ALREADY_USED": "This email already has an account. Sign in with your password or use \"Forgot my password\".",
     "INVALID_OR_EXPIRED_LINK": "This link is no longer valid. Please request a new one.",
     "CURRENT_PASSWORD_INVALID": "The current password is incorrect.",

@@ -35,7 +35,8 @@
     "launchAlreadyRegistered": "您已申请过此折扣：请在上方字段输入发送到您邮箱的代码。",
     "launchAutomatic": "{percent}% 开业折扣已自动使用，无需优惠券。",
     "launchAutomaticByTeam": "{percent}% 开业折扣将由团队在确认金额时一并考虑，无需优惠券。",
-    "alreadyUsed": "您已在另一笔预订中使用过此折扣。"
+    "alreadyUsed": "您已在另一笔预订中使用过此折扣。",
+    "launchChecking": "正在确认你的折扣…"
   },
   "dialog": {
     "percentBadge": "-{percent}%",

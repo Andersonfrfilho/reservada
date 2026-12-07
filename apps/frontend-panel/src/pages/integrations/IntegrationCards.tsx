@@ -22,7 +22,7 @@ export function PaymentIntegrationCard({ payment }: { readonly payment: PaymentI
   return (
     <section className="card integration-card" aria-labelledby="integration-payment">
       <div className="integration-head">
-        <h3 id="integration-payment">Pagamento (Asaas)</h3>
+        <h3 id="integration-payment">Pagamento (Stripe)</h3>
         <div className="integration-pills">
           <Chip tone={payment.isConnected ? 'green' : 'gray'}><Icon name={payment.isConnected ? 'check' : 'close'} />{payment.isConnected ? 'Conectado' : 'Não conectado'}</Chip>
           {environment ? <Chip tone={environment.tone}>{environment.label}</Chip> : null}
@@ -34,10 +34,10 @@ export function PaymentIntegrationCard({ payment }: { readonly payment: PaymentI
             { label: 'Último aviso de pagamento recebido', value: payment.lastWebhookAt ? formatDateTime(payment.lastWebhookAt) : 'ainda não recebeu' },
             { label: 'Último teste da chave', value: payment.lastTestedAt ? formatDateTime(payment.lastTestedAt) : 'nunca testada' },
           ]} />
-          {!payment.hasWebhookToken ? <p className="integration-error" role="alert">Falta o token do webhook: sem ele o Asaas não consegue avisar os pagamentos.</p> : null}
+          {!payment.hasWebhookToken ? <p className="integration-error" role="alert">Falta o segredo do webhook: sem ele a Stripe não consegue avisar os pagamentos.</p> : null}
           {payment.errorMessage ? <p className="integration-error" role="alert">{payment.errorMessage}</p> : null}
         </>
-      ) : <p className="muted">A conta do Asaas ainda não foi conectada: Pix, cartão e boleto ficam desligados.</p>}
+      ) : <p className="muted">A conta da Stripe ainda não foi conectada: Pix, cartão e boleto ficam desligados.</p>}
       <Link className="btn btn-secondary btn-small integration-link" to="/empresa#pagamento"><Icon name="plug" />Configurar</Link>
     </section>
   );

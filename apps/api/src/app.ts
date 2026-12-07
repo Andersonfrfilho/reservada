@@ -201,6 +201,7 @@ import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNot
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
 import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
 import { ACCOUNT_LINK_NOTICE, createAccountLinkSender, enqueueAccountLinkWhatsApp } from '@/modules/whatsapp/guestAccountLinkWhatsApp';
+import { BOLETO_ISSUED_NOTICE, createBoletoIssuedSender, enqueueBoletoIssuedWhatsApp } from '@/modules/whatsapp/guestBoletoWhatsApp';
 import { createPaymentRefundedSender, enqueuePaymentRefundedWhatsApp, PAYMENT_REFUNDED_NOTICE } from '@/modules/whatsapp/guestRefundWhatsApp';
 import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
 import type { JobHandler } from '@adatechnology/job-queue-contracts';
@@ -569,7 +570,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       return stripeConfig ? createStripePaymentProvider(stripeConfig) : undefined;
     },
   });
-  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now,
+    onBoletoIssued: ({ tenantId, reservationId, round }) => enqueueBoletoIssuedWhatsApp({ outbound: whatsapp.outbound, tenantId, reservationId, round }) });
   guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   securityDepositChargeRef.current = createSecurityDepositChargeHandler({ charges: reservationCharges });
@@ -696,6 +698,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
   const sendHoldExpired = createHoldExpiredSender({ database, conversationsService, botTexts, approvedTemplates, bookingUrl: () => mail.siteUrl('/'), isDeliveryEnabled: isGuestDeliveryEnabled });
   const sendPaymentRefunded = createPaymentRefundedSender({ database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled });
+  const sendBoletoIssued = createBoletoIssuedSender({
+    database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled,
+    openBoletoOf: (query) => reservationCharges.openBoletoOf(query), timeZoneOf: async (tenantId) => (await tenantsService.findById(tenantId)).timezone,
+  });
   const sendAccountLink = createAccountLinkSender({
     database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled,
     passwordSetupLink: ({ tenantId, guestId }) => passwordAuth.passwordSetupLink({ tenantId, guestId, channel: PASSWORD_SETUP_CHANNEL.WHATSAPP }),
@@ -704,6 +710,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   whatsapp.outbound.guestTemplateSender = (job) => {
     if (job.templateName === HOLD_EXPIRED_TEMPLATE) return sendHoldExpired(job);
     if (job.templateName === ACCOUNT_LINK_NOTICE) return sendAccountLink(job);
+    if (job.templateName === BOLETO_ISSUED_NOTICE) return sendBoletoIssued(job);
     return job.templateName === PAYMENT_REFUNDED_NOTICE ? sendPaymentRefunded(job) : sendGuestTemplate(job);
   };
   expireHoldRef.current = createExpireHoldHandler({

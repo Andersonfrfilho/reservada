@@ -411,6 +411,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'O estorno do pagamento da sua reserva *{{reservationCode}}* foi feito ✅\n\nO valor volta pela mesma forma de pagamento; no cartão, pode aparecer em até duas faturas. Qualquer dúvida, é só responder aqui.',
     placeholders: ['{{reservationCode}}'],
   },
+  payment_boleto_issued: {
+    label: 'Boleto gerado (PDF)',
+    description: 'Enviado quando o boleto da reserva é gerado (depois do CPF e do endereço na área do hóspede), só dentro das 24 horas desde a última mensagem dele. {{boletoUrl}} abre o boleto em PDF; a linha digitável vai sozinha na mensagem seguinte, para copiar.',
+    defaultBody: 'Seu boleto da reserva *{{reservationCode}}* está pronto 🧾\n\nAbra o PDF aqui: {{boletoUrl}}\nPague até *{{boletoDueDate}}*. Depois do pagamento, a compensação leva até 3 dias úteis. A linha digitável vem na próxima mensagem, para copiar 👇',
+    placeholders: ['{{reservationCode}}', '{{boletoUrl}}', '{{boletoDueDate}}'],
+  },
+  payment_boleto_issued_line: {
+    label: 'Boleto gerado (só a linha digitável)',
+    description: 'Como o boleto gerado, quando a Stripe não devolve o link do PDF: só a linha digitável.',
+    defaultBody: 'Seu boleto da reserva *{{reservationCode}}* está pronto 🧾\n\nPague até *{{boletoDueDate}}*. A compensação leva até 3 dias úteis depois do pagamento. A linha digitável vem na próxima mensagem, para copiar 👇',
+    placeholders: ['{{reservationCode}}', '{{boletoDueDate}}'],
+  },
   reservation_account_link: {
     label: 'Reserva confirmada: link para criar a senha',
     description: 'Enviado ao hóspede quando a reserva é confirmada e a conta dele ainda não tem senha. Só dentro das 24 horas desde a última mensagem dele no número oficial (fora disso, pela linha de pós-venda, se houver; senão vai só o e-mail). {{reservationCode}} é o código; {{accountLink}}, o link de uso único que vale 72 horas.',

@@ -249,7 +249,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       pay_card_gate: conditionNode({ id: 'pay_card_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_CARD, value: 'true', whenTrue: 'pay_card', whenFalse: 'pay_boleto_gate' }),
       // Boleto needs the payer's CPF and address, which never go through the chat: the button opens the guest area, where the form issues it.
       pay_boleto_gate: conditionNode({ id: 'pay_boleto_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_BOLETO, value: 'true', whenTrue: 'pay_boleto', whenFalse: 'deposit_gate' }),
-      pay_boleto: ctaUrlNode({ id: 'pay_boleto', body: texts.reservation_pay_boleto, displayText: LINK_BUTTON.PAY_BOLETO, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'deposit_gate' }),
+      pay_boleto: ctaUrlNode({ id: 'pay_boleto', body: texts.reservation_pay_boleto, displayText: LINK_BUTTON.PAY_BOLETO, url: `{{${CONTEXT_KEY.PAYMENT_PAGE_URL}}}`, next: 'deposit_gate' }),
       pay_card: ctaUrlNode({ id: 'pay_card', body: texts.reservation_pay_card, displayText: LINK_BUTTON.PAY_CARD, url: `{{${CONTEXT_KEY.PAYMENT_CARD_URL}}}`, next: 'deposit_gate' }),
       deposit_gate: conditionNode({ id: 'deposit_gate', contextKey: CONTEXT_KEY.HAS_SECURITY_DEPOSIT, value: 'true', whenTrue: 'deposit_term', whenFalse: 'confirmed_link_gate' }),
       // The same one-time link as "Acompanhar reserva": the guest signs in and accepts the term there (with the account, IP and browser as proof).

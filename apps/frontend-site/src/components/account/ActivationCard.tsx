@@ -61,6 +61,8 @@ function PhoneStep({ guest, verification }: { readonly guest: GuestMe; readonly 
 export function ActivationCard({ guest, verification }: { readonly guest: GuestMe; readonly verification: PhoneVerificationStart | undefined }): ReactNode {
   const wasPending = useRef(!guest.isActivated);
   const [isSuccessVisible, setIsSuccessVisible] = useState(false);
+  // Slim by default (one line + progress); opens by itself when a link points at #activation or the account is blocked until activated.
+  const [isOpen, setIsOpen] = useState(() => window.location.hash === '#activation' || guest.activationRequired === true);
   const doneCount = Number(guest.emailVerified) + Number(guest.phoneVerified);
 
   useEffect(() => {
@@ -74,17 +76,22 @@ export function ActivationCard({ guest, verification }: { readonly guest: GuestM
   if (guest.isActivated) return <p className="empty-note is-success activation-success" role="status"><Icon name="check-circle" />{t('account.activation.success')}</p>;
 
   return (
-    <section className="activation-card" id="activation" aria-labelledby="activationTitle">
+    <section className={isOpen ? 'activation-card is-open' : 'activation-card'} id="activation" aria-labelledby="activationTitle">
       <div className="activation-head">
         <h2 id="activationTitle"><Icon name="shield" />{t('account.activation.title')}</h2>
         <span className="activation-progress" aria-label={t('account.activation.progressLabel', { done: doneCount })}>{t('account.activation.progress', { done: doneCount })}</span>
+        <button type="button" className="activation-toggle" aria-expanded={isOpen} aria-controls="activationSteps" onClick={() => setIsOpen((open) => !open)}>
+          {isOpen ? t('account.activation.hide') : t('account.activation.show')}<Icon name="chevron-down" />
+        </button>
       </div>
       <div className="activation-bar" aria-hidden="true"><i style={{ width: `${(doneCount / 2) * 100}%` }} /></div>
-      {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />{t('account.activation.required')}</p>}
-      <ol className="activation-steps">
-        <EmailStep guest={guest} />
-        <PhoneStep guest={guest} verification={verification} />
-      </ol>
+      <div id="activationSteps" className="activation-body" hidden={!isOpen}>
+        {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />{t('account.activation.required')}</p>}
+        <ol className="activation-steps">
+          <EmailStep guest={guest} />
+          <PhoneStep guest={guest} verification={verification} />
+        </ol>
+      </div>
     </section>
   );
 }

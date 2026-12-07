@@ -107,6 +107,8 @@
     "title": "Activa tu cuenta",
     "progressLabel": "{done} de 2 pasos completados",
     "progress": "{done} de 2",
+    "show": "Ver pasos",
+    "hide": "Ocultar",
     "required": "Para cambiar fechas, acompañantes o pedir platos, confirma los dos pasos."
   },
   "changeEmail": {

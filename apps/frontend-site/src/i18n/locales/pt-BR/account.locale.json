@@ -107,6 +107,8 @@
     "title": "Ative sua conta",
     "progressLabel": "{done} de 2 etapas concluídas",
     "progress": "{done} de 2",
+    "show": "Ver etapas",
+    "hide": "Recolher",
     "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas."
   },
   "changeEmail": {

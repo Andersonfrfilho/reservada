@@ -33,8 +33,8 @@ export function LiveNotices({ changes, onDismiss }: LiveNoticesProps): ReactNode
       {noticeState === 'off' && (
         <button type="button" className="stay-action live-notify" onClick={() => void enableBrowserNotices().then(setNoticeState)}><Icon name="bell" /><span>{t('showcase.stays.live.notifyOn')}</span></button>
       )}
-      {noticeState === 'on' && <p className="stay-hint"><Icon name="bell" />{t('showcase.stays.live.notifyOff')}</p>}
-      {noticeState === 'blocked' && <p className="stay-hint"><Icon name="bell" />{t('showcase.stays.live.notifyBlocked')}</p>}
+      {noticeState === 'on' && <p className="stay-hint live-muted"><Icon name="bell" />{t('showcase.stays.live.notifyOff')}</p>}
+      {noticeState === 'blocked' && <p className="stay-hint live-muted"><Icon name="bell" />{t('showcase.stays.live.notifyBlocked')}</p>}
     </div>
   );
 }

@@ -55,6 +55,19 @@
       "refused": "The team could not take this request.",
       "cancelled": "Reservation cancelled."
     },
+    "search": "Search bookings and orders",
+    "searchPlaceholder": "Code, package or date",
+    "searchClear": "Clear search",
+    "filterLabel": "Filter by category",
+    "noResults": "Nothing found for “{query}”.",
+    "historyCount": "History ({count})",
+    "category": {
+      "all": "All",
+      "lodging": "Stays",
+      "restaurant": "Restaurant tables",
+      "event": "Events",
+      "orders": "Dishes and orders"
+    },
     "rangeAtTime": "{range} at {time}",
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",

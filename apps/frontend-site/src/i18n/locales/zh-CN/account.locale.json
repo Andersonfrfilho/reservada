@@ -107,6 +107,8 @@
     "title": "激活您的账户",
     "progressLabel": "已完成 {done}/2 步",
     "progress": "{done}/2",
+    "show": "查看步骤",
+    "hide": "收起",
     "required": "如需更改日期、同行人或点餐，请先完成这两步确认。"
   },
   "changeEmail": {

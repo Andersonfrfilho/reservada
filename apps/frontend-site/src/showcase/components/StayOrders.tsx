@@ -14,14 +14,14 @@ const ORDER_STATUS_STYLE: Readonly<Record<GuestOrder['status'], { readonly class
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
 
-type StayOrdersProps = { readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string> };
+type StayOrdersProps = { readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>; readonly title?: string };
 
 // The orders of one stay: what was asked, for when, the total and where it stands (the pill glows once when the status just changed).
-export function StayOrders({ orders, changedCodes }: StayOrdersProps): ReactNode {
+export function StayOrders({ orders, changedCodes, title = t('showcase.stays.orders.title') }: StayOrdersProps): ReactNode {
   if (orders.length === 0) return null;
   return (
-    <section className="stay-orders" aria-label={t('showcase.stays.orders.title')}>
-      <h4><Icon name="utensils" />{t('showcase.stays.orders.title')}</h4>
+    <section className="stay-orders" aria-label={title}>
+      <h4><Icon name="utensils" />{title}</h4>
       <ul>
         {orders.map((order) => {
           const style = ORDER_STATUS_STYLE[order.status];

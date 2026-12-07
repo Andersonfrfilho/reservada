@@ -55,6 +55,19 @@
       "refused": "A equipe não pôde atender este pedido.",
       "cancelled": "Reserva cancelada."
     },
+    "search": "Buscar reserva ou pedido",
+    "searchPlaceholder": "Código, pacote ou data",
+    "searchClear": "Limpar busca",
+    "filterLabel": "Filtrar por categoria",
+    "noResults": "Nada encontrado para “{query}”.",
+    "historyCount": "Histórico ({count})",
+    "category": {
+      "all": "Todas",
+      "lodging": "Hospedagem",
+      "restaurant": "Mesas no restaurante",
+      "event": "Eventos",
+      "orders": "Pratos e pedidos"
+    },
     "rangeAtTime": "{range} às {time}",
     "onBehalf": "Em nome de {company}",
     "companions": "Acompanhantes",

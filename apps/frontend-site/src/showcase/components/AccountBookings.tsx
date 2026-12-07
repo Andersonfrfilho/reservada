@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { Link, useSearchParams } from 'react-router-dom';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { GuestOrder } from '../../api/types';
 import { showBrowserNotice } from '../../lib/browserNotice';
@@ -72,11 +72,13 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
   const countdown = UPCOMING.includes(item.status) ? describeCountdown({ checkIn: item.checkIn, checkOut: item.checkOut, now: new Date() }) : undefined;
   const title = item.packageName ?? t(KIND_TITLE_KEY[item.kind]);
   const isTable = item.kind === 'restaurant';
+  // A table never needs a big picture, and a stay without a photo would only show the placeholder: both get the slim card.
+  const hasPhoto = !isTable && photo !== undefined && photo !== '';
   // A plain request (no hold, no charge yet) for a stay that has not started: the guest can ask for the payment themselves.
   const isPayable = isPrepaid && item.status === 'pending' && item.kind === 'lodging' && item.packageId !== null && item.checkIn > todayIso();
   return (
-    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${isFocused ? ' is-focused' : ''}`}>
-      <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
+    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${hasPhoto ? '' : ' is-compact'}${isFocused ? ' is-focused' : ''}`}>
+      {hasPhoto && <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />}
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><TipTarget key={item.status} className={`status-chip ${style.className}${changedCodes.has(item.code) ? ' is-changed' : ''}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
@@ -117,6 +119,35 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
   );
 }
 
+
+type Category = 'lodging' | 'restaurant' | 'event' | 'orders';
+const CATEGORIES: readonly Category[] = ['lodging', 'restaurant', 'event', 'orders'];
+const CATEGORY_ICON: Readonly<Record<Category, string>> = { lodging: 'key', restaurant: 'utensils', event: 'calendar', orders: 'receipt' };
+
+function normalize(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+// Everything the guest may type to find a booking: code, package, kind, status, the dates (as shown, as ISO and as dd/mm/aaaa) and the company it was made for.
+function searchText(item: GuestReservation): string {
+  const checkIn = parseIso(item.checkIn);
+  const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
+  const brDate = (iso: string): string => iso.split('-').reverse().join('/');
+  const dates = [item.checkIn, brDate(item.checkIn), item.checkOut ?? '', item.checkOut === null ? '' : brDate(item.checkOut), checkIn === undefined ? '' : formatRangeLabel(checkIn, checkOut)];
+  return normalize([item.code, item.packageName ?? '', t(KIND_TITLE_KEY[item.kind]), t(`showcase.stays.status.${item.status}`), item.companyTradeName ?? '', ...dates].join(' '));
+}
+
+function orderSearchText(order: GuestOrder): string {
+  return normalize([order.code, order.scheduledFor, order.scheduledFor.split('-').reverse().join('/'), t(`showcase.stays.orders.status.${order.status}`), ...order.items.map((entry) => entry.name)].join(' '));
+}
+
+// Waiting-for-payment first (it needs the guest), then by date.
+function compareUpcoming(first: GuestReservation, second: GuestReservation): number {
+  const firstRank = first.status === 'awaiting_payment' ? 0 : 1;
+  const secondRank = second.status === 'awaiting_payment' ? 0 : 1;
+  return firstRank - secondRank || first.checkIn.localeCompare(second.checkIn);
+}
+
 // "Reservas" tab of the prototype, over the guest's pre-reservations. The guest may move the dates alone within the company rule;
 // any other change goes through the team on WhatsApp (no pay/cancel buttons in Pacote A). "Como chegar" only after the team confirmed.
 export function AccountBookings(): ReactNode {
@@ -131,6 +162,8 @@ export function AccountBookings(): ReactNode {
   const [editingCompanions, setEditingCompanions] = useState<GuestReservation | undefined>(undefined);
   const [rescheduleStates, setRescheduleStates] = useState<Record<string, RescheduleState>>({});
   const [reloadCount, setReloadCount] = useState(0);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<Category | 'all'>('all');
   const { reload } = live;
   // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
   const [searchParams] = useSearchParams();
@@ -156,27 +189,56 @@ export function AccountBookings(): ReactNode {
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => (item.packageId !== null && offer.id === item.packageId) || offer.title === item.packageName)?.photos[0]?.src;
-  const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
-  const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
-  if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
+  if (state.items.length === 0 && orders.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
+  const needle = normalize(query.trim());
+  const matches = state.items.filter((item) => needle === '' || searchText(item).includes(needle));
+  const reservationCodes = new Set(state.items.map((item) => item.code));
+  // Orders that belong to a stay in the list show inside that stay; the others (table orders, dishes) get their own group.
+  const looseOrders = orders.filter((order) => (order.reservationCode === null || !reservationCodes.has(order.reservationCode)) && (needle === '' || orderSearchText(order).includes(needle)));
+  const byCategory = (kind: Category): readonly GuestReservation[] => (kind === 'orders' ? [] : matches.filter((item) => item.kind === kind));
+  const counts: Readonly<Record<Category, number>> = { lodging: byCategory('lodging').length, restaurant: byCategory('restaurant').length, event: byCategory('event').length, orders: looseOrders.length };
+  const visibleCategories = CATEGORIES.filter((kind) => counts[kind] > 0 && (category === 'all' || category === kind));
+  const total = CATEGORIES.reduce((sum, kind) => sum + counts[kind], 0);
+  const history = visibleCategories.flatMap((kind) => byCategory(kind).filter((item) => !UPCOMING.includes(item.status))).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
+  const hasQuery = needle !== '';
+  const renderCard = (item: GuestReservation): ReactNode => (
+    <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />
+  );
   return (
     <div className="tab-panel">
       <LiveNotices changes={liveChanges} onDismiss={(change) => setLiveChanges((current) => current.filter((candidate) => candidate !== change))} />
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
       {editingCompanions !== undefined && <GuestCompanionsDialog stay={editingCompanions} onClose={() => setEditingCompanions(undefined)} onSaved={() => setReloadCount((count) => count + 1)} />}
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
-      <p className="stay-reserve-again"><Link className="btn btn-primary btn-small" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link></p>
-      {upcoming.length > 0 && (
-        <section className="stay-section">
-          <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>
-          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
-        </section>
-      )}
+      <div className="stay-toolbar">
+        <div className="stay-search" role="search">
+          <Icon name="search" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('showcase.stays.searchPlaceholder')} aria-label={t('showcase.stays.search')} autoComplete="off" enterKeyHint="search" />
+          {query !== '' && <button type="button" className="icon-button" aria-label={t('showcase.stays.searchClear')} onClick={() => setQuery('')}><Icon name="x" /></button>}
+        </div>
+        <Link className="btn btn-primary btn-small" to="/#hospedagem"><Icon name="calendar" />{t('showcase.stays.reserveAgain')}</Link>
+      </div>
+      <div className="stay-filters" role="group" aria-label={t('showcase.stays.filterLabel')}>
+        <button type="button" className="stay-filter" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>{t('showcase.stays.category.all')}<span>{total}</span></button>
+        {CATEGORIES.filter((kind) => counts[kind] > 0).map((kind) => (
+          <button key={kind} type="button" className="stay-filter" aria-pressed={category === kind} onClick={() => setCategory(kind)}>{t(`showcase.stays.category.${kind}`)}<span>{counts[kind]}</span></button>
+        ))}
+      </div>
+      {total === 0 && <p className="empty-note" role="status"><Icon name="search" />{hasQuery ? t('showcase.stays.noResults', { query: query.trim() }) : t('showcase.stays.empty')}</p>}
+      {visibleCategories.map((kind) => {
+        const upcoming = byCategory(kind).filter((item) => UPCOMING.includes(item.status)).sort(compareUpcoming);
+        return (
+          <section key={kind} className="stay-section" aria-labelledby={`stay-cat-${kind}`}>
+            <h2 id={`stay-cat-${kind}`}><Icon name={CATEGORY_ICON[kind]} />{t(`showcase.stays.category.${kind}`)}<span className="stay-count">{counts[kind]}</span></h2>
+            {kind === 'orders' ? <StayOrders title={t('showcase.stays.category.orders')} orders={looseOrders} changedCodes={changedCodes} /> : <div className="stay-list">{upcoming.map(renderCard)}</div>}
+          </section>
+        );
+      })}
       {history.length > 0 && (
-        <section className="stay-section">
-          <h2><Icon name="history" />{t('showcase.stays.history')}</h2>
-          <div className="stay-list">{history.map((item) => <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
-        </section>
+        <details className="stay-history" open={hasQuery || history.length <= 3 || history.some((item) => item.code === focusCode)}>
+          <summary><Icon name="history" />{t('showcase.stays.historyCount', { count: history.length })}</summary>
+          <div className="stay-list">{history.map(renderCard)}</div>
+        </details>
       )}
     </div>
   );

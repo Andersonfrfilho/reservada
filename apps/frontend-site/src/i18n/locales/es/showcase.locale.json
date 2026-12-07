@@ -55,6 +55,14 @@
       "refused": "El equipo no pudo atender este pedido.",
       "cancelled": "Reserva cancelada."
     },
+    "category": {
+      "groupLabel": "Categorías",
+      "all": "Todo",
+      "lodging": "Alojamiento",
+      "restaurant": "Mesas del restaurante",
+      "event": "Eventos",
+      "orders": "Platos y pedidos"
+    },
     "rangeAtTime": "{range} a las {time}",
     "onBehalf": "A nombre de {company}",
     "companions": "Acompañantes",

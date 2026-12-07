@@ -41,3 +41,12 @@ export function describeReceivedPayment(params: { readonly row: PaymentTermsRow;
   const { row, locale } = params;
   return { paidAmount: formatMoney(params.paidCents), ...(params.isBalance ? {} : balanceOf(row, locale)) };
 }
+
+const STAFF_METHOD_LABEL: Readonly<Record<string, string>> = { pix: 'Pix', card: 'Cartão de crédito', boleto: 'Boleto' };
+
+// The team's e-mail about a hold: the whole amount, how the guest chose to pay and until when the dates stay held (company time, pt-BR).
+export function describeStaffHold(params: { readonly hold: { readonly expiresAt: string | null; readonly paymentMethod: string; readonly totalCents: number } }): Record<string, string> {
+  const { hold } = params;
+  const deadline = hold.expiresAt ? describeDayAtTime({ ...localDayAndTime(new Date(hold.expiresAt)), locale: 'pt-BR' }) : '';
+  return { holdTotalText: formatMoney(hold.totalCents), paymentMethodText: STAFF_METHOD_LABEL[hold.paymentMethod] ?? hold.paymentMethod, ...(deadline ? { payUntilText: deadline } : {}) };
+}

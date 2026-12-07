@@ -652,7 +652,7 @@
   "file": "staff-new-prebooking.html",
   "label": "E-mail: nova pré-reserva (equipe)",
   "description": "Enviado à equipe quando chega uma pré-reserva.",
-  "subject": "Nova pré-reserva {{reservationCode}}",
+  "subject": "{{staffHeading}} · {{reservationCode}}",
   "variables": [
    {
     "name": "tenantName",
@@ -718,6 +718,36 @@
     "name": "guestNotes",
     "description": "Observação que o hóspede escreveu",
     "example": "Chegamos depois das 18h"
+   },
+   {
+    "name": "staffHeading",
+    "description": "Título: reserva aguardando pagamento ou pré-reserva para conferir",
+    "example": "Nova reserva aguardando pagamento"
+   },
+   {
+    "name": "staffIntro",
+    "description": "Frase de abertura: diz se a reserva se confirma pelo pagamento ou se a equipe precisa confirmar",
+    "example": "Maria fez uma reserva. Ela se confirma sozinha quando o pagamento cair."
+   },
+   {
+    "name": "statusLabel",
+    "description": "Situação da reserva (etiqueta do resumo)",
+    "example": "Aguardando pagamento"
+   },
+   {
+    "name": "holdTotalText",
+    "description": "Valor total da reserva com pagamento (vazio sem pagamento)",
+    "example": "R$ 4.500,00"
+   },
+   {
+    "name": "paymentMethodText",
+    "description": "Forma de pagamento escolhida (vazio sem pagamento)",
+    "example": "Pix"
+   },
+   {
+    "name": "payUntilText",
+    "description": "Prazo para pagar (vazio sem pagamento)",
+    "example": "sex, 04/12 às 18:00"
    }
   ],
   "calendar": false,

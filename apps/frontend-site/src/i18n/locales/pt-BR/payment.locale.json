@@ -70,7 +70,9 @@
     "state": "UF",
     "required": "Preencha este campo",
     "invalidPostalCode": "CEP inválido",
-    "invalidState": "Informe a UF com duas letras"
+    "invalidState": "Informe a UF com duas letras",
+    "lookingUp": "Buscando o endereço…",
+    "postalCodeNotFound": "CEP não encontrado. Confira o número ou preencha o endereço abaixo."
   },
   "card": {
     "approvedTitle": "Pagamento aprovado!",

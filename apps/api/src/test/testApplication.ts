@@ -11,6 +11,7 @@ import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
 import type { MetaConversionsClient } from '@/modules/marketing/metaConversions';
+import type { PostalCodeFetch } from '@/modules/guests/postalCodeLookup.service';
 import type { CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
@@ -150,7 +151,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly postalCodeFetch?: PostalCodeFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -170,6 +171,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
   const application = createApplication({
     environment: appEnvironment, database, userModule: await createStaffUserModule({ database, environment: appEnvironment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
     // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
+    ...(options.postalCodeFetch ? { postalCodeFetch: options.postalCodeFetch } : {}),
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
     ...(options.evolutionFetch ? { evolutionFetch: options.evolutionFetch } : {}),

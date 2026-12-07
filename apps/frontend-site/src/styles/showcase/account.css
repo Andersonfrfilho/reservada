@@ -236,3 +236,22 @@
 @media (max-width: 599px) {
   .showcase .stay-reserve-again { flex: 1 1 100%; justify-content: center; }
 }
+
+/* Categorias e cartões enxutos: mesa/sem foto não ganha imagem grande; fotos de hospedagem ficam menores. */
+.showcase .stay-group { display: grid; gap: 10px; }
+.showcase .stay-group + .stay-group { margin-top: 14px; }
+.showcase .stay-group-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; color: var(--teal-deep); }
+.showcase .stay-categories .stay-filter { min-height: 36px; font-size: 0.88rem; }
+.showcase .stay-card img, .showcase .stay-card .photo-placeholder { height: 120px; }
+.showcase .stay-card.is-hero img, .showcase .stay-card.is-hero .photo-placeholder { height: 150px; }
+.showcase .stay-card.is-compact:not(.is-hero) { grid-template-columns: minmax(0, 1fr); }
+.showcase .stay-card.is-compact .stay-body { padding: 12px 14px 14px; }
+@media (min-width: 720px) {
+  .showcase .stay-card.is-hero { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
+  .showcase .stay-card.is-hero img, .showcase .stay-card.is-hero .photo-placeholder { min-height: 180px; height: 100%; }
+  .showcase .stay-card:not(.is-hero):not(.is-compact) { grid-template-columns: 160px minmax(0, 1fr); }
+  .showcase .stay-card.is-compact.is-hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1024px) {
+  .showcase .stay-card:not(.is-hero) img, .showcase .stay-card:not(.is-hero) .photo-placeholder { height: 150px; }
+}

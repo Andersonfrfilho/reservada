@@ -55,6 +55,14 @@
       "refused": "The team could not take this request.",
       "cancelled": "Reservation cancelled."
     },
+    "category": {
+      "groupLabel": "Categories",
+      "all": "All",
+      "lodging": "Stays",
+      "restaurant": "Restaurant tables",
+      "event": "Events",
+      "orders": "Dishes and orders"
+    },
     "rangeAtTime": "{range} at {time}",
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",

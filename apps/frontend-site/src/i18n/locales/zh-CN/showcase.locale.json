@@ -55,6 +55,14 @@
       "refused": "团队无法受理此申请。",
       "cancelled": "预订已取消。"
     },
+    "category": {
+      "groupLabel": "类别",
+      "all": "全部",
+      "lodging": "住宿",
+      "restaurant": "餐厅桌位",
+      "event": "活动",
+      "orders": "菜品和订单"
+    },
     "rangeAtTime": "{range} {time}",
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",

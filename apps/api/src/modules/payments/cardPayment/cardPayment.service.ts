@@ -108,7 +108,7 @@ export class CardPaymentService {
     if (CLOSED_STATUSES.has(row.status)) throw new ValidationError('Esta reserva não está mais aguardando pagamento');
     const charge = await this.openCardChargeOf({ row, purpose: params.purpose });
     if (HOLD_PURPOSES.has(charge.purpose) && (row.status !== 'awaiting_payment' || !row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime())) {
-      throw new ValidationError('O prazo para pagar esta pré-reserva acabou');
+      throw new ValidationError('O prazo para pagar esta reserva acabou');
     }
     const scope = { tenantKey: row.tenantId, ownerRef: savedCardOwnerOf(owner) };
     const resolved = await this.withSavedCardErrors(() => this.dependencies.savedCards.resolveCardSource({ ...scope, cardId: params.savedCardId }));

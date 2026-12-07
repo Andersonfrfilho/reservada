@@ -28,7 +28,7 @@
     "guests": "Huéspedes",
     "viewOptions": "Ver opciones",
     "hintSteps": "Reserva aquí en pocos pasos: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped.",
-    "hintNoPayment": "Prerreserva sin pago: el equipo confirma la disponibilidad y el valor, y sigues el estado en tu Área del huésped.",
+    "hintNoPayment": "Reserva sin pago: el equipo confirma la disponibilidad y el valor, y sigues el estado en tu Área del huésped.",
     "terms": "Condiciones"
   },
   "events": {

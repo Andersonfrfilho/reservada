@@ -63,7 +63,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 47 | Busca por dígitos do telefone, enquanto digita | 🟡 Pedidos/Reservas/Atividade; Usuários e Conversas dependem dos SDKs | — |
 | 48 | Filtros de data por período, com digitação e atalhos | 🟡 | filtros-*.png | — |
 | 49 | Listas pelo web.md §7 (tabela, ordenação, filtros múltiplos, lote, paginação, busca à esquerda) | 🟡 Pedidos, Reservas, Atividade, Clientes, Usuários, Produtos; Novidades e Documentos via PRs | — |
-| 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | 🟡 tabela; ❓ limpeza aguarda OK | — |
+| 50 | Tabela de Reservas cortada à direita; reservas de teste repetidas | 🟡 tabela; ❓ limpeza aguarda OK | — |
 | 51 | Páginas Clientes e Documentos | 🟡 | clientes-*.png, documentos-*.png |
 | 52 | Área WhatsApp no menu (Conversas, Documentos, Respostas rápidas, Conexão; Modelos da Meta fora do Pacote A) | 🟡 | whatsapp-conexao-*.png |
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | 🟡 | empresa-*.png |
@@ -126,9 +126,9 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R28 | Tema da empresa bloqueado pelo CSP (style inline) — trocado por folha construída | ✅ |
 | R29 | Empresa importada depois do boot fica sem os fluxos do robô até reiniciar (criar os fluxos no import ou na primeira mensagem) | ⏳ |
 | R30 | Simulador em staging: mídia enviada tenta baixar da Meta (erro 190) — usar o caminho de mídia de prévia | ⏳ |
-| R31 | Teste do robô no staging deixou 8 pré-reservas pendentes e 31 avisos no sino; limpeza do teste agora cancela as reservas e marca os avisos criados na rodada. Limpar as 8 atuais aguarda ok do dono | ⏳ |
+| R31 | Teste do robô no staging deixou 8 reservas pendentes e 31 avisos no sino; limpeza do teste agora cancela as reservas e marca os avisos criados na rodada. Limpar as 8 atuais aguarda ok do dono | ⏳ |
 | R32 | Área do hóspede: login fica telefone + CPF por decisão do dono (2026-11-27); código pelo WhatsApp quando o número estiver ativo na Meta | ⏸ |
 | R33 | Histórico da reserva sem antes/depois ("Reserva alterada" não diz o que mudou) — guardar diff no audit e mostrar | ⏳ |
 | R34 | Documento: detectar CPF (11 dígitos) ou CNPJ (14) e formatar 000.000.000-00 / 00.000.000/0000-00 no site, painel e WhatsApp, inclusive na exibição mascarada; RG livre | ⏳ |
 | R35 | Nome: normalizar (espaços, maiúscula por palavra, partículas da/de/do/dos/das/e minúsculas, apóstrofo) em todo cadastro; empresa guarda razão social (Receita) + nome fantasia, exibe o fantasia | ⏳ |
-| R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |
+| R14 | Reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

@@ -10,7 +10,7 @@ const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as cons
 export const DAY_KINDS: readonly { readonly kind: TimelineMarkerKind; readonly label: string; readonly hint: string }[] = [
   { kind: 'holiday', label: 'Feriado nacional', hint: 'Feriado em todo o país.' },
   { kind: 'local-holiday', label: 'Feriado da cidade', hint: 'Feriado municipal, estadual ou da empresa, cadastrado em Empresa > Feriados.' },
-  { kind: 'full', label: 'Tudo ocupado', hint: 'Todas as unidades abertas já têm reserva ou pré-reserva nesse dia.' },
+  { kind: 'full', label: 'Tudo ocupado', hint: 'Todas as unidades abertas já têm reserva (inclusive aguardando pagamento) nesse dia.' },
   { kind: 'high-demand', label: 'Procura alta', hint: 'A partir de 70% das unidades ocupadas, e datas como o Réveillon.' },
   { kind: 'long-weekend', label: 'Feriadão', hint: 'Dias que um feriado junta ao fim de semana, com a ponte.' },
   { kind: 'season', label: 'Temporada', hint: 'Período especial cadastrado no Calendário de hospedagem.' },

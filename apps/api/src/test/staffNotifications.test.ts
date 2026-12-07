@@ -77,11 +77,11 @@ async function openConversation(phone: string): Promise<void> {
 }
 
 describe('staff bell: emission by event and recipients by role', () => {
-  test('a site pre-reservation reaches the owner and the front desk with a link to the item, and no CPF', async () => {
+  test('a site reservation reaches the owner and the front desk with a link to the item, and no CPF', async () => {
     expect((await bookTable()).status).toBe(201);
     for (const token of [ownerToken, frontDeskToken]) {
       const notice = (await inbox(token)).find((item) => item.category === 'reservation');
-      expect(notice?.title).toBe('Nova pré-reserva pelo site');
+      expect(notice?.title).toBe('Nova reserva pelo site');
       expect(notice?.payload.link).toMatch(/^\/reservas\?q=[A-Z0-9-]+$/);
       expect(JSON.stringify(notice)).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
     }
@@ -170,6 +170,6 @@ describe('staff bell: counter, mark as read and real time', () => {
     await bookTable();
     await readUntil('notification');
     await reader?.cancel();
-    expect(received).toContain('Nova pré-reserva pelo site');
+    expect(received).toContain('Nova reserva pelo site');
   });
 });

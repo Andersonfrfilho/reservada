@@ -101,9 +101,9 @@ const TERMS = `These terms explain how to use the website and the WhatsApp servi
 
 The site presents the company and lets you send reservation requests, quote requests, table reservations and advance orders. The WhatsApp service answers questions and collects the same requests, with the help of a bot and, when necessary, a member of the team.
 
-## 3. Reservations are pre-reservations
+## 3. How a reservation request works
 
-- A request made on the site or on WhatsApp is a **pre-reservation**: it is only guaranteed after our team **confirms** it by e-mail, WhatsApp or in your guest area.
+- A request made on the site or on WhatsApp is a **reservation request**: it is only guaranteed after our team **confirms** it by e-mail, WhatsApp or in your guest area.
 - Until it is confirmed, the date may be refused or adjusted, for example if it is already taken.
 - You are responsible for the accuracy of the data you provide (name, phone, CPF, number of people and dates).
 

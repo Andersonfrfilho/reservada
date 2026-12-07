@@ -97,7 +97,7 @@ describe('buildPaymentTerms', () => {
     expect(terms({ rules: near, checkIn: '2030-06-17' }).paymentMethods).not.toContain(PAYMENT_METHOD.BOLETO);
   });
 
-  test('a company that does not take paid pre-reservations holds nothing and charges nothing online', () => {
+  test('a company that does not take paid reservations holds nothing and charges nothing online', () => {
     const off = resolveBookingRules({ isPrepaidBookingEnabled: false });
     expect(terms({ rules: off })).toMatchObject({ isPrepaidBookingEnabled: false, depositCents: 0, balanceCents: 100_000, balanceDueOn: null, paymentMethods: [], holdExpiresAt: null });
   });

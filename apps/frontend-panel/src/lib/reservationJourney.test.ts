@@ -45,7 +45,7 @@ describe('buildJourney: the path follows what really happened', () => {
     expect(statesOf(buildJourney({ status: 'awaiting_payment', isPrepaid: false }))).toBe('request:current confirmed:upcoming');
     expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: false, isPaymentMissing: true }))).toBe('request:done confirmed:done');
   });
-  test('a pre-reservation sent back to pending frees its dates: it is a plain request again, not a hold waiting for money', () => {
+  test('a reservation sent back to pending frees its dates: it is a plain request again, not a hold waiting for money', () => {
     const journey = buildJourney({ status: 'pending', isPrepaid: true });
     expect(statesOf(journey)).toBe('request:current confirmed:upcoming');
     expect(journey.currentId).toBe('request');

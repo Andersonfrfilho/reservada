@@ -35,7 +35,7 @@ const boletoSchema = z.object({
 export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView' | 'retryCreation'> }): RouteDefinition[] {
   return [
     defineRoute({
-      method: 'POST', path: '/v1/reservations/:id/payment/retry', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: TAG, summary: 'Gerar de novo a cobrança que não foi gerada (pré-reserva ainda no prazo)',
+      method: 'POST', path: '/v1/reservations/:id/payment/retry', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: TAG, summary: 'Gerar de novo a cobrança que não foi gerada (reserva ainda no prazo)',
       handler: async (context) => ({ data: await charges.retryCreation({ actor: actorOf(context), reservationId: context.params['id'] ?? '' }) }),
     }),
     defineRoute({

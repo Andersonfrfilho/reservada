@@ -26,7 +26,7 @@ import { createLogger } from '@/shared/logging/logger';
 
 import { guardOverlap } from './guardOverlap';
 import { buildTerms, recordHoldConversion, scheduleExpiry } from './holdTerms';
-import { assertHoldLimit, assertNetworkHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest, isQuoteRequest } from './holdGuards';
+import { assertNetworkHoldLimit, expireCollidingHolds, HOLD_STATUS, makeRoomForHold, isConvertibleRequest, isQuoteRequest } from './holdGuards';
 import type { ReservationChannel, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -37,13 +37,13 @@ const HOLD_POOL_SHARE = 0.4;
 export const HOLD_TRANSACTION_CONCURRENCY = Math.max(1, Math.floor(DATABASE_POOL_SIZE * HOLD_POOL_SHARE));
 const logger = createLogger('place-hold');
 const MESSAGE = {
-  NOT_PENDING: 'Só um pedido aguardando confirmação vira pré-reserva paga',
-  NOT_ENABLED: 'Esta empresa não recebe pré-reserva paga: ligue a opção em Empresa, Pagamento',
-  NO_PACKAGE: 'O pedido não tem pacote: escolha um pacote antes de gerar a pré-reserva',
+  NOT_PENDING: 'Só um pedido aguardando confirmação vira reserva aguardando pagamento',
+  NOT_ENABLED: 'Esta empresa não recebe reserva aguardando pagamento: ligue a opção em Empresa, Pagamento',
+  NO_PACKAGE: 'O pedido não tem pacote: escolha um pacote antes de gerar a reserva',
   PRICE_NEEDED: 'Informe o valor do pacote sob consulta',
   PRICE_ALREADY_SET: 'Este pedido já tem valor: altere o valor pela edição da reserva, não aqui',
-  QUOTE_PRICE_NEEDED: 'Informe o valor negociado para gerar a pré-reserva deste pedido de orçamento',
-  QUOTE_NEEDS_CHECK_OUT: 'Informe a data de saída do pedido antes de gerar a pré-reserva: sem ela as datas não ficam bloqueadas',
+  QUOTE_PRICE_NEEDED: 'Informe o valor negociado para gerar a reserva deste pedido de orçamento',
+  QUOTE_NEEDS_CHECK_OUT: 'Informe a data de saída do pedido antes de gerar a reserva: sem ela as datas não ficam bloqueadas',
 } as const;
 
 export type PlaceHoldParams = {
@@ -138,9 +138,9 @@ export class PlaceHoldService {
       try {
         return await database.transaction(async (transaction) => {
           const now = this.injectedNow();
-          await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
+          const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler });
           if (params.channel === 'site') await assertNetworkHoldLimit({ executor: transaction, tenantId: params.tenantId, ip: params.ip, maximum: rules.maxActiveHoldsPerIp, now });
-          sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler });
+          sweptIds = [...supersededIds, ...(await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler }))];
           const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
           createdId = created.id;
           await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: created.id, terms, transaction });
@@ -197,8 +197,8 @@ export class PlaceHoldService {
       // The quote was made from the row read before the lock: an edit in between would be priced with stale dates.
       if (locked.updatedAt.getTime() !== row.updatedAt.getTime()) throw new ReservationChangedMeanwhileError();
       const now = this.injectedNow();
-      await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
-      sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId, checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler });
+      const supersededIds = await makeRoomForHold({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum: rules.maxActiveHoldsPerContact, now, scheduler });
+      sweptIds = [...supersededIds, ...(await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId, checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler }))];
       const [updated] = await transaction.update(reservations).set({
         status: HOLD_STATUS.AWAITING_PAYMENT, holdExpiresAt: terms.holdExpiresAt, paymentTotalCents: terms.paymentTotalCents, depositCents: terms.depositCents,
         balanceCents: terms.balanceCents, balanceDueOn: terms.balanceDueOn, paymentMethod: terms.paymentMethod, securityDepositCents: terms.securityDepositCents,

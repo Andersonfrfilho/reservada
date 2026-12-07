@@ -74,7 +74,7 @@ const HAS_OPTIONS = [
 ];
 const RESERVATION_OPTIONS = [
   { id: 'any', label: 'Com reserva' },
-  { id: 'pending', label: 'Pré-reserva pendente' },
+  { id: 'pending', label: 'Reserva pendente' },
   { id: 'upcoming', label: 'Confirmada (futura)' },
   { id: 'staying_now', label: 'Hospedado agora' },
   { id: 'stayed', label: 'Já se hospedou' },

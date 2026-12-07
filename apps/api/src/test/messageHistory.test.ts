@@ -47,16 +47,16 @@ describe('send history', () => {
     expect(items.length).toBeGreaterThan(2);
     expect(JSON.stringify(items)).not.toContain('ana1@exemplo.test');
     expect(items.every((item) => item.channel !== 'inbox')).toBe(true);
-    const receipt = items.find((item) => item.templateLabel === 'E-mail: pré-reserva recebida');
+    const receipt = items.find((item) => item.templateLabel === 'E-mail: reserva recebida');
     expect(receipt).toMatchObject({ channel: 'email', status: 'sent', statusLabel: 'Capturado (teste)', isTestCapture: true, canResend: true, isResend: false });
     expect((await listOutbox()).some((mail) => mail.id === receipt?.capturedMailId)).toBe(true);
     expect((response.body['pagination'] as { total: number }).total).toBe(items.length);
   });
 
   test('searches by model name, filters by status and channel, and paginates on the server', async () => {
-    const byName = itemsOf(await list('?search=pr%C3%A9-reserva%20recebida'));
+    const byName = itemsOf(await list('?search=reserva%20recebida'));
     expect(byName.length).toBeGreaterThan(0);
-    expect(byName.every((item) => item.templateLabel.includes('pré-reserva recebida'))).toBe(true);
+    expect(byName.every((item) => item.templateLabel.includes('reserva recebida'))).toBe(true);
     expect(itemsOf(await list('?status=failed'))).toHaveLength(0);
     expect(itemsOf(await list('?channel=whatsapp'))).toHaveLength(0);
     expect(itemsOf(await list('?channel=email&status=sent')).length).toBeGreaterThan(0);
@@ -86,7 +86,7 @@ describe('send history', () => {
 describe('resend', () => {
   test('creates a new attempt linked to the original, with its own e-mail and an audit entry', async () => {
     const before = (await listOutbox()).length;
-    const original = itemsOf(await list()).find((item) => item.templateLabel === 'E-mail: pré-reserva recebida');
+    const original = itemsOf(await list()).find((item) => item.templateLabel === 'E-mail: reserva recebida');
     const response = await context.request({ method: 'POST', path: '/v1/message-history/resend', token: ownerToken, body: { ids: [original?.id] } });
     expect(response.status).toBe(200);
     expect(dataOf<{ resent: number; skipped: unknown[] }>(response.body)).toEqual({ resent: 1, skipped: [] });
@@ -101,7 +101,7 @@ describe('resend', () => {
   });
 
   test('a second resend is a second attempt and the account links are refused', async () => {
-    const original = itemsOf(await list()).find((item) => !item.isResend && item.templateLabel === 'E-mail: pré-reserva recebida');
+    const original = itemsOf(await list()).find((item) => !item.isResend && item.templateLabel === 'E-mail: reserva recebida');
     const again = await context.request({ method: 'POST', path: '/v1/message-history/resend', token: ownerToken, body: { ids: [original?.id] } });
     expect(dataOf<{ resent: number }>(again.body).resent).toBe(1);
     const account = itemsOf(await list()).find((item) => item.templateLabel === 'E-mail: confirmação de e-mail do hóspede');

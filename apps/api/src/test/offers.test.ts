@@ -690,7 +690,7 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
       await expect(convert(noCheckOut.id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     });
 
-    test('with paid pre-reservation off the old behavior stands: refused, nothing changes', async () => {
+    test('with paid reservation off the old behavior stands: refused, nothing changes', async () => {
       const { request } = await strictRequest();
       await setPrepaid(false);
       try {

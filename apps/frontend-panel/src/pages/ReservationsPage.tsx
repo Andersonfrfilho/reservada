@@ -101,7 +101,7 @@ export function ReservationsPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
+      <PageHeader title="Reservas" subtitle="Reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
       <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, empresa, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<><ExportMenu area="reservations" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} /><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button></>}>
         <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" emptyLabel="Ativas" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}

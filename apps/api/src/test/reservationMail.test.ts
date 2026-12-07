@@ -69,18 +69,18 @@ describe('mails around a reservation', () => {
     const receipt = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Recebemos seu pedido de reserva ${code}`));
     expect(receipt.html).toContain(code);
     expect(receipt.html).not.toContain('<b>souza');
-    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === markedSubject(`Nova pré-reserva para conferir · ${code}`));
+    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === markedSubject(`Nova reserva para conferir · ${code}`));
     expect(notice.html).toContain('&lt;b&gt;souza');
     expect(receipt.textBody).toContain(code);
     expect(receipt.textBody).not.toContain('<');
   });
 
-  test('the new pre-booking notice also reaches the front desk', async () => {
+  test('the new booking notice also reaches the front desk', async () => {
     const frontDeskEmail = 'recepcao-aviso@exemplo.test';
     const created = await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção Exemplo', email: frontDeskEmail, role: 'front_desk', password: 'recepcao-aviso-2026' } });
     expect(created.status).toBe(201);
     const { code } = await requestReservation();
-    const notice = await waitForMail((mail) => mail.toAddress === frontDeskEmail && mail.subject === markedSubject(`Nova pré-reserva para conferir · ${code}`));
+    const notice = await waitForMail((mail) => mail.toAddress === frontDeskEmail && mail.subject === markedSubject(`Nova reserva para conferir · ${code}`));
     expect(notice.html).toContain(code);
   });
 

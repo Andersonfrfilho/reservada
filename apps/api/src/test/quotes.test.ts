@@ -247,14 +247,14 @@ describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () =
     expect(close.boletoHoldExpiresAt).toBeNull();
   });
 
-  test('a company without paid pre-reservations gets no deposit, no hold and no payment method', async () => {
+  test('a company without paid reservations gets no deposit, no hold and no payment method', async () => {
     expect((await bookingRules({ isPrepaidBookingEnabled: false })).status).toBe(200);
     const result = await quoted();
     expect(result).toMatchObject({ depositCents: 0, balanceCents: PLAIN_TOTAL_CENTS, holdExpiresAt: null, paymentMethods: [] });
     expect((await bookingRules({ isPrepaidBookingEnabled: true, paymentPlan: 'deposit' })).status).toBe(200);
   });
 
-  test('willHold: true only for a priced lodging with paid pre-reservations on; the same rule holdOrRequest uses', async () => {
+  test('willHold: true only for a priced lodging with paid reservations on; the same rule holdOrRequest uses', async () => {
     expect(await quoted()).toMatchObject({ status: 'priced', willHold: true });
     const unpricedId = await createPackage({ tenant: tenantId, name: 'Chalé sem preço calculado' });
     const unpriced = await quoted({ packageId: unpricedId });

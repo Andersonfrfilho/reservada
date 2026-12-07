@@ -80,7 +80,7 @@ export function describeHistoryChanges(params: { readonly metadata: Record<strin
   const hold = params.metadata?.['hold'];
   if (typeof hold === 'object' && hold !== null && typeof (hold as { totalCents?: unknown }).totalCents === 'number' && typeof (hold as { depositCents?: unknown }).depositCents === 'number') {
     const { totalCents, depositCents } = hold as { totalCents: number; depositCents: number };
-    lines.push(depositCents >= totalCents ? `Pré-reserva paga: valor total ${formatCents(totalCents)}` : `Pré-reserva paga: sinal ${formatCents(depositCents)} de ${formatCents(totalCents)}`);
+    lines.push(depositCents >= totalCents ? `Reserva aguardando pagamento: valor total ${formatCents(totalCents)}` : `Reserva aguardando pagamento: sinal ${formatCents(depositCents)} de ${formatCents(totalCents)}`);
   }
   return lines;
 }

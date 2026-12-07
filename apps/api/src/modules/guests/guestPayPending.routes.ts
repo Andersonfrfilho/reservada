@@ -12,7 +12,7 @@ import { readLocalClock } from '@/shared/time/dates';
 
 const TAG = 'Pagamentos';
 const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
-const NOT_PAYABLE = 'Esta pré-reserva não pode mais ser paga por aqui: a data de entrada já chegou. Fale com a equipe.';
+const NOT_PAYABLE = 'Esta reserva não pode mais ser paga por aqui: a data de entrada já chegou. Fale com a equipe.';
 const bodySchema = z.object({ paymentMethod: z.enum(PAYMENT_METHODS).optional() });
 
 export type GuestPayPendingDependencies = {
@@ -30,7 +30,7 @@ export function buildGuestPayPendingRoutes(dependencies: GuestPayPendingDependen
   return [
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/start', auth: ROUTE_AUTH.PUBLIC, tag: TAG, bodySchema,
-      summary: 'Pagar uma pré-reserva ainda sem cobrança: vira reserva com prazo e gera o pagamento',
+      summary: 'Pagar uma reserva ainda sem cobrança: vira reserva com prazo e gera o pagamento',
       handler: async (context) => {
         const principal = await activeGuestOf(context);
         limiter.consume(`${context.ip}:${principal.guestId}`);

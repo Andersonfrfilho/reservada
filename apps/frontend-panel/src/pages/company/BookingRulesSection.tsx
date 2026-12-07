@@ -15,9 +15,9 @@ import { fieldErrorsOf, formatCentsAsReais, hoursToMinutes, MAXIMUM_HOLD_HOURS, 
 
 const GUEST_RULES_MAXIMUM = 2000;
 const HOLD_CHANNELS = [
-  { key: 'whatsapp', label: 'Prazo da pré-reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar quando pede pelo robô.' },
-  { key: 'site', label: 'Prazo da pré-reserva no site', hint: 'O mesmo, para pedidos feitos pelo site.' },
-  { key: 'panel', label: 'Prazo da pré-reserva no painel', hint: 'O mesmo, para pré-reservas criadas pela equipe.' },
+  { key: 'whatsapp', label: 'Prazo da reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar quando pede pelo robô.' },
+  { key: 'site', label: 'Prazo da reserva no site', hint: 'O mesmo, para pedidos feitos pelo site.' },
+  { key: 'panel', label: 'Prazo da reserva no painel', hint: 'O mesmo, para reservas criadas pela equipe.' },
 ] as const;
 
 function hoursUnit(value: number): string {
@@ -69,7 +69,7 @@ export function BookingRulesSection(): ReactNode {
   return (
     <section id="pagamento" className="card company-card" aria-labelledby="booking-rules-title">
       <h2 id="booking-rules-title">Regras de reserva e pagamento</h2>
-      <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
+      <p className="hint">Valem para a reserva aguardando pagamento: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
       <Toggle label="Cobrar online para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
       <Toggle label="Cobrar o valor total na reserva (sem sinal e sem saldo a cobrar depois)" isChecked={isFullPlan} onChange={(isFull) => change({ paymentPlan: isFull ? 'full' : 'deposit' })} />
       {isFullPlan ? <Toggle label="Mostrar no resumo do site a linha do pagamento e o prazo para pagar" isChecked={rules.isPaymentDetailInSummary} onChange={(isPaymentDetailInSummary) => change({ isPaymentDetailInSummary })} /> : null}
@@ -82,10 +82,10 @@ export function BookingRulesSection(): ReactNode {
             {errors[`holdMinutesByChannel.${channel.key}`] ? <small role="alert" className="field-error">{errors[`holdMinutesByChannel.${channel.key}`]}</small> : null}
           </div>
         ))}
-        <Stepper label="Pré-reservas ativas por contato" hint="Quantas o mesmo telefone pode manter ao mesmo tempo." value={rules.maxActiveHoldsPerContact} minimum={1} maximum={20}
-          unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
-        <Stepper label="Pré-reservas do site por conexão" hint="Quantas pré-reservas sem pagamento a mesma conexão de internet pode manter pelo site. Impede que alguém bloqueie a agenda usando vários telefones." value={rules.maxActiveHoldsPerIp} minimum={1} maximum={50}
-          unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerIp) => change({ maxActiveHoldsPerIp })} />
+        <Stepper label="Reservas ativas por contato" hint="Quantas reservas aguardando pagamento o mesmo contato mantém ao mesmo tempo. Ao passar disso, a mais antiga é invalidada e as datas voltam a ficar livres; ninguém é barrado." value={rules.maxActiveHoldsPerContact} minimum={1} maximum={20}
+          unit={(value) => pluralize(value, 'reserva', 'reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
+        <Stepper label="Reservas do site por conexão" hint="Quantas reservas sem pagamento a mesma conexão de internet pode manter pelo site. Impede que alguém bloqueie a agenda usando vários telefones." value={rules.maxActiveHoldsPerIp} minimum={1} maximum={50}
+          unit={(value) => pluralize(value, 'reserva', 'reservas')} onChange={(maxActiveHoldsPerIp) => change({ maxActiveHoldsPerIp })} />
         {isFullPlan ? null : <>
         <Stepper label="Sinal" hint="Parte do total paga para segurar a data. O pacote poderá ter um valor próprio." value={rules.depositPercent} minimum={1} maximum={100}
           unit={() => '% do total'} onChange={(depositPercent) => change({ depositPercent })} />
@@ -96,7 +96,7 @@ export function BookingRulesSection(): ReactNode {
         </>}
         <Stepper label="Cartão: antecedência mínima" hint="Com a entrada mais perto do que isso, só Pix (cartão pago em cima da hora é o mais contestado). 0 = cartão sempre." value={rules.cardMinDaysBeforeCheckIn} minimum={0} maximum={365}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(cardMinDaysBeforeCheckIn) => change({ cardMinDaysBeforeCheckIn })} />
-        <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
+        <Stepper label="Boleto: dias úteis extras" hint="Prazo da reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(boletoMinDaysBeforeCheckIn) => change({ boletoMinDaysBeforeCheckIn })} />

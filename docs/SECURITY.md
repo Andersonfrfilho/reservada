@@ -41,8 +41,8 @@ o que a encerra.
   formato do token agora é conferido por inteiro (`<segundos>.<64 hex>`). Teste: `paymentSecurityGuards.test.ts`.
 - **Limites persistentes:** pedido de reserva, status do pagamento, cupom (conferência, cotação e captação) contam em
   `rate_limit_buckets` (chave só como SHA-256, janela fixa alinhada ao relógio). Os demais limites seguem em memória.
-- **Agenda bloqueada sem pagar:** pré-reserva do site dura 60 min por padrão e cada conexão (IP) mantém no máximo
-  `bookingRules.maxActiveHoldsPerIp` (padrão 4) pré-reservas do site aguardando pagamento, além do limite por contato.
+- **Agenda bloqueada sem pagar:** reserva do site dura 60 min por padrão e cada conexão (IP) mantém no máximo
+  `bookingRules.maxActiveHoldsPerIp` (padrão 4) reservas do site aguardando pagamento, além do limite por contato.
 - **Captcha opcional:** Cloudflare Turnstile no formulário de reserva quando `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` existem.
   Token recusado = 400; Cloudflare fora do ar deixa passar (log + Sentry), porque o hóspede não pode perder a reserva por um terceiro.
 - **Sobra:** quem troca de IP (rede móvel, VPN) ainda consegue segurar datas por 60 min com vários telefones; o captcha ligado é a

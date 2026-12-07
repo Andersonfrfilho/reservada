@@ -1,6 +1,6 @@
 # E2E da spec 003 (T4.1)
 
-Roteiro único no navegador (Playwright, headless): simulador do painel -> pré-reserva -> painel confirma e responde ->
+Roteiro único no navegador (Playwright, headless): simulador do painel -> reserva -> painel confirma e responde ->
 hóspede cadastra, reserva logado e vê a reserva confirmada (contagem de dias, `.ics`, Como chegar). Confere o rodapé da
 Ada em cada tela e o console. Verificação por texto, DOM, console e rede; só 3 screenshots de prova no fim.
 

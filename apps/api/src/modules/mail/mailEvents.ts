@@ -116,7 +116,7 @@ export function staffBookingStatus(view: ReservationView): Record<string, string
       ...describeStaffHold({ hold: view.hold }),
     };
   }
-  return { staffHeading: 'Nova pré-reserva para conferir', staffIntro: `${view.guestName} pediu uma reserva. Confirme ou recuse no painel.`, statusLabel: 'Aguardando confirmação' };
+  return { staffHeading: 'Nova reserva para conferir', staffIntro: `${view.guestName} pediu uma reserva. Confirme ou recuse no painel.`, statusLabel: 'Aguardando confirmação' };
 }
 
 const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' } as const;

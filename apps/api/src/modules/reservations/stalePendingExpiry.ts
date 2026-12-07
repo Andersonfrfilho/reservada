@@ -32,7 +32,7 @@ export class StalePendingExpiry {
         cancelled += 1;
       }
     }
-    if (cancelled > 0) logger.info('stale pre-reservations cancelled', { count: cancelled });
+    if (cancelled > 0) logger.info('stale reservations cancelled', { count: cancelled });
     return cancelled;
   }
 }

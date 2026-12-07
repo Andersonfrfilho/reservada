@@ -55,8 +55,8 @@
     "sendRequest": "Enviar pedido"
   },
   "preReservation": {
-    "sent": "Prerreserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
-    "sentFor": "Prerreserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "sent": "Reserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "sentFor": "Reserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
     "held": "Fechas reservadas para ti hasta {deadline}. Seña de {deposit} (valor total: {total}). Cuando se pague la seña, la reserva queda garantizada; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
     "discountNotApplied": "El descuento no se aplicó a esta reserva.",
     "notSure": "Aún no lo sé",
@@ -66,8 +66,8 @@
     "title": "Reservar",
     "titleEvent": "Reservar la fecha del evento",
     "fallbackTitle": "Solicitud de reserva",
-    "intro": "Es una solicitud de prerreserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
-    "introPrepaid": "Es una solicitud de prerreserva: con el valor definido, las fechas quedan reservadas para ti hasta el plazo de pago. El estado aparece en tu Área del huésped.",
+    "intro": "Es una solicitud de reserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "introPrepaid": "Es una solicitud de reserva: con el valor definido, las fechas quedan reservadas para ti hasta el plazo de pago. El estado aparece en tu Área del huésped.",
     "introUndecided": "El valor y la forma de reserva aparecen en cuanto elijas las fechas. El estado aparece en tu Área del huésped.",
     "package": "Paquete",
     "eventDate": "Fecha del evento",
@@ -133,7 +133,7 @@
   "paymentWatch": {
     "paidTitle": "¡Pago confirmado!",
     "paidText": "Recibimos el pago de la seña y tu reserva está confirmada. Enviamos los detalles por e-mail y puedes seguir todo en Mi cuenta.",
-    "expiredText": "El plazo de esta prerreserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva.",
+    "expiredText": "El plazo de esta reserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva.",
     "paidTextFull": "Recibimos el pago y tu reserva está confirmada, sin saldo pendiente. Enviamos los detalles por correo y puedes seguirlo todo en Mi cuenta.",
     "clearingText": "Recibimos el aviso de tu pago y estamos confirmando la reserva. Puedes seguirla en Mi cuenta.",
     "paidBalance": "Saldo restante: {balance}.",

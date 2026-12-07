@@ -122,12 +122,12 @@ describe('web push for the staff panel', () => {
   test('a staff notice reaches the browser of whoever enabled it, and the inbox of everyone, with the link to the item', async () => {
     const owner = await register(ownerToken);
     pushRequests.length = 0;
-    await noticeOfStaff('Nova pré-reserva pelo site');
+    await noticeOfStaff('Nova reserva pelo site');
     await waitFor(() => pushRequests.some((entry) => entry.endpoint === owner.subscription.endpoint));
     expect(pushRequests.filter((entry) => entry.endpoint === owner.subscription.endpoint)).toHaveLength(1);
     expect(pushRequests.every((entry) => entry.endpoint === owner.subscription.endpoint)).toBe(true);
     for (const token of [ownerToken, frontDeskToken]) {
-      const notice = (await inboxOf(token)).find((entry) => entry.title === 'Nova pré-reserva pelo site');
+      const notice = (await inboxOf(token)).find((entry) => entry.title === 'Nova reserva pelo site');
       expect(notice?.payload.link).toBe('/reservas?q=PUSH1');
     }
   });

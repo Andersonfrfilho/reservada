@@ -149,7 +149,7 @@ describe('a company without a tested connection: the hold is exactly what it was
   });
 });
 
-describe('a company with a tested connection and paid pre-reservations', () => {
+describe('a company with a tested connection and paid reservations', () => {
   beforeAll(async () => { await connectStripe(); });
 
   test('Pix: the deposit charge is born with the hold; the response carries only what the guest needs to pay', async () => {
@@ -353,7 +353,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(lines.join('\n')).toContain('charge left to the retry job');
   });
 
-  test('a declined card keeps the pre-reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {
+  test('a declined card keeps the reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {
     const { reservationId } = await holdOf(await siteHold({ method: 'card' }));
     expect((await runChargeJob(reservationId)).status).toBe('done');
     await database.execute(sql`UPDATE payment.charges SET status = 'failed', status_reason = 'declined' WHERE reference = ${`reservation:${reservationId}`}`);

@@ -44,8 +44,8 @@ async function click(worker: ReturnType<typeof loadWorker>, url: string): Promis
 describe('panel service worker', () => {
   test('shows title and body, and the item link stays inside the panel', async () => {
     const worker = loadWorker();
-    await push(worker, { title: 'Nova pré-reserva pelo site', body: 'Maria · Chalé', data: { notificationId: 'n-1', url: '/reservas?q=AB12' } });
-    expect(worker.shown[0]?.title).toBe('Nova pré-reserva pelo site');
+    await push(worker, { title: 'Nova reserva pelo site', body: 'Maria · Chalé', data: { notificationId: 'n-1', url: '/reservas?q=AB12' } });
+    expect(worker.shown[0]?.title).toBe('Nova reserva pelo site');
     expect(worker.shown[0]?.options).toMatchObject({ body: 'Maria · Chalé', tag: 'n-1', data: { url: '/painel/reservas?q=AB12' } });
   });
 

@@ -6,11 +6,11 @@ export type NavGroupConfig = { readonly id: string; readonly label: string; read
 
 export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'operation', label: 'Operação', entries: [
-    { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
+    { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'reserva orçamento mesa hospedagem' },
     { to: '/pagamentos', label: 'Pagamentos', icon: 'download', permission: 'reservations:manage', keywords: 'cobrança pix cartão boleto caução estorno stripe avisos recebido conversão' },
     { to: '/contas-a-pagar', label: 'Contas a pagar', icon: 'out', permission: 'company:manage', keywords: 'despesas boleto fornecedor vencimento aluguel energia financeiro' },
     { to: '/resultado', label: 'Resultado', icon: 'activity', permission: 'company:manage', keywords: 'lucro receita despesas margem financeiro relatório' },
-    { to: '/agenda', label: 'Agenda', icon: 'calendar', permission: 'reservations:manage', keywords: 'unidades dias grade ocupação pré-reserva bloqueio feriado portal' },
+    { to: '/agenda', label: 'Agenda', icon: 'calendar', permission: 'reservations:manage', keywords: 'unidades dias grade ocupação reserva bloqueio feriado portal' },
     { to: '/visitas', label: 'Visitas', icon: 'calendar', permission: 'reservations:manage', keywords: 'visita espaço eventos disponibilidade casamento' },
     { to: '/calendario', label: 'Calendário e temporadas', icon: 'calendar', permission: 'catalog:manage', keywords: 'temporada verão férias folga feriado bloqueio datas' },
     { to: '/sugestoes', label: 'Sugestões por perfil', icon: 'sparkles', permission: 'settings:manage', keywords: 'ofertas regras aniversário opcional cupom perfil' },

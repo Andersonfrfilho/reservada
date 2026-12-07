@@ -27,7 +27,7 @@ describe('estimateMessageKey', () => {
   });
 });
 
-describe('holdOutcomeOf and the pre-reservation intro', () => {
+describe('holdOutcomeOf and the reservation intro', () => {
   test('a site that is not prepaid keeps the team-confirms copy, quote or not', () => {
     expect(holdOutcomeOf({ isPrepaidSite: false, quote: undefined })).toBe('request');
     expect(holdOutcomeOf({ isPrepaidSite: false, quote: PRICED })).toBe('request');

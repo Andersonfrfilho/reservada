@@ -18,6 +18,7 @@ import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
 import { BOOKING_STAFF_ROLES, describeReservationDates, type MailService } from './mail.service';
+import { describeStaffHold } from './mailPaymentDetails';
 import { mailTextsOf, type MailCancelledStatus } from './mailText';
 
 const logger = createLogger('mail-events');
@@ -50,7 +51,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (view.channel === 'panel') return;
     await mail.sendStaffMail({
       tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
-      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view) },
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view), ...staffBookingStatus(view) },
     });
   };
   const previousOnOrderCreated = params.advanceOrdersService.onCreated;
@@ -102,6 +103,20 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
       extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
     });
   }
+}
+
+// A paid booking confirms by itself when the payment clears; only a request without payment (`pending`) waits for the team to confirm or refuse.
+export function staffBookingStatus(view: ReservationView): Record<string, string> {
+  if (view.status === 'awaiting_payment' && view.hold) {
+    return {
+      staffHeading: 'Nova reserva aguardando pagamento',
+      staffIntro: `${view.guestName} fez uma reserva. As datas ficam seguras até o prazo e ela se confirma sozinha quando o pagamento cair. Não precisa fazer nada agora.`,
+      statusLabel: 'Aguardando pagamento',
+      estimateText: '',
+      ...describeStaffHold({ hold: view.hold }),
+    };
+  }
+  return { staffHeading: 'Nova pré-reserva para conferir', staffIntro: `${view.guestName} pediu uma reserva. Confirme ou recuse no painel.`, statusLabel: 'Aguardando confirmação' };
 }
 
 const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' } as const;

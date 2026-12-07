@@ -220,6 +220,8 @@ function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Re
   if (values['orderItemsText']) rows.push({ icon: '🍽️', label: summary.dishes, value: values['orderItemsText'] });
   if (values['orderTotalText']) rows.push({ icon: '💰', label: summary.total, value: values['orderTotalText'] });
   if (params.kind === 'staff' && values['addons']) rows.push({ icon: '🎉', label: summary.addons, value: values['addons'] });
+  if (params.kind === 'staff' && values['holdTotalText']) rows.push({ icon: '💰', label: 'Valor total', value: values['holdTotalText'] });
+  if (params.kind === 'staff' && values['paymentMethodText']) rows.push({ icon: '💳', label: 'Forma de pagamento', value: values['paymentMethodText'], detail: values['payUntilText'] ? summary.payUntil.replace('{date}', values['payUntilText']) : undefined });
   if (params.kind === 'staff' && values['estimateText']) rows.push({ icon: '💰', label: summary.estimate, value: values['estimateText'] });
   if (params.kind === 'staff' && values['channelLabel']) rows.push({ icon: '📲', label: summary.channel, value: values['channelLabel'] });
   if (params.kind === 'staff' && values['guestNotes']) rows.push({ icon: '📝', label: summary.notes, value: values['guestNotes'] });

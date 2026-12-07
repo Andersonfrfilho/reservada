@@ -103,8 +103,8 @@ export class ChargeNotCancellableError extends DomainError {
 }
 
 export class PaymentAlreadyReceivedError extends DomainError {
-  constructor() {
-    super({ code: ERROR_CODES.PAYMENT_ALREADY_RECEIVED, message: 'Já recebemos o pagamento desta reserva: não dá mais para trocar a forma de pagamento.', status: 409 });
+  constructor(message = 'Já recebemos o pagamento desta reserva: não dá mais para trocar a forma de pagamento.') {
+    super({ code: ERROR_CODES.PAYMENT_ALREADY_RECEIVED, message, status: 409 });
   }
 }
 

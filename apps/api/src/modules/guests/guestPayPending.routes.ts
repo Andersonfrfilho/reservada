@@ -16,7 +16,7 @@ const NOT_PAYABLE = 'Esta reserva não pode mais ser paga por aqui: a data de en
 const bodySchema = z.object({ paymentMethod: z.enum(PAYMENT_METHODS).optional() });
 
 export type GuestPayPendingDependencies = {
-  readonly reservationsService: Pick<ReservationsService, 'listForGuest'>;
+  readonly reservationsService: Pick<ReservationsService, 'listForGuest' | 'cancelUnpaidByGuest' | 'publish'>;
   readonly placeHold: Pick<PlaceHoldService, 'convertToHold'>;
   readonly tenantsService: Pick<TenantsService, 'findById'>;
   readonly activeGuestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
@@ -44,6 +44,22 @@ export function buildGuestPayPendingRoutes(dependencies: GuestPayPendingDependen
           tenantId: principal.tenantId, actorId: principal.guestId, actorKind: 'guest', ip: context.ip, reservationId: row.id, paymentMethod: context.body.paymentMethod,
         });
         return { data: { code: view.code, status: view.status } };
+      },
+    }),
+    // "Cancelar" on a reservation that is still waiting for payment (or a plain request): nothing was paid, so the guest closes it alone. Money on it (paid, held, reversed) = 409,
+    // and the guest is told to talk to the team. Idempotent: a reservation that already closed answers with its status and nothing changes.
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/cancel', auth: ROUTE_AUTH.PUBLIC, tag: TAG,
+      summary: 'Cancelar uma reserva ainda sem pagamento',
+      handler: async (context) => {
+        const principal = await activeGuestOf(context);
+        limiter.consume(`${context.ip}:${principal.guestId}`);
+        const rows = await reservationsService.listForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
+        const row = rows.find((candidate) => candidate.code === (context.params['code'] ?? ''));
+        if (!row) throw new NotFoundError('Reserva');
+        const outcome = await reservationsService.cancelUnpaidByGuest({ tenantId: principal.tenantId, reservationId: row.id, guestAccountId: principal.guestId, ip: context.ip });
+        if (outcome.changed) reservationsService.publish({ tenantId: principal.tenantId, reservationId: row.id });
+        return { data: { code: row.code, status: outcome.changed ? 'cancelled' : row.status } };
       },
     }),
   ];

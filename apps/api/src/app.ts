@@ -81,7 +81,7 @@ import { PaymentSummaryService } from '@/modules/payments/paymentSummary.service
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
-import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import { buildChargeReference, ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { createSavedCardVault } from '@/modules/payments/cardPayment/savedCardVault';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
@@ -168,7 +168,8 @@ import { createChannelSyncWorker, type ChannelSyncWorker } from '@/modules/chann
 import { buildChannelWebhookRoutes } from '@/modules/channels/channelWebhook.routes';
 import { describeChargePurpose, describeDay, describePriceFrom } from '@/modules/mail/mailText';
 import { describeReceivedPayment } from '@/modules/mail/mailPaymentDetails';
-import { RESERVATION_CHARGE_PURPOSE } from '@/modules/payments/reservationCharge.constant';
+import { HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_PURPOSE } from '@/modules/payments/reservationCharge.constant';
+import { CHARGE_STATUS } from '@adatechnology/payment-contracts';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
@@ -543,6 +544,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       if (failure) throw failure.reason;
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+    countApprovedStayCharges: async ({ tenantId, reservationId }) => (await chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }))
+      .filter((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.APPROVED).length,
     notifyGuestOfPayment: async ({ tenantId, reservationId, charge }) => {
       const row = await reservationsService.findRow({ tenantId, reservationId });
       await mail.sendGuestReservationMail({

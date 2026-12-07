@@ -51,6 +51,8 @@ type Dependencies = {
   readonly scheduleBalance: (params: { readonly tenantId: string; readonly reservationId: string }) => Promise<void>;
   // The guest's "payment received" e-mail (amount paid, balance left and its due date); deduped per charge, so a repeated notice sends nothing new.
   readonly notifyGuestOfPayment?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
+  // How many stay charges (deposit or full) of the reservation are approved right now; two or more means the guest paid twice and the team must refund one.
+  readonly countApprovedStayCharges?: ((params: { readonly tenantId: string; readonly reservationId: string }) => Promise<number>) | undefined;
   // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
   readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
@@ -90,7 +92,15 @@ export class PaymentSettlementService {
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
     if (PAID_OUTCOMES.has(outcome)) await this.tellGuestOfPayment({ tenantId, reservationId, charge });
     await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
+    await this.warnOfDuplicatePayment({ tenantId, reservationId, chargeId: charge.id, code: row.code });
     return outcome;
+  }
+
+  // Money received twice for the same stay (an old charge paid in the instant it was swapped, or a second boleto): the reservation is already settled, so the team is told to refund the extra one.
+  private async warnOfDuplicatePayment(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string; readonly code: string }): Promise<void> {
+    const count = await this.dependencies.countApprovedStayCharges?.({ tenantId: params.tenantId, reservationId: params.reservationId });
+    if (count === undefined || count < 2) return;
+    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantId, kind: PAYMENT_NOTICE_KIND.DUPLICATE_PAYMENT, reservationCode: params.code, dedupeId: params.chargeId }));
   }
 
   // A refund or a chargeback is already on the charge's status (the module records it): the reservation history keeps it, the team is told so it can look at the reservation,

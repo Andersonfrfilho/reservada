@@ -326,6 +326,27 @@ describe('concurrency and limits', () => {
     }
   });
 
+  test('a new hold for the same dates replaces the contact\'s other unpaid holds for those dates, and keeps the ones for other dates', async () => {
+    const packageId = await createPackage({ name: 'Chalé mesmas datas' });
+    const otherPackageId = await createPackage({ name: 'Chalé mesmas datas 2' });
+    const phone = '0099977200';
+    const sameDates = await placeHold(holdParams({ packageId, checkIn: '2031-03-03', checkOut: '2031-03-05', phone }));
+    const otherDates = await placeHold(holdParams({ packageId, checkIn: '2031-03-10', checkOut: '2031-03-12', phone }));
+    const retry = await placeHold(holdParams({ packageId: otherPackageId, checkIn: '2031-03-03', checkOut: '2031-03-05', phone }));
+    expect(retry.isHold).toBe(true);
+    expect((await rowOf(sameDates.reservation.id))?.status).toBe('expired');
+    expect((await rowOf(otherDates.reservation.id))?.status).toBe('awaiting_payment');
+    expect((await rowOf(retry.reservation.id))?.status).toBe('awaiting_payment');
+  });
+
+  test('another contact\'s hold for the same dates is never replaced', async () => {
+    const packageId = await createPackage({ name: 'Chalé outro contato' });
+    const otherPackageId = await createPackage({ name: 'Chalé outro contato 2' });
+    const first = await placeHold(holdParams({ packageId, checkIn: '2031-04-07', checkOut: '2031-04-09', phone: '0099977201' }));
+    await placeHold(holdParams({ packageId: otherPackageId, checkIn: '2031-04-07', checkOut: '2031-04-09', phone: '0099977202' }));
+    expect((await rowOf(first.reservation.id))?.status).toBe('awaiting_payment');
+  });
+
   test('the limit is the company setting', async () => {
     await enablePrepaid({ maxActiveHoldsPerContact: 1 });
     try {

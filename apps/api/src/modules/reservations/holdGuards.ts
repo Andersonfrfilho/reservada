@@ -82,6 +82,8 @@ export async function expireCollidingHolds(params: {
 export async function makeRoomForHold(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string; readonly email: string | null | undefined; readonly maximum: number; readonly now: Date | undefined;
   readonly scheduler: ReservationJobScheduler | undefined;
+  // The dates of the new hold: the contact's other unpaid holds for exactly these dates are replaced by it (the guest changed their mind or retried), whatever the limit.
+  readonly checkIn?: string | undefined; readonly checkOut?: string | null | undefined; readonly exceptReservationId?: string | undefined;
 }): Promise<string[]> {
   const { executor } = params;
   const phone = contactPhoneOf(params.phone);
@@ -91,12 +93,18 @@ export async function makeRoomForHold(params: {
   const sameContact = email
     ? or(eq(canonicalPhoneSql(reservations.guestPhone), phone), eq(sql`lower(${reservations.guestEmail})`, email))
     : eq(canonicalPhoneSql(reservations.guestPhone), phone);
-  const open = await executor.select({ id: reservations.id }).from(reservations).where(and(
-    eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, referenceInstant(params.now)), sameContact,
-  )).orderBy(asc(reservations.createdAt)).for('update');
-  const surplus = open.length - (params.maximum - 1);
-  if (surplus <= 0) return [];
-  const ids = open.slice(0, surplus).map((row) => row.id);
+  // A reservation with money on it (paid or authorized, the payment notice not applied yet) is never invalidated.
+  const hasMoney = sql`EXISTS (SELECT 1 FROM payment.charges c WHERE c.tenant_key = ${params.tenantId} AND c.reference = 'reservation:' || ${reservations.id}::text AND c.status IN ('approved', 'authorized'))`;
+  const open = await executor.select({ id: reservations.id, checkIn: reservations.checkIn, checkOut: reservations.checkOut }).from(reservations).where(and(
+    eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, referenceInstant(params.now)), sameContact, sql`NOT ${hasMoney}`,
+    ...(params.exceptReservationId ? [sql`${reservations.id} <> ${params.exceptReservationId}`] : []),
+  )).orderBy(asc(reservations.createdAt)).for('update', { of: reservations });
+  const isSameDates = (row: { readonly checkIn: string; readonly checkOut: string | null }): boolean => params.checkIn !== undefined && row.checkIn === params.checkIn && (row.checkOut ?? null) === (params.checkOut ?? null);
+  const replaced = open.filter(isSameDates);
+  const others = open.filter((row) => !isSameDates(row));
+  const surplus = others.length - (params.maximum - 1);
+  const ids = [...replaced, ...(surplus > 0 ? others.slice(0, surplus) : [])].map((row) => row.id);
+  if (ids.length === 0) return [];
   const invalidated = await executor.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() })
     .where(and(inArray(reservations.id, ids), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT))).returning({ id: reservations.id });
   for (const { id } of invalidated) {

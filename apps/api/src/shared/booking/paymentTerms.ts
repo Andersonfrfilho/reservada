@@ -111,3 +111,17 @@ export function boletoHoldExpiresAt(params: {
   const deadline = new Date(`${lastDay}${END_OF_BUSINESS_DAY}`).getTime();
   return new Date(params.checkIn ? Math.min(deadline, paymentCutoffOf(params.checkIn).getTime()) : deadline).toISOString();
 }
+
+// A boleto paid on its last day clears 1 to 3 business days later: it is only offered when that clearing still ends before the check-in day, so the dates are never
+// given to a payment that cannot settle in time. `calendar` is the company's (its holidays are not business days).
+export const BOLETO_CLEARING_BUSINESS_DAYS = 3;
+const BUSINESS_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
+// The business day (UTC-3) an instant falls on.
+export function localDayOf(instant: string): string {
+  return new Date(new Date(instant).getTime() - BUSINESS_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+export function boletoClearsBeforeCheckIn(params: { readonly holdExpiresAt: string; readonly checkIn: string; readonly calendar: Pick<HolidayCalendar, 'addBusinessDays'> }): boolean {
+  const lastPayDay = localDayOf(params.holdExpiresAt);
+  const clearedOn = params.calendar.addBusinessDays({ date: lastPayDay, days: BOLETO_CLEARING_BUSINESS_DAYS });
+  return clearedOn <= params.checkIn;
+}

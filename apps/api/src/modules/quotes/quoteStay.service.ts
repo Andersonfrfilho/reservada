@@ -10,7 +10,7 @@ import { preparePackageBooking } from '@/modules/reservations/reservationPackage
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
-import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD } from '@/shared/booking/paymentTerms';
+import { boletoClearsBeforeCheckIn, boletoHoldExpiresAt, buildPaymentTerms, localDayOf, PAYMENT_METHOD } from '@/shared/booking/paymentTerms';
 import { isPublicChannel } from '@/shared/booking/publicChannel';
 import { securityDepositRequirementOf } from '@/shared/booking/securityDeposit';
 import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
@@ -19,7 +19,7 @@ import { ValidationError } from '@/shared/errors/AppError';
 import { normalizePhone } from '@/shared/text/formatters';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
-import { BALANCE_CALENDAR_LOOKBACK_DAYS, BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
+import { BALANCE_CALENDAR_LOOKBACK_DAYS, BOLETO_ASSUMED_DUE_DAYS, BOLETO_CLEARING_LOOKAHEAD_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
 import { describeCouponBeatsOfferReason, describeNightReasons, describeOfferBeatsCouponReason, describeOfferReason, describePaymentReasons } from './quoteReasons';
 import type { QuoteCoupon, QuoteOffer, QuoteStayParams, StayQuote } from './quoteStay.types';
 
@@ -70,9 +70,12 @@ export class QuoteService {
     const { offer, coupon } = discounts;
     const totalCents = listPriceCents - discounts.discountCents;
     const calendar = rules.isPrepaidBookingEnabled ? await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: shiftIsoDate(prepared.checkIn, -BALANCE_CALENDAR_LOOKBACK_DAYS), to: prepared.checkIn }) : undefined;
-    const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel, calendar });
-    const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
-    const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, checkIn: prepared.checkIn, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
+    const baseTerms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel, calendar });
+    const boletoHold = baseTerms.paymentMethods.includes(PAYMENT_METHOD.BOLETO)
+      ? await this.boletoHold({ tenantId: params.tenantId, today, checkIn: prepared.checkIn, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
+    // Too close to the check-in for a boleto to clear (1 to 3 business days after payment): only Pix and card are offered.
+    const terms = boletoHold !== null ? baseTerms : { ...baseTerms, paymentMethods: baseTerms.paymentMethods.filter((method) => method !== PAYMENT_METHOD.BOLETO) };
+    const hasBoleto = boletoHold !== null;
     return {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
@@ -85,10 +88,15 @@ export class QuoteService {
     };
   }
 
-  private async boletoHold(params: { readonly tenantId: string; readonly today: string; readonly checkIn: string; readonly extraBusinessDays: number }): Promise<string> {
+  // Null when a boleto paid on the last day could not clear before the check-in.
+  private async boletoHold(params: { readonly tenantId: string; readonly today: string; readonly checkIn: string; readonly extraBusinessDays: number }): Promise<string | null> {
     const dueOn = shiftIsoDate(params.today, BOLETO_ASSUMED_DUE_DAYS);
     const calendar = await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: params.today, to: dueOn });
-    return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar, checkIn: params.checkIn });
+    const holdExpiresAt = boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar, checkIn: params.checkIn });
+    // The clearing days come after the last day to pay: a short window of the calendar, never the whole way to a faraway check-in.
+    const lastPayDay = localDayOf(holdExpiresAt);
+    const clearingCalendar = await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: shiftIsoDate(lastPayDay, -1), to: shiftIsoDate(lastPayDay, BOLETO_CLEARING_LOOKAHEAD_DAYS) });
+    return boletoClearsBeforeCheckIn({ holdExpiresAt, checkIn: params.checkIn, calendar: clearingCalendar }) ? holdExpiresAt : null;
   }
 
   // What a request that does not become a hold stores (`CampaignSiteService.resolveLegacyDiscount`, shared with the creation): the typed coupon, or else the

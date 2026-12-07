@@ -99,7 +99,7 @@ export function buildChannelBookingNotice(event: {
   return { ...base, title: `Nova reserva de ${event.portal}`, message: `${event.period}${event.packageName ? ` · ${event.packageName}` : ''}`, link: PANEL_LINK.RESERVATION(event.portalCode ?? ''), dedupeKey: `channel:new:${event.dedupeId}` };
 }
 
-export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', SECURITY_DEPOSIT_TERM_ACCEPTED: 'security_deposit_term_accepted' } as const;
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', DUPLICATE_PAYMENT: 'duplicate_payment', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', SECURITY_DEPOSIT_TERM_ACCEPTED: 'security_deposit_term_accepted' } as const;
 export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
 
 const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
@@ -113,6 +113,7 @@ const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: 
   cleared_on_closed: { title: 'Dinheiro compensado numa reserva encerrada', message: 'O dinheiro compensou, mas a reserva está cancelada, recusada ou ainda é só um pedido, e nada mudou nela. Avalie o estorno do valor.' },
   unconfirmed: { title: 'Aviso de pagamento não confirmado na Stripe', message: 'Chegou um aviso de pagamento que a Stripe não confirma, e a reserva não foi confirmada. Se o pagamento existe, o sistema tenta de novo; se não, confira a Stripe antes de agir.' },
   unconfirmed_change: { title: 'Aviso de estorno ou falha não confirmado na Stripe', message: 'Chegou um aviso de estorno, contestação ou falha que a Stripe não confirma, e a cobrança foi mantida como estava. Se o aviso é verdadeiro, o sistema tenta de novo; se não, confira a Stripe antes de agir.' },
+  duplicate_payment: { title: 'Pagamento em duplicidade', message: 'A reserva recebeu mais de um pagamento aprovado do sinal ou do valor total. Abra a reserva e estorne o pagamento a mais.' },
   balance_paid: { title: 'Saldo recebido', message: 'O hóspede pagou o saldo da reserva.' },
   security_deposit_paid: { title: 'Caução recebida', message: 'O hóspede pagou a caução da reserva. Ela é devolvida depois da saída pelo estorno, com aprovação de outra pessoa.' },
   security_deposit_term_accepted: { title: 'Termo de caução aceito', message: 'O hóspede aceitou o termo de caução e a cobrança da caução foi pedida.' },

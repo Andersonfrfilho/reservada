@@ -137,7 +137,7 @@ export class ReservationsService {
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
     // A person who cancelled as many paid reservations as the company allows this year waits for the team (the panel's own bookings and quote requests are never held back).
-    if (this.bookingGate && params.createdByStaffId === undefined && params.requestType !== 'quote' && params.channel !== 'panel') {
+    if (this.bookingGate && params.createdByStaffId === undefined && params.requestType !== 'quote' && params.channel !== 'panel' && params.input.kind !== 'restaurant') {
       await this.bookingGate({ tenantId: params.tenantId, person: { phone: params.input.guestPhone, email: params.input.guestEmail, guestAccountId: params.guestAccountId }, contact: '' });
     }
     const party = resolveParty(params.input);

@@ -96,7 +96,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode, contact: { phone: values.guestPhone.replace(/\D/g, ''), email: values.guestEmail.trim() } }),
   } satisfies StayQuoteBody) : undefined);
   const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
-  form.setOfferedPaymentMethods(offeredPaymentMethods({ quote, isBoletoAllowed: guest === undefined }));
+  form.setOfferedPaymentMethods(offeredPaymentMethods({ quote, isBoletoAllowed: true }));
   // A code the quote refused for this contact (already used, out of date) is not sent: the booking goes ahead at the full price the summary shows.
   const isCouponRefused = quote?.status === 'priced' && quote.coupon?.status === 'invalid';
   form.setAppliedCouponCode(quotedCouponCode !== '' && !isCouponRefused ? quotedCouponCode : '');
@@ -178,7 +178,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
         <div className="checkout-body">
           <div className="checkout-stage">
             {form.confirmationCode !== undefined ? (
-              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} payment={form.confirmationPayment} statusToken={form.confirmationStatusToken} isDiscountMissing={isDiscountMissingFromHold({ quote, hold: form.confirmationHold })} onClose={onClose} />
+              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} payment={form.confirmationPayment} statusToken={form.confirmationStatusToken} isGuestSignedIn={guest !== undefined} isDiscountMissing={isDiscountMissingFromHold({ quote, hold: form.confirmationHold })} onClose={onClose} />
             ) : (
               <>
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>
@@ -245,7 +245,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} isBoletoAllowed={guest === undefined} onRemoveCoupon={removeCoupon} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isPayingInFull={values.payInFull} onPayInFullChange={(isFull) => form.setField('payInFull', isFull)} paymentMethod={values.paymentMethod === '' ? undefined : values.paymentMethod} onPaymentMethodChange={(method) => form.setField('paymentMethod', method)} onRemoveCoupon={removeCoupon} />
                   <CaptchaField />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { formatCurrencyCents } from '../../i18n/formatters';
@@ -11,16 +11,22 @@ import { journeyInputOfPayment } from '../../lib/reservationJourney';
 import type { GuestPayment, ReservationHold } from '../../api/types';
 import { usePaymentWatch } from '../../hooks/usePaymentWatch';
 import { Icon } from './Icon';
+import { BoletoCpfForm } from './BoletoCpfForm';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
+import { paymentStepOf } from '../paymentStep';
 import { ReservationJourney } from './ReservationJourney';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
-type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly statusToken?: string | undefined; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
+type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly statusToken?: string | undefined; readonly isGuestSignedIn?: boolean; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
 
 // The payments component (and its styles) is fetched only when a company that charges its holds sends a payment.
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
 
-export function PreReservationSuccess({ code, title, hold, payment, statusToken, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
+export function PreReservationSuccess({ code, title, hold, payment, statusToken, isGuestSignedIn = false, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
+  // A signed-in guest has no CPF on the form: a boleto the hold could not issue is asked for here (CPF and address, never stored) and issued through the guest's own route.
+  const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
+  const shownPayment = issuedPayment ?? payment;
+  const isBoletoAsked = isGuestSignedIn && paymentStepOf(shownPayment, hold?.paymentMethod).kind === 'boletoLater';
   const timeZone = useCompanyTimeZone();
   const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
   const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
@@ -41,7 +47,8 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       </svg>}
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
-      {payment !== undefined && watch === 'waiting' && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
+      {isBoletoAsked && watch === 'waiting' && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
+      {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={shownPayment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>

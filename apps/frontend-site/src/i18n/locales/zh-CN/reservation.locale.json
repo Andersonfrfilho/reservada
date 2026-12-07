@@ -4,7 +4,38 @@
   },
   "packageSummary": {
     "estimate": "预估 [[total]]{option}，最终金额由团队确认",
-    "estimateWithDiscount": "预估 [[total]]{option}，享 {percent}% 折扣后 [[discounted]]，最终金额由团队确认"
+    "estimateWithDiscount": "预估{option}：原价 [[total]]，现价 [[discounted]]（{label}），最终金额由团队确认",
+    "priceFirm": "费用{option}：[[discounted]]。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "priceFirmWithDiscountPerPerson": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}，每人限用一次；在发送后的下一个页面确认）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "byOffer": "优惠 {name}",
+    "byCoupon": "优惠码 {code}",
+    "table": {
+      "period": "时段",
+      "guests": "住客",
+      "adults": "{n} 位成人",
+      "children": "{n} 位儿童",
+      "discount": "优惠（{label}）",
+      "total": "合计",
+      "deposit": "现付定金",
+      "balance": "剩余尾款",
+      "noteHeld": "日期将保留至付款截止时间。",
+      "noteCoupon": "优惠将在发送后的下一个页面确认（每人限用一次）。",
+      "noteEstimate": "最终金额由团队确认。",
+      "payChoiceLegend": "现在如何支付？",
+      "payDeposit": "支付定金（{amount}）",
+      "payFull": "全额支付（{amount}）",
+      "balanceDue": "剩余尾款 · {date} 到期",
+      "payBy": "支付截止时间",
+      "noteFull": "现在全额支付，无需再付尾款。",
+      "paidNow": "现在支付总额",
+      "methodLegend": "支付方式",
+      "method": {
+        "pix": "Pix",
+        "card": "信用卡",
+        "boleto": "Boleto 银行单"
+      }
+    },
+    "noPaymentReason": "该套餐在这些日期没有可计算的价格，因此无法在线支付：提交申请后，团队会发送价格和付款链接。"
   },
   "common": {
     "close": "关闭",
@@ -12,6 +43,7 @@
     "code": "编号",
     "trackInAccount": "在“我的账户”中查看",
     "done": "完成",
+    "payLater": "稍后支付",
     "dates": "日期",
     "name": "姓名",
     "phone": "电话",
@@ -25,6 +57,8 @@
   "preReservation": {
     "sent": "预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
     "sentFor": "{title} 的预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
+    "held": "日期已为您保留至 {deadline}。定金 {deposit}（总价：{total}）。定金付清后预订即告确认；逾期未付款，日期将重新开放。",
+    "discountNotApplied": "折扣未适用于本次预订。",
     "notSure": "暂未确定",
     "choosePackage": "请选择套餐",
     "groupLodging": "住宿",
@@ -33,11 +67,16 @@
     "titleEvent": "预订活动日期",
     "fallbackTitle": "预订申请",
     "intro": "这是预订申请：团队确认日期和金额后，状态会显示在您的“住客专区”。此处无需付款。",
+    "introPrepaid": "这是预订申请：费用确定后，日期将为您保留至付款截止时间。状态会显示在您的“住客专区”。",
+    "introUndecided": "选择日期后，将显示费用和预订方式。状态会显示在您的“住客专区”。",
     "package": "套餐",
     "eventDate": "活动日期",
     "option": "选项",
     "bringingPet": "我会带宠物",
-    "cpfHint": "用于查看预订进度（CPF 为巴西税号）"
+    "cpfHint": "用于查看预订进度（CPF 为巴西税号）",
+    "reserveAndPay": "预订并支付",
+    "heldFull": "日期已为您保留至 {deadline}。全额支付 {total}。付清后预订即告确认，无需再付尾款；逾期未付款，日期将重新开放。",
+    "generatingPayment": "正在生成支付…"
   },
   "quote": {
     "title": "申请报价",
@@ -90,5 +129,14 @@
     "morePeople": "增加人数",
     "minimumAge": "其中一道菜仅限 {age} 岁以上的客人：我们需要核对年龄。",
     "total": "合计"
+  },
+  "paymentWatch": {
+    "paidTitle": "付款已确认！",
+    "paidText": "我们已收到定金，您的预订已确认。详情已通过邮件发送，您可在“我的账户”中查看。",
+    "expiredText": "此预订已过期或已关闭。如仍需这些日期，请重新预订。",
+    "paidTextFull": "我们已收到付款，您的预订已确认，无需再付余款。详情已通过电子邮件发送，您可在“我的账户”中查看。",
+    "clearingText": "我们已收到付款通知，正在确认预订。您可在“我的账户”中查看进度。",
+    "paidBalance": "剩余余款：{balance}。",
+    "paidBalanceDue": "剩余余款 {balance}，到期日 {date}。"
   }
 }

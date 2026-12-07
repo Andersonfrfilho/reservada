@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "My account — {siteName}",
+    "reserveAgainShort": "Back to website",
     "backToSite": "Back to the {siteName} website",
     "logout": "Sign out",
     "checkingSession": "Checking your session…",
@@ -92,7 +93,10 @@
     "repeat": "Repeat the password",
     "mismatch": "The two passwords must match.",
     "done": "Password changed. Sign in with your new password.",
-    "save": "Save new password"
+    "save": "Save new password",
+    "createHeading": "Create your password",
+    "createSave": "Create password",
+    "createDone": "Password created. Sign in with your e-mail or phone and the new password."
   },
   "activation": {
     "emailSent": "We sent a link to your email. If you cannot find it, check your spam folder too.",
@@ -168,6 +172,38 @@
     "blockedLimit": "You have used all the changes for this reservation. Please talk to our team.",
     "blockedTooLateWithDate": "The deadline to change has passed (it was until {date}). Please talk to our team.",
     "blockedTooLate": "The deadline to change has passed. Please talk to our team.",
-    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team."
+    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team.",
+    "blockedPriceFixed": "The price of this reservation is already agreed and changes with the dates. To change the dates, please talk to our team."
+  },
+  "postSaleOptOut": {
+    "docTitle": "Stop messages — {siteName}",
+    "heading": "Stop receiving messages",
+    "intro": "Once you confirm, this number will no longer receive the automatic messages before and after your stay (reminders, welcome, review request and offers). Notices about your booking and chats with the team continue.",
+    "confirm": "Confirm",
+    "working": "Saving…",
+    "done": "Done. You will no longer receive these messages.",
+    "invalidLink": "This link is no longer valid. Contact the team if you want to stop receiving these messages.",
+    "backToSite": "Back to the website"
+  },
+  "newLink": {
+    "title": "Get a new link",
+    "lead": "This link no longer works: it expires and can be used only once. Enter your e-mail or phone and we will send a new one to your account e-mail.",
+    "identifier": "E-mail or phone",
+    "submit": "Get a new link",
+    "sent": "If there is an account with these details and an e-mail on it, the new link arrives in a few minutes. Check your spam folder too.",
+    "offer": "Would you rather get a link by e-mail to create your password?",
+    "offerButton": "Get a link by e-mail"
+  },
+  "savedCards": {
+    "title": "Saved cards",
+    "empty": "No saved cards. When paying by card, tick \"Save this card\" to use it again later.",
+    "makeDefault": "Make default",
+    "remove": "Remove",
+    "confirmRemove": "Remove the card ending {last4}?",
+    "confirm": "Yes, remove",
+    "cancel": "Cancel",
+    "removed": "Card removed.",
+    "defaultChanged": "Default card updated.",
+    "note": "We keep only the brand, the last digits and a code from the card company."
   }
 }

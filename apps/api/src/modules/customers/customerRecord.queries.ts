@@ -6,6 +6,7 @@ import { and, asc, count, desc, eq, inArray, max, min, sql, type SQL } from 'dri
 import type { Database } from '@/infra/database/connection';
 import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
 import { countBillableUnits } from '@/modules/dashboard/dashboard.service';
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { buildOrderBy, type SortParams } from '@/shared/http/listQuery';
 import { dateColumnInRange, type DateRangeFilter } from '@/shared/time/dateRangeQuery';
 import { canonicalPhoneSql } from '@/shared/text/formatters';
@@ -40,7 +41,7 @@ export async function summarizeRecord(scope: RecordScope) {
     }).from(advanceOrders).innerJoin(contacts, eq(contacts.id, advanceOrders.contactId)).where(and(orderOwn(scope), inArray(advanceOrders.status, COUNTED_ORDER_STATUSES))),
     scope.database.select({ firstAt: min(sessions.createdAt), lastAt: max(sessions.lastActivity) }).from(sessions).where(sessionOwn(scope)),
   ]);
-  const confirmed = stays.filter((row) => row.status === 'confirmed');
+  const confirmed = stays.filter((row) => LIVE_RESERVATION_STATUSES.some((status) => status === row.status));
   const estimates = confirmed.map(estimateCents);
   const reservationCents = estimates.reduce<number>((sum, value) => sum + (value ?? 0), 0);
   const instants = [...stays.map((row) => row.createdAt), orderTotals[0]?.firstAt, sessionTotals[0]?.firstAt, sessionTotals[0]?.lastAt].filter((value): value is Date => value instanceof Date);

@@ -77,6 +77,8 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     }) as unknown as typeof fetch;
     const source = createApprovedTemplatesSource({ wabaId: '123456789', accessToken: 'token', apiVersion: 'v21.0', fetcher });
     expect([...(await source.approvedNames() ?? [])]).toEqual(['reserva_recebida']);
+    expect([...(await source.approvedLanguages('reserva_recebida') ?? [])]).toEqual(['pt_BR']);
+    expect([...(await source.approvedLanguages('reserva_confirmada') ?? ['x'])]).toEqual([]);
     await source.approvedNames();
     expect(calls).toBe(1);
     expect(await createApprovedTemplatesSource({ wabaId: undefined, accessToken: 'token', apiVersion: 'v21.0', fetcher }).approvedNames()).toBeUndefined();

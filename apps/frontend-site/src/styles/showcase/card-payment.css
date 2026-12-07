@@ -1,0 +1,79 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Stripe's payment form with the saved cards, the boleto with its bar code, and the payment screen's buttons on a phone. Mobile first; every colour follows the theme. */
+.showcase .card-pay, .showcase .boleto-panel { display: grid; gap: 14px; width: 100%; min-width: 0; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); text-align: left; box-sizing: border-box; }
+.showcase .card-pay-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.showcase .card-pay-subtitle { margin: 4px 0 0; font-weight: 700; font-size: 0.92rem; color: var(--ink-soft); }
+.showcase .card-pay-submit { justify-content: center; width: 100%; min-height: 52px; font-size: 1.02rem; }
+.showcase .card-pay-secure { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.84rem; color: var(--ink-soft); }
+.showcase .card-pay-spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: card-spin 0.8s linear infinite; }
+@keyframes card-spin { to { transform: rotate(360deg); } }
+
+/* The answer, on the same screen. */
+.showcase .card-pay-result { display: grid; justify-items: center; gap: 6px; padding: 18px 12px; border-radius: 14px; text-align: center; outline: none; animation: card-result-in 0.35s ease; }
+.showcase .card-pay-result p { margin: 0; }
+.showcase .card-pay-result.is-approved { background: var(--state-ok-bg, #e7f4ec); color: var(--state-ok-fg, #1c6b3a); }
+.showcase .card-pay-result.is-refused { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: start; text-align: left; background: var(--state-bad-bg, #fbe9e8); color: var(--state-bad-fg, #a12622); }
+.showcase .card-pay-retry { display: grid; gap: 8px; margin-top: 10px; width: 100%; }
+.showcase .card-pay-retry .btn { width: 100%; justify-content: center; }
+.showcase .card-pay-check { width: 52px; height: 52px; stroke: currentColor; stroke-width: 3; }
+.showcase .card-pay-check circle { stroke-dasharray: 151; stroke-dashoffset: 151; animation: card-draw 0.6s ease forwards; }
+.showcase .card-pay-check path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: card-draw 0.35s ease 0.5s forwards; }
+@keyframes card-draw { to { stroke-dashoffset: 0; } }
+@keyframes card-result-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Boleto: bar code on white across the box, the line below, then copy and PDF, each on its own full line. */
+.showcase .boleto-hint { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+.showcase .boleto-barcode { display: block; width: 100%; height: 64px; padding: 6px 4px; border-radius: 6px; background: #fff; box-sizing: border-box; }
+.showcase .boleto-line-label { margin: 0; font-weight: 700; font-size: 0.88rem; }
+.showcase .boleto-line { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cream); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92rem; overflow-wrap: anywhere; user-select: all; }
+.showcase .boleto-copy, .showcase .boleto-pdf { width: 100%; justify-content: center; min-height: 48px; }
+.showcase .boleto-copy.is-copied { background: var(--state-ok-fg, #1c6b3a); border-color: var(--state-ok-fg, #1c6b3a); }
+
+/* The payment screen's own buttons stack on a phone: main one on top, full width; the WhatsApp shortcut below, centred. */
+@media (max-width: 640px) {
+  .showcase .success-panel .checkout-actions { flex-direction: column; align-items: stretch; align-self: stretch; justify-self: stretch; width: 100%; }
+  .showcase .success-panel .checkout-actions .btn { width: 100%; justify-content: center; }
+  .showcase .success-panel .checkout-actions .wa-alt { align-self: center; }
+}
+@media (min-width: 480px) {
+  .showcase .card-pay-retry { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase .card-pay-result { animation: none; }
+  .showcase .card-pay-check circle, .showcase .card-pay-check path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Saved cards: the list to pick from, the "save this card" box and the Minha conta section. */
+.showcase .saved-cards { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.showcase .saved-cards legend { margin-bottom: 6px; font-weight: 700; font-size: 0.95rem; }
+.showcase .saved-card-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; min-width: 0; }
+.showcase .saved-card-option:has(input:checked) { border-color: var(--teal-dark); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal-dark) 25%, transparent); }
+.showcase .saved-card-option input { flex: none; width: 18px; height: 18px; accent-color: var(--teal-dark); }
+.showcase .saved-card-option.is-disabled { opacity: 0.6; cursor: not-allowed; }
+.showcase .saved-card-chip { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.showcase .saved-card-mini { flex: none; display: inline-flex; align-items: flex-end; width: 62px; height: 40px; padding: 5px 6px; white-space: nowrap; border-radius: 7px; box-sizing: border-box; background: linear-gradient(135deg, var(--saved-card-a), var(--saved-card-b)); color: var(--saved-card-ink); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; }
+.showcase .saved-card-text { display: grid; min-width: 0; }
+.showcase .saved-card-text small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink-soft); }
+.showcase .saved-card-tag { font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--teal-tint, #e6f2ef); color: var(--teal-dark); }
+.showcase .saved-card-tag.is-expired { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink-soft); }
+.showcase .card-pay-save { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.showcase .card-pay-save input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal-dark); }
+.showcase .card-pay-save span { display: grid; gap: 2px; }
+.showcase .card-pay-save small { color: var(--ink-soft); font-size: 0.82rem; }
+.showcase .saved-cards-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.showcase .saved-cards-list li { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.showcase .saved-cards-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.showcase .saved-cards-actions > span { flex: 1 1 100%; }
+@media (max-width: 560px) {
+  .showcase .saved-cards-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+.showcase .card-pay-saved-note { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-soft); }
+
+/* Stripe Payment Element (card, Apple Pay, Google Pay): the fields live in Stripe's own frames. */
+.stripe-pay { display: grid; gap: 14px; }
+.stripe-pay-element { min-height: 120px; }
+.stripe-pay .btn { width: 100%; justify-content: center; }
+.stripe-pay-secure { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+
+.stripe-pay-or { margin: 4px 0; font-size: 0.9rem; opacity: 0.75; }
+.checkout-actions .pay-later { width: 100%; justify-content: center; }

@@ -1,5 +1,5 @@
 {
-  "offerLine": "from [[from]] to [[to]]",
+  "offerLine": "was [[from]], now [[to]]",
   "offer": {
     "periodRange": "from {from} to {to}",
     "periodUntil": "until {date}",
@@ -19,16 +19,24 @@
     "checking": "Checking…",
     "apply": "Apply",
     "applied": "Coupon applied: {percent}% off. Our team confirms the final price.",
+    "remove": "Remove coupon",
+    "notApplied": "The discount does not apply to this booking. It goes ahead at the full price shown below.",
     "launchOption": "Apply the {percent}% opening discount",
     "launchHint": "We use the WhatsApp, e-mail and name you already filled in above.",
     "launchMissing": "Fill in your WhatsApp and e-mail above to apply the discount.",
+    "launchMissingPhone": "Fill in your WhatsApp above to apply the discount.",
+    "launchMissingEmail": "Fill in your e-mail above to apply the discount: the code is sent there.",
+    "phoneForDiscount": "Enter your WhatsApp with area code to get the {percent}% discount.",
+    "emailForDiscount": "Enter your e-mail to get the {percent}% discount.",
     "launchApply": "Apply discount",
     "launchApplying": "Applying…",
     "launchApplied": "Opening discount applied: {percent}%. The team confirms the final amount.",
     "launchRemove": "Remove discount",
     "launchAlreadyRegistered": "You already asked for this discount: type the code sent to your e-mail in the field above.",
     "launchAutomatic": "The {percent}% opening discount is already applied, no coupon needed.",
-    "alreadyUsed": "You have already used this discount on another booking."
+    "launchAutomaticByTeam": "The {percent}% opening discount will be taken into account by our team in the amount it confirms, no coupon needed.",
+    "alreadyUsed": "You have already used this discount on another booking.",
+    "launchChecking": "Checking your discount…"
   },
   "dialog": {
     "percentBadge": "-{percent}%",

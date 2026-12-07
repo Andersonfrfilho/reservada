@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
+import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -10,6 +11,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import { addDaysToIso, isValidIsoDate } from '@/shared/time/dates';
+import { occasionOf } from '@/shared/time/holidays';
 import { lookupForRequest, translateList, type TranslationSource } from '@/modules/translations/publicTranslations';
 
 import { parseStayRuleBody, STAY_RULE_KINDS, type StayRuleKind } from './stayRule.schema';
@@ -59,13 +61,14 @@ export type StayRulesRoutesDependencies = {
   readonly stayRules: StayRulesService;
   readonly packagesService: Pick<PackagesService, 'findById'>;
   readonly tenantsService: Pick<TenantsService, 'findBySlug'>;
+  readonly holidayCalendars: Pick<HolidayCalendarProvider, 'calendarFor'>;
   readonly now?: () => Date;
   readonly translations?: TranslationSource | undefined;
 };
 
 // Staff (catalog:manage, like the package rules they sit over) and the public calendar the site draws.
 export function buildStayRulesRoutes(dependencies: StayRulesRoutesDependencies): RouteDefinition[] {
-  const { stayRules, packagesService, tenantsService } = dependencies;
+  const { stayRules, packagesService, tenantsService, holidayCalendars } = dependencies;
   const now = dependencies.now ?? (() => new Date());
   const staff = { auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG } as const;
   return [
@@ -83,12 +86,28 @@ export function buildStayRulesRoutes(dependencies: StayRulesRoutesDependencies):
       handler: async (context) => ({ data: await stayRules.reservationsOfYear({ tenantId: actorOf(context).tenantId, year: context.query.year }) }),
     }),
     defineRoute({
+      ...staff, method: 'GET', path: `${BASE_PATH}/holidays`, summary: 'Feriados do ano da empresa (nacionais, facultativos ligados e municipais)',
+      querySchema: z.object({ year: z.coerce.number().int().min(2000).max(2100) }),
+      handler: async (context) => {
+        const { year } = context.query;
+        const calendar = await holidayCalendars.calendarFor({ tenantId: actorOf(context).tenantId, year });
+        const holidays = calendar.holidaysBetween({ from: `${year}-01-01`, to: `${year}-12-31` }).flatMap((holiday) => {
+          const name = occasionOf({ isoDate: holiday.date, calendar }).holiday;
+          return name ? [{ date: holiday.date, name }] : [];
+        });
+        return { data: holidays };
+      },
+    }),
+    defineRoute({
       ...staff, method: 'GET', path: `${BASE_PATH}/test`, summary: 'Testar uma data: o que o site e o robô oferecem',
       querySchema: z.object({ packageId: z.string().uuid(), date: isoDate, checkOut: isoDate.optional() }),
       handler: async (context) => {
         const { tenantId } = actorOf(context);
-        const [item, calendar] = await Promise.all([packagesService.findById({ tenantId, packageId: context.query.packageId }), stayRules.calendar(tenantId)]);
-        const result = testStayDate({ item, calendar, date: context.query.date, checkOut: context.query.checkOut ?? null });
+        const [item, calendar, holidays] = await Promise.all([
+          packagesService.findById({ tenantId, packageId: context.query.packageId }), stayRules.calendar(tenantId),
+          holidayCalendars.calendarFor({ tenantId, year: Number(context.query.date.slice(0, 4)) }),
+        ]);
+        const result = testStayDate({ item, calendar, holidays, date: context.query.date, checkOut: context.query.checkOut ?? null });
         return { data: { ...result, botAnswer: describeBotAnswer(result) } };
       },
     }),

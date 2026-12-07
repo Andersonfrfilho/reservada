@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { pgTable, smallint, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { jsonb, pgTable, smallint, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { tenants } from './tenants';
 
@@ -38,4 +38,20 @@ export const companyCertificates = pgTable('company_certificates', {
   lastNotifiedMilestone: smallint('last_notified_milestone'),
   uploadedBy: uuid('uploaded_by'),
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The company's Stripe account, the only payment gateway: the secret key and the webhook signing secret are sealed and never read back; the publishable key is public by design.
+// `methods`: kept for history; Stripe charges card (with Apple Pay and Google Pay), Pix and boleto. No row = no online payment for this company.
+export const companyStripeConnections = pgTable('company_stripe_connections', {
+  tenantId: uuid('tenant_id').primaryKey().references(() => tenants.id),
+  environment: varchar('environment', { length: 20 }).notNull(),
+  sealedSecretKey: text('sealed_secret_key').notNull(),
+  publishableKey: varchar('publishable_key', { length: 200 }).notNull(),
+  sealedWebhookSecret: text('sealed_webhook_secret'),
+  methods: jsonb('methods').$type<string[]>().notNull().default(['card']),
+  lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
+  lastTestStatus: varchar('last_test_status', { length: 20 }),
+  updatedBy: uuid('updated_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

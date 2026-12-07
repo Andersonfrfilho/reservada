@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CLAIM_PAGE_PATH } from '@/modules/guests/reservationClaims.service';
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { countCompanionsByReservation } from '@/modules/reservations/reservationCompanions.queries';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
@@ -63,7 +64,7 @@ export function createMyReservationActions(services: BotFlowServices): FlowActio
       ]);
       const summary = buildMyReservationSummaryText({ row, occasions, address: place.address, companionsCount: companions.get(row.id) ?? 0 });
       return { context: passedCheck({
-        [CONTEXT_KEY.MY_RESERVATION_KIND]: row.kind, [CONTEXT_KEY.MY_RESERVATION_IS_CONFIRMED]: row.status === 'confirmed', [CONTEXT_KEY.MY_RESERVATION_SUMMARY]: summary,
+        [CONTEXT_KEY.MY_RESERVATION_KIND]: row.kind, [CONTEXT_KEY.MY_RESERVATION_IS_CONFIRMED]: LIVE_RESERVATION_STATUSES.some((status) => status === row.status), [CONTEXT_KEY.MY_RESERVATION_SUMMARY]: summary,
       }) };
     },
     // The guest area link: the claim link ties a reservation still without an account to whoever signs in; one already linked goes to the plain account page.

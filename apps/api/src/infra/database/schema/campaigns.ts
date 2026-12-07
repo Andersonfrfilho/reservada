@@ -54,3 +54,17 @@ export const campaignLeads = pgTable(
     index('campaign_leads_tenant_created_idx').on(table.tenantId, table.createdAt),
   ],
 );
+
+// Reservada-only settings of an automatic offer (the coupon module owns the campaign itself, `campaign_id` is its opaque id).
+export const campaignOfferSettings = pgTable(
+  'campaign_offer_settings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+    campaignId: uuid('campaign_id').notNull(),
+    // Off: a typed coupon competes with the offer (the bigger discount wins); on: both apply, the coupon over the price after the offer.
+    stacksWithCoupon: boolean('stacks_with_coupon').notNull().default(false),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('campaign_offer_settings_tenant_campaign_unique').on(table.tenantId, table.campaignId)],
+);

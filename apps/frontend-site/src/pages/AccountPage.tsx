@@ -13,9 +13,10 @@ import { useReservationClaim } from '../hooks/useReservationClaim';
 import { LegalLinks } from '../legal/LegalLinks';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
+import { GuestChat } from '../chat/GuestChat';
 import { AccountTabs } from './AccountTabs';
 
-// Prototype account page: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
+// Account page: own header, login card, then the guest's bookings and the chat with the robot and the team (guest-area conversation).
 export function AccountPage(): ReactNode {
   const { guest, isChecking, logout } = useGuest();
   const siteName = useSiteName();
@@ -31,6 +32,9 @@ export function AccountPage(): ReactNode {
         <Link className="account-brand" to="/" aria-label={t('account.page.backToSite', { siteName })}>
           <BrandImage variant="mark" alt="" /><span>{siteName}</span>
         </Link>
+        {guest !== undefined && (
+          <Link className="btn btn-ghost btn-small account-back" to="/#hospedagem"><Icon name="arrow-left" /><span>{t('account.page.reserveAgainShort')}</span></Link>
+        )}
         {guest !== undefined && (
           <button type="button" className="btn btn-ghost btn-small" onClick={() => void logout()}><Icon name="log-out" /><span>{t('account.page.logout')}</span></button>
         )}
@@ -58,6 +62,7 @@ export function AccountPage(): ReactNode {
             {claim.status === 'done' && <p className="empty-note" role="status"><Icon name="check-circle" />{t('account.page.claimDone', { code: claim.code })}</p>}
             {claim.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{claim.message}</p>}
             <AccountTabs guest={guest} onVerificationStarted={setPendingVerification} />
+            <GuestChat />
           </section>
         )}
       </main>

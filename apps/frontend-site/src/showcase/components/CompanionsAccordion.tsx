@@ -113,7 +113,7 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
           return (
             <li key={draft.key} className={`accordion-item${isOpen ? ' is-open' : ''}${found === undefined ? '' : ' has-error'}`}>
               <h5 className="accordion-heading">
-                <button type="button" className="accordion-trigger" id={`${base}-trigger`} aria-expanded={isOpen} aria-controls={`${base}-panel`} onClick={() => toggle(draft.key)}>
+                <button type="button" className="accordion-trigger" id={`${base}-trigger`} title={titleOf({ draft, drafts, months: monthsByChild })} aria-expanded={isOpen} aria-controls={`${base}-panel`} onClick={() => toggle(draft.key)}>
                   <PartyIcon kind={kindOf(draft)} />
                   <span className="accordion-title">{titleOf({ draft, drafts, months: monthsByChild })}</span>
                   {draft.name.trim() !== '' && <span className="accordion-name">{draft.name.trim()}</span>}

@@ -21,7 +21,7 @@
 .showcase .order-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .showcase .order-fields { grid-template-columns: 1fr; gap: 16px; }
 .showcase .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.showcase .day-chips .filter-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.showcase .day-chips .filter-pill:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .dish-picker.is-grid { padding: 0; border: 0; background: transparent; }
 .showcase .dish-list.is-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .showcase .dish-list.is-grid .dish-row { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 0 0 12px; overflow: hidden; }
@@ -30,7 +30,7 @@
 .showcase .dish-list.is-grid .dish-info, .showcase .dish-list.is-grid .stepper { margin: 0 12px; }
 .showcase .dish-list.is-grid .stepper { justify-self: start; }
 .showcase .dish-list.is-grid .dish-note { grid-column: 1 / -1; margin: 0 12px; width: auto; }
-.showcase .order-footer { display: grid; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface, #fff); box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
+.showcase .order-footer { display: grid; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
 .showcase .order-footer .portal-note { margin: 0; }
 .showcase .order-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .showcase .order-total { display: flex; min-width: 0; align-items: center; gap: 8px; margin: 0; color: var(--ink); }
@@ -63,7 +63,7 @@
 .showcase .portal-note.is-refused .icon { color: inherit; }
 .showcase .step-subtitle { margin: 4px 0 8px; font-size: 1.05rem; }
 .showcase .companion-edit-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
-.showcase .companion-edit-row { padding: 12px 14px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
+.showcase .companion-edit-row { padding: 12px 14px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
 .showcase .companion-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .showcase .companion-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .showcase .document-stored { display: flex; gap: 8px; align-items: center; }
@@ -74,7 +74,7 @@
 /* Party selector (adults/children) and companions accordion: one block in every booking form. */
 .showcase .party-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
 .showcase .party-fields > legend { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 4px; font-weight: 600; }
-.showcase .party-stepper { padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); min-height: 56px; }
+.showcase .party-stepper { padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 56px; }
 .showcase .party-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
 .showcase .party-age { display: grid; gap: 4px; }
 .showcase .party-age-label { font-size: .85rem; color: var(--ink-soft); }
@@ -83,13 +83,13 @@
 .showcase .stepper-icon .party-icon { width: 24px; height: 24px; }
 .showcase .party-age-label { display: flex; align-items: center; gap: 6px; }
 .showcase .party-age.is-baby { grid-column: 1 / -1; padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
-.showcase .crib-switch { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.showcase .crib-switch { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .showcase .crib-switch:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
 .showcase .crib-switch-track { flex: none; position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--line); transition: background var(--motion-fast, 160ms) ease-out; }
 .showcase .crib-switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform var(--motion-fast, 160ms) ease-out; }
 .showcase .crib-switch.is-on .crib-switch-track { background: var(--teal-dark); }
 .showcase .crib-switch.is-on .crib-switch-thumb { transform: translateX(18px); }
-.showcase .crib-switch-label { flex: 1 1 auto; font-weight: 600; }
+.showcase .crib-switch-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .showcase .crib-switch-state { flex: none; font-weight: 700; color: var(--ink-soft); }
 .showcase .crib-switch.is-on .crib-switch-state { color: var(--teal-dark); }
 .showcase .welcome-fields { margin-top: 8px; }
@@ -102,12 +102,12 @@
 .showcase .companions-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
 .showcase .companions-title em { font-style: normal; font-weight: 400; font-size: .85rem; color: var(--ink-soft); }
 .showcase .accordion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.showcase .accordion-item { border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); overflow: hidden; }
+.showcase .accordion-item { border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
 .showcase .accordion-item.has-error { border-color: var(--state-bad-solid); }
 .showcase .accordion-heading { margin: 0; font: inherit; }
 .showcase .accordion-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .showcase .accordion-trigger:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: -2px; }
-.showcase .accordion-title { font-weight: 600; flex: 0 1 auto; min-width: 0; }
+.showcase .accordion-title { font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .showcase .accordion-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
 .showcase .accordion-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--cream); color: var(--ink-soft); white-space: nowrap; }
 .showcase .accordion-chip.is-filled { background: var(--teal-tint); color: var(--teal-dark); }
@@ -128,3 +128,52 @@
 .showcase .history-chips-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .showcase .history-chip { max-width: 100%; }
 .showcase .history-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phones: every portal dialog (form and success) is a full-screen sheet. */
+@media (max-width: 639px) {
+  .showcase .checkout.portal-dialog { height: 100dvh; max-height: 100dvh; max-width: none; border-radius: 0; }
+}
+
+/* Security deposit term (T3.5): the whole text one tap away, readable and scrollable inside the form; the same block in the guest area. */
+.showcase .security-deposit-field { display: grid; gap: 8px; }
+.showcase .security-deposit-field .portal-note { margin: 0; }
+.showcase .security-deposit-field .stay-action, .showcase .stay-security-deposit .stay-action { justify-self: start; }
+.showcase .security-deposit-term { max-height: 260px; overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.showcase .stay-security-deposit { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.showcase .stay-security-deposit .btn { justify-self: start; min-height: 44px; }
+.showcase .boleto-cpf-form { display: grid; gap: 8px; }
+.showcase .boleto-cpf-form .portal-note { margin: 0; }
+.showcase .boleto-cpf-form .btn { justify-self: start; min-height: 44px; }
+/* CPF and address of who pays the boleto: one column on a phone, two from 480 px (CPF and street take the whole line). */
+.showcase .boleto-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; }
+.showcase .boleto-fields .form-field { min-width: 0; }
+@media (min-width: 480px) {
+  .showcase .boleto-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .showcase .boleto-fields .boleto-wide { grid-column: 1 / -1; }
+}
+.showcase .card-pay-error { margin: 0; color: var(--state-bad-fg, #a12622); font-size: 0.9rem; }
+
+/* Booking summary as a table: label left, value right, total emphasised, discount in green. */
+.showcase .package-summary .summary-table-wrap { flex: 1; min-width: 0; }
+.showcase .summary-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.showcase .summary-table th { font-weight: 500; text-align: left; padding: 4px 12px 4px 0; vertical-align: top; }
+.showcase .summary-table td { text-align: right; padding: 4px 0; vertical-align: top; }
+.showcase .summary-table tr + tr th, .showcase .summary-table tr + tr td { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.showcase .summary-table .is-discount th, .showcase .summary-table .is-discount td { color: var(--state-good-fg, #1f7a3d); }
+.showcase .summary-table .is-total th, .showcase .summary-table .is-total td { font-weight: 700; font-size: 1.02rem; border-top: 2px solid color-mix(in srgb, currentColor 30%, transparent); }
+.showcase .summary-table .is-deposit th, .showcase .summary-table .is-deposit td { font-weight: 600; }
+.showcase .summary-table-note { margin: 6px 0 0; font-size: 0.78rem; opacity: 0.75; }
+.showcase .pay-choice { margin: 10px 0 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.showcase .pay-choice legend { padding: 0; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; }
+.showcase .pay-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.showcase .pay-choice label.is-selected { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
+.showcase .pay-choice input { margin: 0; accent-color: var(--teal-dark); }
+.showcase .summary-table-note.is-reason { margin: 0 0 8px; opacity: 1; font-size: 0.84rem; font-weight: 600; }
+.showcase .package-summary { display: block; container-type: inline-size; }
+/* Ways to pay: one full-width row each on a phone; side by side in equal columns once they fit on one line. */
+.showcase .pay-method-choice { grid-template-columns: 1fr; }
+.showcase .pay-method-choice label { min-width: 0; }
+.showcase .pay-method-choice label span { white-space: nowrap; }
+.showcase .pay-method-choice .icon { flex: none; width: 18px; height: 18px; color: var(--teal-dark); }
+@container (min-width: 440px) { .showcase .pay-method-choice[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 660px) { .showcase .pay-method-choice[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

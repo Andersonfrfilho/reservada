@@ -97,6 +97,7 @@
 
 /* Notebook (820 px tall or less): the panel shell and the house sizes shrink with the SDK's short-screen layout. */
 @media (max-height: 820px) {
+  .view-area.is-conversations .app-footer { padding-bottom: 4px; }
   .view-area.is-conversations { padding: 8px 16px 4px; }
   .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 2px; }
   .app-main:has(> .view-area.is-conversations) > .topbar .topbar-place { display: none; }

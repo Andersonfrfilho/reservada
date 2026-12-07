@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, início",
     "sections": "Seções",
     "account": "Minha conta",
+    "accountSignedIn": "Minha conta ({name}, conectado)",
     "book": "Reservar",
     "openMenu": "Abrir menu",
     "shortcuts": "Seções (atalhos)",
@@ -30,21 +31,68 @@
     "platform": "Plataforma Reservada — uma solução [[link]]"
   },
   "stays": {
+    "reserveAgain": "Reservar de novo",
     "kind": {
       "lodging": "Pedido de hospedagem",
       "event": "Pedido de evento",
       "restaurant": "Mesa no restaurante"
     },
+    "status": {
+      "pending": "Pré-reserva",
+      "awaiting_payment": "Aguardando pagamento",
+      "payment_confirming": "Em confirmação",
+      "confirmed": "Confirmada",
+      "expired": "Expirada",
+      "refused": "Recusada",
+      "cancelled": "Cancelada"
+    },
+    "statusHint": {
+      "pending": "A equipe ainda vai confirmar este pedido.",
+      "awaiting_payment": "As datas estão reservadas até o prazo para pagar.",
+      "payment_confirming": "O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.",
+      "confirmed": "Reserva confirmada.",
+      "expired": "O prazo para pagar terminou e as datas foram liberadas.",
+      "refused": "A equipe não pôde atender este pedido.",
+      "cancelled": "Reserva cancelada."
+    },
     "rangeAtTime": "{range} às {time}",
     "onBehalf": "Em nome de {company}",
     "companions": "Acompanhantes",
     "orderDishes": "Pedir pratos",
+    "payNow": "Pagar",
+    "payNowBusy": "Gerando o pagamento…",
     "reschedule": "Trocar data",
     "directions": "Como chegar",
     "loading": "Carregando suas reservas…",
     "empty": "Você ainda não tem pedidos de reserva.",
     "upcoming": "Próximas estadias",
-    "history": "Histórico"
+    "history": "Histórico",
+    "payment": {
+      "pay": "Pagamento",
+      "payTitle": "Pagamento da reserva",
+      "nothingDue": "Nada a pagar agora.",
+      "refresh": "Atualizar"
+    },
+    "orders": {
+      "title": "Pedidos desta estadia",
+      "for": "Para {date} às {time} · {people, plural, one {# pessoa} other {# pessoas}}",
+      "total": "Total",
+      "status": {
+        "pending": "Recebido",
+        "confirmed": "Confirmado",
+        "delivered": "Entregue",
+        "cancelled": "Cancelado"
+      }
+    },
+    "live": {
+      "reservation": "Reserva {code}: {status}",
+      "order": "Pedido {code}: {status}",
+      "dismiss": "Fechar aviso",
+      "notifyOn": "Avisar no navegador",
+      "notifyOff": "Avisos no navegador ligados",
+      "notifyBlocked": "O navegador bloqueou os avisos",
+      "updated": "Atualizado agora"
+    }
   },
   "calendar": {
     "add": "Adicionar à agenda",
@@ -58,7 +106,7 @@
     "seeDates": "Ver datas e reservar",
     "otherDates": "Outras datas: pedir orçamento",
     "requestQuote": "Pedir orçamento",
-    "eventContractNote": "A data fica confirmada com o sinal pago e o contrato assinado: a equipe combina o contrato com você.",
+    "eventContractNote": "A data fica confirmada com o pagamento feito e o contrato assinado: a equipe combina o contrato com você.",
     "hint": "Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede."
   },
   "carousel": {

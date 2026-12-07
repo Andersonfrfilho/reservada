@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { AMENITY_ICONS, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
+import { createLogger } from '@/shared/logging/logger';
+import { AMENITY_ICONS, HOLIDAY_ADJUSTMENT_KIND, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KEY_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -47,10 +48,21 @@ const compositionSchema = z.object({
   petCents: priceSchema.default(0),
 });
 
+const holidayPricingSchema = z.object({
+  adjustment: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.PERCENT), percent: z.number().int().min(0, 'A regra de feriado só aumenta o preço; desconto por data é oferta').max(500, 'O acréscimo máximo é 500%') }),
+    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.NIGHT_CENTS), cents: priceSchema.min(1, 'Informe um valor maior que zero') }),
+  ]),
+  appliesToEve: z.boolean().optional(),
+  appliesToBridge: z.boolean().optional(),
+});
+
 export const pricingSchema = z.object({
   mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),
   weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
   composition: compositionSchema.optional(),
+  holiday: holidayPricingSchema.optional(),
+  depositPercent: z.number().int().min(1, 'O sinal mínimo é 1%').max(100, 'O sinal máximo é 100%').optional(),
   profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema, match: matchSchema.optional() })).max(8).default([]),
 }).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
   .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0 || pricing.composition !== undefined, { message: 'Informe ao menos um perfil', path: ['profiles'] })
@@ -88,8 +100,29 @@ export function parsePackageDetails(value: unknown): PackageDetails {
   return packageDetailsSchema.parse(value);
 }
 
+const logger = createLogger('package-details');
+let hasLoggedLegacyHolidayDiscount = false;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// Packages stored before the holiday rule got a 0% floor may carry a negative percent: read it as 0%, never as "no rules".
+function clampLegacyHolidayDiscount(value: unknown): unknown {
+  if (!isRecord(value) || !isRecord(value['pricing'])) return value;
+  const holiday = value['pricing']['holiday'];
+  if (!isRecord(holiday) || !isRecord(holiday['adjustment'])) return value;
+  const adjustment = holiday['adjustment'];
+  if (adjustment['kind'] !== HOLIDAY_ADJUSTMENT_KIND.PERCENT || typeof adjustment['percent'] !== 'number' || adjustment['percent'] >= 0) return value;
+  if (!hasLoggedLegacyHolidayDiscount) {
+    hasLoggedLegacyHolidayDiscount = true;
+    logger.warn('stored holiday rule had a negative percent; read as 0%');
+  }
+  return { ...value, pricing: { ...value['pricing'], holiday: { ...holiday, adjustment: { ...adjustment, percent: 0 } } } };
+}
+
 // Stored data is trusted only after parsing: a hand-edited attribute that no longer validates reads as "no rules".
 export function readPackageDetails(value: unknown): PackageDetails {
-  const parsed = packageDetailsSchema.safeParse(value ?? {});
+  const parsed = packageDetailsSchema.safeParse(clampLegacyHolidayDiscount(value ?? {}));
   return parsed.success ? parsed.data : EMPTY_PACKAGE_DETAILS;
 }

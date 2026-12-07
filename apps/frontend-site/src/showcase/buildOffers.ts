@@ -204,8 +204,8 @@ function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
   const photos = dishPhotos.length > 0 ? dishPhotos : (restaurantPhotos.length > 0 ? restaurantPhotos : sitePhotos).map((src, index) => ({ src, alt: t('catalog.offers.photoNumber', { number: index + 1 }), label: PHOTO_LABEL.GALLERY }));
   const menuSections = data.menu.sections.filter((section) => section.items.length > 0)
-    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl, accompaniments, includedSides, isSoldWithDish }) => ({
-      id, name, description, priceCents, photoUrl, accompaniments: accompaniments ?? '', includedSides: includedSides ?? 0, isSoldWithDish: isSoldWithDish ?? false,
+    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl, accompaniments, includedSides, isSoldWithDish, serves }) => ({
+      id, name, description, priceCents, photoUrl, accompaniments: accompaniments ?? '', includedSides: includedSides ?? 0, isSoldWithDish: isSoldWithDish ?? false, serves: serves ?? 0,
     })) }));
   return {
     id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, isWholeHouse: false, title: restaurant.title === '' ? t('catalog.offers.restaurant') : restaurant.title, eyebrow: t('catalog.offers.restaurant'),

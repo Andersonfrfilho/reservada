@@ -8,17 +8,19 @@ import type { Tenant } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, reservationPhoneOf } from '@/shared/text/formatters';
 import { addDaysToIso, formatIsoDateBr, readLocalClock } from '@/shared/time/dates';
+import { daysBetweenIso } from '@/shared/time/holidays';
+import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 
 import { CHANGE_ORIGIN, diffReservationRows, type ReservationChange } from './reservationChanges';
 import { preparePackageBooking } from './reservationPackageRules';
 import { RescheduleLimitReachedError, RescheduleNotAllowedError, RescheduleTooLateError } from './reservationReschedule.errors';
 import { evaluateReschedule, type RescheduleSettings, type RescheduleState } from './reservationReschedule.rules';
-import type { ReservationRow } from './reservation.types';
+import { DATE_HOLDING_STATUSES, type ReservationRow } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
 
 const EXCLUSION_VIOLATION = '23P01';
-const HOLDING_STATUSES = ['pending', 'confirmed'];
+const HOLDING_STATUSES = ['pending', ...DATE_HOLDING_STATUSES];
 const OPTIONS_WINDOW_DAYS = 400;
 
 export type OccupiedRange = { readonly from: string; readonly to: string };
@@ -83,6 +85,8 @@ const heldRange = sql`daterange(${reservations.checkIn}, CASE WHEN ${reservation
 export class ReservationRescheduleService {
   // Plugged by the application: tells the team after the commit.
   onRescheduled?: (event: RescheduledEvent) => Promise<void>;
+  // Plugged by the application: the timers measured from the check-in (balance charge and reminder) follow the new dates. Absent, there are none.
+  jobScheduler?: ReservationJobScheduler;
 
   constructor(
     private readonly database: Database,
@@ -195,8 +199,10 @@ export class ReservationRescheduleService {
         const [after] = await transaction.update(reservations).set({
           checkIn, checkOut: current.kind === 'restaurant' ? null : checkOut, ...(current.kind === 'restaurant' ? { reservedTime: time } : {}),
           guestRescheduleCount: current.guestRescheduleCount + 1, updatedAt: new Date(),
+          ...(current.balanceDueOn === null ? {} : { balanceDueOn: addDaysToIso({ isoDate: current.balanceDueOn, days: daysBetweenIso({ from: current.checkIn, to: checkIn }) }) }),
         }).where(eq(reservations.id, current.id)).returning();
         if (!after) throw new NotFoundError('Reserva');
+        await this.jobScheduler?.shiftCheckInDerived({ reservationId: after.id, days: daysBetweenIso({ from: current.checkIn, to: checkIn }) }, { transaction });
         await recordAudit({
           executor: transaction, tenantId: tenant.id, actorKind: actor.origin === CHANGE_ORIGIN.GUEST ? AUDIT_ACTOR.GUEST : AUDIT_ACTOR.SYSTEM,
           actorId: actor.origin === CHANGE_ORIGIN.GUEST ? actor.guestAccountId : undefined, ip: actor.origin === CHANGE_ORIGIN.GUEST ? actor.ip : undefined,

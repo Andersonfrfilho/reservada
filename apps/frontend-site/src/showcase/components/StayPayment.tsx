@@ -1,0 +1,58 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+
+import { describeError } from '../../api/ApiError';
+import { publicApi } from '../../api/publicApi';
+import type { GuestPayment, GuestReservation } from '../../api/types';
+import { t } from '../../i18n/messages';
+import { paymentStepOf } from '../paymentStep';
+import { Icon } from './Icon';
+import { BoletoCpfForm } from './BoletoCpfForm';
+import { PaymentStepBoundary } from './PaymentStepBoundary';
+
+const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
+
+type StayPaymentProps = { readonly stay: GuestReservation };
+
+// In the guest area, under a prepaid reservation: what is left to pay (the deposit of a hold, or the balance of a confirmed stay), read only when the guest opens it.
+export function StayPayment({ stay }: StayPaymentProps): ReactNode {
+  const [isOpen, setIsOpen] = useState(false);
+  const [payment, setPayment] = useState<GuestPayment | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [reloadCount, setReloadCount] = useState(0);
+  const panelId = `stay-payment-${stay.code}`;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let isActive = true;
+    setError(undefined);
+    publicApi.fetchReservationPayment(stay.code)
+      .then((found) => { if (isActive) setPayment(found); })
+      .catch((failure: unknown) => { if (isActive) setError(describeError(failure)); });
+    return () => { isActive = false; };
+  }, [isOpen, stay.code, reloadCount]);
+
+  // A boleto that the hold could not issue (no CPF kept): the guest types the CPF here instead of the "wait" note.
+  const isBoletoWaiting = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'boletoLater';
+  const isNothingDue = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'hidden' && payment.securityDeposit?.status !== 'pending';
+  return (
+    <div className="stay-payment">
+      <button type="button" className="stay-action" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen((open) => !open)}>
+        <Icon name="receipt" /><span>{t('showcase.stays.payment.pay')}</span>
+      </button>
+      {isOpen && (
+        <section id={panelId} className="stay-payment-panel" aria-label={t('showcase.stays.payment.payTitle')}>
+          {error !== undefined && <p className="portal-note" role="alert">{error}</p>}
+          {isNothingDue && <p className="portal-note" role="status">{t('showcase.stays.payment.nothingDue')}</p>}
+          {isBoletoWaiting && <BoletoCpfForm code={stay.code} onIssued={setPayment} />}
+          {payment !== undefined && !isNothingDue && !isBoletoWaiting && (
+            <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={stay.paymentMethod ?? undefined} payer={{ mode: 'guest', code: stay.code }} /></Suspense></PaymentStepBoundary>
+          )}
+          <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>
+            <Icon name="clock" /><span>{t('showcase.stays.payment.refresh')}</span>
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -19,7 +19,7 @@ export function botTextVariable(key: BotTextKey): string {
 // These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
 export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = [
   'contingency_reply', 'flow_timeout_closing',
-  'order_ask_quantity', 'order_confirmed', 'price_no_match', 'on_call_contact', 'reservation_confirmed', 'coupon_already_used',
+  'order_ask_quantity', 'order_confirmed', 'price_no_match', 'package_none_fit_alternative', 'on_call_contact', 'reservation_confirmed', 'reservation_hold_expired', 'coupon_already_used',
   'date_confirm_checkin', 'date_confirm_checkout', 'date_confirm_event', 'date_confirm_order', 'date_confirm_table', 'date_holiday', 'date_commemorative', 'date_stay_nights',
   'menu_my_reservation_one', 'my_reschedule_intro', 'my_reschedule_too_late', 'my_reschedule_limit', 'my_reschedule_invalid', 'my_reschedule_done',
 ];
@@ -47,7 +47,11 @@ export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: s
   orderItemName: { description: 'Nome do prato escolhido', example: 'Galinhada' },
   orderCode: { description: 'Código do pedido antecipado', example: 'PED-1042' },
   reservationCode: { description: 'Código da reserva', example: 'RES-2031' },
+  holdDeadline: { description: 'Prazo para pagar o sinal da pré-reserva', example: '05/12 às 14:30' },
+  depositAmount: { description: 'Valor do sinal da pré-reserva', example: 'R$ 1.000,00' },
+  totalAmount: { description: 'Valor total da reserva', example: 'R$ 2.000,00' },
   guestFirstName: { description: 'Primeiro nome do hóspede', example: 'Maria' },
+  bookingUrl: { description: 'Link do site para fazer uma nova reserva', example: 'https://reservada.exemplo.com.br/reservas' },
   reservationClaimUrl: { description: 'Link de uso único para ligar a reserva à conta do hóspede no site', example: 'https://reservada.exemplo.com.br/reservas/conta?vincular=…' },
   menuUrl: { description: 'Link do cardápio no site', example: 'https://reservada.exemplo.com.br/reservas/cardapio' },
   guestAreaUrl: { description: 'Link da Área do hóspede no site', example: 'https://reservada.exemplo.com.br/reservas/conta' },

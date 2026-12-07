@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { MessageRow, SessionRow } from '@adatechnology/meta-whatsapp-module';
 
+import { chatChannelOf, type ChatChannel } from '@/modules/siteChat/chatChannel';
+
 import { describeOutboundJob, stateOf, type OutboundDeliveryView, type OutboundJobRecord } from './resilience/outboundView';
 import { OUTBOUND_STATE } from './resilience/staffOutbound.constant';
 
@@ -21,6 +23,7 @@ export type ConversationSummaryView = {
   readonly waitingHuman: boolean;
   readonly unread: number;
   readonly currentState: string;
+  readonly channel: ChatChannel;
 };
 
 type InteractiveOptionView = { readonly id: string; readonly title: string; readonly description?: string };
@@ -84,6 +87,7 @@ export function toConversationSummary(row: SummaryRow): ConversationSummaryView 
     waitingHuman: session.mode !== 'human' && session.humanRequestedAt !== null,
     unread: Number(row.unread),
     currentState: session.flowKey ? `${session.flowKey}:${session.currentNodeId ?? ''}` : session.currentState,
+    channel: chatChannelOf(session.whatsappNumber),
   };
 }
 

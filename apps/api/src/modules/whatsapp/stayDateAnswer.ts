@@ -4,8 +4,9 @@ import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { splitDateRange } from '@/shared/time/dateRangeText';
+import { completeDayOnlyDeparture } from '@/shared/time/dayOnlyDate';
 
-import { SINGLE_DATE_NODES, STAY_ARRIVAL_NODES } from './flows/botFlows.constant';
+import { CONTEXT_KEY, SINGLE_DATE_NODES, STAY_ARRIVAL_NODES, STAY_DEPARTURE_NODES } from './flows/botFlows.constant';
 
 type JobWithMessage = { readonly kind: string; readonly companyId?: string; readonly message?: { readonly from?: string; readonly text?: { readonly body?: string } } };
 
@@ -17,11 +18,17 @@ export async function splitStayDatesAnswer<TJob extends { readonly kind: string 
   const body = message?.text?.body;
   if (params.job.kind !== 'message' || typeof body !== 'string' || !companyId || !message?.from) return unchanged;
   const range = splitDateRange(body);
-  if (!range) return unchanged;
-  const [session] = await params.database.select({ nodeId: sessions.currentNodeId, mode: sessions.mode }).from(sessions)
+  const [session] = await params.database.select({ nodeId: sessions.currentNodeId, mode: sessions.mode, context: sessions.context }).from(sessions)
     .where(and(eq(sessions.companyId, companyId), eq(sessions.whatsappNumber, message.from)));
   const nodeId = session?.nodeId;
   if (!nodeId || session.mode === 'human') return unchanged;
+  // The departure question accepts just the day ("27"): the arrival's month, or the next one.
+  if (STAY_DEPARTURE_NODES.has(nodeId)) {
+    const checkIn = session.context[CONTEXT_KEY.CHECK_IN];
+    const completed = typeof checkIn === 'string' ? completeDayOnlyDeparture({ text: body, checkIn }) : undefined;
+    return completed ? { job: { ...params.job, message: { ...message, text: { ...message.text, body: completed } } }, checkOut: undefined } : unchanged;
+  }
+  if (!range) return unchanged;
   const isArrival = STAY_ARRIVAL_NODES.has(nodeId);
   if (!isArrival && !SINGLE_DATE_NODES.has(nodeId)) return unchanged;
   const rewritten = { ...message, text: { ...message.text, body: range.checkIn } };

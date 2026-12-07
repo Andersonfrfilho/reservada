@@ -5,10 +5,17 @@ import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type R
 import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { Gender, OccasionKind } from '@/shared/booking/welcome';
+import type { PaymentMethod } from '@/shared/booking/paymentTerms';
 
-export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const;
+export const RESERVATION_STATUSES = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed', 'expired', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
-export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
+// Statuses that occupy the dates (the database constraint counts exactly these): a hold awaiting payment, one whose payment is approved but not settled, and a confirmed one.
+// Statuses the panel may set by hand: a hold needs its deadline (placed by the booking flow) and an expiry is the job's.
+export const STAFF_SETTABLE_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const satisfies readonly ReservationStatus[];
+export const DATE_HOLDING_STATUSES = ['awaiting_payment', 'payment_confirming', 'confirmed'] as const satisfies readonly ReservationStatus[];
+// A paid stay that is on: confirmed, or approved and waiting for the money to clear (D1-a). Everything the guest or the team does with "a confirmed stay" (reminders, summary, directions, companions, reschedule, orders) takes both.
+export const LIVE_RESERVATION_STATUSES = ['payment_confirming', 'confirmed'] as const satisfies readonly ReservationStatus[];
+export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel', 'ota'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
 export type ReservationKind = 'lodging' | 'event' | 'restaurant';
 export const RESERVATION_KINDS = ['lodging', 'event', 'restaurant'] as const;
@@ -16,9 +23,23 @@ export type ReservationRequestType = 'reservation' | 'quote';
 
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
   pending: 'Pré-reserva (aguardando confirmação)',
+  awaiting_payment: 'Pré-reserva (aguardando pagamento)',
+  payment_confirming: 'Em confirmação',
   confirmed: 'Confirmada',
+  expired: 'Expirada',
   refused: 'Recusada',
   cancelled: 'Cancelada',
+};
+
+// One short sentence per status for tooltips (pt-BR; the site keeps its translated copies in its own i18n).
+export const RESERVATION_STATUS_DESCRIPTION: Readonly<Record<ReservationStatus, string>> = {
+  pending: 'A equipe ainda vai confirmar este pedido.',
+  awaiting_payment: 'As datas estão reservadas até o prazo para pagar.',
+  payment_confirming: 'O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.',
+  confirmed: 'Reserva confirmada.',
+  expired: 'O prazo para pagar terminou e as datas foram liberadas.',
+  refused: 'A equipe não pôde atender este pedido.',
+  cancelled: 'Reserva cancelada.',
 };
 
 export type ReservationAddonView = { readonly productId: string; readonly label: string; readonly priceCents: number | null };
@@ -64,6 +85,36 @@ export type ReservationInput = {
   readonly companions?: readonly PreparedCompanion[] | undefined;
 };
 
+// What the quote fixed when the hold was placed (integer cents); the charge is created from these, never recalculated.
+export type ReservationHoldTerms = {
+  readonly holdExpiresAt: Date;
+  readonly paymentTotalCents: number;
+  readonly depositCents: number;
+  readonly balanceCents: number;
+  readonly balanceDueOn: string | null;
+  readonly paymentMethod: PaymentMethod;
+  // Owed when the hold is made inside the cancellation deadline (T3.5); null otherwise.
+  readonly securityDepositCents: number | null;
+  // The discounts the quote applied, so the hold redeems exactly them (the list price, the automatic offer, the coupon's share).
+  readonly listPriceCents: number;
+  readonly offer: { readonly campaignId: string; readonly name: string; readonly discountCents: number } | null;
+  // The quote kept the offer because it beat the typed coupon: the coupon is not redeemed.
+  readonly isCouponSuperseded: boolean;
+};
+
+export type ReservationHoldView = {
+  readonly expiresAt: string | null;
+  readonly paymentMethod: PaymentMethod;
+  readonly totalCents: number;
+  readonly depositCents: number;
+  readonly balanceCents: number;
+  readonly balanceDueOn: string | null;
+  // Same numbers the quote showed: list price, the offer (name and discount only) and the coupon's share.
+  readonly listPriceCents: number | null;
+  readonly offer: { readonly name: string; readonly discountCents: number } | null;
+  readonly couponDiscountCents: number | null;
+};
+
 export type ReservationView = {
   readonly id: string;
   readonly code: string;
@@ -97,6 +148,8 @@ export type ReservationView = {
   readonly couponCode: string | null;
   readonly couponDiscountPercent: number | null;
   readonly discountedPriceCents: number | null;
+  // Null when the request never became a hold.
+  readonly hold: ReservationHoldView | null;
   readonly companionsCount: number;
   readonly billingKind: BillingKind;
   readonly company: BillingCompanyView | null;
@@ -179,6 +232,7 @@ export function toReservationView(params: {
     couponCode: row.couponCode,
     couponDiscountPercent: row.couponDiscountPercent,
     discountedPriceCents: row.discountedPriceCents,
+    hold: toHoldView(row),
     companionsCount: params.companionsCount,
     billingKind: row.billingKind as BillingKind,
     company: toBillingCompanyView(row),
@@ -187,5 +241,15 @@ export function toReservationView(params: {
     origin: params.origin,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toHoldView(row: ReservationRow): ReservationHoldView | null {
+  if (row.paymentTotalCents === null || row.depositCents === null || row.balanceCents === null || row.paymentMethod === null) return null;
+  return {
+    expiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentMethod: row.paymentMethod as PaymentMethod, totalCents: row.paymentTotalCents,
+    depositCents: row.depositCents, balanceCents: row.balanceCents, balanceDueOn: row.balanceDueOn,
+    listPriceCents: row.listPriceCents, couponDiscountCents: row.couponDiscountCents,
+    offer: row.offerName === null || row.offerDiscountCents === null ? null : { name: row.offerName, discountCents: row.offerDiscountCents },
   };
 }

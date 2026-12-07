@@ -31,6 +31,27 @@ export const AUDIT_ACTION = {
   // Metadata never carries the welcome content (gender, birthday, occasion, what the guest loves).
   RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
+  // From the provider's notice: the charge status before and after, the amount and the notice id, never the payer.
+  RESERVATION_PAYMENT_REVERSED: 'reservation.payment_reversed',
+  // The team cancelled an open charge of the reservation: charge id, status before and after, amount.
+  RESERVATION_CHARGE_CANCELLED: 'reservation.charge_cancelled',
+  // A refund step by a person (proposed, approved, sent, retried, reconciled): charge id and step, plus the amount on the proposal; the reason stays in the refund itself.
+  RESERVATION_REFUND_STEP: 'reservation.refund_step',
+  // Money taken at the front desk: charge id, method, amount and whether a receipt was attached (never the receipt itself).
+  RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
+  // Someone asked for a charge that was not made to be made again (a new creation job).
+  RESERVATION_CHARGE_RETRIED: 'reservation.charge_retried',
+  RESERVATION_CARD_PAYMENT: 'reservation.card_payment_on_site',
+  GUEST_SAVED_CARD_REMOVED: 'guest_account.saved_card_removed',
+  // Someone sent an open charge to the guest again (the e-mail with the payment button).
+  RESERVATION_CHARGE_RESENT: 'reservation.charge_resent',
+  // The guest accepted the security deposit term; metadata carries the channel and the term version, never the text or the IP (that lives in the acceptance row).
+  RESERVATION_SECURITY_DEPOSIT_ACCEPTED: 'reservation.security_deposit_accepted',
+  // Someone opened the card dispute dossier of the reservation (it carries the guest's data out of the panel).
+  RESERVATION_DISPUTE_EVIDENCE_OPENED: 'reservation.dispute_evidence_opened',
+  // The team recorded the guest's arrival or departure (proof that the stay was used); metadata says whether the photo ID was checked, never the document.
+  RESERVATION_CHECKED_IN: 'reservation.checked_in',
+  RESERVATION_CHECKED_OUT: 'reservation.checked_out',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',
@@ -48,9 +69,41 @@ export const AUDIT_ACTION = {
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',
   COMPANY_THEME_CHANGED: 'company.theme_changed',
   COMPANY_RESERVATION_RULES_CHANGED: 'company.reservation_rules_changed',
+  COMPANY_BOOKING_RULES_CHANGED: 'company.booking_rules_changed',
+  COMPANY_HOLIDAY_CREATED: 'company.holiday_created',
+  COMPANY_HOLIDAY_REMOVED: 'company.holiday_removed',
+  COMPANY_HOLIDAY_SETTINGS_CHANGED: 'company.holiday_settings_changed',
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  // Metadata carries the provider, the environment and which secrets changed, never a key or token.
+  PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
+  PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
+  PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
+  // Channel manager (Beds24): metadata carries the provider and which parts changed, never a token or secret.
+  CHANNEL_CONNECTION_SAVED: 'channel_connection.saved',
+  CHANNEL_CONNECTION_REMOVED: 'channel_connection.removed',
+  CHANNEL_CONNECTION_TESTED: 'channel_connection.tested',
+  CHANNEL_WEBHOOK_SECRET_GENERATED: 'channel_connection.webhook_secret_generated',
+  CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
+  CHANNEL_ROOMS_CREATED: 'channel_connection.rooms_created',
+  CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
+  EVOLUTION_LINE_CREATED: 'evolution_line.created',
+  FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',
+  FISCAL_SETTINGS_REGISTERED: 'fiscal_settings.registered',
+  SERVICE_INVOICE_REQUESTED: 'service_invoice.requested',
+  SERVICE_INVOICE_CANCELLED: 'service_invoice.cancelled',
+  SERVICE_INVOICE_FILE_OPENED: 'service_invoice.file_opened',
+  EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
+  EVOLUTION_LINE_PROFILE_CHANGED: 'evolution_line.profile_changed',
+  WHATSAPP_PROFILE_CHANGED: 'whatsapp.profile_changed',
+  POST_SALE_SETTINGS_CHANGED: 'post_sale.settings_changed',
+  POST_SALE_MESSAGE_RESENT: 'post_sale.message_resent',
+  WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
+  // The server made a new webhook token; metadata only says whether it replaced one, never the value.
+  // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
+  PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',
+  PAYMENT_WEBHOOK_TOKEN_GENERATED: 'payment_connection.webhook_token_generated',
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
   GUEST_PHONE_CHANGED: 'guest_account.phone_changed',
@@ -68,6 +121,10 @@ export const AUDIT_ACTION = {
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',
+  // Accounts to pay: metadata keeps only the attachment id, type and size, never the file name or content.
+  EXPENSE_ATTACHMENT_ADDED: 'expense_attachment.added',
+  EXPENSE_ATTACHMENT_REMOVED: 'expense_attachment.removed',
+  EXPENSE_ATTACHMENT_OPENED: 'expense_attachment.opened',
 } as const;
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 

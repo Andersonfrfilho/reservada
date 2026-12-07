@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ChargeDto, ChargePayerAddress } from '@adatechnology/payment-contracts';
+
+import type { ReservationPaymentState } from './reservationCharge.constant';
+
+// Only what the guest needs to pay: no charge id, provider id, reference or idempotency key.
+export type GuestChargeView = {
+  readonly purpose: string;
+  readonly kind: ChargeDto['kind'];
+  readonly status: ChargeDto['status'];
+  readonly amountCents: number;
+  readonly currency: string;
+  readonly dueAt: string | null;
+  readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
+  readonly paymentUrl: string | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode: string | null } | null;
+  // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay); null for every other kind.
+  readonly embedded: EmbeddedPaymentView | null;
+};
+
+// The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.
+export type EmbeddedPaymentView = { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string };
+
+// `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.
+export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly securityDeposit: GuestChargeView | null };
+
+// The team sees the creation retry (how many tries, when the next one runs) next to the charges.
+export type StaffPaymentView = {
+  readonly state: ReservationPaymentState;
+  readonly charges: readonly ChargeDto[];
+  readonly creation: { readonly attempts: number; readonly maxAttempts: number; readonly nextAttemptAt: string | null } | null;
+  // Why the creation job failed, as a stable code (e.g. PAYMENT_CONFIG_INVALID); null unless the state is `charge_failed`.
+  readonly failureReason: string | null;
+};
+
+export type EnsureChargeParams = {
+  readonly tenantId: string;
+  readonly reservationId: string;
+  // The guest's CPF/CNPJ typed on the form: lives only in this call (a boleto needs it; the product never stores it).
+  readonly payerDocument?: string | undefined;
+  // Stripe's boleto also needs the payer's address: typed with the CPF, lives only in this call.
+  readonly payerAddress?: ChargePayerAddress | undefined;
+};

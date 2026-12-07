@@ -1,33 +1,74 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { formatCurrencyCents } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
+import { formatDate } from '../../lib/format';
+import { formatHoldDeadline } from '../../lib/holdDeadline';
+import { journeyInputOfPayment } from '../../lib/reservationJourney';
+import type { GuestPayment, ReservationHold } from '../../api/types';
+import { usePaymentWatch } from '../../hooks/usePaymentWatch';
 import { Icon } from './Icon';
+import { BoletoCpfForm } from './BoletoCpfForm';
+import { PaymentStepBoundary } from './PaymentStepBoundary';
+import { paymentStepOf } from '../paymentStep';
+import { ReservationJourney } from './ReservationJourney';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
-type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly onClose: () => void };
+type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly statusToken?: string | undefined; readonly isGuestSignedIn?: boolean; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
 
-export function PreReservationSuccess({ code, title, onClose }: PreReservationSuccessProps): ReactNode {
+// The payments component (and its styles) is fetched only when a company that charges its holds sends a payment.
+const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
+
+export function PreReservationSuccess({ code, title, hold, payment, statusToken, isGuestSignedIn = false, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
+  // A signed-in guest has no CPF on the form: a boleto the hold could not issue is asked for here (CPF and address, never stored) and issued through the guest's own route.
+  const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
+  const shownPayment = issuedPayment ?? payment;
+  const isBoletoAsked = isGuestSignedIn && paymentStepOf(shownPayment, hold?.paymentMethod).kind === 'boletoLater';
+  const timeZone = useCompanyTimeZone();
+  const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
+  const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
+  const isPaid = watch === 'paid';
+  const isConfirmed = isPaid && settledStatus === 'confirmed';
+  // The charge is still open: nothing here may read as finished until the payment is confirmed.
+  const isAwaitingPayment = payment !== undefined && watch === 'waiting';
+  const balanceCents = hold?.balanceCents ?? 0;
+  // Paid: only the settled words, never the hold's deadline or the wait for the money.
+  const paidText = !isPaid ? undefined : !isConfirmed ? t('reservation.paymentWatch.clearingText')
+    : balanceCents > 0 && hold !== undefined ? `${t('reservation.paymentWatch.paidText')} ${hold.balanceDueOn === null ? t('reservation.paymentWatch.paidBalance', { balance: formatCurrencyCents(balanceCents) }) : t('reservation.paymentWatch.paidBalanceDue', { balance: formatCurrencyCents(balanceCents), date: formatDate(hold.balanceDueOn) })}`
+    : t(hold !== undefined && balanceCents === 0 ? 'reservation.paymentWatch.paidTextFull' : 'reservation.paymentWatch.paidText');
   return (
     <div className="success-panel" role="status">
-      <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
+      {isAwaitingPayment ? null : <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
         <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
         <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
-      </svg>
-      <h3 tabIndex={-1}>{t('reservation.common.received')}</h3>
+      </svg>}
+      <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
-      <p className="portal-note">
+      {isBoletoAsked && watch === 'waiting' && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
+      {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={shownPayment} method={hold?.paymentMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
+      {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>
-          {title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title })}
+          {hold === undefined || deadline === undefined
+            ? (title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title }))
+            : hold.balanceCents === 0 ? t('reservation.preReservation.heldFull', { deadline, total: formatCurrencyCents(hold.totalCents) })
+            : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
-      </p>
-      <div className="checkout-actions">
-        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
-        <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
-        <WhatsAppAlt />
-      </div>
+      </p>}
+      {paidText === undefined ? null : <p className="portal-note" role="status"><Icon name="check" /><span>{paidText}</span></p>}
+      {watch === 'expired' ? <p className="portal-note is-refused" role="status"><Icon name="message" /><span>{t('reservation.paymentWatch.expiredText')}</span></p> : null}
+      <ReservationJourney {...(isPaid && hold !== undefined ? { status: isConfirmed ? 'confirmed' as const : 'payment_confirming' as const, isPrepaid: true, paymentOutcome: 'received' as const } : journeyInputOfPayment({ hold: hold !== undefined, payment }))} paymentMethod={hold?.paymentMethod} deadline={isPaid ? undefined : deadline} />
+      {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
+      {isAwaitingPayment
+        ? null
+        : <div className="checkout-actions">
+          <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
+          <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
+          <WhatsAppAlt />
+        </div>}
     </div>
   );
 }

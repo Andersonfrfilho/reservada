@@ -19,7 +19,8 @@
     "missed": "{title} está ocupado o no admite al grupo. Mira las alternativas.",
     "bookNow": "Reservar ahora",
     "requestQuote": "Pedir presupuesto",
-    "details": "Detalles"
+    "details": "Detalles",
+    "otherDates": "Elegir otras fechas"
   },
   "availability": {
     "title": "Conoce nuestro alojamiento – reserva tu fecha aquí",

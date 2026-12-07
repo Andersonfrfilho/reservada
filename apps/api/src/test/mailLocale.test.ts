@@ -94,11 +94,11 @@ describe('guest e-mails go out in the guest language', () => {
     const mail = await waitForMail((candidate) => candidate.toAddress === email && candidate.subject === markedSubject(`We received your reservation request ${code}`));
     expect(mail.html).toContain('lang="en"');
     expect(mail.html).toContain('We received your request, Maria!');
-    expect(mail.html).toContain('Reservation summary');
+    expect(mail.html).toContain('RESERVATION SUMMARY');
     expect(mail.html).toContain('All rights reserved.');
     expect(mail.html).toContain('Awaiting confirmation');
     expect(mail.html).toContain('May 10, 2031');
-    expect(mail.html).not.toContain('Resumo da reserva');
+    expect(mail.html).not.toContain('RESUMO DA RESERVA');
     expect(mail.textBody).toContain(code);
   });
 
@@ -116,7 +116,7 @@ describe('guest e-mails go out in the guest language', () => {
     const { code, email } = await requestReservation({ query: '' });
     const mail = await waitForMail((candidate) => candidate.toAddress === email && candidate.subject === markedSubject(`Recebemos seu pedido de reserva ${code}`));
     expect(mail.html).toContain('lang="pt-BR"');
-    expect(mail.html).toContain('Resumo da reserva');
+    expect(mail.html).toContain('RESUMO DA RESERVA');
   });
 
   test('a company without active English e-mail models falls back to Portuguese and still sends', async () => {
@@ -126,7 +126,7 @@ describe('guest e-mails go out in the guest language', () => {
       const { code, email } = await requestReservation({ query: '?lang=en' });
       const mail = await waitForMail((candidate) => candidate.toAddress === email && candidate.subject === markedSubject(`Recebemos seu pedido de reserva ${code}`));
       expect(mail.html).toContain('lang="pt-BR"');
-      expect(mail.html).toContain('Resumo da reserva');
+      expect(mail.html).toContain('RESUMO DA RESERVA');
     } finally {
       await database.update(templates).set({ active: true }).where(english);
     }

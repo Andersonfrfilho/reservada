@@ -14,10 +14,15 @@ const ClientsPage = lazy(() => import('@/pages/ClientsPage').then((module) => ({
 const DocumentsPage = lazy(() => import('@/pages/DocumentsPage').then((module) => ({ default: module.DocumentsPage })));
 const WhatsAppQuickRepliesPage = lazy(() => import('@/pages/WhatsAppQuickRepliesPage').then((module) => ({ default: module.WhatsAppQuickRepliesPage })));
 const WhatsAppConnectionPage = lazy(() => import('@/pages/WhatsAppConnectionPage').then((module) => ({ default: module.WhatsAppConnectionPage })));
+const PostSalePage = lazy(() => import('@/pages/PostSalePage').then((module) => ({ default: module.PostSalePage })));
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
+const AgendaPage = lazy(() => import('@/pages/AgendaPage').then((module) => ({ default: module.AgendaPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
 const SuggestionRulesPage = lazy(() => import('@/pages/SuggestionRulesPage').then((module) => ({ default: module.SuggestionRulesPage })));
+const PaymentsPage = lazy(() => import('@/pages/PaymentsPage').then((module) => ({ default: module.PaymentsPage })));
+const ExpensesPage = lazy(() => import('@/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage })));
+const FinanceResultPage = lazy(() => import('@/pages/FinanceResultPage').then((module) => ({ default: module.FinanceResultPage })));
 const StayCalendarPage = lazy(() => import('@/pages/StayCalendarPage').then((module) => ({ default: module.StayCalendarPage })));
 const AddonsPage = lazy(() => import('@/pages/catalog/AddonsPage').then((module) => ({ default: module.AddonsPage })));
 const PackageRulesPage = lazy(() => import('@/pages/catalog/PackageRulesPage').then((module) => ({ default: module.PackageRulesPage })));
@@ -31,6 +36,7 @@ const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((module) => ({
 const CampaignsPage = lazy(() => import('@/pages/CampaignsPage').then((module) => ({ default: module.CampaignsPage })));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
+const IntegrationsPage = lazy(() => import('@/pages/IntegrationsPage').then((module) => ({ default: module.IntegrationsPage })));
 const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({ default: module.CompanyPage })));
 const TranslationsPage = lazy(() => import('@/translations/TranslationsPage').then((module) => ({ default: module.TranslationsPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
@@ -79,11 +85,16 @@ export function App(): ReactNode {
           <Route path="documentos" element={<Protected permission="conversations:manage"><DocumentsPage /></Protected>} />
           <Route path="whatsapp/respostas" element={<Protected permission="conversations:manage"><WhatsAppQuickRepliesPage /></Protected>} />
           <Route path="whatsapp/conexao" element={<Protected permission="bot:manage"><WhatsAppConnectionPage /></Protected>} />
+          <Route path="whatsapp/pos-venda" element={<Protected permission="bot:manage"><PostSalePage /></Protected>} />
           <Route path="clientes/:customerId?" element={<Protected permission="customers:read"><ClientsPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
+<Route path="agenda" element={<Protected permission="reservations:manage"><AgendaPage /></Protected>} />
           <Route path="sugestoes" element={<Protected permission="settings:manage"><SuggestionRulesPage /></Protected>} />
           <Route path="visitas" element={<Protected permission="reservations:manage"><VisitsPage /></Protected>} />
           <Route path="calendario" element={<Protected permission="catalog:manage"><StayCalendarPage /></Protected>} />
+          <Route path="pagamentos" element={<Protected permission="reservations:manage"><PaymentsPage /></Protected>} />
+          <Route path="contas-a-pagar" element={<Protected permission="company:manage"><ExpensesPage /></Protected>} />
+          <Route path="resultado" element={<Protected permission="company:manage"><FinanceResultPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />
           <Route path="cardapio/opcionais" element={<Protected permission="catalog:manage"><AddonsPage /></Protected>} />
@@ -98,6 +109,7 @@ export function App(): ReactNode {
           <Route path="robo" element={<Protected permission="bot:manage"><BotPage /></Protected>} />
           <Route path="notificacoes" element={<Protected permission="bot:manage"><NotificationsPage /></Protected>} />
           <Route path="horario" element={<Navigate to="/empresa#horario" replace />} />
+          <Route path="integracoes" element={<Protected permission="company:manage"><IntegrationsPage /></Protected>} />
           <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
           <Route path="traducoes" element={<Protected permission="settings:manage"><TranslationsPage /></Protected>} />

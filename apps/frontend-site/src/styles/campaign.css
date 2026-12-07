@@ -13,16 +13,16 @@
   margin: 8px 0; padding: 14px 20px; border: 2px dashed currentColor; border-radius: 12px; text-align: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.6rem; letter-spacing: 0.12em; font-weight: 700; user-select: all;
 }
-.coupon-field { display: grid; gap: 6px; }
-.coupon-field-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.coupon-field-row input { flex: 1 1 160px; text-transform: uppercase; }
+.coupon-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.coupon-field-row { display: flex; gap: 8px; align-items: stretch; }
+.coupon-field-row input { flex: 1 1 0; min-width: 0; text-transform: uppercase; }
 .coupon-field-status { margin: 0; font-size: 0.9rem; }
 .coupon-field-status.is-valid { color: var(--state-ok-fg); }
 
 /* Desconto da campanha no cartão e no detalhe do pacote. */
-.campaign-offer { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
+.campaign-offer { display: flex; flex-wrap: wrap; min-width: 0; box-sizing: border-box; max-width: 100%; align-items: center; gap: 10px; margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
 .campaign-offer-badge { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-weight: 800; }
-.campaign-offer-text { font-size: 0.95rem; }
+.campaign-offer-text { flex: 1 1 12ch; font-size: 0.95rem; min-width: 0; overflow-wrap: anywhere; }
 .campaign-offer-text s { opacity: 0.7; }
 .campaign-offer-text strong { font-size: 1.05rem; }
 .campaign-offer-text small { display: block; font-size: 0.78rem; opacity: 0.85; }
@@ -51,7 +51,7 @@
 .launch-option-panel { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--teal-tint); }
 .launch-option.is-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .coupon-field-status.is-invalid { color: var(--state-bad-fg); }
-.campaign-stay { display: grid; gap: 6px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--teal-dark, #146466) 28%, transparent); border-radius: 14px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
+.campaign-stay { display: grid; min-width: 0; gap: 6px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--teal-dark, #146466) 28%, transparent); border-radius: 14px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
 .campaign-stay p { margin: 0; }
 .campaign-stay-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .campaign-stay-title { min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
@@ -63,3 +63,13 @@
 .campaign-stay-prices strong small { font-size: 0.8rem; font-weight: 600; }
 .campaign-stay-save { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-size: 0.85rem; font-weight: 700; }
 .campaign-stay-condition { font-size: 0.78rem; opacity: 0.85; }
+.coupon-field-remove { min-width: 44px; padding-inline: 10px; }
+.summary-remove-coupon { margin-left: 6px; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.summary-remove-coupon:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; border-radius: 4px; }
+
+/* Local skeleton of the launch-discount offer: only this block waits for the "already used?" answer, never the page. */
+.launch-challenge:empty { display: none; }
+.launch-option-skeleton { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line, currentColor); border-radius: 12px; }
+.launch-option-skeleton .skeleton-line { display: block; height: 18px; width: 70%; border-radius: 6px; background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: launch-skeleton 1.2s linear infinite; }
+@keyframes launch-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .launch-option-skeleton .skeleton-line { animation: none; } }

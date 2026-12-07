@@ -61,9 +61,21 @@ export function exceedsPackageWindow(params: { readonly window: ReturnType<typeo
   return params.nights > allowedNights;
 }
 
-function describeDiscount(params: { readonly estimate?: PriceEstimate; readonly discount?: { readonly percent: number; readonly discountedCents: number } }): string[] {
-  if (!params.estimate || !params.discount) return [];
-  return [`${summaryText('discount', { percent: params.discount.percent })}: -${formatMoney(params.estimate.totalCents - params.discount.discountedCents)}`, `*${summaryText('withDiscount')}: ${formatMoney(params.discount.discountedCents)}*`];
+// The quote's discounts, line by line: the automatic offer, the coupon, and the figure after both.
+export type SummaryDiscount = {
+  readonly offer?: { readonly name: string; readonly cents: number } | undefined;
+  readonly coupon?: { readonly percent: number; readonly cents: number } | undefined;
+  readonly totalCents: number;
+};
+
+function describeDiscount(params: { readonly estimate?: PriceEstimate; readonly discount?: SummaryDiscount }): string[] {
+  const { discount } = params;
+  if (!params.estimate || !discount) return [];
+  return [
+    ...(discount.offer ? [`${summaryText('offer', { name: discount.offer.name })}: -${formatMoney(discount.offer.cents)}`] : []),
+    ...(discount.coupon ? [`${summaryText('discount', { percent: discount.coupon.percent })}: -${formatMoney(discount.coupon.cents)}`] : []),
+    `*${summaryText('withDiscount')}: ${formatMoney(discount.totalCents)}*`,
+  ];
 }
 
 function describePrice(item: PackageView | undefined, estimate: PriceEstimate | undefined): string[] {
@@ -106,8 +118,8 @@ export function buildReservationSummaryText(params: {
   readonly windowNote?: string;
   // Spec 006: the estimate from the package price rules, and the last day of an event of fixed length.
   readonly estimate?: PriceEstimate;
-  // A campaign or a validated coupon: the percent and the estimate after it.
-  readonly discount?: { readonly percent: number; readonly discountedCents: number };
+  // The automatic offer and the validated coupon, from the quote the site and the hold use.
+  readonly discount?: SummaryDiscount;
   readonly eventEnd?: string;
 }): string {
   const { context, kind, occasions } = params;

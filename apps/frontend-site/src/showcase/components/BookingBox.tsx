@@ -20,7 +20,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
   const isHouse = offer.kind === 'lodging' && offer.isWholeHouse;
   return (
     <aside className="booking-box" aria-label={t('showcase.booking.pricesLabel')}>
-      <ul className="price-list">
+      <ul className="booking-prices">
         {offer.prices.map((price) => (
           <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.cents === undefined ? price.value : <Price cents={price.cents} />}</strong></li>
         ))}
@@ -40,7 +40,8 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
           <Icon name="edit" /><span>{t('showcase.booking.otherDates')}</span>
         </button>
       )}
-      {offer.kind === 'event' && (
+      {/* Priced events are booked and paid online ("Reservar data"); a quote only when the event has no price. */}
+      {offer.kind === 'event' && offer.priceCents === undefined && (
         <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'event', packageId: offer.id, guests: eventDefaultGuests(offer.capacity) })}>
           <Icon name="edit" /><span>{t('showcase.booking.requestQuote')}</span>
         </button>

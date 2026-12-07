@@ -23,7 +23,9 @@
     "NETWORK_ERROR": "Sem conexão com o servidor. Verifique sua internet.",
     "tooManyAttempts": "Muitas tentativas. Aguarde um pouco e tente de novo.",
     "INVALID_CREDENTIALS": "E-mail, telefone ou senha não conferem",
+    "GUEST_IDENTITY_CONFLICT": "Não foi possível concluir com estes dados. Se você já tem cadastro, entre na Área do hóspede com telefone e CPF; se não, confira o telefone e use outro e-mail.",
     "GUEST_PASSWORD_SETUP_REQUIRED": "Crie sua senha para continuar. Vamos confirmar seu CPF uma única vez.",
+    "GUEST_PASSWORD_LINK_SENT": "Enviamos para o e-mail da sua conta um link para criar a senha. Ele vale por 72 horas.",
     "GUEST_EMAIL_ALREADY_USED": "Este e-mail já tem cadastro. Entre com a sua senha ou use \"Esqueci minha senha\".",
     "INVALID_OR_EXPIRED_LINK": "Este link não vale mais. Peça um novo.",
     "CURRENT_PASSWORD_INVALID": "A senha atual não confere",
@@ -47,6 +49,7 @@
     "extraFooter": "Acompanhamento extra: {price} cada, somente junto com pedido de prato.",
     "extraFooterNoPrice": "Acompanhamento extra é cobrado à parte, somente junto com pedido de prato.",
     "included": "Incluso no prato",
+    "serves": "{count, plural, one {Serve # pessoa} other {Serve # pessoas}}",
     "extraPrice": "extra {price}"
   }
 }

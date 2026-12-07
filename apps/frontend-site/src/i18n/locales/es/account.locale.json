@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "Mi cuenta — {siteName}",
+    "reserveAgainShort": "Volver a la web",
     "backToSite": "Volver a la web de {siteName}",
     "logout": "Salir",
     "checkingSession": "Verificando tu sesión…",
@@ -92,7 +93,10 @@
     "repeat": "Repite la contraseña",
     "mismatch": "Las dos contraseñas deben ser iguales.",
     "done": "Contraseña cambiada. Entra con la nueva contraseña.",
-    "save": "Guardar nueva contraseña"
+    "save": "Guardar nueva contraseña",
+    "createHeading": "Crea tu contraseña",
+    "createSave": "Crear contraseña",
+    "createDone": "Contraseña creada. Entra con tu correo o teléfono y la nueva contraseña."
   },
   "activation": {
     "emailSent": "Enviamos un enlace a tu correo. Si no lo encuentras, revisa también el spam.",
@@ -168,6 +172,38 @@
     "blockedLimit": "Ya usaste los cambios de esta reserva. Habla con el equipo.",
     "blockedTooLateWithDate": "El plazo para cambiar terminó (era hasta el {date}). Habla con el equipo.",
     "blockedTooLate": "El plazo para cambiar terminó. Habla con el equipo.",
-    "blockedNotAllowed": "Esta reserva no admite cambio de fecha por aquí. Habla con el equipo."
+    "blockedNotAllowed": "Esta reserva no admite cambio de fecha por aquí. Habla con el equipo.",
+    "blockedPriceFixed": "El valor de esta reserva ya está acordado y cambia junto con las fechas. Para cambiar la fecha, habla con el equipo."
+  },
+  "postSaleOptOut": {
+    "docTitle": "No recibir mensajes — {siteName}",
+    "heading": "No recibir más mensajes",
+    "intro": "Al confirmar, este número deja de recibir los mensajes automáticos antes y después de la estadía (recordatorios, bienvenida, pedido de reseña y ofertas). Los avisos de tu reserva y las conversaciones con el equipo continúan.",
+    "confirm": "Confirmar",
+    "working": "Guardando…",
+    "done": "Listo. Ya no recibirás estos mensajes.",
+    "invalidLink": "Este enlace ya no es válido. Habla con el equipo si quieres dejar de recibir estos mensajes.",
+    "backToSite": "Volver a la web"
+  },
+  "newLink": {
+    "title": "Recibir un enlace nuevo",
+    "lead": "Este enlace ya no vale: caduca y solo se puede usar una vez. Indica tu correo o teléfono y enviaremos uno nuevo al correo de tu cuenta.",
+    "identifier": "Correo o teléfono",
+    "submit": "Recibir enlace nuevo",
+    "sent": "Si hay una cuenta con estos datos y un correo registrado, el enlace nuevo llega en unos minutos. Revisa también la carpeta de spam.",
+    "offer": "¿Prefieres recibir un enlace por correo para crear la contraseña?",
+    "offerButton": "Recibir enlace por correo"
+  },
+  "savedCards": {
+    "title": "Tarjetas guardadas",
+    "empty": "No hay tarjetas guardadas. Al pagar con tarjeta, marca \"Guardar esta tarjeta\" para usarla de nuevo.",
+    "makeDefault": "Usar como predeterminada",
+    "remove": "Eliminar",
+    "confirmRemove": "¿Eliminar la tarjeta terminada en {last4}?",
+    "confirm": "Sí, eliminar",
+    "cancel": "Cancelar",
+    "removed": "Tarjeta eliminada.",
+    "defaultChanged": "Tarjeta predeterminada actualizada.",
+    "note": "Guardamos solo la marca, los últimos dígitos y un código de la operadora."
   }
 }

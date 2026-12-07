@@ -26,6 +26,7 @@ export const BOOKING_TEXT_PT = {
   'stay.rules.priceChildren': '{count, plural, =1 {Criança} other {# crianças}}',
   'stay.rules.priceBabies': '{count, plural, =1 {Bebê (berço)} other {# bebês (berço)}}',
   'stay.rules.priceTotal': 'Total',
+  'stay.rules.priceAdjustment': 'Ajuste pelas noites da estadia',
   'stay.rules.pricePet': 'Taxa pet (mimo)',
   'stay.rules.profileNoMatch': 'Para essa composição, fale com a equipe',
   'stay.rules.startOnlyLodging': 'A entrada do pacote {packageName} é só em: {weekdays}',

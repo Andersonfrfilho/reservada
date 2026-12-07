@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 .theme-switcher { position: fixed; left: 16px; bottom: 16px; z-index: 960; display: grid; justify-items: start; gap: 8px; font-size: 0.875rem; }
 .theme-switcher-toggle, .theme-switcher-option {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface, #fff); color: var(--ink); font-weight: 600; box-shadow: var(--shadow);
 }
 .theme-switcher-toggle[aria-expanded='true'] { border-color: var(--teal-dark); }

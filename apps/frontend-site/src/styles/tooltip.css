@@ -1,7 +1,8 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 .ada-tooltip { position: fixed; z-index: 3000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 10px; background: var(--teal-deep, #0d4a4c); color: var(--on-deep, #fff); font-size: 0.8rem; font-weight: 500; line-height: 1.35; box-shadow: 0 8px 24px rgba(8, 40, 40, 0.28); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .ada-tooltip[hidden] { display: none; }
-.ada-tooltip.is-visible { opacity: 1; transform: none; }
+.ada-tooltip.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+.ada-tooltip:focus { outline: none; }
 .ada-tooltip-arrow { position: absolute; left: var(--arrow-x, 50%); width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); }
 .ada-tooltip[data-side="top"] .ada-tooltip-arrow { bottom: -4px; }
 .ada-tooltip[data-side="bottom"] .ada-tooltip-arrow { top: -4px; }

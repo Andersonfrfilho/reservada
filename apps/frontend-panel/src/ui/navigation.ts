@@ -7,6 +7,10 @@ export type NavGroupConfig = { readonly id: string; readonly label: string; read
 export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'operation', label: 'Operação', entries: [
     { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
+    { to: '/pagamentos', label: 'Pagamentos', icon: 'download', permission: 'reservations:manage', keywords: 'cobrança pix cartão boleto caução estorno stripe avisos recebido conversão' },
+    { to: '/contas-a-pagar', label: 'Contas a pagar', icon: 'out', permission: 'company:manage', keywords: 'despesas boleto fornecedor vencimento aluguel energia financeiro' },
+    { to: '/resultado', label: 'Resultado', icon: 'activity', permission: 'company:manage', keywords: 'lucro receita despesas margem financeiro relatório' },
+    { to: '/agenda', label: 'Agenda', icon: 'calendar', permission: 'reservations:manage', keywords: 'unidades dias grade ocupação pré-reserva bloqueio feriado portal' },
     { to: '/visitas', label: 'Visitas', icon: 'calendar', permission: 'reservations:manage', keywords: 'visita espaço eventos disponibilidade casamento' },
     { to: '/calendario', label: 'Calendário e temporadas', icon: 'calendar', permission: 'catalog:manage', keywords: 'temporada verão férias folga feriado bloqueio datas' },
     { to: '/sugestoes', label: 'Sugestões por perfil', icon: 'sparkles', permission: 'settings:manage', keywords: 'ofertas regras aniversário opcional cupom perfil' },
@@ -19,6 +23,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
     { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', keywords: 'atalhos modelos' },
     { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage', keywords: 'fluxos textos faq' },
     { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', keywords: 'número meta' },
+    { to: '/whatsapp/pos-venda', label: 'Pós\u2011venda', icon: 'send', permission: 'bot:manage', keywords: 'pós-venda pos-venda lembrete avaliação despedida cupom evolution' },
   ] },
   { id: 'site', label: 'Site', entries: [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
@@ -30,6 +35,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
+    { to: '/integracoes', label: 'Integrações', icon: 'plug', permission: 'company:manage', keywords: 'portais beds24 booking airbnb expedia decolar stripe pagamento conectado sincronização' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
     { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
     { to: '/privacidade', label: 'Privacidade', icon: 'file', permission: 'customers:write', keywords: 'lgpd exclusão de dados pedidos' },

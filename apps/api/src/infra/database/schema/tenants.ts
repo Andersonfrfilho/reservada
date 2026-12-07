@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
+import type { StoredBookingRules } from '@/shared/booking/bookingRules.schema';
+import type { StoredHolidaySettings } from '@/shared/holidays/holidaySettings.schema';
+
 export type BusinessHoursEntry = {
   readonly weekday: number;
   readonly opensAt: string;
@@ -192,6 +195,14 @@ export type SiteSettings = {
   readonly welcomeSurprise?: { readonly isEnabled?: boolean | undefined } | undefined;
   // `isUndecidedAllowed` false (default true): the guest must pick a package, with no "Ainda não sei" option on the site and in the robot.
   readonly packageChoice?: { readonly isUndecidedAllowed?: boolean | undefined } | undefined;
+  // The robot's chat on the site and in the guest area (off until the company turns it on).
+  readonly siteChat?: { readonly isEnabled?: boolean | undefined } | undefined;
+  // Post-sale messages on the Evolution lines (off until the company turns them on); per milestone: on/off, day offset and local time.
+  readonly postSale?: {
+    readonly isEnabled?: boolean | undefined;
+    readonly returnCouponCode?: string | undefined;
+    readonly milestones?: Readonly<Record<string, { readonly isEnabled?: boolean | undefined; readonly dayOffset?: number | undefined; readonly time?: string | undefined }>> | undefined;
+  } | undefined;
   // Messages the platform sends to the guest by itself; each flag is on unless the company turned it off.
   readonly guestNotifications?: { readonly isSiteRequestWhatsAppEnabled?: boolean | undefined } | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).
@@ -200,6 +211,10 @@ export type SiteSettings = {
   readonly guestActivation?: 'optional' | 'required' | undefined;
   // Staff-only suggestion per star sign (key = ZodiacSign); a missing sign uses the default text.
   readonly birthdaySuggestions?: Readonly<Record<string, string>> | undefined;
+  // Payment and booking rules of the paid pre-reservation; read through resolveBookingRules, which fills what is missing with the defaults.
+  readonly bookingRules?: StoredBookingRules | undefined;
+  // Which optional national holidays the company treats as holidays; read through resolveHolidaySettings.
+  readonly holidaySettings?: StoredHolidaySettings | undefined;
 };
 
 export const tenants = pgTable('tenants', {

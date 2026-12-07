@@ -122,6 +122,13 @@ export function priceComposition(params: { readonly composition: CompositionPric
   return { totalCents: lines.reduce((sum, line) => sum + line.cents, 0), lines };
 }
 
+// The party lines plus one adjustment line when the total differs from their sum (holiday nights, pro rata): the lines always add up to the total.
+export function withAdjustmentLine(params: { readonly lines: readonly PriceLine[]; readonly totalCents: number; readonly translate?: BookingTranslate | undefined }): readonly PriceLine[] {
+  const difference = params.totalCents - params.lines.reduce((sum, line) => sum + line.cents, 0);
+  if (difference === 0) return params.lines;
+  return [...params.lines, { label: (params.translate ?? translateBookingPortuguese)('stay.rules.priceAdjustment'), cents: difference }];
+}
+
 // One item per line ("Casal (2 adultos): R$ 2.100,00") and the total on its own line; `markTotal` wraps that last line (WhatsApp bold).
 export function describePriceLines(params: {
   readonly quote: Pick<CompositionQuote, 'totalCents' | 'lines'>; readonly formatMoney: (cents: number) => string;
@@ -268,7 +275,7 @@ function capitalize(text: string): string {
 }
 
 // Days that are charged: each night of a stay, each day of an event (inclusive).
-function chargedDays(params: { readonly kind: BookingKind; readonly checkIn: string; readonly checkOut: string | null }): string[] {
+export function chargedDays(params: { readonly kind: BookingKind; readonly checkIn: string; readonly checkOut: string | null }): string[] {
   const { kind, checkIn, checkOut } = params;
   const count = kind === 'lodging' ? Math.max(daysBetween(checkIn, checkOut ?? checkIn), 1) : daysBetween(checkIn, checkOut ?? checkIn) + 1;
   return Array.from({ length: count }, (_, index) => shiftIsoDate(checkIn, index));
@@ -297,6 +304,8 @@ export function estimatePrice(params: {
   // Who comes and whether a pet does: priced by `pricing.composition` when the package has it.
   readonly party?: PartyComposition | undefined;
   readonly translate?: BookingTranslate | undefined;
+  // The package's own price (catalog). A lodging with a single price and a fixed length (`baseNights`) is priced by it: the price is for that length, pro rata per night for another.
+  readonly basePriceCents?: number | null | undefined;
 }): PriceEstimate | undefined {
   const { pricing } = params;
   if (pricing.composition) {
@@ -317,6 +326,11 @@ export function estimatePrice(params: {
       total += band.priceCents;
     }
     return { totalCents: total, optionKey: null, optionLabel: null, extraCents: 0 };
+  }
+  const { basePriceCents, baseNights } = params;
+  if (params.kind === 'lodging' && basePriceCents != null && basePriceCents > 0 && baseNights != null && baseNights > 0) {
+    const nights = chargedDays(params).length;
+    return { totalCents: nights === baseNights ? basePriceCents : Math.round((basePriceCents * nights) / baseNights), optionKey: null, optionLabel: null, extraCents: 0 };
   }
   return undefined;
 }

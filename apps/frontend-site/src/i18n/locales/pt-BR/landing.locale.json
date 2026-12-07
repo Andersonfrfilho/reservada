@@ -19,7 +19,8 @@
     "missed": "{title} está ocupado ou não comporta o grupo. Veja as alternativas.",
     "bookNow": "Reservar agora",
     "requestQuote": "Pedir orçamento",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "otherDates": "Escolher outras datas"
   },
   "availability": {
     "title": "Conheça nossa hospedagem – reserve sua data aqui",

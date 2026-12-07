@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // What one day of the year grid shows: the season band, a closed or special date, the staff day off, the holiday and the
-// confirmed reservations on it. Pure, from the same calendar the API resolves.
+// confirmed reservations on it. Pure, from the same calendar the API resolves (holidays come from the company's calendar on the API).
 import { BLOCKED_DATE_MODE, DAY_OFF_BLOCK, type StayCalendar } from '../../../../api/src/shared/booking/stayRules.types';
-import { occasionOf } from '../../../../api/src/shared/time/holidays';
 
 import type { CalendarReservation } from '@/api/stayRulesApi';
 
@@ -37,7 +36,7 @@ function describeDayOff(calendar: StayCalendar, weekday: number): string {
   return `${what} às ${WEEKDAY_PLURAL[weekday]}${dayOff.label ? ` (${dayOff.label})` : ''}`;
 }
 
-export function describeYearDay(params: { readonly isoDate: string; readonly calendar: StayCalendar; readonly reservations: readonly CalendarReservation[] }): YearDay {
+export function describeYearDay(params: { readonly isoDate: string; readonly calendar: StayCalendar; readonly reservations: readonly CalendarReservation[]; readonly holidays: ReadonlyMap<string, string> }): YearDay {
   const { isoDate, calendar } = params;
   const seasonIndex = calendar.seasons.findIndex((season) => season.isActive && isoDate >= season.startsOn && isoDate <= season.endsOn);
   const season = seasonIndex >= 0 ? calendar.seasons[seasonIndex] : undefined;
@@ -45,7 +44,7 @@ export function describeYearDay(params: { readonly isoDate: string; readonly cal
   const closed = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.CLOSED);
   const special = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.SPECIAL);
   const dayOffText = describeDayOff(calendar, weekdayOf(isoDate));
-  const holiday = occasionOf({ isoDate }).holiday;
+  const holiday = params.holidays.get(isoDate);
   const held = params.reservations.filter((reservation) => holdsDay(reservation, isoDate));
   const tip = [
     season ? season.name : '', closed ? `Fechado: ${closed.label}` : '', special ? `Regra especial: ${special.label}` : '', dayOffText,

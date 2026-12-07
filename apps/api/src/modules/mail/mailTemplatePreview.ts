@@ -44,6 +44,7 @@ export type TemplatePreviewParams = {
   readonly packageName: string | undefined;
   // Short-lived signed link to the company logo; absent means the initials block, like the sent e-mail.
   readonly logoUrl: string | undefined;
+  readonly logoSize?: { readonly width: number; readonly height: number } | undefined;
   readonly buttonUrl: string;
   // The model's language: the system-built parts (card, footer, buttons) and the sample dates follow it.
   readonly locale?: SiteLocale | undefined;
@@ -64,7 +65,7 @@ export async function renderTemplatePreview(params: TemplatePreviewParams): Prom
   const brandColor = safeBrandColor(params.tenant.primaryColor);
   const values = sampleValues(params);
   const system = buildSystemHtmlVariables({
-    templateKey: params.key, tenantName: params.tenant.name, brandColor, logo: params.logoUrl ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' },
+    templateKey: params.key, tenantName: params.tenant.name, brandColor, logo: params.logoUrl ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' }, logoSize: params.logoUrl ? params.logoSize : undefined,
     buttons: previewButtons({ key: params.key, buttonUrl: params.buttonUrl }), values, contact: params.tenant.contact, locale: params.locale,
   });
   // The e-mail carries the logo as an inline part (cid:); the browser reads it from the short-lived signed link instead.

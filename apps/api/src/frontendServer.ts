@@ -23,6 +23,7 @@ const FRONTEND_ROLE = { SITE: 'site', PANEL: 'panel' } as const;
 const PANEL_PREFIX = '/painel';
 const API_PREFIX = '/v1/';
 const CONTEXT_TIMEOUT_MS = 3_000;
+const SITE_CONFIG_PATH = '/v1/public/site-config';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 // Request headers the api must not see from the browser hop; x-real-ip is rewritten from the edge's value.
 const HOP_HEADERS = ['host', 'connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'accept-encoding', 'content-length'];
@@ -73,9 +74,22 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   }
 }
 
+let siteOrigin: string | undefined;
+
+// The panel frames the site for the live preview; the site's address comes from the api (PUBLIC_BASE_URL there), kept once known.
+async function loadPanelFrameOrigins(): Promise<readonly string[]> {
+  if (siteOrigin === undefined) {
+    const baseUrl = frontendEnvironment.PUBLIC_BASE_URL ?? (await fetchContext<{ readonly publicBaseUrl?: string }>(SITE_CONFIG_PATH))?.publicBaseUrl;
+    if (baseUrl) siteOrigin = new URL(baseUrl).origin;
+  }
+  return siteOrigin === undefined ? [] : [siteOrigin];
+}
+
 const serveStatic = createStaticHandler({
   repositoryRoot: frontendEnvironment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..'),
   ...(frontendEnvironment.PUBLIC_BASE_URL ? { publicBaseUrl: frontendEnvironment.PUBLIC_BASE_URL } : {}),
+  ...(frontendEnvironment.PANEL_ORIGIN ? { panelOrigin: frontendEnvironment.PANEL_ORIGIN } : {}),
+  ...(isPanel ? { loadPanelFrameOrigins } : {}),
   siteBasePath: frontendEnvironment.SITE_BASE_PATH,
   isEnvironmentMarked: frontendEnvironment.APP_ENV !== 'production',
   loadTenantFavicon,

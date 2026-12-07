@@ -5,7 +5,8 @@ import { crossesBlockedDays, type BlockedDays } from './bookedNights';
 import type { Offer } from './offer.types';
 import { describeCalendarDay, isClosedDay, seasonNoticesFor, stayTargetOfOffer } from './stayCalendar';
 import { t } from '../i18n/messages';
-import { parseIso, toIso } from './stayDates';
+import { weekdayNames } from '../i18n/formatters';
+import { formatDayMonth, parseIso, toIso } from './stayDates';
 
 // What the calendar needs from the package rules and the company calendar: which days can be a start, the end a fixed
 // length implies (a season's Sunday end included), which ends a free length accepts, and what to say about a day.
@@ -14,6 +15,10 @@ export type StartRule = {
   // Undefined = the guest picks the end for that start.
   readonly endFor: (start: Date) => Date | undefined;
   readonly isEndAllowed: (start: Date, end: Date) => boolean;
+  // Why a typed start (or, with `end`, a typed period) is refused, in the guest's language; undefined = accepted.
+  readonly refusalOf: (start: Date, end?: Date) => string | undefined;
+  // Why this start has a fixed end ("Temporada de verão: a saída é sempre domingo, 17 jan"); undefined when the guest picks the end.
+  readonly fixedEndNote: (start: Date) => string | undefined;
   // True when no start can choose its own end (the quick picks are hidden then).
   readonly isAlwaysFixed: boolean;
   readonly isClosed: (date: Date) => boolean;
@@ -59,12 +64,67 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     },
     endFor,
     isEndAllowed: (start, end) => periodOf(start, end).violation === undefined,
+    fixedEndNote: (start) => {
+      const end = endFor(start);
+      if (end === undefined) return undefined;
+      const resolution = resolveStayRules({ target, date: toIso(start), calendar, translate: t });
+      const source = resolution.season?.name ?? resolution.special?.label ?? offer.title;
+      return t('booking.dates.fixedEnd', { source, weekday: weekdayNames('long')[end.getDay()] ?? '', date: formatDayMonth(end) });
+    },
+    refusalOf: (start, end) => {
+      const refusal = resolveStayRules({ target, date: toIso(start), calendar, translate: t }).refusal;
+      if (refusal !== undefined) return refusal;
+      const fixedEnd = endFor(start);
+      return periodOf(start, end ?? fixedEnd).violation;
+    },
     isAlwaysFixed: isPackageFixed && calendar.seasons.every((season) => season.endWeekday !== null || season.nights !== null),
     isClosed: (date) => isClosedDay({ target, calendar, date }),
-    describeDay: (date) => describeCalendarDay({ target, calendar, date }),
+    // The season name alone read as "blocked by the season" on every day; a refused start day now says why.
+    describeDay: (date) => {
+      const base = describeCalendarDay({ target, calendar, date });
+      const isPast = toIso(date) < toIso(new Date());
+      if (isPast || isClosedDay({ target, calendar, date })) return base;
+      const refusal = resolveStayRules({ target, date: toIso(date), calendar, translate: t }).refusal;
+      return refusal === undefined ? base : refusal;
+    },
     noticesFor: (from, to) => seasonNoticesFor({ target, calendar, from, to }),
     summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? t('stay.calendar.startDaysOnly') : '',
   };
+}
+
+// The end a fixed-length start implies when it differs from the current one; undefined leaves the end as the guest picked it.
+export function fixedEndCorrection(params: { readonly startRule: StartRule | undefined; readonly checkIn: Date; readonly checkOut: Date | undefined }): string | undefined {
+  const fixedEnd = params.startRule?.endFor(params.checkIn);
+  if (fixedEnd === undefined) return undefined;
+  const current = toIso(params.checkOut ?? params.checkIn);
+  return toIso(fixedEnd) === current ? undefined : toIso(fixedEnd);
+}
+
+
+const AUTO_PICK_HORIZON_DAYS = 400;
+const AUTO_PICK_NIGHTS = [2, 3, 1, 4, 5, 6, 7] as const;
+
+// The first period the package sells, counted from tomorrow: an allowed start, the end its fixed length implies (or the
+// shortest free length the company calendar accepts) and no held day in between. Undefined without rules to follow or when
+// nothing fits within the horizon.
+export function firstAvailableStay(params: { readonly startRule: StartRule | undefined; readonly from: Date; readonly blocked: BlockedDays; readonly isInclusive: boolean; readonly isSingleDate: boolean }): { readonly checkIn: Date; readonly checkOut: Date | undefined } | undefined {
+  const { startRule, blocked, isInclusive } = params;
+  if (startRule === undefined) return undefined;
+  for (let offset = 0; offset < AUTO_PICK_HORIZON_DAYS; offset += 1) {
+    const start = new Date(params.from.getFullYear(), params.from.getMonth(), params.from.getDate() + offset);
+    if (!startRule.isAllowed(start)) continue;
+    if (params.isSingleDate) {
+      if (!crossesBlockedDays({ checkIn: start, checkOut: undefined, blocked, isInclusive })) return { checkIn: start, checkOut: undefined };
+      continue;
+    }
+    const fixedEnd = startRule.endFor(start);
+    if (fixedEnd !== undefined) return { checkIn: start, checkOut: fixedEnd };
+    for (const nights of AUTO_PICK_NIGHTS) {
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + nights);
+      if (startRule.isEndAllowed(start, end) && !crossesBlockedDays({ checkIn: start, checkOut: end, blocked, isInclusive })) return { checkIn: start, checkOut: end };
+    }
+  }
+  return undefined;
 }
 
 const PACKAGE_DAY_LOOKBACK = 14;

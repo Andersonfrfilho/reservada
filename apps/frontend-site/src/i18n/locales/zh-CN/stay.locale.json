@@ -93,6 +93,7 @@
     "priceChildren": "儿童 {count} 位",
     "priceBabies": "婴儿（婴儿床）{count} 位",
     "priceTotal": "合计",
+    "priceAdjustment": "按住宿晚数调整",
     "pricePet": "宠物费用（小礼物）",
     "profileNoMatch": "该人员组成请联系我们的团队",
     "startOnlyLodging": "“{packageName}”套餐仅限以下日期入住：{weekdays}",

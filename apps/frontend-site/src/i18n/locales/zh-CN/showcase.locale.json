@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}，返回首页",
     "sections": "栏目",
     "account": "我的账户",
+    "accountSignedIn": "我的账户（{name}，已登录）",
     "book": "预订",
     "openMenu": "打开菜单",
     "shortcuts": "栏目（快捷入口）",
@@ -30,21 +31,68 @@
     "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
   },
   "stays": {
+    "reserveAgain": "再次预订",
     "kind": {
       "lodging": "住宿预订申请",
       "event": "活动预订申请",
       "restaurant": "餐厅订位"
     },
+    "status": {
+      "pending": "预订申请",
+      "awaiting_payment": "等待付款",
+      "payment_confirming": "确认中",
+      "confirmed": "已确认",
+      "expired": "已逾期",
+      "refused": "已拒绝",
+      "cancelled": "已取消"
+    },
+    "statusHint": {
+      "pending": "团队仍需确认此申请。",
+      "awaiting_payment": "日期已保留至付款期限。",
+      "payment_confirming": "付款已批准，等待到账。日期仍为您保留。",
+      "confirmed": "预订已确认。",
+      "expired": "付款期限已过，日期已释放。",
+      "refused": "团队无法受理此申请。",
+      "cancelled": "预订已取消。"
+    },
     "rangeAtTime": "{range} {time}",
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",
     "orderDishes": "点餐",
+    "payNow": "立即支付",
+    "payNowBusy": "正在生成付款…",
     "reschedule": "更改日期",
     "directions": "查看路线",
     "loading": "正在加载您的预订…",
     "empty": "您还没有预订申请。",
     "upcoming": "即将到来的行程",
-    "history": "历史记录"
+    "history": "历史记录",
+    "payment": {
+      "pay": "付款",
+      "payTitle": "预订付款",
+      "nothingDue": "目前无需付款。",
+      "refresh": "刷新"
+    },
+    "orders": {
+      "title": "本次住宿的点单",
+      "for": "{date} {time} · {people} 人",
+      "total": "合计",
+      "status": {
+        "pending": "已收到",
+        "confirmed": "已确认",
+        "delivered": "已送达",
+        "cancelled": "已取消"
+      }
+    },
+    "live": {
+      "reservation": "预订 {code}：{status}",
+      "order": "点单 {code}：{status}",
+      "dismiss": "关闭提醒",
+      "notifyOn": "在浏览器中提醒我",
+      "notifyOff": "浏览器提醒已开启",
+      "notifyBlocked": "浏览器已阻止提醒",
+      "updated": "刚刚更新"
+    }
   },
   "calendar": {
     "add": "添加到日历",
@@ -58,7 +106,7 @@
     "seeDates": "查看日期并预订",
     "otherDates": "其他日期：申请报价",
     "requestQuote": "申请报价",
-    "eventContractNote": "支付定金并签署合同后，日期即确认：团队会与您商定合同事宜。",
+    "eventContractNote": "完成付款并签署合同后，日期即确认：团队会与您商定合同事宜。",
     "hint": "几步即可在此预订：团队会确认日期和价格，状态将显示在您的“住客专区”中。"
   },
   "carousel": {

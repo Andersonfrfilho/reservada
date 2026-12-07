@@ -1,0 +1,103 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Payment module screens on the panel palette (the SDK has no colour of its own). */
+.reservada-payments {
+  --apy-surface: #fff;
+  --apy-text: var(--ink);
+  --apy-muted: var(--ink-soft);
+  --apy-border: var(--line);
+  --apy-accent: var(--teal-dark);
+  --apy-on-accent: #fff;
+  --apy-danger: var(--red);
+  --apy-success: var(--green);
+  --apy-warning: var(--amber-ink);
+  --apy-refunded: var(--teal-dark);
+  --apy-chargeback: var(--red);
+  --apy-font-body: inherit;
+  --apy-font-title: inherit;
+  --apy-radius-base: 12px;
+}
+.payment-connection-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.payment-connection-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.payment-connection-actions .btn { min-height: 42px; }
+@media (max-width: 760px) { .payment-connection-actions .btn { min-height: 44px; } }
+
+/* Reservation detail: the payment state above the SDK's charge list. */
+.reservation-payments .payment-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.reservation-payments .payment-failure { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--red, #b42318) 10%, transparent); color: var(--ink); }
+/* Inside the reservation window (1 to 3 charges): the SDK's cards, never the wide table nor the list filters.
+   SDK follow-up: `.apy-cards` is declared after `.apy-only-narrow` and shows the cards next to the table at any width. */
+.reservation-payments .apy-only-wide, .reservation-payments .apy-toolbar, .reservation-payments .apy-pagination, .reservation-payments .apy-pagination-bar { display: none; }
+.reservation-payments .apy-cards.apy-only-narrow { display: flex; }
+
+/* The security deposit (T3.5): its state, the proof of the accepted term with the link to the exact text, and the owner's retention. */
+.reservation-payments .security-deposit { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.reservation-payments .security-deposit .payment-state { margin: 0; }
+.reservation-payments .security-deposit-proof { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.reservation-payments .security-deposit-proof .icon, .reservation-payments .security-deposit-proof svg { flex: none; margin-top: 2px; color: var(--green); }
+.reservation-payments .security-deposit > .btn { min-height: 40px; }
+@media (max-width: 760px) { .reservation-payments .security-deposit > .btn { min-height: 44px; } }
+.reservation-payments .dispute-evidence-button { min-height: 40px; margin: 0 0 12px; }
+@media (max-width: 760px) { .reservation-payments .dispute-evidence-button { min-height: 44px; } }
+
+/* Arrival and departure of the guest (proof that the stay was used). */
+.stay-records .stay-record-list { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.stay-records .stay-record-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.stay-records > .btn { min-height: 40px; }
+@media (max-width: 760px) { .stay-records > .btn { min-height: 44px; } }
+/* Panel > Pagamentos: the owner's summary cards above the SDK's charges and notices. */
+.payment-summary .payment-summary-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.payment-summary { margin-bottom: 24px; }
+.payment-summary .payment-summary-head h2 { margin: 0; font-size: 1.3rem; font-weight: 500; color: var(--ink); }
+.payment-summary .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.payment-summary .summary-card { display: grid; align-content: start; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.payment-summary .summary-card h3 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
+.payment-summary .summary-value { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+.payment-summary .summary-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.payment-summary .summary-list li { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-soft); }
+.payment-summary .summary-list strong { color: var(--ink); }
+.payments-page .detail-section + .detail-section { margin-top: 16px; }
+.reservation-payments .payment-failure-block { display: grid; justify-items: start; gap: 8px; margin: 0 0 12px; }
+.reservation-payments .payment-failure-block .payment-failure { margin: 0; }
+.reservation-payments .payment-failure-block .btn { min-height: 40px; }
+.service-invoices { display: grid; gap: 12px; }
+.service-invoices h2 { margin: 0; }
+.invoice-pending { display: grid; gap: 8px; }
+.invoice-pending h3 { margin: 0; font-size: 1rem; }
+.invoice-pending .connection-check .btn { flex: none; }
+.invoice-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.invoice-filters .field { min-width: 220px; }
+.invoice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.invoice-reason { display: block; margin-top: 4px; color: var(--ink-soft); max-width: 32ch; overflow-wrap: anywhere; }
+.service-invoices .chip { justify-self: start; width: fit-content; }
+
+/* Fechamento (closing report) */
+.closing-report .closing-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.closing-report .closing-controls .field { min-width: 150px; }
+.closing-report .closing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.closing-report .closing-print-period { display: none; }
+.closing-report .closing-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.closing-report .closing-totals > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.closing-report .closing-totals dt { font-size: 0.9rem; color: var(--ink-soft); }
+.closing-report .closing-totals dd { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.closing-report .closing-totals dd.is-negative { color: var(--ink-soft); }
+.closing-report .closing-totals small { color: var(--ink-soft); }
+.closing-report .closing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.closing-report .closing-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.closing-report .closing-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.closing-report .closing-table caption { padding: 10px 14px 4px; text-align: left; font-weight: 600; color: var(--ink); }
+.closing-report .closing-table th, .closing-report .closing-table td { padding: 8px 14px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.closing-report .closing-table th:first-child { text-align: left; font-weight: 500; }
+.closing-report .closing-table thead th { color: var(--ink-soft); font-weight: 500; }
+.closing-report .closing-table tfoot th, .closing-report .closing-table tfoot td { font-weight: 700; color: var(--ink); }
+.closing-report .closing-note { margin-top: 12px; font-size: 0.85rem; }
+
+/* "Imprimir / PDF": only the report goes to paper. */
+@media print {
+  html.is-printing-closing body * { visibility: hidden; }
+  html.is-printing-closing .closing-report, html.is-printing-closing .closing-report * { visibility: visible; }
+  html.is-printing-closing .closing-report { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; }
+  html.is-printing-closing .closing-report .closing-controls { display: none; }
+  html.is-printing-closing .closing-report .closing-print-period { display: block; }
+  html.is-printing-closing .closing-report .closing-table-wrap { overflow: visible; break-inside: avoid; }
+}
+

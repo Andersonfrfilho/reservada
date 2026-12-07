@@ -59,5 +59,10 @@
   "whatsapp": {
     "greeting": "Hello!",
     "codeSuffix": "(code {code})"
+  },
+  "chat": {
+    "open": "Chat with us",
+    "subtitle": "We answer right away",
+    "shortcuts": "Shortcuts"
   }
 }

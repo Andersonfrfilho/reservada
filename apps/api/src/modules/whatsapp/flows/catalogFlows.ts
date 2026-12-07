@@ -27,7 +27,12 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       ...buildDateQuestions({ texts, isLodging }),
       ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, hasCribQuestion: true, next: 'check_fit' }),
       check_fit: actionNode({ id: 'check_fit', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_fit' }),
-      has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'none_fit' }),
+      has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'no_fit_alt' }),
+      // A group bigger than the largest free package: name that package before offering the team.
+      no_fit_alt: actionNode({ id: 'no_fit_alt', kind: FLOW_ACTION.DESCRIBE_NO_FIT, params: { category }, next: 'has_alt' }),
+      has_alt: checkNode({ id: 'has_alt', whenPassed: 'alt_message', whenFailed: 'none_fit' }),
+      alt_message: messageNode({ id: 'alt_message', text: texts.package_none_fit_alternative, next: 'none_fit' }),
+      goodbye: messageNode({ id: 'goodbye', text: texts.goodbye }),
       pick: dynamicChoiceNode({
         id: 'pick', provider, contextKey: CONTEXT_KEY.PACKAGE_ID, question: isLodging ? texts.lodging_intro : texts.event_intro,
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'describe',
@@ -44,7 +49,7 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
         byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
       }),
       reserve: setContextNode({ id: 'reserve', values: { [CONTEXT_KEY.RESERVATION_PRESET]: true }, next: flowTarget(FLOW_KEY.RESERVATION) }),
-      none_fit: emptyChoiceNode({ id: 'none_fit', texts, question: texts.package_none_fit }),
+      none_fit: emptyChoiceNode({ id: 'none_fit', texts, question: texts.package_none_fit, answersNo: 'goodbye' }),
       empty: emptyChoiceNode({ texts, question: texts.packages_empty }),
       [NODE.HANDOFF]: handoffNode(texts),
     },

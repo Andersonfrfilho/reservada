@@ -59,5 +59,10 @@
   "whatsapp": {
     "greeting": "Olá!",
     "codeSuffix": "(cód. {code})"
+  },
+  "chat": {
+    "open": "Conversar com a gente",
+    "subtitle": "Respondemos na hora",
+    "shortcuts": "Atalhos"
   }
 }

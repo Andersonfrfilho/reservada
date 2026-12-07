@@ -22,6 +22,8 @@ let ownerToken = '';
 let packageId = '';
 const openChat = createChatOpener({ getContext: () => context, phonePrefix: '55009952' });
 
+const linkTo = (code: string | undefined): string => context.sent.filter((message) => message.link?.url.includes(`reserva=${code ?? '-'}`)).at(-1)?.link?.url ?? '';
+
 async function reserveThroughTheBot(paymentChoice?: string, dates: readonly [string, string] = ['11/12', '12/12']): Promise<string> {
   const chat = openChat();
   await chat.text('oi');
@@ -103,6 +105,8 @@ describe('bot channel', () => {
     expect(answer).not.toContain(FAKE_STRIPE_PIX_DATA);
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
     expect(row?.paymentMethod).toBe('card');
+    // The button opens the guest area already on this reservation (login as its owner is what lets the guest pay; nothing of the card goes through the chat).
+    expect(linkTo(row?.code)).toContain(`reserva=${row?.code}`);
     expect(fakeStripe.countOf('POST', '/v1/payment_intents')).toBeGreaterThan(0);
   });
 
@@ -117,5 +121,6 @@ describe('bot channel', () => {
     expect(answer).not.toContain('{{');
     const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
     expect(row?.paymentMethod).toBe('boleto');
+    expect(linkTo(row?.code)).toContain(`reserva=${row?.code}`);
   });
 });

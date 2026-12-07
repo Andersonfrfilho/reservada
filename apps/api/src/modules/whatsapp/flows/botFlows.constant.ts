@@ -205,6 +205,7 @@ export const CONTEXT_KEY = {
   // The paid pre-reservation's charge, read right after the hold: the Pix copy-and-paste or the card link, and the security deposit the guest still has to accept.
   PAYMENT_PIX_CODE: 'paymentPixCode',
   PAYMENT_CARD_URL: 'paymentCardUrl',
+  PAYMENT_PAGE_URL: 'paymentPageUrl',
   HAS_PAYMENT_PIX: 'hasPaymentPix',
   HAS_PAYMENT_CARD: 'hasPaymentCard',
   HAS_SECURITY_DEPOSIT: 'hasSecurityDeposit',

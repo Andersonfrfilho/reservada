@@ -163,8 +163,8 @@
   },
   "profileName": {
     "title": "Seu nome",
-    "success": "Nome atualizado.",
-    "submit": "Salvar nome"
+    "hint": "Para corrigir o nome ou o CPF, fale com a equipe.",
+    "contact": "Falar com a equipe"
   },
   "countdown": {
     "days": "Faltam {days} dias",

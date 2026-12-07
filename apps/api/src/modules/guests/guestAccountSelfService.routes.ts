@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { normalizePersonName } from '@adatechnology/document-intake';
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
@@ -8,7 +7,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
-import { ValidationError } from '@/shared/errors/AppError';
+import { ForbiddenError, ValidationError } from '@/shared/errors/AppError';
 import { isValidCpf } from '@/shared/text/cpf';
 
 import { PHONE_VERIFICATION_METHOD } from './guestAccount.constant';
@@ -41,10 +40,13 @@ export function buildGuestAccountSelfServiceRoutes(dependencies: GuestAccountSel
   const staffPath = '/v1/clients/customers/:id/guest-account';
 
   return [
+    // Identity data (name, CPF) is fixed after sign-up: the guest asks the team to correct it. Refused here so no client can bypass the screen.
     defineRoute({
-      method: 'PATCH', path: base, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Editar o nome da conta',
-      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName) }),
-      handler: async (context) => ({ data: await selfService.updateName({ ...(await guestOf(context)), name: context.body.name }) }),
+      method: 'PATCH', path: base, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Nome e CPF não são editáveis pelo hóspede (fale com a equipe)',
+      handler: async (context) => {
+        await guestOf(context);
+        throw new ForbiddenError('Seu nome e seu CPF não podem ser alterados por aqui. Fale com a equipe para corrigir.');
+      },
     }),
     defineRoute({
       method: 'POST', path: `${base}/password`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Trocar a senha (senha atual; encerra as outras sessões)',

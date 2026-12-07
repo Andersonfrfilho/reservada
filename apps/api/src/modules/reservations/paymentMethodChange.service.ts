@@ -43,7 +43,7 @@ type Dependencies = {
   readonly database: Database;
   readonly quotes: Pick<QuoteService, 'quoteStay'>;
   readonly scheduler: ReservationJobScheduler;
-  readonly charges: Pick<ReservationChargeService, 'isEnabled' | 'scheduleCreation' | 'tryCreateNow' | 'methodChangesOf' | 'assertNoStayPayment' | 'cancelStayChargesForChange'>;
+  readonly charges: Pick<ReservationChargeService, 'isEnabled' | 'scheduleCreation' | 'tryCreateNow' | 'methodChangesOf' | 'hasStayChargeToPay' | 'assertNoStayPayment' | 'cancelStayChargesForChange'>;
   readonly reservationsService: Pick<ReservationsService, 'publish'>;
   readonly now?: (() => Date) | undefined;
 };
@@ -64,18 +64,21 @@ export class PaymentMethodChangeService {
     const current = (row.paymentMethod ?? null) as PaymentMethod | null;
     if (!this.isOpen(row) || changesLeft === 0 || !(await this.dependencies.charges.isEnabled(params.tenantId))) return { current, allowed: [], changesLeft };
     const quote = await this.quoteOf(row);
-    return { current, allowed: quote === undefined ? [] : this.allowedOf({ quote, current }), changesLeft };
+    // Nothing left to pay (the charge expired or was never made): the current way is offered again, which makes a new charge.
+    const isChargeMissing = !(await this.dependencies.charges.hasStayChargeToPay({ tenantId: params.tenantId, reservationId: row.id }));
+    return { current, allowed: quote === undefined ? [] : this.allowedOf({ quote, current, isChargeMissing }), changesLeft };
   }
 
   async change(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string; readonly paymentMethod: PaymentMethod; readonly ip: string }): Promise<{ readonly code: string; readonly paymentMethod: PaymentMethod }> {
     const { charges, database, scheduler } = this.dependencies;
     const row = await this.rowOf(params);
     if (!this.isOpen(row) || !(await charges.isEnabled(params.tenantId))) throw new ValidationError(MESSAGE.NOT_OPEN);
-    if (row.paymentMethod === params.paymentMethod) throw new ValidationError(MESSAGE.SAME, { field: 'paymentMethod' });
+    const isChargeMissing = !(await charges.hasStayChargeToPay({ tenantId: params.tenantId, reservationId: row.id }));
+    if (row.paymentMethod === params.paymentMethod && !isChargeMissing) throw new ValidationError(MESSAGE.SAME, { field: 'paymentMethod' });
     if (await charges.methodChangesOf({ tenantId: params.tenantId, reservationId: row.id }) >= MAX_PAYMENT_METHOD_CHANGES) throw new ValidationError(MESSAGE.LIMIT);
     const current = (row.paymentMethod ?? null) as PaymentMethod | null;
     const quote = await this.quoteOf(row);
-    if (quote === undefined || !this.allowedOf({ quote, current }).includes(params.paymentMethod)) throw new ValidationError(MESSAGE.UNAVAILABLE, { field: 'paymentMethod' });
+    if (quote === undefined || !this.allowedOf({ quote, current, isChargeMissing }).includes(params.paymentMethod)) throw new ValidationError(MESSAGE.UNAVAILABLE, { field: 'paymentMethod' });
     // Money already involved (paid, held on the card, reversed): refused before anything changes.
     await charges.assertNoStayPayment({ tenantId: params.tenantId, reservationId: row.id });
     // A boleto holds the dates for days, Pix and card for a short window: leaving a boleto starts the short one now; moving between Pix and card keeps the deadline; going to a boleto takes its own.
@@ -109,8 +112,8 @@ export class PaymentMethodChangeService {
     return row.status === HOLD_STATUS.AWAITING_PAYMENT && row.holdExpiresAt !== null && row.holdExpiresAt.getTime() > this.now().getTime() && row.paymentTotalCents !== null;
   }
 
-  private allowedOf(params: { readonly quote: PricedStayQuote; readonly current: PaymentMethod | null }): readonly PaymentMethod[] {
-    return params.quote.paymentMethods.filter((method) => method !== params.current && (method !== PAYMENT_METHOD.BOLETO || params.quote.boletoHoldExpiresAt !== null));
+  private allowedOf(params: { readonly quote: PricedStayQuote; readonly current: PaymentMethod | null; readonly isChargeMissing: boolean }): readonly PaymentMethod[] {
+    return params.quote.paymentMethods.filter((method) => (params.isChargeMissing || method !== params.current) && (method !== PAYMENT_METHOD.BOLETO || params.quote.boletoHoldExpiresAt !== null));
   }
 
   // The hold's own price, fixed: the same quote the hold used, so the methods and deadlines follow the same rules as a new reservation made today.

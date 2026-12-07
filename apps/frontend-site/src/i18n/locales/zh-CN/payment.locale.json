@@ -53,6 +53,7 @@
   "boleto": {
     "title": "Boleto 支付",
     "hint": "在银行应用中扫描条形码或粘贴缴费码。",
+    "dueOn": "到期时间：{date}",
     "barcodeAlt": "Boleto 条形码",
     "line": "缴费码",
     "copy": "复制缴费码",
@@ -107,6 +108,7 @@
     "card": "信用卡",
     "boleto": "Boleto",
     "action": "改用{method}",
+    "regenerate": "重新生成{method}付款",
     "busy": "正在更换…",
     "failed": "暂时无法更换，请重试。"
   }

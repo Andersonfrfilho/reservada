@@ -11,8 +11,13 @@ describe('prazo mostrado ao hóspede', () => {
   test('Pix do sinal mostra o prazo da reserva, não a validade de um ano do QR', () => {
     expect(dueAtShownOf(charge({}), hold)).toEqual(hold);
   });
-  test('boleto, saldo e caução mantêm o prazo da própria cobrança', () => {
-    expect(dueAtShownOf(charge({ kind: 'boleto' }), hold)).toEqual(year);
+  test('boleto do sinal mostra o prazo da reserva, nunca os minutos da data do provedor', () => {
+    const soon = new Date('2026-12-07T22:09:00Z');
+    expect(dueAtShownOf(charge({ kind: 'boleto', dueAt: soon }), hold)).toEqual(hold);
+    expect(dueAtShownOf(charge({ kind: 'boleto', dueAt: soon }), null)).toEqual(soon);
+  });
+  test('saldo e caução mantêm o prazo da própria cobrança', () => {
+    expect(dueAtShownOf(charge({ kind: 'boleto', purpose: 'security_deposit' }), hold)).toEqual(year);
     expect(dueAtShownOf(charge({ purpose: 'balance' }), hold)).toEqual(year);
     expect(dueAtShownOf(charge({}), null)).toEqual(year);
   });

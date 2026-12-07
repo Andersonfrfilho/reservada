@@ -71,6 +71,7 @@
       "pay": "Payment",
       "payTitle": "Reservation payment",
       "nothingDue": "Nothing to pay right now.",
+      "paymentMissing": "There is no active payment for this reservation (it expired or was not created). Create a new one below; the dates stay reserved until the deadline.",
       "refresh": "Refresh"
     },
     "orders": {

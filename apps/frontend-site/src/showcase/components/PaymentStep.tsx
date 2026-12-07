@@ -3,6 +3,8 @@ import { PayerPaymentCard, PaymentsProvider, type PaymentsMessages } from '@adat
 import '@adatechnology/payments-ui/styles.css';
 import { useMemo, type ReactNode } from 'react';
 
+import { formatHoldDeadline } from '../../lib/holdDeadline';
+
 import type { CardPayer } from '../../api/publicApi';
 import type { GuestCharge, GuestPayment, ReservationHold } from '../../api/types';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
@@ -58,6 +60,8 @@ function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly p
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const embedded = charge.embedded ?? null;
+  // A boleto shows its due date, never a countdown of minutes.
+  const dueOn = charge.boleto === null ? undefined : formatHoldDeadline({ expiresAt: charge.dueAt, timeZone });
   // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
   const pixQr = useMemo(() => (charge.pix === null ? null : charge.pix.qrCodeBase64 ?? pixQrBase64Of(charge.pix.copyPaste)), [charge.pix]);
   const messages = copy?.pendingText ? { ...PAYER_MESSAGES, payerPendingText: t(copy.pendingText) } : PAYER_MESSAGES;
@@ -65,12 +69,13 @@ function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly p
     <div className="guest-payment">
       <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
         <PayerPaymentCard
-          amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.dueAt}
+          amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null ? charge.dueAt : null}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
           paymentUrl={null} boleto={null}
         />
       </PaymentsProvider>
       {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} />}
+      {charge.boleto === null || dueOn === undefined ? null : <p className="boleto-hint" role="status">{t('payment.boleto.dueOn', { date: dueOn })}</p>}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>
   );

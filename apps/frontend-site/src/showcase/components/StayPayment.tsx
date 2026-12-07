@@ -37,7 +37,10 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
 
   // A boleto that the hold could not issue (no CPF kept): the guest types the CPF here instead of the "wait" note.
   const isBoletoWaiting = payment !== undefined && paymentStepOf(payment, method).kind === 'boletoLater';
-  const isNothingDue = payment !== undefined && paymentStepOf(payment, method).kind === 'hidden' && payment.securityDeposit?.status !== 'pending';
+  const isNothingToShow = payment !== undefined && paymentStepOf(payment, method).kind === 'hidden' && payment.securityDeposit?.status !== 'pending';
+  // Awaiting payment with no charge to pay: never "nothing to pay", the guest is offered to make the payment again.
+  const isPaymentMissing = isNothingToShow && stay.status === 'awaiting_payment';
+  const isNothingDue = isNothingToShow && !isPaymentMissing;
   return (
     <div className="stay-payment">
       <button type="button" className="stay-action" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen((open) => !open)}>
@@ -46,12 +49,13 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
       {isOpen && (
         <section id={panelId} className="stay-payment-panel" aria-label={t('showcase.stays.payment.payTitle')}>
           {error !== undefined && <p className="portal-note" role="alert">{error}</p>}
+          {isPaymentMissing && <p className="portal-note" role="status">{t('showcase.stays.payment.paymentMissing')}</p>}
           {isNothingDue && <p className="portal-note" role="status">{t('showcase.stays.payment.nothingDue')}</p>}
           {isBoletoWaiting && <BoletoCpfForm code={stay.code} onIssued={setPayment} />}
-          {payment !== undefined && !isNothingDue && !isBoletoWaiting && (
+          {payment !== undefined && !isNothingToShow && !isBoletoWaiting && (
             <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={method} payment={payment} method={method} payer={{ mode: 'guest', code: stay.code }} /></Suspense></PaymentStepBoundary>
           )}
-          {payment !== undefined && !isNothingDue && <PaymentMethodSwitch code={stay.code} method={method} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
+          {payment !== undefined && <PaymentMethodSwitch code={stay.code} method={method} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
           <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>
             <Icon name="clock" /><span>{t('showcase.stays.payment.refresh')}</span>
           </button>

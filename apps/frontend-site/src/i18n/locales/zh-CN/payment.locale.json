@@ -60,7 +60,7 @@
     "copied": "已复制！",
     "copyFailed": "无法复制，请选中缴费码后复制。",
     "pdf": "下载 Boleto (PDF)",
-    "askPayer": "生成 boleto 需要付款人的 CPF 和地址。我们不会在网站上保存这些信息。",
+    "askPayer": "生成 boleto 需要付款人的 CPF 和地址。",
     "issue": "生成 boleto",
     "postalCode": "邮编（CEP）",
     "street": "街道",
@@ -73,7 +73,14 @@
     "invalidPostalCode": "邮编无效",
     "invalidState": "请输入两个字母的州代码",
     "lookingUp": "正在查询地址…",
-    "postalCodeNotFound": "未找到该邮编。请检查号码，或在下方填写地址。"
+    "postalCodeNotFound": "未找到该邮编。请检查号码，或在下方填写地址。",
+    "savedIntro": "我们将使用您账户中保存的 CPF {cpf} 和地址生成 boleto。",
+    "savedAddress": "{street}，{number} · {city}/{state} · 邮编 {postalCode}",
+    "useOther": "使用其他 CPF 或地址",
+    "otherCpf": "由他人付款（其他 CPF）",
+    "keep": "在我的账户中保存我的 CPF 和地址，用于之后的 boleto",
+    "keepHint": "可选。信息会加密保存，您可随时在“我的账户 > 个人资料”中删除。",
+    "keepOtherHint": "可选。仅保存地址：他人的 CPF 绝不会保存在您的账户中。"
   },
   "card": {
     "approvedTitle": "付款成功！",

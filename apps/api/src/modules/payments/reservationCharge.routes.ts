@@ -8,7 +8,10 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
+import { ValidationError } from '@/shared/errors/AppError';
 import { isValidCpf } from '@/shared/text/cpf';
+
+import type { GuestBillingProfileService } from '@/modules/guests/guestBillingProfile.service';
 
 import type { ReservationChargeService } from './reservationCharge.service';
 
@@ -16,20 +19,25 @@ const TAG = 'Pagamentos';
 const readLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 const boletoLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const UF_PATTERN = /^[A-Za-z]{2}$/;
-// Stripe's boleto needs the payer's CPF and full address; none of it is stored.
+// Stripe's boleto needs the payer's CPF and full address. They are used for this boleto only, unless the guest asked to keep them (`saveProfile`, see GuestBillingProfileService).
+export const billingAddressSchema = z.object({
+  postalCode: z.string().max(10).transform((value) => value.replace(/\D/g, '')).refine((value) => value.length === 8, 'CEP inválido'),
+  street: z.string().trim().min(2, 'Informe a rua').max(120),
+  number: z.string().trim().min(1, 'Informe o número').max(10),
+  complement: z.string().trim().max(60).optional(),
+  district: z.string().trim().max(60).optional(),
+  city: z.string().trim().min(2, 'Informe a cidade').max(80),
+  state: z.string().trim().refine((value) => UF_PATTERN.test(value), 'Informe a UF com duas letras').transform((value) => value.toUpperCase()),
+});
+// CPF and address are optional: left out, the ones the guest kept on the account are used. The payer can be someone else: typing another CPF/address is one-off and never overwrites the account's.
 const boletoSchema = z.object({
   captchaToken: z.string().max(2048).optional(),
-  cpf: z.string().trim().max(20).refine(isValidCpf, 'Informe um CPF válido'),
-  address: z.object({
-    postalCode: z.string().max(10).transform((value) => value.replace(/\D/g, '')).refine((value) => value.length === 8, 'CEP inválido'),
-    street: z.string().trim().min(2, 'Informe a rua').max(120),
-    number: z.string().trim().min(1, 'Informe o número').max(10),
-    complement: z.string().trim().max(60).optional(),
-    district: z.string().trim().max(60).optional(),
-    city: z.string().trim().min(2, 'Informe a cidade').max(80),
-    state: z.string().trim().refine((value) => UF_PATTERN.test(value), 'Informe a UF com duas letras').transform((value) => value.toUpperCase()),
-  }),
+  cpf: z.string().trim().max(20).refine(isValidCpf, 'Informe um CPF válido').optional(),
+  address: billingAddressSchema.optional(),
+  // Ask to keep the CPF (only if it is the account's own) and the address for the next boleto; needs the guest's explicit tick.
+  saveProfile: z.boolean().optional(),
 });
+const MISSING_PAYER_MESSAGE = 'Informe o CPF e o endereço de quem vai pagar';
 
 // Both reads prove the reservation belongs to the caller (the token's company, or the signed-in guest) before the charge module is asked for anything.
 export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView' | 'retryCreation'> }): RouteDefinition[] {
@@ -47,10 +55,11 @@ export function buildReservationChargeStaffRoutes({ charges }: { readonly charge
 
 export function buildGuestReservationChargeRoutes(dependencies: {
   readonly charges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
+  readonly billingProfiles: Pick<GuestBillingProfileService, 'resolvePayer' | 'rememberAfterBoleto'>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
   readonly captcha?: CaptchaVerifier | undefined;
 }): RouteDefinition[] {
-  const { charges, guestOf, captcha } = dependencies;
+  const { charges, guestOf, captcha, billingProfiles } = dependencies;
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations/:code/payment', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Como pagar a minha reserva (Pix, cartão, boleto)',
@@ -60,7 +69,7 @@ export function buildGuestReservationChargeRoutes(dependencies: {
         return { data: await charges.guestView({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '' }) };
       },
     }),
-    // The CPF and the address go to the provider for this boleto only: never stored, logged or put in a job.
+    // The CPF and the address go to the provider; they are never logged or put in a job, and are kept only when the guest asked (`saveProfile`).
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/boleto', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Gerar o boleto da minha reserva com o CPF e o endereço de quem paga', bodySchema: boletoSchema,
       handler: async (context) => {
@@ -68,7 +77,17 @@ export function buildGuestReservationChargeRoutes(dependencies: {
         boletoLimiter.consume(`${context.ip}:${principal.guestId}`);
         // Same Turnstile as the booking form (off when the deploy has no keys): the boleto is a Stripe call with the payer's data.
         await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
-        return { data: await charges.issueBoletoForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '', cpf: context.body.cpf, address: { ...context.body.address, country: 'BR' } }) };
+        const scope = { tenantId: principal.tenantId, guestAccountId: principal.guestId };
+        const typedCpf = context.body.cpf?.replace(/\D/g, '');
+        const saved = typedCpf === undefined || context.body.address === undefined ? await billingProfiles.resolvePayer(scope) : {};
+        const cpf = typedCpf ?? saved.cpf;
+        const address = context.body.address ?? saved.address;
+        if (cpf === undefined || address === undefined) {
+          throw new ValidationError(MISSING_PAYER_MESSAGE, [...(cpf === undefined ? [{ path: 'cpf', message: MISSING_PAYER_MESSAGE }] : []), ...(address === undefined ? [{ path: 'address', message: MISSING_PAYER_MESSAGE }] : [])]);
+        }
+        const payment = await charges.issueBoletoForGuest({ ...scope, code: context.params['code'] ?? '', cpf, address: { ...address, country: 'BR' } });
+        if (context.body.saveProfile === true) await billingProfiles.rememberAfterBoleto({ ...scope, cpf: typedCpf, address: context.body.address, ip: context.ip });
+        return { data: payment };
       },
     }),
   ];

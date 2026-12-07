@@ -125,6 +125,8 @@ export const AUDIT_ACTION = {
   SUGGESTION_RULE_CHANGED: 'suggestion_rule.changed',
   STAY_RULE_CHANGED: 'stay_rule.changed',
   GUEST_OFFERS_CONSENT_CHANGED: 'guest_account.offers_consent_changed',
+  // Metadata says only whether the billing profile was saved or removed, never the CPF or the address.
+  GUEST_BILLING_PROFILE_CHANGED: 'guest_account.billing_profile_changed',
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',

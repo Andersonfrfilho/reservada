@@ -2,6 +2,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { CATEGORY_IDS, countByCategory, groupByCategory, looseOrdersOf, type CategoryId } from '../../lib/stayCategory';
 import { countByFilter, isoDateAliases, matchesFilter, matchesQuery, STAY_FILTER_IDS, type StayFilterId } from '../../lib/stayFilter';
 
 import type { GuestOrder } from '../../api/types';
@@ -55,8 +56,6 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
 const PAGE_SIZE = 6;
-type CategoryId = 'lodging' | 'restaurant' | 'event' | 'orders';
-const CATEGORY_IDS: readonly CategoryId[] = ['lodging', 'restaurant', 'event', 'orders'];
 const CATEGORY_ICON: Readonly<Record<CategoryId, string>> = { lodging: 'key', restaurant: 'utensils', event: 'party', orders: 'receipt' };
 // A prepaid hold still waiting for the deposit, or a confirmed stay whose balance may be open.
 const PAYABLE_STATUSES: readonly ReservationStatus[] = ['awaiting_payment', 'confirmed'];
@@ -178,11 +177,10 @@ export function AccountBookings(): ReactNode {
   const isFiltering = query.trim() !== '' || filter !== 'all' || category !== 'all';
   const byFilter = state.items.filter((item) => matchesFilter(item.status, filter) && matchesQuery(searchTextOf(item), query));
   // Orders that belong to a stay on the list show inside its card; the others (dishes ordered alone) get their own group.
-  const listedCodes = new Set(state.items.map((item) => item.code));
   const looseOrders = filter === 'all' || filter === 'upcoming'
-    ? orders.filter((order) => (order.reservationCode === null || !listedCodes.has(order.reservationCode)) && matchesQuery([order.code, isoDateAliases(order.scheduledFor), ...order.items.map((entry) => entry.name)].join(' '), query))
+    ? looseOrdersOf(orders, state.items).filter((order) => matchesQuery([order.code, isoDateAliases(order.scheduledFor), ...order.items.map((entry) => entry.name)].join(' '), query))
     : [];
-  const categoryCounts: Readonly<Record<CategoryId, number>> = { lodging: byFilter.filter((item) => item.kind === 'lodging').length, restaurant: byFilter.filter((item) => item.kind === 'restaurant').length, event: byFilter.filter((item) => item.kind === 'event').length, orders: looseOrders.length };
+  const categoryCounts = countByCategory(byFilter, looseOrders.length);
   const shown = byFilter.filter((item) => category === 'all' || item.kind === category);
   const showLooseOrders = looseOrders.length > 0 && (category === 'all' || category === 'orders');
   const upcoming = shown.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
@@ -195,9 +193,8 @@ export function AccountBookings(): ReactNode {
   const renderCard = (item: GuestReservation, isHero: boolean): ReactNode => (
     <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={isHero} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={refresh} />
   );
-  const groupsOf = (items: readonly GuestReservation[]): readonly { readonly id: CategoryId; readonly items: readonly GuestReservation[] }[] => (['lodging', 'restaurant', 'event'] as const).map((id) => ({ id, items: items.filter((item) => item.kind === id) })).filter((group) => group.items.length > 0);
   const renderGroups = (items: readonly GuestReservation[], hasHero: boolean): ReactNode => {
-    const groups = groupsOf(items);
+    const groups = groupByCategory(items);
     return groups.map((group, groupIndex) => (
       <div key={group.id} className="stay-group">
         {groups.length > 1 && <h3 className="stay-group-title"><Icon name={CATEGORY_ICON[group.id]} />{t(`showcase.stays.category.${group.id}`)}<span className="stay-filter-count">{group.items.length}</span></h3>}

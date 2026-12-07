@@ -40,6 +40,8 @@ export type GuestMe = {
   readonly cpfMasked: string | null;
   // Agreed to personalised offers (a separate consent from the privacy one); revocable in the profile.
   readonly offersConsent: boolean;
+  // Id of the profile photo (only a cache-buster: the file is read from the guest-only photo route); null = no photo.
+  readonly photoVersion: string | null;
 };
 
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
@@ -195,5 +197,5 @@ export class GuestsService {
 }
 
 export function toGuestMe(row: GuestRow): GuestMe {
-  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null, offersConsent: row.offersConsentAt !== null };
+  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null, offersConsent: row.offersConsentAt !== null, photoVersion: row.photoMediaId };
 }

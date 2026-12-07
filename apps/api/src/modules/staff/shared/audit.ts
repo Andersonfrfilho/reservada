@@ -107,6 +107,7 @@ export const AUDIT_ACTION = {
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
   GUEST_PHONE_CHANGED: 'guest_account.phone_changed',
+  GUEST_PHOTO_CHANGED: 'guest_account.photo_changed',
   GUEST_PHONE_VERIFIED: 'guest_account.phone_verified',
   // Metadata says what the team did (e-mail swapped, unlocked), never the values.
   GUEST_PHONE_VERIFICATION_DECLINED: 'guest_account.phone_verification_declined',

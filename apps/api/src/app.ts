@@ -177,6 +177,7 @@ import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService, PASSWORD_SETUP_CHANNEL } from '@/modules/guests/guestPasswordAuth.service';
 import { GuestActivationBot } from '@/modules/guests/guestActivationBot.service';
 import { createTwilioSender, createWhatsappTemplateSender } from '@/modules/guests/guestVerificationSenders';
+import { GuestPhotoService } from '@/modules/guests/guestPhoto.service';
 import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
 import { GuestActivationService } from '@/modules/guests/guestActivation.service';
 import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
@@ -610,8 +611,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     store: new DrizzleSavedCardStore(database), tokenCipher: createSavedCardVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), clock: params.now ? { now: params.now } : undefined,
   });
   const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => stripeConnection.loadProviderConfig(tenantId), now: params.now });
+  const guestPhotoService = new GuestPhotoService(database, mediaStore);
   dataDeletionService.eraseOnRequest = async (account) => {
     await cardPayments.removeAllCards(account);
+    await guestPhotoService.erase({ tenantId: account.tenantId, guestId: account.guestAccountId });
   };
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
@@ -804,7 +807,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

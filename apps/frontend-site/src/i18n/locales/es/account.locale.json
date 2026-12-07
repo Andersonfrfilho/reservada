@@ -144,6 +144,19 @@
     "codeLabel": "Código recibido",
     "confirmCode": "Confirmar código"
   },
+  "profilePhoto": {
+    "title": "Tu foto",
+    "hint": "Aparece en la parte superior de tu cuenta. PNG, JPEG o WebP.",
+    "choose": "Elegir foto",
+    "change": "Cambiar foto",
+    "remove": "Quitar foto",
+    "saving": "Enviando…",
+    "success": "Foto actualizada.",
+    "removed": "Foto eliminada.",
+    "notImage": "Elige una imagen PNG, JPEG o WebP.",
+    "unreadable": "No pude leer esa imagen. Prueba con otra.",
+    "alt": "Tu foto de perfil"
+  },
   "profileName": {
     "title": "Tu nombre",
     "success": "Nombre actualizado.",

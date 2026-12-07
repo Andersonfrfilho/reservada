@@ -463,6 +463,13 @@
       "when": 1796508997330,
       "tag": "0065_drop_asaas_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796674979786,
+      "tag": "0066_guest_profile_photo",
+      "breakpoints": true
     }
   ]
 }

@@ -38,6 +38,8 @@ import { readRequestLocale } from '@/shared/i18n/requestLocale';
 
 import type { GuestActivationService } from './guestActivation.service';
 import { buildGuestAuthRoutes } from './guestAuth.routes';
+import { buildGuestPhotoRoutes } from './guestPhoto.routes';
+import type { GuestPhotoService } from './guestPhoto.service';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
@@ -158,6 +160,7 @@ export type GuestsRoutesDependencies = {
   readonly passwordAuth: GuestPasswordAuthService;
   readonly dataDeletionService: DataDeletionService;
   readonly activation: GuestActivationService;
+  readonly guestPhotoService: GuestPhotoService;
   readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
 };
 
@@ -166,7 +169,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { captcha, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { captcha, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -351,6 +354,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
+    ...buildGuestPhotoRoutes({ photos: guestPhotoService, guestOf }),
     ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, activation, guestOf }),
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),

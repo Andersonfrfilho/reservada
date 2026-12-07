@@ -144,6 +144,19 @@
     "codeLabel": "收到的验证码",
     "confirmCode": "确认验证码"
   },
+  "profilePhoto": {
+    "title": "您的头像",
+    "hint": "显示在账户页面顶部。支持 PNG、JPEG 或 WebP。",
+    "choose": "选择照片",
+    "change": "更换照片",
+    "remove": "删除照片",
+    "saving": "上传中…",
+    "success": "头像已更新。",
+    "removed": "头像已删除。",
+    "notImage": "请选择 PNG、JPEG 或 WebP 图片。",
+    "unreadable": "无法读取这张图片，请换一张。",
+    "alt": "您的头像"
+  },
   "profileName": {
     "title": "您的姓名",
     "success": "姓名已更新。",

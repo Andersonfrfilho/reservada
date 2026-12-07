@@ -110,6 +110,12 @@ export const publicApi = {
     basePath().then((base) => request<PhoneVerificationStart>(`${base}/guests/me/phone/verification`, { method: 'POST' })),
   verifyGuestPhone: (code: string): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/me/phone/verify`, { method: 'POST', body: { code } })),
+  uploadGuestPhoto: (photo: Blob): Promise<GuestMe> => {
+    const form = new FormData();
+    form.append('file', photo, 'foto.jpg');
+    return basePath().then((base) => request<GuestMe>(`${base}/guests/me/photo`, { method: 'PUT', body: form }));
+  },
+  removeGuestPhoto: (): Promise<GuestMe> => basePath().then((base) => request<GuestMe>(`${base}/guests/me/photo`, { method: 'DELETE' })),
   fetchGuest: (): Promise<GuestMe> => basePath().then((base) => request<GuestMe>(`${base}/guests/me`)),
   claimReservation: (token: string): Promise<{ code: string }> =>
     basePath().then((base) => request<{ code: string }>(`${base}/guests/me/reservations/claim`, { method: 'POST', body: { token } })),

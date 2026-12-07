@@ -70,7 +70,9 @@
     "state": "州（UF）",
     "required": "请填写此项",
     "invalidPostalCode": "邮编无效",
-    "invalidState": "请输入两个字母的州代码"
+    "invalidState": "请输入两个字母的州代码",
+    "lookingUp": "正在查询地址…",
+    "postalCodeNotFound": "未找到该邮编。请检查号码，或在下方填写地址。"
   },
   "card": {
     "approvedTitle": "付款成功！",

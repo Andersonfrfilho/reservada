@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
+import { CaptchaField } from '../../captcha/CaptchaField';
+import { readCaptchaToken, spendCaptchaToken } from '../../captcha/captchaToken';
 import { describeError } from '../../api/ApiError';
 import { publicApi, type BoletoAddress } from '../../api/publicApi';
 import type { GuestPayment } from '../../api/types';
@@ -38,12 +40,36 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [isSending, setIsSending] = useState(false);
+  const [lookup, setLookup] = useState<'idle' | 'loading' | 'not-found'>('idle');
   const idOf = (field: Field): string => `boleto-${field}-${code}`;
 
   function change(field: Field, value: string): void {
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
+
+  // A full CEP fills state, street, district and city once (the fields stay editable and a lookup that fails just leaves them to be typed).
+  const postalDigits = digitsOf(draft.postalCode);
+  useEffect(() => {
+    if (postalDigits.length !== 8) return undefined;
+    let isActive = true;
+    setLookup('loading');
+    void publicApi.lookupPostalCode(postalDigits).then((result) => {
+      if (!isActive) return;
+      if (result.status !== 'found') { setLookup(result.status === 'not-found' ? 'not-found' : 'idle'); return; }
+      setLookup('idle');
+      // Only the empty lines are filled: what the guest already typed stays.
+      setDraft((current) => ({
+        ...current,
+        street: current.street.trim() === '' ? result.street : current.street,
+        district: current.district.trim() === '' ? result.district : current.district,
+        city: current.city.trim() === '' ? result.city : current.city,
+        state: current.state.trim() === '' ? result.state : current.state,
+      }));
+      setErrors(({ street: _street, city: _city, state: _state, ...rest }) => rest);
+    }).catch(() => { if (isActive) setLookup('idle'); });
+    return () => { isActive = false; };
+  }, [postalDigits]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -53,8 +79,10 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
     setIsSending(true);
     setFailure(undefined);
     const optional = (key: 'complement' | 'district', value: string): Partial<BoletoAddress> => (value.trim() === '' ? {} : { [key]: value.trim() });
+    const captchaToken = readCaptchaToken();
     try {
       onIssued(await publicApi.issueReservationBoleto(code, {
+        ...(captchaToken === undefined ? {} : { captchaToken }),
         cpf: digitsOf(draft.cpf),
         address: {
           postalCode: digitsOf(draft.postalCode), street: draft.street.trim(), number: draft.number.trim(), city: draft.city.trim(), state: draft.state.trim().toUpperCase(),
@@ -64,6 +92,7 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
     } catch (error: unknown) {
       setFailure(describeError(error));
     } finally {
+      spendCaptchaToken();
       setIsSending(false);
     }
   }
@@ -91,6 +120,9 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
         {field('district', { label: t('payment.boleto.district'), maxLength: 60 })}
         {field('city', { label: t('payment.boleto.city'), autoComplete: 'address-level2', maxLength: 80 })}
       </div>
+      {lookup === 'loading' && <p className="portal-note" role="status">{t('payment.boleto.lookingUp')}</p>}
+      {lookup === 'not-found' && <p className="field-error" role="status">{t('payment.boleto.postalCodeNotFound')}</p>}
+      <CaptchaField />
       {failure === undefined ? null : <p className="card-pay-error" role="alert">{failure}</p>}
       <button type="submit" className="btn btn-primary" aria-busy={isSending} disabled={isSending}>
         <Icon name="barcode" /><span>{t(isSending ? 'reservation.common.sending' : 'payment.boleto.issue')}</span>

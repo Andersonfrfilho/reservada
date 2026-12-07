@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
+import type { CaptchaVerifier } from '@/infra/http/captcha';
+
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
@@ -16,6 +18,7 @@ const boletoLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const UF_PATTERN = /^[A-Za-z]{2}$/;
 // Stripe's boleto needs the payer's CPF and full address; none of it is stored.
 const boletoSchema = z.object({
+  captchaToken: z.string().max(2048).optional(),
   cpf: z.string().trim().max(20).refine(isValidCpf, 'Informe um CPF válido'),
   address: z.object({
     postalCode: z.string().max(10).transform((value) => value.replace(/\D/g, '')).refine((value) => value.length === 8, 'CEP inválido'),
@@ -45,8 +48,9 @@ export function buildReservationChargeStaffRoutes({ charges }: { readonly charge
 export function buildGuestReservationChargeRoutes(dependencies: {
   readonly charges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+  readonly captcha?: CaptchaVerifier | undefined;
 }): RouteDefinition[] {
-  const { charges, guestOf } = dependencies;
+  const { charges, guestOf, captcha } = dependencies;
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations/:code/payment', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Como pagar a minha reserva (Pix, cartão, boleto)',
@@ -62,6 +66,8 @@ export function buildGuestReservationChargeRoutes(dependencies: {
       handler: async (context) => {
         const principal = await guestOf(context);
         boletoLimiter.consume(`${context.ip}:${principal.guestId}`);
+        // Same Turnstile as the booking form (off when the deploy has no keys): the boleto is a Stripe call with the payer's data.
+        await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
         return { data: await charges.issueBoletoForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '', cpf: context.body.cpf, address: { ...context.body.address, country: 'BR' } }) };
       },
     }),

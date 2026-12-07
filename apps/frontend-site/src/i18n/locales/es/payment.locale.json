@@ -70,7 +70,9 @@
     "state": "Estado (UF)",
     "required": "Completa este campo",
     "invalidPostalCode": "Código postal inválido",
-    "invalidState": "Indica el estado con dos letras"
+    "invalidState": "Indica el estado con dos letras",
+    "lookingUp": "Buscando la dirección…",
+    "postalCodeNotFound": "CEP no encontrado. Revisa el número o completa la dirección abajo."
   },
   "card": {
     "approvedTitle": "¡Pago aprobado!",

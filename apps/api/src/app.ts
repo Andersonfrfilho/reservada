@@ -223,6 +223,7 @@ import { ReservationClaimsService } from '@/modules/guests/reservationClaims.ser
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationCompanionsRoutes } from '@/modules/reservations/reservationCompanions.routes';
 import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import { PostalCodeLookupService, type PostalCodeFetch } from '@/modules/guests/postalCodeLookup.service';
 import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
@@ -284,6 +285,8 @@ export type CreateApplicationParams = {
   readonly graphBaseUrl?: string;
   // CNPJ lookup transport (BrasilAPI); tests stub it so no company is ever queried.
   readonly cnpjFetch?: CnpjFetch;
+  // Tests answer the CEP lookup without the network.
+  readonly postalCodeFetch?: PostalCodeFetch;
   // Web push transport; defaults to the VAPID pair in the environment, tests inject one that records or fails.
   readonly pushDriver?: PushDriverPort;
   // Provider behind the environment mark; tests inject one that records what would leave the server.
@@ -807,7 +810,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

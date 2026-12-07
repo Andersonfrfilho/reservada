@@ -70,7 +70,9 @@
     "state": "State (UF)",
     "required": "Fill in this field",
     "invalidPostalCode": "Invalid postal code",
-    "invalidState": "Enter the two-letter state code"
+    "invalidState": "Enter the two-letter state code",
+    "lookingUp": "Looking up the address…",
+    "postalCodeNotFound": "Postal code not found. Check the number or fill in the address below."
   },
   "card": {
     "approvedTitle": "Payment approved!",

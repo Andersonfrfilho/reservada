@@ -20,6 +20,7 @@ export type SavedCard = { readonly id: string; readonly brand: string; readonly 
 export type CardPaymentResult = { readonly outcome: 'approved' | 'analysis' } | { readonly outcome: 'action'; readonly clientSecret: string };
 // Who pays: right after the hold (the status token, plus the guest's session for a saved card) or the signed-in guest in "Minha conta".
 export type CardPayer = { readonly mode: 'token'; readonly code: string; readonly token: string } | { readonly mode: 'guest'; readonly code: string };
+export type PostalCodeLookup = { readonly status: 'found'; readonly street: string; readonly district: string; readonly city: string; readonly state: string } | { readonly status: 'not-found' | 'unavailable' };
 export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
 
 const cardPaymentBase = (base: string, payer: CardPayer): string => (payer.mode === 'token'
@@ -125,6 +126,9 @@ export const publicApi = {
     basePath().then((base) => request<RescheduleOptions>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`)),
   submitReschedule: (code: string, body: RescheduleBody): Promise<RescheduleResult> =>
     basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
+  // The address of a CEP (street data only; nothing of the guest). `not-found`/`unavailable` leave the fields to be typed.
+  lookupPostalCode: (postalCode: string): Promise<PostalCodeLookup> =>
+    basePath().then((base) => request<PostalCodeLookup>(`${base}/postal-code/${encodeURIComponent(postalCode)}`)),
   lookupCompany: (cnpj: string): Promise<CompanyLookup> =>
     basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
   previewSuggestions: (body: SuggestionPreviewBody): Promise<GuestSuggestion[]> =>
@@ -134,7 +138,7 @@ export const publicApi = {
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit`)),
   acceptSecurityDepositTerm: (code: string, termVersion: string): Promise<GuestSecurityDeposit> =>
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit/acceptance`, { method: 'POST', body: { termVersion } })),
-  issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress }): Promise<GuestPayment> =>
+  issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress; readonly captchaToken?: string }): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),
   // A pre-reservation still without a charge becomes a hold with its payment (same conversion the team does), then the payment is read as usual.
   startReservationPayment: (code: string, paymentMethod?: 'pix' | 'card' | 'boleto'): Promise<{ readonly code: string; readonly status: string }> =>

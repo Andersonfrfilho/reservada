@@ -107,7 +107,11 @@
     "title": "激活您的账户",
     "progressLabel": "已完成 {done}/2 步",
     "progress": "{done}/2",
-    "required": "如需更改日期、同行人或点餐，请先完成这两步确认。"
+    "required": "如需更改日期、同行人或点餐，请先完成这两步确认。",
+    "missingPhone": "还需确认手机号",
+    "missingEmail": "还需确认邮箱",
+    "finish": "继续",
+    "hide": "收起"
   },
   "changeEmail": {
     "notConfirmed": "未确认",

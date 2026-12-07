@@ -107,7 +107,11 @@
     "title": "Activate your account",
     "progressLabel": "{done} of 2 steps completed",
     "progress": "{done} of 2",
-    "required": "To change dates, companions or order dishes, complete both steps."
+    "required": "To change dates, companions or order dishes, complete both steps.",
+    "missingPhone": "Mobile still to confirm",
+    "missingEmail": "Email still to confirm",
+    "finish": "Continue",
+    "hide": "Collapse"
   },
   "changeEmail": {
     "notConfirmed": "Not confirmed",

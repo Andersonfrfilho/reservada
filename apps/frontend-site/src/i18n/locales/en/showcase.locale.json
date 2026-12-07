@@ -93,6 +93,19 @@
       "notifyOff": "Browser notices on",
       "notifyBlocked": "The browser blocked notices",
       "updated": "Updated just now"
+    },
+    "filter": {
+      "groupLabel": "Filter bookings",
+      "searchLabel": "Search your bookings",
+      "placeholder": "Search by code, package, date or status",
+      "clear": "Clear search",
+      "all": "All",
+      "upcoming": "Upcoming",
+      "awaiting": "Awaiting",
+      "history": "History",
+      "noResults": "No bookings found. Try another code, package or date.",
+      "results": "{count, plural, one {# booking found} other {# bookings found}}",
+      "showMore": "Show more ({count})"
     }
   },
   "calendar": {

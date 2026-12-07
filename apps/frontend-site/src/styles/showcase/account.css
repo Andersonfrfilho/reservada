@@ -119,7 +119,7 @@
 .showcase .avatar { position: relative; }
 .showcase .avatar.has-pending::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); border: 2px solid var(--cream); }
 .showcase .welcome-pending { margin: 2px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--amber-text, var(--amber-ink)); }
-.showcase .activation-card { display: grid; gap: 12px; padding: 18px; border-radius: 18px; background: var(--surface, #fff); border: 2px solid var(--amber); }
+.showcase .activation-card { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line); border-left: 4px solid var(--amber); }
 .showcase .activation-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .showcase .activation-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; color: var(--teal-deep); }
 .showcase .activation-progress { padding: 3px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
@@ -171,7 +171,7 @@
 .auth-alternative { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
 .showcase .account-header { flex-wrap: wrap; }
 .showcase .account-header .account-back { margin-left: auto; }
-.showcase .stay-reserve-again { margin: 0 0 12px; }
+
 
 /* Link "Acompanhar em Minha conta" (?reserva=<código>): destaca a reserva aberta. */
 .showcase .stay-card.is-focused { border-color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal-tint), var(--shadow); }
@@ -211,3 +211,28 @@
 .showcase .account-photo-actions { display: grid; gap: 8px; min-width: 0; }
 .showcase .account-photo-actions .stay-line { margin: 0; }
 .showcase .account-photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Minha conta, reservas: busca, filtros por situação, avisos discretos e cartão de ativação recolhível. */
+.showcase .activation-head h2 { font-size: 1.05rem; }
+.showcase .activation-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.showcase .activation-toggle-action { display: inline-flex; align-items: center; gap: 4px; color: var(--teal-deep); white-space: nowrap; }
+.showcase .stay-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.showcase .stay-search { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); }
+.showcase .stay-search:focus-within { border-color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal-tint); }
+.showcase .stay-search > .icon { flex: none; color: var(--ink-soft); }
+.showcase .stay-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; }
+.showcase .stay-reserve-again { flex: none; margin: 0; }
+.showcase .stay-filters { display: flex; gap: 8px; margin: 0 0 14px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.showcase .stay-filters::-webkit-scrollbar { display: none; }
+.showcase .stay-filter { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--ink-soft); font: inherit; font-weight: 600; cursor: pointer; }
+.showcase .stay-filter[aria-pressed="true"] { background: var(--teal-dark); border-color: var(--teal-dark); color: var(--on-primary, #fff); }
+.showcase .stay-filter-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.8rem; text-align: center; }
+.showcase .stay-filter[aria-pressed="true"] .stay-filter-count { background: rgba(255, 255, 255, 0.22); color: inherit; }
+.showcase .stay-result-count { margin: 0 0 4px; color: var(--ink-soft); font-size: 0.9rem; }
+.showcase .stay-more { display: flex; justify-content: center; margin: 18px 0 0; }
+.showcase .live-notices { margin-bottom: 8px; }
+.showcase .live-notices > .stay-hint { margin: 0; font-size: 0.8rem; color: var(--ink-soft); opacity: 0.85; }
+.showcase .live-notices > .live-notify { min-height: 36px; font-size: 0.85rem; }
+@media (max-width: 599px) {
+  .showcase .stay-reserve-again { flex: 1 1 100%; justify-content: center; }
+}

@@ -87,7 +87,7 @@
     "submitSaved": "使用尾号 {last4} 的卡支付 {amount}",
     "savedNow": "卡已保存。下次购买时会自动选中。",
     "otherCardOption": "其他卡",
-    "orPayWith": "或使用 Google Pay、Apple Pay 或其他银行卡支付"
+    "orPayWith": "或使用以下方式支付"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",

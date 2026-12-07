@@ -87,7 +87,7 @@
     "submitSaved": "Pagar {amount} con la tarjeta terminada en {last4}",
     "savedNow": "Tarjeta guardada. En la próxima compra ya vendrá seleccionada.",
     "otherCardOption": "Otra tarjeta",
-    "orPayWith": "O pague con Google Pay, Apple Pay u otra tarjeta"
+    "orPayWith": "O pague con Google Pay / Apple Pay"
   },
   "stripe": {
     "title": "Paga con tarjeta, Apple Pay o Google Pay",

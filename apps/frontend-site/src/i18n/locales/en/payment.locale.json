@@ -87,7 +87,7 @@
     "submitSaved": "Pay {amount} with card ending {last4}",
     "savedNow": "Card saved. Next time it will already be selected.",
     "otherCardOption": "Another card",
-    "orPayWith": "Or pay with Google Pay, Apple Pay or another card"
+    "orPayWith": "Or pay with Google Pay / Apple Pay"
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",

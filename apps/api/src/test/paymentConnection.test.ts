@@ -125,6 +125,15 @@ describe('payment connection (Asaas) per company', () => {
     expect(dataOf<Summary>((await context.request({ method: 'GET', path: PATH, token: ownerToken })).body)).toMatchObject({ environment: 'sandbox' });
   });
 
+  test('repairs a key pasted without its leading dollar sign instead of refusing it', async () => {
+    const pasted = await save({ apiKey: SANDBOX_KEY.slice(1) });
+    expect(pasted.status).toBe(200);
+    expect(dataOf<Summary>(pasted.body)).toMatchObject({ environment: 'sandbox' });
+    const [row] = await database.select().from(companyPaymentConnections);
+    const vault = createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
+    expect(await vault.open({ tenantId, sealed: row?.sealedApiKey ?? '', field: 'apiKey' })).toBe(SANDBOX_KEY);
+  });
+
   test('tests the key with a read that changes nothing and records the result', async () => {
     fakeAsaasRequests.length = 0;
     fakeAsaasMode = 'accepts';

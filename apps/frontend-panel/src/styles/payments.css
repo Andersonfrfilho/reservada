@@ -16,6 +16,10 @@
   --apy-font-title: inherit;
   --apy-radius-base: 12px;
 }
+/* Connection form: a long stored key (pk_…) must wrap inside its own column, never run under the next field or the "Configurado" badge. */
+.reservada-payments .apy-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
+.reservada-payments .apy-grid > *, .reservada-payments .apy-field { min-width: 0; }
+.reservada-payments .apy-hint, .reservada-payments .apy-status { overflow-wrap: anywhere; word-break: break-word; }
 .payment-connection-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
 .payment-connection-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .payment-connection-actions .btn { min-height: 42px; }

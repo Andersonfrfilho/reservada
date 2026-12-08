@@ -18,7 +18,13 @@ const testLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 const tokenLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
 const NO_STORE_HEADERS = { 'cache-control': 'no-store' } as const;
 
-const apiKeySchema = z.string().trim().min(1, 'Informe a chave de API do Asaas').max(SECRET_MAXIMUM_LENGTH);
+// Asaas keys start with a literal dollar sign (the sandbox ones with "$aact_hmlg_"); shells, spreadsheets and password managers often drop it on copy, so a key that only lacks it is repaired, never refused.
+export function normalizeAsaasApiKey(raw: string): string {
+  const key = raw.trim().replace(/^["']|["']$/g, '');
+  return /^aact_(hmlg|prod)_/.test(key) ? '$' + key : key;
+}
+
+const apiKeySchema = z.string().trim().min(1, 'Informe a chave de API do Asaas').max(SECRET_MAXIMUM_LENGTH).transform(normalizeAsaasApiKey);
 
 const saveBodySchema = z.object({
   apiKey: apiKeySchema.optional(),

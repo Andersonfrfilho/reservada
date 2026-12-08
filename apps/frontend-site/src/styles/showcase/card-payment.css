@@ -113,5 +113,11 @@
 .stripe-pay .btn { width: 100%; justify-content: center; }
 .stripe-pay-secure { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }
 
-.stripe-pay-or { margin: 4px 0; font-size: 0.9rem; opacity: 0.75; }
+.stripe-pay-or { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+.stripe-pay-or::before, .stripe-pay-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.stripe-pay-or::before { order: 0; }
+.stripe-pay-or-icons { display: inline-flex; gap: 6px; order: 1; }
+.stripe-pay-or-icons .brand-icon { width: 16px; height: 16px; }
+.stripe-pay-or > span:last-of-type { order: 2; }
+.stripe-pay-or::after { order: 3; }
 .checkout-actions .pay-later { width: 100%; justify-content: center; }

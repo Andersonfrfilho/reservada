@@ -484,6 +484,13 @@
       "when": 1796687939476,
       "tag": "0068_guest_billing_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796697217840,
+      "tag": "0069_asaas_connection",
+      "breakpoints": true
     }
   ]
 }

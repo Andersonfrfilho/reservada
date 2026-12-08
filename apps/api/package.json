@@ -52,6 +52,7 @@
     "@adatechnology/recipe-module": "0.1.0",
     "@adatechnology/scheduling-contracts": "0.2.0",
     "@adatechnology/secret-envelope": "0.1.0",
+    "@adatechnology/asaas-payment-provider": "0.3.2",
     "@adatechnology/stripe-payment-provider": "0.4.0",
     "@adatechnology/user-contracts": "0.7.0",
     "@adatechnology/user-module": "0.7.0",

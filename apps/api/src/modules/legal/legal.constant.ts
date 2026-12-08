@@ -13,7 +13,7 @@ export const LEGAL_PAGE_TITLE: Readonly<Record<LegalPageKind, string>> = {
 };
 
 // Day the generic templates were last reviewed; an owner's own text carries the day it was saved instead.
-export const LEGAL_TEMPLATE_UPDATED_ON = '2026-11-28';
+export const LEGAL_TEMPLATE_UPDATED_ON = '2026-12-07';
 
 export const DELETION_RESPONSE_DAYS = 15;
 export const LEGAL_BODY_MAXIMUM_LENGTH = 60_000;
@@ -36,6 +36,7 @@ export const LEGAL_PLACEHOLDERS = [
   { name: 'privacyUrl', description: 'Endereço da Política de Privacidade' },
   { name: 'termsUrl', description: 'Endereço dos Termos de Uso' },
   { name: 'deletionUrl', description: 'Endereço da página de exclusão de dados' },
+  { name: 'cancellationRules', description: 'Regras de cancelamento de reserva paga (prazo, faixas de devolução e limite por ano), das regras de reserva da empresa' },
   { name: 'deletionDays', description: 'Prazo em dias para atender a exclusão' },
 ] as const;
 export type LegalPlaceholderName = (typeof LEGAL_PLACEHOLDERS)[number]['name'];

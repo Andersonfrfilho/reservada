@@ -113,7 +113,11 @@ Los precios y las condiciones mostrados en la web y en WhatsApp son informativos
 
 ## 5. Cancelación y cambio de fecha
 
-La cancelación, el cambio de fecha y los eventuales reembolsos siguen las reglas de la empresa para el paquete o servicio elegido, informadas en la confirmación de la reserva y en las preguntas frecuentes de la atención. Cuando esté permitido, puedes pedir el cambio de fecha desde tu [área del huésped]({{accountUrl}}) o hablando con el equipo {{contactSentence}}. Nada de lo aquí dispuesto afecta los derechos que te garantiza el Código de Defensa del Consumidor de Brasil, incluido el derecho de desistimiento en compras a distancia, cuando sea aplicable.
+La cancelación, el cambio de fecha y los eventuales reembolsos siguen las reglas de la empresa para el paquete o servicio elegido, informadas en la confirmación de la reserva y en las preguntas frecuentes de la atención. Cuando esté permitido, puedes pedir el cambio de fecha desde tu [área del huésped]({{accountUrl}}) o hablando con el equipo {{contactSentence}}.
+
+{{cancellationRules}}
+
+Nada de lo aquí dispuesto afecta los derechos que te garantiza el Código de Defensa del Consumidor de Brasil, incluido el derecho de desistimiento en compras a distancia, cuando sea aplicable.
 
 ## 6. Tu cuenta
 

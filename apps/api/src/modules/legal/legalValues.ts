@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { CompanyProfile } from '@/modules/company/company.types';
+import { resolveBookingRules, type BookingRules } from '@/shared/booking/bookingRules.schema';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { maskCnpj } from '@/shared/text/cnpj';
 
@@ -13,6 +14,8 @@ export type LegalValuesParams = {
   // Absolute address of the site, without trailing slash (public base URL + site base path).
   readonly siteUrl: string;
   readonly locale?: SiteLocale;
+  // The company's booking rules for cancelling a paid reservation; absent = the product defaults.
+  readonly bookingRules?: BookingRules | undefined;
 };
 
 function formatPhone(raw: string): string {
@@ -36,6 +39,7 @@ function formatAddress(params: { readonly profile: CompanyProfile | undefined; r
 export function buildLegalValues(params: LegalValuesParams): LegalValues {
   const { displayName, profile, siteUrl } = params;
   const text = legalTextOf(params.locale ?? DEFAULT_SITE_LOCALE);
+  const rules = params.bookingRules ?? resolveBookingRules(undefined);
   const legalName = profile?.legalName.trim() || displayName;
   const taxId = profile?.taxId ? maskCnpj(profile.taxId) : '';
   const address = formatAddress({ profile, text });
@@ -53,6 +57,7 @@ export function buildLegalValues(params: LegalValuesParams): LegalValues {
     jurisdiction: city ? text.jurisdiction({ city, state }) : text.fallbackJurisdiction,
     siteUrl, accountUrl: `${siteUrl}/conta`,
     privacyUrl: `${siteUrl}/${LEGAL_PAGE_SLUG.privacy}`, termsUrl: `${siteUrl}/${LEGAL_PAGE_SLUG.terms}`, deletionUrl: `${siteUrl}/${LEGAL_PAGE_SLUG.deletion}`,
+    cancellationRules: text.cancellationRules({ minDays: rules.guestCancelMinDaysBeforeCheckIn, limitPerYear: rules.guestCancelLimitPerYear, bands: rules.cancellationBands, contact: channels.length === 0 ? text.fallbackChannels : channels.join(text.channelJoiner) }),
     deletionDays: String(DELETION_RESPONSE_DAYS),
   };
 }

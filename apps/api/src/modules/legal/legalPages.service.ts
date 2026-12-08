@@ -11,6 +11,7 @@ import { LEGAL_PAGE_KINDS, LEGAL_PAGE_SLUG, LEGAL_TEMPLATE_UPDATED_ON, type Lega
 import type { LegalPageView } from './legal.types';
 import { describeLegalDate, legalTextOf } from './legalText';
 import { legalTemplateOf } from './legalTemplates';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { buildLegalValues, fillLegalTemplate } from './legalValues';
 
 export type RenderLegalPageParams = {
@@ -57,7 +58,7 @@ export class LegalPagesService {
     const isFallback = isCustom && locale !== DEFAULT_SITE_LOCALE && translated === undefined;
     const bodyLocale: SiteLocale = isFallback ? DEFAULT_SITE_LOCALE : locale;
     const template = isCustom ? (translated ?? custom.body) : legalTemplateOf(kind, locale, { isWelcomeSurpriseEnabled: isWelcomeSurpriseEnabled(tenant.siteSettings) });
-    const values = buildLegalValues({ displayName: tenant.name, profile, siteUrl: this.siteUrl(), locale: bodyLocale });
+    const values = buildLegalValues({ displayName: tenant.name, profile, siteUrl: this.siteUrl(), locale: bodyLocale, bookingRules: resolveBookingRules(tenant.siteSettings.bookingRules) });
     const updatedOn = isCustom ? custom.updatedOn : LEGAL_TEMPLATE_UPDATED_ON;
     const text = legalTextOf(locale);
     return {

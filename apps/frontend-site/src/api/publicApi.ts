@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { GuestOrder, GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -150,6 +150,11 @@ export const publicApi = {
   // The guest gives up a reservation that has no payment yet; with money on it the server refuses (409) and the guest talks to the team.
   cancelUnpaidReservation: (code: string): Promise<{ readonly code: string; readonly status: string }> =>
     basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: {} })),
+  // A paid reservation: the options (deadline, refund by the company's rules, other dates) and the request itself; the team decides.
+  fetchCancellationOptions: (code: string): Promise<{ readonly options: CancellationOptions; readonly request: CancellationRequest | null }> =>
+    basePath().then((base) => request<{ readonly options: CancellationOptions; readonly request: CancellationRequest | null }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancellation`)),
+  requestCancellation: (code: string, reason: string): Promise<{ readonly request: CancellationRequest }> =>
+    basePath().then((base) => request<{ readonly request: CancellationRequest }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancellation`, { method: 'POST', body: { reason } })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment`)),
   fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>

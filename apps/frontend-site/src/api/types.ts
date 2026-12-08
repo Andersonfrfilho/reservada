@@ -243,6 +243,14 @@ export type RescheduleState = {
 
 export type RescheduleOptions = { readonly state: RescheduleState; readonly occupiedRanges: readonly BookedRange[] };
 
+export type CancellationOptions = {
+  readonly code: string; readonly canCancel: boolean; readonly reason: 'window_closed' | 'not_paid' | 'not_confirmed' | 'already_requested' | null;
+  readonly deadlineDays: number; readonly lastDay: string; readonly daysBefore: number; readonly paidCents: number;
+  readonly suggestion: { readonly percent: number; readonly refundCents: number; readonly retainedCents: number };
+  readonly alternatives: readonly { readonly checkIn: string; readonly checkOut: string }[];
+  readonly block: { readonly cancelledThisYear: number; readonly limit: number; readonly isBlocked: boolean };
+};
+export type CancellationRequest = { readonly id: string; readonly status: 'requested' | 'approved' | 'declined'; readonly approvedRefundCents: number | null; readonly decisionNote: string | null };
 export type RescheduleBody = { readonly checkIn: string; readonly checkOut: string | null; readonly time: string | null };
 
 export type RescheduleResult = {

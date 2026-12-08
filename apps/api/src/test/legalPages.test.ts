@@ -16,6 +16,7 @@ import { loadLocalizedLegalDocument } from '@/modules/legal/loadLocalizedLegalDo
 import { renderMarkdownToHtml } from '@/modules/legal/legalMarkdown';
 import { legalTemplateOf } from '@/modules/legal/legalTemplates';
 import { buildLegalValues, fillLegalTemplate } from '@/modules/legal/legalValues';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { TranslationsService } from '@/modules/translations/translations.service';
 import { SITE_LOCALES, TRANSLATED_SITE_LOCALES, type SiteLocale } from '@/shared/i18n/siteLocales';
@@ -63,6 +64,21 @@ describe('template filling', () => {
       for (const [, name] of template.matchAll(/\{\{(\w+)\}\}/g)) expect(known.has(name ?? '')).toBe(true);
       expect(fillLegalTemplate({ template, values })).not.toContain('{{');
     }
+  });
+
+  test('the terms state the cancellation deadline, the refund bands and the yearly limit of the company, in every language, and drop the limit when it is off', () => {
+    const rules = resolveBookingRules({ guestCancelMinDaysBeforeCheckIn: 10, guestCancelLimitPerYear: 3 });
+    for (const locale of SITE_LOCALES) {
+      const values = buildLegalValues({ displayName: 'Casa Teste', profile: undefined, siteUrl: 'https://site.exemplo.test', locale, bookingRules: rules });
+      const terms = fillLegalTemplate({ template: legalTemplateOf('terms', locale), values });
+      expect(terms).toContain('10');
+      expect(terms).toContain('60');
+      expect(terms).toContain('3');
+      expect(terms).not.toContain('{{');
+    }
+    const noLimit = buildLegalValues({ displayName: 'Casa Teste', profile: undefined, siteUrl: 'https://site.exemplo.test', bookingRules: resolveBookingRules({ guestCancelLimitPerYear: 0 }) });
+    expect(noLimit.cancellationRules).not.toContain('por ano');
+    expect(buildLegalValues({ displayName: 'Casa Teste', profile: undefined, siteUrl: 'https://site.exemplo.test', bookingRules: rules }).cancellationRules).toContain('até 3 reservas pagas por ano');
   });
 
   test('company data goes into the text; without contact data the text points to the site channels', () => {
@@ -183,9 +199,9 @@ describe('the pages in every site language', () => {
     }
     const english = dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'en')).body);
     expect(english.markdown).toContain('Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018)');
-    expect(english.updatedLabel).toBe('November 28, 2026');
+    expect(english.updatedLabel).toBe('December 7, 2026');
     expect(dataOf<PublicPage>((await fetchPage('terms', SLUG, 'es')).body).markdown).toContain('Estos términos explican');
-    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年11月28日');
+    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年12月7日');
     expect(dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'xx')).body).locale).toBe('pt-BR');
   });
 

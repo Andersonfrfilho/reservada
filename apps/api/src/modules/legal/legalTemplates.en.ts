@@ -113,7 +113,11 @@ The prices and conditions shown on the site and on WhatsApp are for information 
 
 ## 5. Cancellation and date changes
 
-Cancellation, date changes and any refunds follow the company's rules for the chosen package or service, stated in the reservation confirmation and in the service's frequently asked questions. Where allowed, you can ask to change the date in your [guest area]({{accountUrl}}) or by contacting the team {{contactSentence}}. Nothing here removes the rights granted to you by the Brazilian Consumer Protection Code, including the right of withdrawal in distance purchases, where applicable.
+Cancellation, date changes and any refunds follow the company's rules for the chosen package or service, stated in the reservation confirmation and in the service's frequently asked questions. Where allowed, you can ask to change the date in your [guest area]({{accountUrl}}) or by contacting the team {{contactSentence}}.
+
+{{cancellationRules}}
+
+Nothing here removes the rights granted to you by the Brazilian Consumer Protection Code, including the right of withdrawal in distance purchases, where applicable.
 
 ## 6. Your account
 

@@ -120,7 +120,11 @@ Os preços e as condições exibidos no site e no WhatsApp são informativos e p
 
 ## 5. Cancelamento e mudança de data
 
-O cancelamento, a mudança de data e eventuais reembolsos seguem as regras da empresa para o pacote ou serviço escolhido, informadas na confirmação da reserva e nas perguntas frequentes do atendimento. Quando permitido, você pode pedir a troca de data pela sua [área do hóspede]({{accountUrl}}) ou falando com a equipe {{contactSentence}}. Nada aqui afasta os direitos que o Código de Defesa do Consumidor lhe garante, inclusive o de arrependimento em compras feitas à distância, quando aplicável.
+O cancelamento, a mudança de data e eventuais reembolsos seguem as regras da empresa para o pacote ou serviço escolhido, informadas na confirmação da reserva e nas perguntas frequentes do atendimento. Quando permitido, você pode pedir a troca de data pela sua [área do hóspede]({{accountUrl}}) ou falando com a equipe {{contactSentence}}.
+
+{{cancellationRules}}
+
+Nada aqui afasta os direitos que o Código de Defesa do Consumidor lhe garante, inclusive o de arrependimento em compras feitas à distância, quando aplicável.
 
 ## 6. Sua conta
 

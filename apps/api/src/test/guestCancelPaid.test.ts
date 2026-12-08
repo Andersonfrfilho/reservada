@@ -8,6 +8,7 @@ import { auditEvents, cancellationRequests, reservations, tenants } from '@/infr
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 
+import { waitForMail } from './mailSupport';
 import { buildValidCpf } from './cpfFixture';
 import { connectFakeStripe, startFakeStripe } from './fakeStripe';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
@@ -146,6 +147,9 @@ describe('the guest asks to cancel a paid reservation', () => {
     expect(refunds).toHaveLength(1);
     expect(Number((refunds[0] as { amount_cents: number }).amount_cents)).toBe(approvedRequest?.suggestedRefundCents ?? -1);
     expect((await decide(approvedRequest?.id ?? '', { decision: 'decline', note: 'Tarde demais' })).status).toBe(400);
+    // The cancellation e-mail tells the guest how much goes back.
+    const mail = await waitForMail((captured) => captured.html.includes(approved.code) && captured.html.includes('será feita pela mesma forma de pagamento'));
+    expect(mail.html).toContain('A devolução de R$');
   });
 
   test('two approved cancellations in the year block new bookings, a quote and the panel still work, and the team can release', async () => {

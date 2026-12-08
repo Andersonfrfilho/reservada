@@ -52,7 +52,7 @@ export type CancellationOptions = {
 };
 
 export type CancellationRequestView = {
-  readonly id: string; readonly status: string; readonly reservationId: string; readonly reservationCode: string; readonly guestName: string; readonly packageName: string | null;
+  readonly id: string; readonly status: string; readonly reservationId: string; readonly guestAccountId: string | null; readonly reservationCode: string; readonly guestName: string; readonly packageName: string | null;
   readonly checkIn: string; readonly checkOut: string | null; readonly daysBeforeCheckIn: number; readonly paidCents: number; readonly suggestedPercent: number;
   readonly suggestedRefundCents: number; readonly approvedRefundCents: number | null; readonly guestReason: string | null; readonly decisionNote: string | null; readonly createdAt: string; readonly decidedAt: string | null;
 };
@@ -198,7 +198,7 @@ export class GuestCancellationService {
   private viewOf(params: { readonly request: typeof cancellationRequests.$inferSelect; readonly row: Pick<ReservationRow, 'code' | 'guestName' | 'packageName' | 'checkIn' | 'checkOut'> }): CancellationRequestView {
     const { request, row } = params;
     return {
-      id: request.id, status: request.status, reservationId: request.reservationId, reservationCode: row.code, guestName: row.guestName, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
+      id: request.id, status: request.status, reservationId: request.reservationId, guestAccountId: request.guestAccountId, reservationCode: row.code, guestName: row.guestName, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
       daysBeforeCheckIn: request.daysBeforeCheckIn, paidCents: request.paidCents, suggestedPercent: request.suggestedPercent, suggestedRefundCents: request.suggestedRefundCents,
       approvedRefundCents: request.approvedRefundCents, guestReason: request.guestReason, decisionNote: request.decisionNote, createdAt: request.createdAt.toISOString(), decidedAt: request.decidedAt?.toISOString() ?? null,
     };
@@ -237,6 +237,8 @@ export class GuestCancellationService {
     if (refundCents < 0 || refundCents > request.paidCents) throw new ValidationError('O valor a devolver não pode passar do que foi pago.', { field: 'approvedRefundCents' });
     if (params.decision === 'approve' && refundCents !== request.suggestedRefundCents && note.length < 10) throw new ValidationError('Valor diferente do sugerido: explique o motivo (pelo menos 10 caracteres).', { field: 'note' });
     if (params.decision === 'approve') {
+      // The amount is recorded first: the cancellation e-mail (sent when the status changes) reads it to tell the guest how much goes back.
+      await this.dependencies.database.update(cancellationRequests).set({ approvedRefundCents: refundCents, decisionNote: note || null }).where(eq(cancellationRequests.id, request.id));
       if (row.status === 'confirmed') await this.dependencies.reservationsService.setStatus({ tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, reservationId: row.id, status: 'cancelled', note: 'Cancelamento pedido pelo hóspede' });
       let remaining = refundCents;
       for (const charge of await this.paidStayCharges({ tenantId: actor.tenantId, reservationId: row.id })) {

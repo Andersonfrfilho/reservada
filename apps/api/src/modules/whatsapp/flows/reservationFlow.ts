@@ -78,8 +78,19 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       set_package: actionNode({ id: 'set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'date_by_kind' }),
       date_by_kind: conditionNode({
-        id: 'date_by_kind', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'event_date', whenFalse: 'checkin',
+        id: 'date_by_kind', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'event_date', whenFalse: 'weekend_check',
       }),
+      // Lodging with a known package: offer its next free weekends (and "Outra data") before typing a date.
+      weekend_check: actionNode({ id: 'weekend_check', kind: FLOW_ACTION.CHECK_WEEKEND_OPTIONS, next: 'weekend_has' }),
+      weekend_has: checkNode({ id: 'weekend_has', whenPassed: 'weekend', whenFailed: 'checkin' }),
+      weekend: dynamicChoiceNode({
+        id: 'weekend', provider: CHOICE_PROVIDER.RESERVATION_WEEKENDS, contextKey: CONTEXT_KEY.WEEKEND_PICK, question: texts.reservation_ask_weekend,
+        listButtonLabel: 'Ver datas', fallback: texts.fallback, next: 'weekend_apply',
+        unmatchedChoice: 'default', matchByPosition: false,
+      }),
+      weekend_apply: actionNode({ id: 'weekend_apply', kind: FLOW_ACTION.APPLY_WEEKEND_PICK, next: 'weekend_applied' }),
+      weekend_applied: checkNode({ id: 'weekend_applied', whenPassed: 'checkin_confirm', whenFailed: 'weekend_note' }),
+      weekend_note: messageNode({ id: 'weekend_note', text: `{{${CONTEXT_KEY.PENDING_CHECKOUT_NOTE}}}`, next: 'checkin' }),
       checkin: questionNode({
         id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'checkin_confirm',

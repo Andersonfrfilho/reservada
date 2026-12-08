@@ -12,7 +12,7 @@ import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 import type { BotFlowServices, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { passedCheck, readText } from './flowContext';
-import { describeDateRefusal, findPackageOrUndefined } from './reservationActions';
+import { describeDateRefusal, findPackageOrUndefined, OTHER_DATE_ID } from './reservationActions';
 
 const UNKNOWN_PACKAGE_ID = 'none';
 
@@ -22,6 +22,13 @@ const CHECK_OUT_QUESTION: FlowNodeData = {
   validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'checkout_confirm',
 };
 
+// The arrival question as the flow asks it, to judge a date typed over the weekend list.
+const CHECK_IN_QUESTION: FlowNodeData = {
+  id: 'checkin', type: 'question', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: '',
+  validation: { minDate: 'today' }, next: 'checkin_confirm',
+};
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 const REJECTION_TEXT: Readonly<Record<string, BotTextKey>> = {
   'before-min-date': 'past_date', 'not-after-reference': 'checkout_before_checkin', 'invalid-format': 'invalid_date',
 };
@@ -30,6 +37,27 @@ export function createPendingCheckOutActions(services: BotFlowServices): FlowAct
   const { botTexts, database, packagesService } = services;
   const failed = (note: string) => ({ context: { [CONTEXT_KEY.CHECK_PASSED]: false, [CONTEXT_KEY.PENDING_CHECKOUT_NOTE]: note } });
   return {
+    // A weekend of the list becomes the arrival; "Outra data" goes to the date question; a date typed instead of picking is judged like an answer to it.
+    [FLOW_ACTION.APPLY_WEEKEND_PICK]: async ({ session, context }) => {
+      const pick = readText(context, CONTEXT_KEY.WEEKEND_PICK);
+      const cleared = { [CONTEXT_KEY.WEEKEND_PICK]: null };
+      if (!pick || pick === OTHER_DATE_ID) return { context: { ...cleared, [CONTEXT_KEY.CHECK_PASSED]: false, [CONTEXT_KEY.PENDING_CHECKOUT_NOTE]: '' } };
+      if (ISO_DATE.test(pick)) return { context: { ...cleared, ...passedCheck({ [CONTEXT_KEY.CHECK_IN]: pick }) } };
+      const tenantId = session.companyId;
+      const decision = resolveFlowAnswer({
+        node: CHECK_IN_QUESTION, answer: pick, isInteractiveReply: false, context,
+        clock: { now: services.now(), locale: FLOW_DATE_LOCALE_PT_BR, timeZone: BUSINESS_TIME_ZONE },
+      });
+      if (decision.kind !== 'answer' || typeof decision.value !== 'string') {
+        const key = REJECTION_TEXT[decision.kind === 'invalid' ? decision.rejection ?? 'invalid-format' : 'invalid-format'] ?? 'invalid_date';
+        return { context: { ...cleared, ...failed(await botTexts.renderBotText({ tenantId, key, variables: {} })).context } };
+      }
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      const picked = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId, packageId }) : undefined;
+      const refusal = picked ? await describeDateRefusal({ services, tenantId, item: picked, checkIn: decision.value, checkOut: undefined }) : undefined;
+      if (refusal !== undefined) return { context: { ...cleared, ...failed(refusal).context } };
+      return { context: { ...cleared, ...passedCheck({ [CONTEXT_KEY.CHECK_IN]: decision.value }) } };
+    },
     // The guest sent both dates at the arrival question: the departure is validated like an answer to its own question, and its question is skipped.
     [FLOW_ACTION.APPLY_PENDING_CHECKOUT]: async ({ session, context }) => {
       const typed = pendingCheckOut();

@@ -258,7 +258,7 @@ describe('A4 reservation request', () => {
     const packageId = list.at(-1)?.options.find((option) => option.title.includes('Quarto Família'))?.id ?? '';
     expect(packageId).not.toBe('');
     await chat.tap(packageId, 'list');
-    expect(bodies(await chat.tap('reserve'))).toContain('Qual a data de entrada?');
+    expect(bodies(await chat.tap('reserve'))).toContain('Outra data');
     expect(bodies(await chat.text('32/13'))).toContain('Não consegui entender essa data');
     expect(bodies(await chat.text('01/01/2020'))).toContain('Essa data não dá certo');
     expect(bodies(await chat.text('12/12'))).toContain('E a data de saída?');

@@ -47,6 +47,8 @@ export const FLOW_ACTION = {
   BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   APPLY_FIXED_LENGTH: 'apply_fixed_length',
+  CHECK_WEEKEND_OPTIONS: 'check_weekend_options',
+  APPLY_WEEKEND_PICK: 'apply_weekend_pick',
   APPLY_PENDING_CHECKOUT: 'apply_pending_checkout',
   CHECK_PRICE_OPTIONS: 'check_price_options',
   CHECK_COUPON_OFFER: 'check_coupon_offer',
@@ -91,6 +93,7 @@ export const CHOICE_PROVIDER = {
   EVENT_PACKAGES: 'event_packages',
   RESERVATION_PACKAGES: 'reservation_packages',
   PRICE_OPTIONS: 'price_options',
+  RESERVATION_WEEKENDS: 'reservation_weekends',
   MENU_CATEGORIES: 'menu_categories',
   ORDER_CATEGORIES: 'order_categories',
   ORDER_ITEMS: 'order_items',
@@ -107,6 +110,7 @@ export const CHOICE_PROVIDER = {
 export const CONTEXT_KEY = {
   WELCOMED: 'welcomed',
   PACKAGE_ID: 'packageId',
+  WEEKEND_PICK: 'weekendPick',
   PACKAGE_NAME: 'packageName',
   PACKAGE_DETAILS: 'packageDetails',
   RESERVATION_KIND: 'reservationKind',
@@ -286,7 +290,7 @@ export const MAXIMUM_INVALID_ANSWERS = 3;
 export const SEND_RETRY = { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 5000 } as const;
 
 // Nodes that ask a stay arrival (a departure typed with it is taken too) and the other date questions of the robot.
-export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['checkin', 'fix_checkin', 'rs_checkin']);
+export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['weekend', 'checkin', 'fix_checkin', 'rs_checkin']);
 export const STAY_DEPARTURE_NODES: ReadonlySet<string> = new Set(['checkout', 'fix_checkout', 'rs_checkout']);
 export const SINGLE_DATE_NODES: ReadonlySet<string> = new Set(['event_date', 'fix_event_date']);
 export const DATE_QUESTION_NODES: ReadonlySet<string> = new Set([...STAY_ARRIVAL_NODES, ...SINGLE_DATE_NODES, 'checkout', 'fix_checkout', 'rs_checkout']);

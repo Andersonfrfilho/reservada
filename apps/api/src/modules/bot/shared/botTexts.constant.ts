@@ -195,6 +195,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Já sabe qual pacote quer? Se ainda não sabe, tudo bem 😉',
     placeholders: [],
   },
+  reservation_ask_weekend: {
+    label: 'Reserva: próximos fins de semana',
+    description: 'Oferece os próximos fins de semana livres do pacote escolhido, antes de pedir a data digitada.',
+    defaultBody: 'Nossas hospedagens são de *fim de semana* (sexta a domingo). Estes são os próximos livres: escolha um ou toque em *Outra data* 📅',
+    placeholders: [],
+  },
   reservation_ask_checkin: {
     label: 'Reserva: entrada',
     description: 'Pergunta a data de entrada (hospedagem).',

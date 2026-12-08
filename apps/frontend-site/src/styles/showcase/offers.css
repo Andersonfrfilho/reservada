@@ -49,7 +49,12 @@
 .showcase .offer-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 /* One row at every width: the two buttons share what the round WhatsApp button leaves (basis 0, so the icon never wraps alone under them). */
 .showcase .offer-actions .btn { flex: 1 1 0; min-width: 0; overflow: hidden; justify-content: center; min-height: 44px; white-space: nowrap; }
-@media (max-width: 400px) { .showcase .offer-actions { gap: 6px; } .showcase .offer-actions .btn { padding-inline: 8px; gap: 5px; font-size: 0.9rem; } .showcase .offer-actions .btn > span { overflow: hidden; text-overflow: ellipsis; } }
+/* O botão principal nunca é cortado: mantém a largura do texto; "Detalhes" é quem encolhe (reticências, e sem ícone quando a tela é estreita). */
+.showcase .offer-actions .btn-primary { flex: 0 0 auto; overflow: visible; }
+.showcase .offer-actions .btn-ghost { flex: 1 1 0; min-width: 0; }
+.showcase .offer-actions .btn > span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .showcase .offer-actions .btn > .icon, .showcase .offer-actions .btn > svg { display: none; } .showcase .offer-actions .btn { padding-inline: 10px; } }
+@media (max-width: 400px) { .showcase .offer-actions { gap: 6px; } .showcase .offer-actions .btn { padding-inline: 8px; gap: 5px; font-size: 0.9rem; } .showcase .offer-actions .btn-primary > span { overflow: visible; text-overflow: clip; } }
 .showcase .offer-actions .wa-alt { flex: 0 0 auto; }
 
 .showcase .offer-card-feature { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 24px; box-shadow: var(--shadow); }
@@ -57,6 +62,7 @@
 .showcase .offer-card-feature .offer-body { padding: 24px; gap: 12px; }
 .showcase .offer-card-feature .offer-body { min-width: 0; }
 .showcase .offer-card-feature .offer-actions .btn { flex: 0 1 auto; padding-inline: 22px; }
+.showcase .offer-card-feature .offer-actions .btn-primary { flex: 0 0 auto; }
 .showcase .offer-card-feature h3 { font-size: 1.7rem; }
 
 .showcase .results-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }

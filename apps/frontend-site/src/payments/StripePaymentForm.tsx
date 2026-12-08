@@ -56,6 +56,7 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
   const [choice, setChoice] = useState<string>(NEW_CARD);
   const [isSaveAsked, setIsSaveAsked] = useState(false);
   const [isCardSaved, setIsCardSaved] = useState(false);
+  const [hasMovedCards, setHasMovedCards] = useState(false);
   const hasChosenRef = useRef(false);
   const canUseSavedCards = guest !== undefined && payer !== undefined;
   const chosenCard = savedCards.find((card) => card.id === choice);
@@ -97,9 +98,10 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
   useEffect(() => {
     if (!canUseSavedCards) { setSavedCards([]); setChoice(NEW_CARD); return undefined; }
     let isActive = true;
-    publicApi.fetchSavedCards().then((cards) => {
+    publicApi.fetchSavedCards('stripe').then((cards) => {
       if (!isActive) return;
       setSavedCards(cards);
+      if (cards.length === 0) void publicApi.fetchSavedCards('asaas').then((others) => { if (isActive) setHasMovedCards(others.length > 0); }).catch(() => undefined);
       const preselected = preselectedCardOf(cards);
       if (preselected !== undefined && !hasChosenRef.current) setChoice(preselected.id);
     }).catch(() => undefined);
@@ -231,6 +233,7 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
           </label>
         </fieldset>
       )}
+      {hasMovedCards && savedCards.length === 0 ? <p className="portal-note" role="status"><Icon name="lock" /><span>{t('payment.card.cardsMoved')}</span></p> : null}
       {phase === 'unavailable' ? <p className="portal-note" role="alert">{t('payment.stripe.loadFailed')}</p> : null}
       {/* With a saved card chosen only the wallet buttons show; the card fields come back when "another card" is picked. Both stay mounted so Stripe's frames do not reload. */}
       <div ref={mountRef} className="stripe-pay-element" hidden={chosenCard !== undefined} aria-busy={phase === 'loading'} />

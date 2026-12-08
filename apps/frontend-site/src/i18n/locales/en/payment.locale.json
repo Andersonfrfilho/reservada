@@ -132,7 +132,8 @@
     "installments": "Installments",
     "installmentOne": "One payment · {amount}",
     "installmentMany": "{count}x of {amount}, interest-free",
-    "installmentsHint": "No interest for you. The total is the same in every option."
+    "installmentsHint": "No interest for you. The total is the same in every option.",
+    "cardsMoved": "For your security, we need you to enter your card details again."
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",

@@ -49,6 +49,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   const resultRef = useRef<HTMLDivElement>(null);
   const { guest } = useGuest();
   const [savedCards, setSavedCards] = useState<readonly SavedCard[]>([]);
+  const [hasMovedCards, setHasMovedCards] = useState(false);
   // A saved card's id, or a new card typed now.
   const [choice, setChoice] = useState<string>(NEW_CARD);
   const [isSaveAsked, setIsSaveAsked] = useState(false);
@@ -74,6 +75,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
     publicApi.fetchSavedCards('asaas').then((cards) => {
       if (!isActive) return;
       setSavedCards(cards);
+      if (cards.length === 0) void publicApi.fetchSavedCards('stripe').then((others) => { if (isActive) setHasMovedCards(others.length > 0); }).catch(() => undefined);
       const preselected = preselectedCardOf(cards);
       if (preselected !== undefined && !hasTypedRef.current) setChoice(preselected.id);
     }).catch(() => undefined);
@@ -182,6 +184,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   return (
     <section className="card-pay" aria-labelledby={`${formId}-title`}>
       <h4 id={`${formId}-title`} className="card-pay-title"><Icon name="credit-card" /><span>{t('payment.card.title')}</span></h4>
+      {hasMovedCards && savedCards.length === 0 ? <p className="portal-note" role="status"><Icon name="lock" /><span>{t('payment.card.cardsMoved')}</span></p> : null}
       {savedCards.length === 0 ? null : (
         <fieldset className="saved-cards" disabled={isBusy}>
           <legend>{t('payment.card.savedTitle')}</legend>

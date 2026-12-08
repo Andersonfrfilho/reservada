@@ -50,6 +50,8 @@ type Dependencies = {
   readonly savedCards: SavedCardsModule;
   readonly loadProviderConfig: (tenantId: string) => Promise<StripeProviderConfig | undefined>;
   readonly cardPortOf?: ((config: StripeProviderConfig) => EmbeddedSavedCardPort) | undefined;
+  // Which gateway takes the card today (changes when the company changes gateway): cards saved at another one are not offered any more (kept, never deleted).
+  readonly cardProviderOf?: ((tenantId: string) => Promise<string>) | undefined;
   readonly now?: (() => Date) | undefined;
 };
 
@@ -141,7 +143,9 @@ export class CardPaymentService {
 
   // The guest's saved cards, the default first. Never the token. `provider` narrows to the cards one gateway can charge (a payment form); without it, all of them ("Minha conta").
   async listCards(params: { readonly tenantId: string; readonly guestAccountId: string; readonly provider?: string | undefined }): Promise<SavedCardView[]> {
-    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), ...(params.provider === undefined ? {} : { provider: params.provider }) });
+    // Without a named gateway only the cards the company's current gateway can charge are listed; the others stay stored (they come back if the gateway comes back).
+    const provider = params.provider ?? (await this.dependencies.cardProviderOf?.(params.tenantId));
+    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), ...(provider === undefined ? {} : { provider }) });
   }
 
   async setDefaultCard(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cardId: string }): Promise<SavedCardView> {

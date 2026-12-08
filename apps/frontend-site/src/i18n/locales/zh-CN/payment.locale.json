@@ -132,7 +132,8 @@
     "installments": "分期",
     "installmentOne": "一次付清 · {amount}",
     "installmentMany": "{count}期，每期 {amount}，免息",
-    "installmentsHint": "对您免息，任何方案总额相同。"
+    "installmentsHint": "对您免息，任何方案总额相同。",
+    "cardsMoved": "出于安全考虑，请重新填写您的银行卡信息。"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",

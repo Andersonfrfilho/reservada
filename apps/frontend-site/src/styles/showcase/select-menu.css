@@ -8,3 +8,11 @@
 /* The list is portaled into a fixed .anchored-popover placed by popover/useAnchoredPosition. */
 .showcase .anchored-popover { position: fixed; top: 0; left: 0; z-index: 1700; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); box-shadow: var(--shadow); }
 .showcase .anchored-popover .sort-list { position: static; min-width: 0; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+/* Searchable list (countries): search box on top, flag before the name. */
+.showcase .anchored-popover .select-search { display: block; box-sizing: border-box; width: calc(100% - 16px); margin: 8px; padding: 10px 12px; min-height: 44px; font: inherit; color: var(--ink); background: var(--cream); border: 2px solid var(--line); border-radius: 10px; }
+.showcase .anchored-popover .select-search:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+.showcase .anchored-popover:has(.select-search) { width: min(360px, calc(100vw - 16px)); }
+.showcase .anchored-popover:has(.select-search) .sort-list { max-height: 260px; overflow-y: auto; }
+.showcase .select-empty { margin: 0; padding: 12px 14px; color: var(--ink-soft); font-size: 0.9rem; }
+.showcase .country-flag { flex: none; width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); object-fit: cover; }
+.showcase .select-current { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }

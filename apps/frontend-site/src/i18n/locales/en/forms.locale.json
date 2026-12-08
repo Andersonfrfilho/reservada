@@ -49,5 +49,10 @@
     "childAge": "Enter the child's age, from 0 to 17.",
     "document": "Please enter the ID document (CPF or RG).",
     "mobile": "Please enter a mobile number with area code."
+  },
+  "country": {
+    "label": "Country",
+    "search": "Search country",
+    "empty": "No country found"
   }
 }

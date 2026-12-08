@@ -121,3 +121,5 @@
 .stripe-pay-or > span:last-of-type { order: 2; }
 .stripe-pay-or::after { order: 3; }
 .checkout-actions .pay-later { width: 100%; justify-content: center; }
+.stripe-pay-country { display: grid; gap: 6px; margin-bottom: 12px; }
+.stripe-pay-country label { font-size: 0.86rem; font-weight: 600; color: var(--ink-soft); }

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { buildStripeReference } from '@/modules/payments/stripeReference';
 
-const charge = (providerPaymentId: string | null, providerChargeId: string | null) => ({ id: 'c1', purpose: 'full', status: 'pending', providerPaymentId, providerChargeId });
+const charge = (providerPaymentId: string | null, providerChargeId: string | null) => ({ id: 'c1', purpose: 'full', status: 'pending', providerPaymentId, providerChargeId } as unknown as Parameters<typeof buildStripeReference>[0]['charge']);
 
 describe('buildStripeReference', () => {
   test('links the PaymentIntent in the test dashboard', () => {

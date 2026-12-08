@@ -166,5 +166,13 @@
     "installmentsUpTo": "Até {count}x de {amount} sem juros",
     "pixOffer": "Cupom Pix: pagando por Pix, fica {amount} ({percent}% de desconto, só vale no Pix)",
     "switchTitle": "Outra forma de pagar"
+  },
+  "pixRules": {
+    "title": "Regras do cupom Pix",
+    "onlyPix": "Desconto de {percent}% válido somente pagando por Pix; não vale para cartão nem boleto.",
+    "amount": "O desconto é calculado sobre o valor cobrado agora na reserva, e o Pix já sai com o valor final.",
+    "switch": "Se você trocar para cartão ou boleto antes de pagar, o desconto sai; se voltar para o Pix, ele volta.",
+    "stack": "Soma com cupons e ofertas da reserva: o desconto do Pix é calculado sobre o valor que já tem esses descontos.",
+    "deposit": "Não vale para o saldo (quando a reserva tem sinal) nem para a caução."
   }
 }

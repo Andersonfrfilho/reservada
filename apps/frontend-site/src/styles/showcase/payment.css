@@ -54,3 +54,8 @@
 .showcase .payment-switch.is-compact .portal-note { margin: 0; font-size: 0.85rem; }
 .showcase .payment-switch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .showcase .payment-switch-actions .btn-compact { width: auto; min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
+
+/* Pix coupon rules: collapsed, small, under the coupon line. */
+.showcase .pix-rules { margin-top: 6px; font-size: 0.85rem; color: var(--ink-soft); }
+.showcase .pix-rules summary { cursor: pointer; font-weight: 600; color: var(--teal-dark); }
+.showcase .pix-rules ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; text-align: left; }

@@ -17,6 +17,7 @@ import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep
 import { BoletoPanel } from './BoletoPanel';
 import { CardPaymentForm } from './CardPaymentForm';
 import { Icon } from './Icon';
+import { PixCouponRules } from './PixCouponRules';
 
 import '../../styles/showcase/payment.css';
 import '../../styles/showcase/card-payment.css';
@@ -82,6 +83,7 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
           <p className="payment-summary-amount">{formatCurrencyCents(charge.amountCents)}</p>
           {splits === undefined ? null : <p className="payment-summary-line">{t('payment.summary.installmentsUpTo', { count: splits.count, amount: formatCurrencyCents(splits.installmentCents) })}</p>}
           {charge.pixOffer == null ? null : <p className="payment-summary-pix">{t('payment.summary.pixOffer', { amount: formatCurrencyCents(charge.pixOffer.amountCents), percent: charge.pixOffer.percent })}</p>}
+          {charge.pixOffer == null ? null : <PixCouponRules percent={charge.pixOffer.percent} />}
           {deadline === undefined ? null : <p className="payment-summary-deadline">{t('payment.summary.deadline', { deadline })}</p>}
         </header>
       ) : (

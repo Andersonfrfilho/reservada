@@ -63,6 +63,12 @@
   "chat": {
     "open": "与我们聊天",
     "subtitle": "即时回复",
-    "shortcuts": "快捷选项"
+    "shortcuts": "快捷选项",
+    "dates": {
+      "title": "选择日期",
+      "hint": "请在日历中选择入住和退房日期。",
+      "send": "发送日期",
+      "close": "关闭"
+    }
   }
 }

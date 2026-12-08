@@ -63,6 +63,12 @@
   "chat": {
     "open": "Conversar com a gente",
     "subtitle": "Respondemos na hora",
-    "shortcuts": "Atalhos"
+    "shortcuts": "Atalhos",
+    "dates": {
+      "title": "Escolher as datas",
+      "hint": "Escolha a entrada e a saída no calendário.",
+      "send": "Enviar datas",
+      "close": "Fechar"
+    }
   }
 }

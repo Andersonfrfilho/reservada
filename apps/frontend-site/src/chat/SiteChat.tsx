@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIsSiteChatEnabled, useSite } from '../context/SiteContext';
 import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
+import { ChatDateDialog } from './ChatDateDialog';
 import { ChatPeek } from './ChatPeek';
 import './chatWidgetElement';
 import { useWidgetShadowTweaks } from './useWidgetShadowTweaks';
@@ -45,6 +46,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
       {...(sessionId ? { 'session-id': sessionId } : {})}
     />
     <ChatPeek key={`peek-${sessionId ?? 'visitor'}`} hostRef={hostRef} />
+    <ChatDateDialog key={`dates-${sessionId ?? 'visitor'}`} hostRef={hostRef} />
     </>
   );
 }

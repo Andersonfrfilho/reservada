@@ -36,3 +36,9 @@ ada-chat-widget.site-chat {
 @media (prefers-reduced-motion: reduce) {
   .showcase .chat-peek[data-peek] .fab-peek img { opacity: 1; }
 }
+/* The robot's "Outra data": the site calendar in a dialog above the chat (the chat sits at 1450), sized to the screen. */
+.showcase .chat-date-scrim { z-index: 1500; }
+.showcase .chat-date-dialog { width: min(440px, 100%); max-height: 92dvh; overflow-y: auto; }
+@media (max-width: 639px) {
+  .showcase .chat-date-dialog { border-radius: 20px 20px 0 0; max-height: 94dvh; padding-bottom: env(safe-area-inset-bottom, 0); }
+}

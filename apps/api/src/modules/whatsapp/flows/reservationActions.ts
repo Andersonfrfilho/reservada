@@ -18,6 +18,8 @@ import { formatMoney } from '@/shared/text/formatters';
 import { GuestBookingBlockedError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
+import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
+import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
@@ -46,6 +48,44 @@ import { contactPhoneOf } from './contactPhoneActions';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow, type SummaryDiscount } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
+
+const WEEKEND_SEARCH_DAYS = 150;
+const WEEKEND_OPTIONS_LIMIT = 6;
+export const OTHER_DATE_ID = 'other';
+
+type UpcomingStay = { readonly checkIn: string; readonly checkOut: string | null };
+
+// The next arrivals the chosen package takes (rules, season, free units): for a Friday-to-Sunday package, the next weekends.
+async function upcomingStays(params: { readonly services: BotFlowServices; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>> }): Promise<{ readonly stays: readonly UpcomingStay[]; readonly item: PackageView | undefined }> {
+  const { services, tenantId, context } = params;
+  const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+  const item = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService: services.packagesService, tenantId, packageId }) : undefined;
+  if (!item || item.category !== 'lodging') return { stays: [], item };
+  const calendar = await loadStayCalendar({ executor: services.database, tenantId });
+  const today = new Date().toISOString().slice(0, 10);
+  const stays: UpcomingStay[] = [];
+  let day = 1;
+  while (day <= WEEKEND_SEARCH_DAYS && stays.length < WEEKEND_OPTIONS_LIMIT) {
+    const candidate = shiftIsoDate(today, day);
+    day += 1;
+    if (!fitsRequest({ item, guests: undefined, checkIn: candidate, calendar })) continue;
+    const period = periodOf({ item, checkIn: candidate, checkOut: undefined, calendar });
+    // eslint-disable-next-line no-await-in-loop -- stops at the limit
+    const free = await filterAvailable({ services, tenantId, items: [item], checkIn: candidate, checkOut: period.checkOut ?? undefined, calendar });
+    if (free.length === 0) continue;
+    stays.push({ checkIn: candidate, checkOut: period.checkOut });
+    // Next suggestion starts after this stay, so a package open every day does not list consecutive days.
+    day = Math.max(day, daysBetweenIso({ from: today, to: period.checkOut ?? candidate }) + 1);
+  }
+  return { stays, item };
+}
+
+function stayLabel(stay: UpcomingStay): string {
+  const weekday = (isoDate: string) => `${WEEKDAY_NAMES[weekdayOf(isoDate)]?.slice(0, 3) ?? ''}`.replace(/^./, (letter) => letter.toUpperCase());
+  const short = (isoDate: string) => formatIsoDateBr(isoDate).slice(0, 5);
+  const start = `${weekday(stay.checkIn)} ${short(stay.checkIn)}`;
+  return stay.checkOut ? `${start} → ${weekday(stay.checkOut)} ${short(stay.checkOut)}` : start;
+}
 
 // The optional "celebrating something?" answer; anything but an occasion id is "not informed".
 function occasionOfContext(context: Readonly<Record<string, unknown>>): { readonly occasionKind: OccasionKind | null; readonly occasionNote: string | null; readonly addonIds: string[] } {
@@ -187,6 +227,16 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
       const options = isUndecidedOffered ? [...packageRows, listRow({ id: UNKNOWN_PACKAGE_ID, title: botRowLabel('dontKnowYet') })] : packageRows;
       return pageOf({ options, page, pageSize });
     },
+    [CHOICE_PROVIDER.RESERVATION_WEEKENDS]: async ({ session, context, page, pageSize }) => {
+      const { stays } = await upcomingStays({ services, tenantId: session.companyId, context });
+      const occasions = await loadOccasions({ services, tenantId: session.companyId, isoDates: stays.flatMap((stay) => [stay.checkIn, ...(stay.checkOut ? [stay.checkOut] : [])]) });
+      const rows = stays.map((stay) => {
+        const holiday = [stay.checkIn, stay.checkOut].map((date) => (date ? occasions[date] : undefined)).find((occasion) => occasion?.holiday ?? occasion?.commemorative);
+        const note = holiday?.holiday ?? holiday?.commemorative;
+        return listRow({ id: stay.checkIn, title: stayLabel(stay), ...(note ? { description: note } : {}) });
+      });
+      return pageOf({ options: [...rows, listRow({ id: OTHER_DATE_ID, title: '🗓️ Outra data' })], page, pageSize });
+    },
     [CHOICE_PROVIDER.ADDON_OFFERS]: async ({ session, context, page, pageSize }) => {
       const addons = await offerableAddons({ services, tenantId: session.companyId, context });
       const options = [
@@ -242,6 +292,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       return { context: { [CONTEXT_KEY.PACKAGE_ID]: item?.id ?? null, [CONTEXT_KEY.PACKAGE_NAME]: item?.name ?? null } };
     },
     // A package of fixed length (Friday → Sunday) needs no departure question: it is set here and the question is skipped.
+    // Only worth asking "which weekend?" when the package is known and has dates to offer; otherwise the plain date question follows.
+    [FLOW_ACTION.CHECK_WEEKEND_OPTIONS]: async ({ session, context }) => {
+      const { stays } = await upcomingStays({ services, tenantId: session.companyId, context });
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: stays.length > 0 } };
+    },
     [FLOW_ACTION.APPLY_FIXED_LENGTH]: async ({ session, context }) => {
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);

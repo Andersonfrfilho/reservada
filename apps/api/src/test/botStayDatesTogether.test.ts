@@ -97,4 +97,22 @@ describe('arrival and departure sent together', () => {
     expect(accepted).toContain('Entrada na sexta-feira, 11/12/2026');
     expect(accepted).not.toContain('20/12');
   });
+  test('a weekend package offers its next free weekends: pick one, or "Outra data" to type', async () => {
+    const pick = openChat();
+    await pick.text('oi');
+    await pick.tap('reservation_request', 'list');
+    await pick.tap('lodging');
+    const list = await pick.tap(weekendChaletId, 'list');
+    const rows = list.at(-1)?.options ?? [];
+    expect(rows.at(-1)?.title).toContain('Outra data');
+    const first = rows[0];
+    expect(first?.title).toMatch(/^Sex \d{2}\/\d{2} → Dom \d{2}\/\d{2}$/);
+    expect(bodiesOf(await pick.tap(first?.id ?? '', 'list'))).toContain('Entrada na sexta-feira');
+    const other = openChat();
+    await other.text('oi');
+    await other.tap('reservation_request', 'list');
+    await other.tap('lodging');
+    await other.tap(weekendChaletId, 'list');
+    expect(bodiesOf(await other.tap('other', 'list'))).toContain('Qual a data de entrada?');
+  });
 });

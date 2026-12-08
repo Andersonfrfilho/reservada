@@ -32,6 +32,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   reservation_intro: '¡Qué maravilla! 🥰 Voy a anotar tu solicitud de reserva y nuestro equipo comprobará la disponibilidad por ti.',
   reservation_ask_kind: '¿Es para alojamiento o para un evento?',
   reservation_ask_package: '¿Ya sabes qué paquete quieres? Si todavía no, no pasa nada 😉',
+  reservation_ask_weekend: 'Nuestras estadías son de *fin de semana* (viernes a domingo). Estos son los próximos libres: elige uno u otra fecha 📅',
   reservation_ask_checkin: 'Nuestras estadías son de *fin de semana*: entrada el viernes y salida el domingo (en feriados y temporadas puede variar). 🌿\n\n¿Cuál es la fecha de entrada? 📅 (ej.: 18/12)',
   reservation_ask_event_date: '¿Cuál es la fecha del evento? 📅 (ej.: 20/03)',
   reservation_ask_checkout: '¿Y la fecha de salida?',

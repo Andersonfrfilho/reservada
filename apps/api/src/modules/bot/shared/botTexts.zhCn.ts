@@ -32,6 +32,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   reservation_intro: '太好了！🥰 我来记录您的预订请求，团队会为您核实是否有空位。',
   reservation_ask_kind: '是预订住宿，还是举办活动？',
   reservation_ask_package: '您已经知道想选哪个套餐了吗？还不确定也没关系 😉',
+  reservation_ask_weekend: '我们的住宿为*周末*（周五至周日）。以下是最近的空档，请选择，或选择其他日期 📅',
   reservation_ask_checkin: '我们的住宿为*周末*：周五入住，周日退房（节假日和旺季可能不同）。🌿\n\n入住日期是哪天？📅（例如：18/12）',
   reservation_ask_event_date: '活动日期是哪天？📅（例如：20/03）',
   reservation_ask_checkout: '那退房日期呢？',

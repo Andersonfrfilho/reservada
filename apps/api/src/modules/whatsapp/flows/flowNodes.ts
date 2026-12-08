@@ -92,8 +92,12 @@ export function dynamicChoiceNode(params: {
   readonly listButtonLabel: string;
   readonly fallback: string;
   readonly next: string;
+  // A typed answer that matches no row goes on (to `next`) instead of re-asking, with the text as the answer.
+  readonly unmatchedChoice?: 'default';
+  readonly matchByPosition?: boolean;
 }): FlowNodeData {
   return {
+    ...(params.unmatchedChoice ? { unmatchedChoice: params.unmatchedChoice } : {}), ...(params.matchByPosition === undefined ? {} : { matchByPosition: params.matchByPosition }),
     id: params.id, type: 'dynamic_choice', choiceProvider: params.provider, contextKey: params.contextKey,
     question: params.question, listButtonLabel: params.listButtonLabel, fallbackMessage: params.fallback,
     next: { byAnswer: {}, byKeyword: handoffKeywordRoutes(), default: params.next },

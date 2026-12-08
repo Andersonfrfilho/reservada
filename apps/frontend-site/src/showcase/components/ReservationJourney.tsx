@@ -49,9 +49,10 @@ export function ReservationJourney({ status, isPrepaid, paymentOutcome, paymentM
           </li>
         ))}
       </ol>
+      {/* Awaiting payment the note never names a way to pay: the reservation can still change it, and the payment panel shows the real one. */}
       {currentStep !== undefined && (
         <p className="journey-note">
-          <span>{hintOf(currentStep, paymentMethod)}</span>
+          <span>{hintOf(currentStep, currentStep.id === 'payment' ? null : paymentMethod)}</span>
           {status === 'awaiting_payment' && deadline !== undefined && <strong> {t('journey.deadline', { deadline })}</strong>}
         </p>
       )}

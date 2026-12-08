@@ -36,9 +36,21 @@ ada-chat-widget.site-chat {
 @media (prefers-reduced-motion: reduce) {
   .showcase .chat-peek[data-peek] .fab-peek img { opacity: 1; }
 }
-/* The robot's "Outra data": the site calendar in a dialog above the chat (the chat sits at 1450), sized to the screen. */
-.showcase .chat-date-scrim { z-index: 1500; }
-.showcase .chat-date-dialog { width: min(440px, 100%); max-height: 92dvh; overflow-y: auto; }
+/* The robot's "Outra data": the site calendar (one month, arrows) in a dialog above the chat (the chat sits at 1450), sized to the screen:
+   a sheet from the bottom on a phone, centred on a computer; only the month area scrolls if the screen is very short. */
+.showcase .chat-date-scrim { z-index: 1500; align-items: flex-end; }
+.showcase .chat-date-dialog { width: min(420px, 100%); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; }
+.showcase .chat-date-body { padding: 4px 16px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.showcase .chat-date-hint { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+.showcase .chat-date-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.showcase .chat-date-nav strong { flex: 1; text-align: center; font-size: 0.95rem; color: var(--teal-deep); }
+.showcase .chat-date-body .month > h3 { text-align: center; text-transform: capitalize; }
+.showcase .chat-date-body .month-grid { grid-template-rows: auto repeat(6, 40px); }
+.showcase .chat-date-dialog .checkout-actions { margin-top: 4px; }
+@media (min-width: 640px) {
+  .showcase .chat-date-scrim { align-items: center; }
+  .showcase .chat-date-dialog { border-radius: 24px; }
+}
 @media (max-width: 639px) {
-  .showcase .chat-date-dialog { border-radius: 20px 20px 0 0; max-height: 94dvh; padding-bottom: env(safe-area-inset-bottom, 0); }
+  .showcase .chat-date-dialog { border-radius: 20px 20px 0 0; }
 }

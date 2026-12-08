@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
-import { DateRangePicker } from '../showcase/components/DateRangePicker';
-import type { DateRange } from '../showcase/hooks/dateRange.types';
+import { DateRangeMonth } from '../showcase/components/DateRangeMonth';
+import { diffInDays, formatRangeLabel, today } from '../showcase/stayDates';
 import { useScrollLock } from '../showcase/hooks/useScrollLock';
 import { datesMessageOf, isCalendarOption, sendThroughWidget } from './chatDates';
 
@@ -39,16 +39,29 @@ export function ChatDateDialog({ hostRef }: ChatDateDialogProps): ReactNode {
   return <ChatDateSheet onClose={() => setIsOpen(false)} onSend={(text) => { const root = hostRef.current?.shadowRoot; if (root) sendThroughWidget(root, text); setIsOpen(false); }} />;
 }
 
+function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
 function ChatDateSheet({ onClose, onSend }: { readonly onClose: () => void; readonly onSend: (text: string) => void }): ReactNode {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [range, setRange] = useState<DateRange>({ checkIn: undefined, checkOut: undefined });
-  const [openSignal, setOpenSignal] = useState(0);
+  const [checkIn, setCheckIn] = useState<Date | undefined>(undefined);
+  const [checkOut, setCheckOut] = useState<Date | undefined>(undefined);
+  const [hover, setHover] = useState<Date | undefined>(undefined);
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(today()));
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
-  // The calendar opens by itself: the dialog exists to pick dates.
-  useEffect(() => { setOpenSignal(1); }, []);
-  const { checkIn, checkOut } = range;
+
+  // First tap is the arrival, the next one after it the departure; a tap before the arrival (or after a full range) starts over.
+  function handlePick(date: Date): void {
+    if (checkIn !== undefined && checkOut === undefined && date > checkIn) { setCheckOut(date); setHover(undefined); return; }
+    setCheckIn(date);
+    setCheckOut(undefined);
+  }
+
+  const canGoBack = viewMonth > startOfMonth(today());
+  const summary = checkIn === undefined ? t('booking.dates.tapCheckIn') : checkOut === undefined ? t('booking.dates.nowCheckOut') : `${formatRangeLabel(checkIn, checkOut)} · ${t('booking.dates.nights', { count: diffInDays(checkIn, checkOut) })}`;
 
   function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
     if (event.target === event.currentTarget) onClose();
@@ -61,17 +74,20 @@ function ChatDateSheet({ onClose, onSend }: { readonly onClose: () => void; read
           <h2 id="chatDateTitle">{t('site.chat.dates.title')}</h2>
           <button type="button" className="icon-button" aria-label={t('site.chat.dates.close')} onClick={onClose}><Icon name="x" /></button>
         </header>
-        <div className="checkout-body"><div className="checkout-stage">
-          <p className="portal-note"><Icon name="calendar" /><span>{t('site.chat.dates.hint')}</span></p>
-          <div className="form-field">
-            <DateRangePicker id="chatDates" label={t('site.chat.dates.title')} range={range} isCompact openSignal={openSignal} onChange={setRange} />
+        <div className="chat-date-body">
+          <p className="chat-date-hint">{t('site.chat.dates.hint')}</p>
+          <div className="chat-date-nav">
+            <button type="button" className="icon-button" aria-label={t('booking.dates.previousMonth')} disabled={!canGoBack} onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}><Icon name="chevron-left" /></button>
+            <strong role="status">{summary}</strong>
+            <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}><Icon name="chevron-right" /></button>
           </div>
+          <DateRangeMonth monthStart={viewMonth} selection={{ checkIn, checkOut, hover, focusDate: checkIn ?? today() }} onPick={handlePick} onHover={(date) => { if (checkIn !== undefined && checkOut === undefined) setHover(date); }} />
           <div className="checkout-actions">
             <button type="button" className="btn btn-primary" disabled={checkIn === undefined || checkOut === undefined} onClick={() => { if (checkIn !== undefined) onSend(datesMessageOf({ checkIn, checkOut })); }}>
               <Icon name="check" /><span>{t('site.chat.dates.send')}</span>
             </button>
           </div>
-        </div></div>
+        </div>
       </div>
     </div>
   );

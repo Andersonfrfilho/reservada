@@ -48,8 +48,7 @@ const application = createApplication({
   ...(PROCESS_ROLE === 'all' ? {} : { eventRelay: createPostgresEventRelay({ sql: sqlClient }) }),
 });
 if (PROCESS_ROLE === 'cron') await runDailyJobsAndExit();
-if (isServingHttp) await application.initialize();
-// Staging only: the first menu of the robot without the restaurant, the advance order and the team call (see the module).
+// Staging only: the first menu of the robot without the restaurant, the advance order and the team call (see the module). Before `initialize`, which seeds the menu flows from these options.
 if (isServingHttp && resolveAppEnvironment(environment) === 'staging') {
   const stagingTenant = await application.services.tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
   if (stagingTenant) {
@@ -57,6 +56,7 @@ if (isServingHttp && resolveAppEnvironment(environment) === 'staging') {
     if (pausedCount > 0) logger.info('staging menu options paused', { count: pausedCount });
   }
 }
+if (isServingHttp) await application.initialize();
 if (PROCESS_ROLE === 'all') {
   application.services.certificateExpiryCheck.start();
   application.services.exchangeRatesJob?.start();

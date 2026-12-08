@@ -26,6 +26,8 @@ const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep'))
 export function PreReservationSuccess({ code, title, hold, payment, statusToken, isGuestSignedIn = false, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
   // A signed-in guest has no CPF on the form: a boleto the hold could not issue is asked for here (CPF and address, never stored) and issued through the guest's own route.
   const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
+  // The form that took the payment tells us right away (before the notice from the gateway reaches the server): from then on nothing here is about paying any more.
+  const [isPaidHere, setIsPaidHere] = useState(false);
   const [changedMethod, setChangedMethod] = useState<ReservationHold['paymentMethod'] | undefined>(undefined);
   const shownPayment = issuedPayment ?? payment;
   const shownMethod = changedMethod ?? hold?.paymentMethod;
@@ -33,10 +35,10 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
   const timeZone = useCompanyTimeZone();
   const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
   const { outcome: watch, status: settledStatus } = usePaymentWatch({ code, token: statusToken, isActive: payment !== undefined });
-  const isPaid = watch === 'paid';
+  const isPaid = watch === 'paid' || isPaidHere;
   const isConfirmed = isPaid && settledStatus === 'confirmed';
   // The charge is still open: nothing here may read as finished until the payment is confirmed.
-  const isAwaitingPayment = payment !== undefined && watch === 'waiting';
+  const isAwaitingPayment = payment !== undefined && watch === 'waiting' && !isPaidHere;
   const balanceCents = hold?.balanceCents ?? 0;
   // Paid: only the settled words, never the hold's deadline or the wait for the money.
   const paidText = !isPaid ? undefined : !isConfirmed ? t('reservation.paymentWatch.clearingText')
@@ -50,9 +52,9 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       </svg>}
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
-      {isBoletoAsked && watch === 'waiting' && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
-      {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
-      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && <PaymentMethodSwitch code={code} method={shownMethod} canRegenerate={paymentStepOf(shownPayment, shownMethod).kind === 'hidden'} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
+      {isBoletoAsked && watch === 'waiting' && !isPaid && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
+      {shownPayment !== undefined && watch === 'waiting' && !isPaid && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} onPaid={() => setIsPaidHere(true)} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
+      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && !isPaid && <PaymentMethodSwitch code={code} method={shownMethod} canRegenerate={paymentStepOf(shownPayment, shownMethod).kind === 'hidden'} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>
@@ -68,11 +70,16 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
       {isAwaitingPayment
         ? null
-        : <div className="checkout-actions">
-          <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
-          <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
-          <WhatsAppAlt />
-        </div>}
+        : isPaid
+          // Paid: a single way forward, no payment words left on the screen.
+          ? <div className="checkout-actions">
+            <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t(isGuestSignedIn ? 'reservation.common.viewInAccount' : 'reservation.common.createPassword')}</span></Link>
+          </div>
+          : <div className="checkout-actions">
+            <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
+            <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
+            <WhatsAppAlt />
+          </div>}
     </div>
   );
 }

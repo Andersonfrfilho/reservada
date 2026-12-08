@@ -57,7 +57,9 @@
     "optional": "选填",
     "consent": "我同意仅将我的数据用于处理此申请（LGPD，巴西数据保护法）",
     "sending": "发送中…",
-    "sendRequest": "提交申请"
+    "sendRequest": "提交申请",
+    "viewInAccount": "在我的账户中查看",
+    "createPassword": "创建密码"
   },
   "preReservation": {
     "sent": "预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",

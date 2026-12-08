@@ -63,6 +63,12 @@
   "chat": {
     "open": "Chat with us",
     "subtitle": "We answer right away",
-    "shortcuts": "Shortcuts"
+    "shortcuts": "Shortcuts",
+    "dates": {
+      "title": "Choose your dates",
+      "hint": "Pick check-in and check-out on the calendar.",
+      "send": "Send dates",
+      "close": "Close"
+    }
   }
 }

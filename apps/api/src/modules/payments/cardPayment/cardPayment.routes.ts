@@ -17,6 +17,8 @@ const reservationLimiter = createPersistentRateLimiter({ scope: 'public.card-pay
 const baseBodySchema = z.object({ token: z.string().max(200).optional(), purpose: z.string().max(40).optional() });
 const savedCardBodySchema = baseBodySchema.extend({ savedCardId: z.string().uuid('Cartão salvo inválido') });
 const cardIdSchema = z.string().uuid();
+// `?provider=stripe|asaas` narrows the list to the cards a payment form can charge; anything else lists all.
+const providerOf = (value: unknown): string | undefined => (value === 'stripe' || value === 'asaas' ? value : undefined);
 
 // Without a session a saved card simply does not exist: the guest is optional on the token route.
 async function optionalGuest(guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>, context: RequestContext<unknown, unknown>): Promise<GuestPrincipal | undefined> {
@@ -74,7 +76,7 @@ export function buildCardPaymentRoutes(dependencies: {
       handler: async (context) => {
         const principal = await guestOf(context);
         await savedCardsLimiter.consume(`${principal.tenantId}:${principal.guestId}`);
-        return { data: await cardPayments.listCards({ tenantId: principal.tenantId, guestAccountId: principal.guestId }) };
+        return { data: await cardPayments.listCards({ tenantId: principal.tenantId, guestAccountId: principal.guestId, provider: providerOf((context.query as Record<string, unknown> | undefined)?.['provider']) }) };
       },
     }),
     defineRoute({

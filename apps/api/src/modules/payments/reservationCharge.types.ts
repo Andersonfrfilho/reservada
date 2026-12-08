@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ChargeDto, ChargePayerAddress } from '@adatechnology/payment-contracts';
 
+import type { InstallmentOption } from '@/shared/booking/cardInstallments';
 import type { ReservationPaymentState } from './reservationCharge.constant';
 
 // Only what the guest needs to pay: no charge id, provider id, reference or idempotency key.
@@ -16,6 +17,9 @@ export type GuestChargeView = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode: string | null } | null;
   // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay); null for every other kind.
   readonly embedded: EmbeddedPaymentView | null;
+  // The gateway that holds the charge; a card is typed in Stripe's form (`embedded`) or on our own form (`asaas`, with the installment options).
+  readonly provider: string;
+  readonly installmentOptions: readonly InstallmentOption[] | null;
 };
 
 // The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.
@@ -31,6 +35,8 @@ export type StaffPaymentView = {
   readonly creation: { readonly attempts: number; readonly maxAttempts: number; readonly nextAttemptAt: string | null } | null;
   // Why the creation job failed, as a stable code (e.g. PAYMENT_CONFIG_INVALID); null unless the state is `charge_failed`.
   readonly failureReason: string | null;
+  // How many installments the guest chose on the card (Asaas); null when not paid by card or in one payment before this was recorded.
+  readonly installments: number | null;
   // Where each Stripe object lives: ids and the dashboard link (team only; `environment` null when the company has no Stripe connection).
   readonly stripe: { readonly environment: 'test' | 'live' | null; readonly references: readonly StripeChargeReference[] };
 };

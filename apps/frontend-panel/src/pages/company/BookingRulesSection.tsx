@@ -72,7 +72,7 @@ export function BookingRulesSection(): ReactNode {
       <p className="hint">Valem para a reserva aguardando pagamento: o hóspede reserva a data e paga dentro do prazo para confirmar. Ligue só depois de conectar a conta de pagamento da empresa.</p>
       <Toggle label="Cobrar online para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
       <Toggle label="Cobrar o valor total na reserva (sem sinal e sem saldo a cobrar depois)" isChecked={isFullPlan} onChange={(isFull) => change({ paymentPlan: isFull ? 'full' : 'deposit' })} />
-      <Toggle label="Cobrar Pix e boleto pelo Asaas (o cartão continua na Stripe). Só vale com o Asaas conectado, testado e com o token do webhook; senão a Stripe segue cobrando" isChecked={rules.paymentGateway === 'asaas'} onChange={(isAsaas) => change({ paymentGateway: isAsaas ? 'asaas' : 'stripe' })} />
+      <Toggle label="Cobrar Pix, boleto e cartão pelo Asaas (o cartão pode ser parcelado). Só vale com o Asaas conectado, testado e com o token do webhook; senão a Stripe segue cobrando" isChecked={rules.paymentGateway === 'asaas'} onChange={(isAsaas) => change({ paymentGateway: isAsaas ? 'asaas' : 'stripe' })} />
       {isFullPlan ? <Toggle label="Mostrar no resumo do site a linha do pagamento e o prazo para pagar" isChecked={rules.isPaymentDetailInSummary} onChange={(isPaymentDetailInSummary) => change({ isPaymentDetailInSummary })} /> : null}
       <p className="hint">Com a entrada em até 2 dias, o prazo é de no máximo 2 horas em qualquer canal. Nos outros casos, o prazo nunca passa das 12h da véspera da entrada, nem no boleto.</p>
       <div className="form-grid">
@@ -97,6 +97,10 @@ export function BookingRulesSection(): ReactNode {
         </>}
         <Stepper label="Cartão: antecedência mínima" hint="Com a entrada mais perto do que isso, só Pix (cartão pago em cima da hora é o mais contestado). 0 = cartão sempre." value={rules.cardMinDaysBeforeCheckIn} minimum={0} maximum={365}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(cardMinDaysBeforeCheckIn) => change({ cardMinDaysBeforeCheckIn })} />
+        <Stepper label="Cartão: parcelas sem juros" hint="Quantas vezes o hóspede pode parcelar o cartão, sem juros para ele (a taxa do parcelamento fica com a empresa). Só vale com o Asaas. 1 = só à vista." value={rules.cardMaxInstallments} minimum={1} maximum={12}
+          unit={(value) => (value === 1 ? 'só à vista' : `até ${value}x`)} onChange={(cardMaxInstallments) => change({ cardMaxInstallments })} />
+        <Stepper label="Cartão: parcela mínima" hint="Menor valor de cada parcela. Uma reserva de valor baixo mostra menos opções de parcelas." value={Math.round(rules.cardMinInstallmentCents / 100)} minimum={1} maximum={5000}
+          unit={(value) => `R$ ${value},00`} onChange={(reais) => change({ cardMinInstallmentCents: reais * 100 })} />
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}

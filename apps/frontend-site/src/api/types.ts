@@ -363,6 +363,9 @@ export type GuestCharge = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode?: string | null } | null;
   // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay). The client secret only confirms this one payment.
   readonly embedded?: { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string } | null;
+  // The gateway holding the charge; a card of `asaas` is typed on our own form and may be split (`installmentOptions`, 1x up to the company's maximum).
+  readonly provider?: string;
+  readonly installmentOptions?: readonly { readonly count: number; readonly installmentCents: number; readonly totalCents: number }[] | null;
 };
 // Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {

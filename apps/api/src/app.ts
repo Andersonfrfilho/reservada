@@ -89,6 +89,8 @@ import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEv
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildChargeReference, ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
+import { AsaasCardPaymentService } from '@/modules/payments/cardPayment/asaasCardPayment.service';
 import { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { createSavedCardVault } from '@/modules/payments/cardPayment/savedCardVault';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
@@ -644,6 +646,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     store: new DrizzleSavedCardStore(database), tokenCipher: createSavedCardVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), clock: params.now ? { now: params.now } : undefined,
   });
   const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => stripeConnection.loadProviderConfig(tenantId), now: params.now });
+  const asaasCardPayments = new AsaasCardPaymentService({
+    database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => paymentConnection.loadProviderConfig(tenantId), now: params.now,
+    loadInstallmentRules: async (tenantId) => resolveBookingRules((await tenantsService.getSiteSettings(tenantId)).bookingRules),
+  });
   const guestPhotoService = new GuestPhotoService(database, mediaStore);
   // The guest's saved CPF and billing address: sealed per field, kept only with consent, erased at once by the deletion request.
   const guestBillingProfiles = new GuestBillingProfileService(database, createGuestBillingVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), environment.GUEST_IDENTITY_PEPPER ?? '', params.now);
@@ -852,7 +858,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, asaasCardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

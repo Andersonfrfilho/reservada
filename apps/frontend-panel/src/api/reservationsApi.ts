@@ -19,7 +19,8 @@ export type ReservationPaymentView = {
   creation?: { attempts: number; maxAttempts: number; nextAttemptAt: string | null } | null;
   failureReason?: string | null;
   // Where each charge lives in Stripe (ids and the dashboard link of the connection's mode); team only.
-  stripe?: { environment: 'test' | 'live' | null; references: { chargeId: string; purpose: string; status: string; paymentId: string | null; dashboardUrl: string | null }[] };
+  installments?: number | null;
+  stripe?: { environment: 'test' | 'live' | null; references: { provider?: string; chargeId: string; purpose: string; status: string; paymentId: string | null; dashboardUrl: string | null }[] };
 };
 export function getReservationPayment(id: string): Promise<ReservationPaymentView> {
   return request(`/reservations/${id}/payment`);

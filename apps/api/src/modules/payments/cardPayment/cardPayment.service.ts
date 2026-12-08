@@ -139,9 +139,9 @@ export class CardPaymentService {
     }
   }
 
-  // The guest's saved cards, the default first. Never the token.
-  async listCards(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<SavedCardView[]> {
-    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), provider: PAYMENT_PROVIDER.STRIPE });
+  // The guest's saved cards, the default first. Never the token. `provider` narrows to the cards one gateway can charge (a payment form); without it, all of them ("Minha conta").
+  async listCards(params: { readonly tenantId: string; readonly guestAccountId: string; readonly provider?: string | undefined }): Promise<SavedCardView[]> {
+    return this.dependencies.savedCards.listCards({ tenantKey: params.tenantId, ownerRef: savedCardOwnerOf(params.guestAccountId), ...(params.provider === undefined ? {} : { provider: params.provider }) });
   }
 
   async setDefaultCard(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cardId: string }): Promise<SavedCardView> {

@@ -14,6 +14,7 @@ import { StripePaymentForm } from '../../payments/StripePaymentForm';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
 import { BoletoPanel } from './BoletoPanel';
+import { CardPaymentForm } from './CardPaymentForm';
 import { Icon } from './Icon';
 
 import '../../styles/showcase/payment.css';
@@ -60,6 +61,8 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const embedded = charge.embedded ?? null;
+  // A card of Asaas is typed right here (and can be split); without who may pay it keeps the provider's own link.
+  const isCardHere = charge.kind === 'payment_link' && charge.provider === 'asaas' && payer !== undefined;
   // A boleto shows its due date, never a countdown of minutes; the card has no clock of its own (the reservation's "Prazo para pagar" is the only deadline, a new card form is made on demand).
   const dueOn = charge.boleto === null ? undefined : formatHoldDeadline({ expiresAt: charge.dueAt, timeZone });
   // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
@@ -71,9 +74,10 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
         <PayerPaymentCard
           amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null && embedded === null ? charge.dueAt : null}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
-          paymentUrl={null} boleto={null}
+          paymentUrl={isCardHere || embedded !== null ? null : charge.paymentUrl} boleto={null}
         />
       </PaymentsProvider>
+      {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} installmentOptions={charge.installmentOptions ?? []} onPaid={onPaid} /> : null}
       {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} onPaid={onPaid} />}
       {charge.boleto === null || dueOn === undefined ? null : <p className="boleto-hint" role="status">{t('payment.boleto.dueOn', { date: dueOn })}</p>}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}

@@ -20,6 +20,9 @@ export type BookingRules = {
   guestCancelMinDaysBeforeCheckIn: number;
   guestCancelLimitPerYear: number;
   cardMinDaysBeforeCheckIn: number;
+  // Card installments with no interest to the guest (the company bears the gateway fee); only the card paid through Asaas can be split.
+  cardMaxInstallments: number;
+  cardMinInstallmentCents: number;
   depositPercent: number;
   balanceDueDaysBeforeCheckIn: number;
   balanceReminderDaysBeforeDue: number;

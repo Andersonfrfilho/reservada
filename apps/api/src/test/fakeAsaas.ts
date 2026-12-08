@@ -5,7 +5,7 @@ export type FakeAsaasRequest = { readonly method: string; readonly path: string;
 // `ok`: answers like the account would; `down`: 503 on everything; `rejects`: 400 when a customer or payment is created.
 export type FakeAsaasMode = 'ok' | 'down' | 'rejects';
 
-type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string | null; dueDate: string; invoiceUrl: string; bankSlipUrl: string; paymentLink?: string; creditCard?: { creditCardNumber: string; creditCardBrand: string; creditCardToken: string } };
+type StoredPayment = { installment?: string; id: string; status: string; value: number; billingType: string; externalReference: string | null; dueDate: string; invoiceUrl: string; bankSlipUrl: string; paymentLink?: string; creditCard?: { creditCardNumber: string; creditCardBrand: string; creditCardToken: string } };
 type StoredLink = { id: string; url: string; billingType: string; value: number; endDate: string; externalReference: string };
 
 export const FAKE_PIX_PAYLOAD = '00020126580014br.gov.bcb.pix0136FAKE-PIX-COPY-AND-PASTE-FOR-TESTS5204000053039865802BR';
@@ -23,6 +23,8 @@ export function startFakeAsaas() {
   // Refunds per payment, as Asaas lists them (the idempotency key travels in `description`).
   const refunds = new Map<string, { id: string; value: number; description: string; status: string }[]>();
   const links = new Map<string, StoredLink>();
+  // Card purchases split in installments: like the real API, each payment carries only its own installment's value and the purchase is read at /installments/:id.
+  const installments = new Map<string, { id: string; value: number; paymentValue: number; installmentCount: number }>();
   let customerCounter = 0;
   let mode: FakeAsaasMode = 'ok';
   let writeDelayMs = 0;
@@ -59,6 +61,8 @@ export function startFakeAsaas() {
     if (pathname === '/paymentLinks') return Response.json({ data: [...links.values()].filter((link) => link.externalReference === query['externalReference']).slice(0, 1) });
     const payment = /^\/payments\/([^/]+)$/.exec(pathname);
     if (payment) return answerFound(payments.get(decodeURIComponent(payment[1] ?? '')));
+    const installmentRead = /^\/installments\/([^/]+)$/.exec(pathname);
+    if (installmentRead) { const found = installments.get(decodeURIComponent(installmentRead[1] ?? '')); return found ? Response.json(found) : new Response(null, { status: 404, headers: JSON_HEADERS }); }
     const link = /^\/paymentLinks\/([^/]+)$/.exec(pathname);
     if (link) return answerFound(links.get(decodeURIComponent(link[1] ?? '')));
     if (pathname.endsWith('/pixQrCode')) return Response.json({ payload: FAKE_PIX_PAYLOAD, encodedImage: 'iVBORw0KGgoFAKE', expirationDate: '2099-01-01 23:59:59' });
@@ -104,9 +108,14 @@ export function startFakeAsaas() {
       // Like the real API, a card payment brings the token back (the brand and last 4 digits of what was typed, or of the token's card).
       const creditCard = card ? { creditCardNumber: String(card['number']).slice(-4), creditCardBrand: 'MASTERCARD', creditCardToken: `tok_fake_${String(card['number']).slice(-4)}_${payments.size + 1}` }
         : cardToken ? { creditCardNumber: '8829', creditCardBrand: 'MASTERCARD', creditCardToken: cardToken } : undefined;
+      const installmentCount = typeof body['installmentCount'] === 'number' ? body['installmentCount'] : 1;
+      const installmentId = installmentCount > 1 ? `ins_fake_${installments.size + 1}` : undefined;
+      const totalValue = Number(body['totalValue'] ?? body['value']);
+      if (installmentId) installments.set(installmentId, { id: installmentId, value: totalValue, paymentValue: Math.round((totalValue / installmentCount) * 100) / 100, installmentCount });
       const payment: StoredPayment = {
         ...(creditCard ? { creditCard } : {}),
-        id, status: card || cardToken ? 'CONFIRMED' : 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
+        ...(installmentId ? { installment: installmentId } : {}),
+        id, status: card || cardToken ? 'CONFIRMED' : 'PENDING', value: installmentId ? Math.round((totalValue / installmentCount) * 100) / 100 : Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
         invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf`,
       };
       payments.set(id, payment);

@@ -232,7 +232,7 @@ function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Re
 function buildPaymentRows(params: { readonly values: Readonly<Record<string, string>>; readonly summary: MailTexts['summary'] }): EmailSummaryRow[] {
   const { values, summary } = params;
   const rows: EmailSummaryRow[] = [];
-  if (values['paidAmount']) rows.push({ icon: '✅', label: summary.paid, value: values['paidAmount'] });
+  if (values['paidAmount']) rows.push({ icon: '✅', label: summary.paid, value: values['paidAmount'], detail: values['paidInstallments'] ? summary.installments.replace('{count}', values['paidInstallments']) : undefined });
   if (values['amountDueNow']) rows.push({ icon: '💳', label: summary.dueNow, value: values['amountDueNow'], detail: values['payUntilText'] ? summary.payUntil.replace('{date}', values['payUntilText']) : undefined });
   if (values['balanceAmount']) rows.push({ icon: '⏳', label: summary.balance, value: values['balanceAmount'], detail: values['balanceDueDate'] ? summary.balanceDueOn.replace('{date}', values['balanceDueDate']) : undefined });
   else if (values['paidAmount']) rows.push({ icon: '⏳', label: summary.balance, value: summary.paidInFull });

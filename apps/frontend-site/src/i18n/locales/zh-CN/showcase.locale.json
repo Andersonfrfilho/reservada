@@ -103,6 +103,7 @@
       "pay": "付款",
       "payTitle": "预订付款",
       "nothingDue": "目前无需付款。",
+      "paid": "已收到 {amount} 的付款。谢谢！",
       "paymentMissing": "此预订目前还没有有效的付款。请在下方选择付款方式；日期会保留至截止时间。",
       "refresh": "刷新"
     },

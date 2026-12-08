@@ -109,6 +109,7 @@
     "secure": "Your card details go straight to Stripe, which processes the payment; we never see the number."
   },
   "switch": {
+    "hintNoCharge": "Pick another way and we create the payment now.",
     "chooseTitle": "How would you like to pay?",
     "chooseHint": "Pick a way and we create the payment now.",
     "choose": "Pay with {method}",

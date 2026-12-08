@@ -103,6 +103,7 @@
       "pay": "Pagamento",
       "payTitle": "Pagamento da reserva",
       "nothingDue": "Nada a pagar agora.",
+      "paid": "Pagamento de {amount} recebido. Obrigado!",
       "paymentMissing": "Ainda não há um pagamento ativo para esta reserva. Escolha abaixo como quer pagar; as datas seguem reservadas até o prazo.",
       "refresh": "Atualizar"
     },

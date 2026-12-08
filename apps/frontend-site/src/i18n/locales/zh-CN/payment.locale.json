@@ -109,6 +109,7 @@
     "secure": "银行卡信息直接发送给处理付款的 Stripe，我们看不到卡号。"
   },
   "switch": {
+    "hintNoCharge": "选择其他方式，我们立即为您生成付款。",
     "chooseTitle": "您想如何付款？",
     "chooseHint": "选择一种方式，我们立即为您生成付款。",
     "choose": "使用{method}付款",

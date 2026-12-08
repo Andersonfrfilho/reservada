@@ -21,8 +21,9 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { chargeFailureReasonOf } from './chargeFailureReason';
-import { PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, type PaymentProviderName } from './paymentConnection.constant';
-import { buildStripeReference } from './stripeReference';
+import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, type PaymentProviderName } from './paymentConnection.constant';
+import type { PaymentConnectionService } from './paymentConnection.service';
+import { buildAsaasReference, buildStripeReference } from './stripeReference';
 import type { StripeConnectionService } from './stripeConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
@@ -48,6 +49,8 @@ type Dependencies = {
   readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference' | 'cancelCharge'> & Partial<Pick<ChargeModule['useCases'], 'resumeEmbeddedCharge'>>;
   // The company's Stripe account: the only gateway.
   readonly stripe: Pick<StripeConnectionService, 'isReady' | 'getSummary'>;
+  // The company's Asaas account, used for Pix and boleto when the company chose it (`bookingRules.paymentGateway`) and the connection is ready. Absent = Stripe only.
+  readonly asaas?: Pick<PaymentConnectionService, 'getSummary'> | undefined;
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly scheduler: ReservationJobScheduler;
   readonly queue: Pick<JobQueuePort, 'listByReference'>;
@@ -75,12 +78,27 @@ export class ReservationChargeService {
 
   async isEnabled(tenantId: string): Promise<boolean> {
     // Without the webhook secret Stripe is not usable (a payment would never be noticed): the company is not charging yet.
-    if (!(await this.dependencies.stripe.isReady(tenantId))) return false;
-    return resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules).isPrepaidBookingEnabled;
+    const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules);
+    if (!(await this.dependencies.stripe.isReady(tenantId)) && !(await this.isAsaasRouted({ tenantId, rules }))) return false;
+    return rules.isPrepaidBookingEnabled;
   }
 
-  routeOf(method: PaymentMethod): ChargeRoute {
-    return { provider: PAYMENT_PROVIDER.STRIPE, kind: CHARGE_KIND_OF_METHOD[method] };
+  // Without the webhook token Asaas is not usable either (a payment would never be noticed): it must be connected, tested and with the token.
+  private async isAsaasReady(tenantId: string): Promise<boolean> {
+    const summary = await this.dependencies.asaas?.getSummary(tenantId);
+    return summary !== undefined && summary.isConfigured && summary.lastTestStatus === PAYMENT_CONNECTION_TEST_STATUS.VALID && summary.hasWebhookToken;
+  }
+
+  private async isAsaasRouted(params: { readonly tenantId: string; readonly rules?: ReturnType<typeof resolveBookingRules> | undefined }): Promise<boolean> {
+    const rules = params.rules ?? resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).bookingRules);
+    return rules.paymentGateway === 'asaas' && (await this.isAsaasReady(params.tenantId));
+  }
+
+  // The gateway of a charge: Pix and boleto go to Asaas when the company chose it and Asaas is ready; everything else (card, Apple Pay, Google Pay) stays on Stripe.
+  async routeOf(params: { readonly tenantId: string; readonly method: PaymentMethod }): Promise<ChargeRoute> {
+    const kind = CHARGE_KIND_OF_METHOD[params.method];
+    if (params.method !== PAYMENT_METHOD.CARD && (await this.isAsaasRouted(params))) return { provider: PAYMENT_PROVIDER.ASAAS, kind };
+    return { provider: PAYMENT_PROVIDER.STRIPE, kind };
   }
 
   // Born with the hold, in its transaction: a hold whose charge could not be made right away never loses it. Ids only in the payload.
@@ -131,8 +149,9 @@ export class ReservationChargeService {
     if (!acceptance) return CHARGE_CREATION_OUTCOME.AWAITING_ACCEPTANCE;
     if (!(await this.isEnabled(tenantId))) return CHARGE_CREATION_OUTCOME.DISABLED;
     const chosen = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
-    const method = chosen === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params) ? PAYMENT_METHOD.PIX : chosen;
-    const { provider, kind } = this.routeOf(method);
+    const chosenRoute = await this.routeOf({ tenantId, method: chosen });
+    const method = chosen === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params, chosenRoute.provider) ? PAYMENT_METHOD.PIX : chosen;
+    const { provider, kind } = method === chosen ? chosenRoute : await this.routeOf({ tenantId, method });
     const purpose = RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT;
     const { created } = await this.dependencies.charges.createCharge({
       tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
@@ -192,8 +211,8 @@ export class ReservationChargeService {
     const purpose = (row.balanceCents ?? 0) > 0 ? RESERVATION_CHARGE_PURPOSE.DEPOSIT : RESERVATION_CHARGE_PURPOSE.FULL;
     const method = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
     // Stripe's boleto needs the payer's CPF and full address, never stored: without them the guest types them in "Minha conta" and the boleto is made then.
-    if (method === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params)) return CHARGE_CREATION_OUTCOME.AWAITING_PAYER;
-    const { provider, kind } = this.routeOf(method);
+    const { provider, kind } = await this.routeOf({ tenantId, method });
+    if (method === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params, provider)) return CHARGE_CREATION_OUTCOME.AWAITING_PAYER;
     const { created } = await this.dependencies.charges.createCharge({
       tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
       description: `${purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
@@ -375,12 +394,14 @@ export class ReservationChargeService {
 
   // Every charge of the reservation (superseded ones too: the team looks them up in Stripe) with its Stripe id and the dashboard link of the connection's mode.
   private async stripeReferencesOf(row: ReservationRow): Promise<StaffPaymentView['stripe']> {
-    const [allCharges, summary] = await Promise.all([
+    const [allCharges, summary, asaasSummary] = await Promise.all([
       this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) }),
       this.dependencies.stripe.getSummary(row.tenantId).catch(() => undefined),
+      this.dependencies.asaas?.getSummary(row.tenantId).catch(() => undefined),
     ]);
     const environment = summary?.isConfigured ? (summary.environment === PAYMENT_ENVIRONMENT.PRODUCTION ? 'live' : 'test') : null;
-    return { environment, references: allCharges.map((charge) => buildStripeReference({ charge, environment })) };
+    const asaasEnvironment = asaasSummary?.isConfigured ? asaasSummary.environment : null;
+    return { environment, references: allCharges.map((charge) => (charge.provider === PAYMENT_PROVIDER.ASAAS ? buildAsaasReference({ charge, environment: asaasEnvironment }) : buildStripeReference({ charge, environment }))) };
   }
 
   private async findRow(params: { readonly tenantId: string; readonly reservationId: string }): Promise<ReservationRow> {
@@ -410,8 +431,9 @@ export function withoutSupersededBoletos(charges: readonly StoredCharge[], row: 
   });
 }
 
-function hasBoletoPayer(params: EnsureChargeParams): boolean {
-  return Boolean(params.payerDocument) && params.payerAddress !== undefined;
+// Stripe's boleto needs the CPF and the address; Asaas's only the document.
+function hasBoletoPayer(params: EnsureChargeParams, provider: PaymentProviderName): boolean {
+  return Boolean(params.payerDocument) && (provider === PAYMENT_PROVIDER.ASAAS || params.payerAddress !== undefined);
 }
 
 function payerOf(params: { readonly row: ReservationRow; readonly params: EnsureChargeParams }): ChargePayer {

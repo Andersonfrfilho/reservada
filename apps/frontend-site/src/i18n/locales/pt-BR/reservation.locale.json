@@ -33,7 +33,9 @@
         "pix": "Pix",
         "card": "Cartão de crédito",
         "boleto": "Boleto"
-      }
+      },
+      "pixDiscountBadge": "{percent}% de desconto",
+      "pixDiscountNote": "Pagando no Pix você paga {amount} (desconto de {percent}%, você economiza {saving})."
     },
     "noPaymentReason": "Este pacote não tem valor calculado para estas datas, então não há pagamento online: a equipe envia o valor e o link de pagamento depois do pedido."
   },

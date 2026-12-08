@@ -12,6 +12,7 @@ import { joinSitePath } from '@/modules/site/sitePath';
 import type { StaffListItem } from '@/modules/staff/staffUsers.service';
 import { STAFF_ROLE, STAFF_STATUS } from '@/modules/staff/shared/permissions.constant';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
@@ -162,7 +163,7 @@ export class MailService {
       ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
       ...(access?.text ? { accountInviteText: access.text } : {}),
       ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
-      ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED ? describeHoldPayment({ row, locale }) : {}),
+      ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED ? describeHoldPayment({ row, locale, pixDiscountPercent: resolveBookingRules(settings.bookingRules).pixDiscountPercent }) : {}),
       ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
       guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
       reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...mail.extra?.(locale),

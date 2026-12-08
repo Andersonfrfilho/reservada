@@ -68,6 +68,9 @@ export type PricedStayQuote = {
   readonly balanceDueOn: string | null;
   readonly isFullPaymentDue: boolean;
   readonly paymentMethods: readonly PaymentMethod[];
+  // The discount for paying the deposit (or the whole stay) by Pix: the percent and what it takes off `depositCents` (0 when none).
+  readonly pixDiscountPercent: number;
+  readonly pixDiscountCents: number;
   // Null when the company does not take paid pre-reservations.
   readonly holdExpiresAt: string | null;
   // How long a boleto keeps the dates (due date + extra business days); null without boleto.

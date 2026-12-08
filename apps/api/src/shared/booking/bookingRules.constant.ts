@@ -31,6 +31,8 @@ export const BOOKING_RULES_LIMITS = {
   // Card installments (no interest to the guest; the company bears the gateway fee): how many at most and the smallest installment.
   cardMaxInstallments: { minimum: 1, maximum: 12 },
   cardMinInstallmentCents: { minimum: 100, maximum: 100_000_000 },
+  // The discount the company gives for paying by Pix (it saves the gateway fee), in percent of what is charged.
+  pixDiscountPercent: { minimum: 0, maximum: 20 },
 } as const;
 
 // Product defaults (spec 007 §4); a company changes them on the panel, and the stored value only carries what it set.
@@ -62,7 +64,9 @@ export const BOOKING_RULES_DEFAULTS = {
   maxActiveHoldsPerContact: 2,
   // Unpaid site holds per network address (a family or an office shares one): stops one person blocking the calendar with many phones.
   maxActiveHoldsPerIp: 4,
-  // Up to 3x with no interest, each installment at least R$ 100 (owner decision 2026-12-08). 1 = card only in one payment.
-  cardMaxInstallments: 3,
+  // Up to 6x with no interest, each installment at least R$ 100 (client decision 2026-12-08). 1 = card only in one payment.
+  cardMaxInstallments: 6,
   cardMinInstallmentCents: 10_000,
+  // 3% off the stay's charge when paid by Pix (client decision 2026-12-08). 0 = no discount.
+  pixDiscountPercent: 3,
 } as const;

@@ -41,11 +41,11 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
 export type InstallmentsOf = (totalCents: number) => readonly InstallmentOption[];
 const NO_INSTALLMENTS: InstallmentsOf = () => [];
 
-export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map(), installmentsOf: InstallmentsOf = NO_INSTALLMENTS): GuestPaymentView {
+export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map(), installmentsOf: InstallmentsOf = NO_INSTALLMENTS, listAmountCents: number | null = null): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
   const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf) : null };
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf, pixDiscountOfCharge(charge, listAmountCents))), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf, 0) : null };
 }
 
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
@@ -58,7 +58,13 @@ export function dueAtShownOf(charge: StoredCharge, holdExpiresAt: Date | null): 
   return charge.dueAt === null || holdExpiresAt.getTime() < charge.dueAt.getTime() ? holdExpiresAt : charge.dueAt;
 }
 
-function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>, installmentsOf: InstallmentsOf): GuestChargeView {
+// What the Pix discount took off a stay charge: the reservation's deposit (or total) minus what the Pix charges. 0 for any other charge.
+export function pixDiscountOfCharge(charge: StoredCharge, listAmountCents: number | null): number {
+  const isStayPix = charge.kind === 'pix' && (charge.purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT || charge.purpose === RESERVATION_CHARGE_PURPOSE.FULL);
+  return isStayPix && listAmountCents !== null ? Math.max(0, listAmountCents - charge.amountCents) : 0;
+}
+
+function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>, installmentsOf: InstallmentsOf, pixDiscountCents: number): GuestChargeView {
   const isPaid = charge.status === CHARGE_STATUS.APPROVED;
   return {
     purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
@@ -68,7 +74,7 @@ function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, emb
     paymentUrl: isPaid || charge.kind !== 'payment_link' ? null : charge.paymentUrl,
     boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: charge.boleto.barCode } : null,
     embedded: isPaid ? null : embedded.get(charge.id) ?? null,
-    provider: charge.provider,
+    provider: charge.provider, pixDiscountCents,
     // A card paid on our site through Asaas can be split: the options (1x up to the company's maximum); a single option means only in one payment.
     installmentOptions: !isPaid && charge.kind === 'payment_link' && charge.provider === 'asaas' ? installmentsOf(charge.amountCents) : null,
   };

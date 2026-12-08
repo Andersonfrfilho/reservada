@@ -52,6 +52,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   });
   const methods = offeredPaymentMethods({ quote, isBoletoAllowed });
   const chosenMethod = effectivePaymentMethod({ chosen: paymentMethod, offered: methods });
+  const pixPercent = quote?.status === 'priced' && methods.includes('pix') ? quote.pixDiscountPercent ?? 0 : 0;
+  const pixCents = quote?.status === 'priced' ? quote.pixDiscountCents ?? 0 : 0;
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents, balanceDueOn: quote.balanceDueOn ?? null,
     deadline: formatHoldDeadline({ expiresAt: chosenMethod === 'boleto' ? quote.boletoHoldExpiresAt ?? quote.holdExpiresAt : quote.holdExpiresAt, timeZone }),
@@ -105,10 +107,13 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
               <label key={method} className={method === chosenMethod ? 'is-selected' : ''}>
                 <input type="radio" name="paymentMethod" checked={method === chosenMethod} onChange={() => onPaymentMethodChange(method)} />
                 <Icon name={METHOD_ICON[method]} />
-                <span>{t(`reservation.packageSummary.table.method.${method}`)}</span>
+                <span>{t(`reservation.packageSummary.table.method.${method}`)}{method === 'pix' && pixPercent > 0 ? <small className="pix-discount-badge"> · {t('reservation.packageSummary.table.pixDiscountBadge', { percent: pixPercent })}</small> : null}</span>
               </label>
             ))}
           </fieldset>
+        ) : null}
+        {estimate?.isPrepaid && chosenMethod === 'pix' && pixPercent > 0 && estimate.depositCents > 0 ? (
+          <p className="summary-table-note pix-discount-note">{t('reservation.packageSummary.table.pixDiscountNote', { percent: pixPercent, amount: formatCurrencyCents(estimate.depositCents - pixCents), saving: formatCurrencyCents(pixCents) })}</p>
         ) : null}
         {notes.map((note) => <p className="summary-table-note" key={note}>{note}</p>)}
       </div>

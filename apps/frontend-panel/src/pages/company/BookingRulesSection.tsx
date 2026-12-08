@@ -101,6 +101,8 @@ export function BookingRulesSection(): ReactNode {
           unit={(value) => (value === 1 ? 'só à vista' : `até ${value}x`)} onChange={(cardMaxInstallments) => change({ cardMaxInstallments })} />
         <Stepper label="Cartão: parcela mínima" hint="Menor valor de cada parcela. Uma reserva de valor baixo mostra menos opções de parcelas." value={Math.round(rules.cardMinInstallmentCents / 100)} minimum={1} maximum={5000}
           unit={(value) => `R$ ${value},00`} onChange={(reais) => change({ cardMinInstallmentCents: reais * 100 })} />
+        <Stepper label="Pix: desconto" hint="Quanto o hóspede economiza ao pagar no Pix (a taxa do Pix é bem menor que a do cartão). O desconto aparece na escolha da forma de pagamento, na tela de pagamento e no detalhe da reserva. 0 = sem desconto." value={rules.pixDiscountPercent} minimum={0} maximum={20}
+          unit={(value) => (value === 0 ? 'sem desconto' : `${value}% de desconto`)} onChange={(pixDiscountPercent) => change({ pixDiscountPercent })} />
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
           unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}

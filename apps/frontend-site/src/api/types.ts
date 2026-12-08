@@ -335,7 +335,7 @@ export type StayQuoteView =
   | {
     readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
     readonly isPrepaidBookingEnabled: boolean; readonly willHold: boolean; readonly depositCents: number; readonly balanceCents?: number; readonly balanceDueOn?: string | null; readonly holdExpiresAt?: string | null;
-    readonly paymentMethods?: readonly ('pix' | 'card' | 'boleto')[]; readonly boletoHoldExpiresAt?: string | null;
+    readonly paymentMethods?: readonly ('pix' | 'card' | 'boleto')[]; readonly pixDiscountPercent?: number; readonly pixDiscountCents?: number; readonly boletoHoldExpiresAt?: string | null;
     readonly securityDeposit?: SecurityDepositRequirement | null;
     readonly offer: { readonly name: string; readonly discountCents: number } | null;
     readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;
@@ -366,6 +366,8 @@ export type GuestCharge = {
   // The gateway holding the charge; a card of `asaas` is typed on our own form and may be split (`installmentOptions`, 1x up to the company's maximum).
   readonly provider?: string;
   readonly installmentOptions?: readonly { readonly count: number; readonly installmentCents: number; readonly totalCents: number }[] | null;
+  // What the company's Pix discount took off this charge (`amountCents` is already net); 0 or absent when none.
+  readonly pixDiscountCents?: number;
 };
 // Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {

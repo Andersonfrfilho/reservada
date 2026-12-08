@@ -81,14 +81,14 @@ afterAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('card through Asaas, with installments', () => {
-  test('the guest sees the installment options of the company (3x of R$ 100 minimum by default)', async () => {
+  test('the guest sees the installment options of the company (up to 6x of R$ 100 minimum by default)', async () => {
     const hold = await holdWithCard();
     const view = dataOf<GuestPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${hold.id}/payment`, token: ownerToken })).body);
     expect(view.state).toBeDefined();
     const guest = await context.application.services.reservationCharges.guestViewOfHold({ tenantId, reservationId: hold.id });
     const charge = guest.charges[0];
     expect(charge).toMatchObject({ kind: 'payment_link', provider: 'asaas' });
-    expect(charge?.installmentOptions?.map((option) => option.count)).toEqual([1, 2, 3]);
+    expect(charge?.installmentOptions?.map((option) => option.count)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(charge?.installmentOptions?.[2]?.installmentCents).toBe(Math.ceil((charge?.amountCents ?? 0) / 3));
   });
 
@@ -114,7 +114,7 @@ describe('card through Asaas, with installments', () => {
 
   test('a count above the company limit is refused (the browser is never trusted)', async () => {
     const hold = await holdWithCard();
-    const response = await payCard(hold, { installments: 5 }, 'card-5x');
+    const response = await payCard(hold, { installments: 7 }, 'card-7x');
     expect(response.status).toBe(400);
   });
 

@@ -25,7 +25,7 @@ type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly 
   // Takes the coupon off (the total is quoted again without it); offered on the discount line while a coupon is applied.
   readonly onRemoveCoupon?: (() => void) | undefined };
 
-const METHOD_ICON: Readonly<Record<PayMethod, 'qr' | 'credit-card' | 'receipt'>> = { pix: 'qr', card: 'credit-card', boleto: 'receipt' };
+export const METHOD_ICON: Readonly<Record<PayMethod, 'qr' | 'credit-card' | 'receipt'>> = { pix: 'qr', card: 'credit-card', boleto: 'receipt' };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {

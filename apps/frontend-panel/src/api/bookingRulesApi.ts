@@ -5,11 +5,14 @@ import { request } from './http';
 export type SecurityDepositMode = 'none' | 'required';
 // `full`: the whole total is charged when booking; `deposit`: a deposit now and the balance before the check-in.
 export type PaymentPlan = 'full' | 'deposit';
+// Who charges Pix and boleto: the company's Stripe account, or its Asaas account (only when Asaas is connected, tested and has the webhook token; otherwise Stripe stays).
+export type PaymentGateway = 'stripe' | 'asaas';
 export type CancellationBand = { minDaysBeforeCheckIn: number; refundPercent: number };
 
 export type BookingRules = {
   isPrepaidBookingEnabled: boolean;
   paymentPlan: PaymentPlan;
+  paymentGateway: PaymentGateway;
   isPaymentDetailInSummary: boolean;
   holdMinutesByChannel: { whatsapp: number; site: number; panel: number };
   boletoExtraBusinessDays: number;

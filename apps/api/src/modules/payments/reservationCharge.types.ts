@@ -35,7 +35,8 @@ export type StaffPaymentView = {
   readonly stripe: { readonly environment: 'test' | 'live' | null; readonly references: readonly StripeChargeReference[] };
 };
 
-export type StripeChargeReference = { readonly chargeId: string; readonly purpose: string; readonly status: string; readonly paymentId: string | null; readonly dashboardUrl: string | null };
+// `provider` says which gateway holds the charge (`paymentId` is that gateway's own id, `dashboardUrl` opens it there).
+export type StripeChargeReference = { readonly provider: string; readonly chargeId: string; readonly purpose: string; readonly status: string; readonly paymentId: string | null; readonly dashboardUrl: string | null };
 
 export type EnsureChargeParams = {
   readonly tenantId: string;

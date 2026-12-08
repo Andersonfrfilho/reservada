@@ -4,6 +4,8 @@ export const HOLD_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
 // How a priced stay is charged: `full` = the whole total when booking (no deposit, no balance to collect later; owner decision 2026-12-05, the pilot
 // client wants the flow fully mechanical); `deposit` = a deposit now and the balance before the check-in.
 export const PAYMENT_PLANS = ['full', 'deposit'] as const;
+// Who charges Pix and boleto: `stripe` (the company's Stripe account, as always) or `asaas` (its Asaas account, when connected, tested and with the webhook token; otherwise Stripe stays).
+export const PAYMENT_GATEWAYS = ['stripe', 'asaas'] as const;
 export const SECURITY_DEPOSIT_MODES = ['none', 'required'] as const;
 // Stored before that decision: the old modes named a payment method; any of them now means the deposit is charged.
 export const LEGACY_SECURITY_DEPOSIT_MODES: readonly string[] = ['pre_authorization', 'pix'];
@@ -32,6 +34,7 @@ export const BOOKING_RULES_LIMITS = {
 export const BOOKING_RULES_DEFAULTS = {
   isPrepaidBookingEnabled: false,
   paymentPlan: 'full',
+  paymentGateway: 'stripe',
   // With one payment of the whole total, the site summary shows only the total; on, it also shows "paid now" and the deadline.
   isPaymentDetailInSummary: false,
   // The site hold is short (security review 2026-12-05): an unpaid hold blocks the dates for everyone else, and the site guest is paying right there.

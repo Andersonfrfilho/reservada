@@ -588,7 +588,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       return stripeConfig ? createStripePaymentProvider(stripeConfig) : undefined;
     },
   });
-  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now,
+  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, asaas: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now,
     onBoletoIssued: ({ tenantId, reservationId, round }) => enqueueBoletoIssuedWhatsApp({ outbound: whatsapp.outbound, tenantId, reservationId, round }) });
   const guestCancellation = new GuestCancellationService({
     database, tenantsService, reservationsService, reschedule: rescheduleService, charges: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff,

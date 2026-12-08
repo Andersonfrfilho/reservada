@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { BOOKING_RULES_DEFAULTS as DEFAULTS, BOOKING_RULES_LIMITS as LIMITS, LEGACY_SECURITY_DEPOSIT_MODES, PAYMENT_PLANS, SECURITY_DEPOSIT_MODES } from './bookingRules.constant';
+import { BOOKING_RULES_DEFAULTS as DEFAULTS, BOOKING_RULES_LIMITS as LIMITS, LEGACY_SECURITY_DEPOSIT_MODES, PAYMENT_GATEWAYS, PAYMENT_PLANS, SECURITY_DEPOSIT_MODES } from './bookingRules.constant';
 
 type Range = { readonly minimum: number; readonly maximum: number };
 
@@ -20,6 +20,7 @@ const holdMinutes = (fallback: number) => boundedInteger({ range: LIMITS.holdMin
 export const bookingRulesSchema = z.object({
   isPrepaidBookingEnabled: z.boolean().default(DEFAULTS.isPrepaidBookingEnabled),
   paymentPlan: z.enum(PAYMENT_PLANS).default(DEFAULTS.paymentPlan),
+  paymentGateway: z.enum(PAYMENT_GATEWAYS).default(DEFAULTS.paymentGateway),
   isPaymentDetailInSummary: z.boolean().default(DEFAULTS.isPaymentDetailInSummary),
   holdMinutesByChannel: z.object({
     whatsapp: holdMinutes(DEFAULTS.holdMinutesByChannel.whatsapp),

@@ -53,6 +53,7 @@ export function startFakeAsaas() {
 
   function answerRead(params: { readonly pathname: string; readonly query: Readonly<Record<string, string>> }): Response {
     const { pathname, query } = params;
+    if (pathname === '/finance/balance') return Response.json({ balance: 0 });
     if (pathname === '/customers') return Response.json({ data: [] });
     if (pathname === '/payments') return Response.json({ data: [...payments.values()].filter((payment) => payment.externalReference === query['externalReference']).slice(0, 1) });
     if (pathname === '/paymentLinks') return Response.json({ data: [...links.values()].filter((link) => link.externalReference === query['externalReference']).slice(0, 1) });

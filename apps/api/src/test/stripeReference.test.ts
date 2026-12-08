@@ -7,7 +7,7 @@ const charge = (providerPaymentId: string | null, providerChargeId: string | nul
 
 describe('buildStripeReference', () => {
   test('links the PaymentIntent in the test dashboard', () => {
-    expect(buildStripeReference({ charge: charge('pi_3Abc123', null), environment: 'test' })).toEqual({ chargeId: 'c1', purpose: 'full', status: 'pending', paymentId: 'pi_3Abc123', dashboardUrl: 'https://dashboard.stripe.com/test/payments/pi_3Abc123' });
+    expect(buildStripeReference({ charge: charge('pi_3Abc123', null), environment: 'test' })).toEqual({ provider: 'stripe', chargeId: 'c1', purpose: 'full', status: 'pending', paymentId: 'pi_3Abc123', dashboardUrl: 'https://dashboard.stripe.com/test/payments/pi_3Abc123' });
   });
   test('live mode has no /test/ and prefers the PaymentIntent over the charge id', () => {
     expect(buildStripeReference({ charge: charge('ch_1X', 'pi_9Z'), environment: 'live' }).dashboardUrl).toBe('https://dashboard.stripe.com/payments/pi_9Z');

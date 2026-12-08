@@ -27,7 +27,7 @@ export type BoletoPayer = { readonly kind: 'person' } | { readonly kind: 'compan
 export type BillingProfile = { readonly hasCpf: boolean; readonly cpfMasked: string | null; readonly address: BoletoAddress | null; readonly consentedAt: string | null };
 // The card typed on our own form and paid through Asaas, with installments: sent once, straight to the server that hands it to the provider; never kept by the site.
 export type AsaasCardPaymentBody = {
-  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly saveCard?: boolean; readonly installments?: number; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
+  readonly purpose?: string; readonly token?: string; readonly captchaToken?: string; readonly email?: string; readonly saveCard?: boolean; readonly installments?: number; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
   readonly card: { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
 };
 export type AsaasSavedCardPaymentBody = { readonly savedCardId: string; readonly purpose?: string; readonly token?: string; readonly installments?: number };

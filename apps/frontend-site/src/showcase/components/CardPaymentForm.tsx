@@ -11,6 +11,8 @@ import { formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDo
 import { CARD_BRAND_LABEL, cvvLengthOf, detectCardBrand, formatCardNumber, formatExpiry, isExpiryValid, isLuhnValid, maxDigitsOf } from '../../lib/cardBrand';
 import { cardFaceOf, issuerOf } from '../../lib/cardIssuer';
 import { preselectedCardOf } from '../../lib/savedCards';
+import { CaptchaField } from '../../captcha/CaptchaField';
+import { readCaptchaToken, spendCaptchaToken } from '../../captcha/captchaToken';
 import { CardVisual } from './CardVisual';
 import { Icon } from './Icon';
 import { SelectMenu } from './SelectMenu';
@@ -128,12 +130,15 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
       document: normalizeBrazilianDocument(document), postalCode: digitsOf(postalCode), addressNumber: addressNumber.trim(), ...(isEmailAsked ? { email: email.trim() } : {}),
       ...(guest !== undefined && isSaveAsked ? { saveCard: true } : {}),
     };
+    const captchaToken = readCaptchaToken();
+    const typed: AsaasCardPaymentBody = captchaToken === undefined ? body : { ...body, captchaToken };
     setPhase({ kind: 'processing' });
     try {
-      const result = payer.mode === 'token' ? await publicApi.payAsaasCardWithToken(payer.code, { ...body, token: payer.token }) : await publicApi.payAsaasCardAsGuest(payer.code, body);
+      const result = payer.mode === 'token' ? await publicApi.payAsaasCardWithToken(payer.code, { ...typed, token: payer.token }) : await publicApi.payAsaasCardAsGuest(payer.code, typed);
       setNumber(''); setCvv('');
       settle(result);
     } catch (failure) {
+      spendCaptchaToken();
       setCvv('');
       if (failure instanceof ApiError && failure.fieldErrors['email'] !== undefined) {
         setIsEmailAsked(true);
@@ -301,6 +306,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
               <small>{t('payment.card.installmentsHint')}</small>
             </div>
           )}
+          <CaptchaField />
           <button type="submit" className="btn btn-primary card-pay-submit card-pay-wide" disabled={isBusy}>
             {isBusy ? <span className="card-pay-spinner" aria-hidden="true" /> : <Icon name="lock" />}
             <span>{isBusy ? t('payment.card.processing') : submitLabel}</span>

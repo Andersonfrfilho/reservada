@@ -381,7 +381,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
     ...(dependencies.guestCancellation ? buildGuestCancellationRoutes({ cancellations: dependencies.guestCancellation, activeGuestOf }) : []),
     ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
-    ...(dependencies.asaasCardPayments ? buildAsaasCardPaymentRoutes({ cardPayments: dependencies.asaasCardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
+    ...(dependencies.asaasCardPayments ? buildAsaasCardPaymentRoutes({ cardPayments: dependencies.asaasCardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET, captcha: dependencies.captcha }) : []),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),

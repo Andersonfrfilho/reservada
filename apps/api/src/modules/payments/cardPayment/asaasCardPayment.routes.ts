@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import type { CaptchaVerifier } from '@/infra/http/captcha';
 import { createPersistentRateLimiter } from '@/infra/http/persistentRateLimiter';
 import { isValidCnpj } from '@/shared/text/cnpj';
 import { isValidCpf } from '@/shared/text/cpf';
@@ -21,6 +22,7 @@ const cardBodySchema = z.object({
   token: z.string().max(200).optional(),
   installments: installmentsSchema,
   purpose: z.string().max(40).optional(),
+  captchaToken: z.string().max(2048).optional(),
   card: z.object({
     holderName: z.string().trim().min(2, 'Informe o nome como está no cartão').max(100),
     number: z.string().max(30).transform(digits).refine((value) => value.length >= 13 && value.length <= 19 && isLuhnValid(value), 'Número do cartão inválido'),
@@ -57,8 +59,9 @@ export function buildAsaasCardPaymentRoutes(dependencies: {
   readonly tenantOf: (context: RequestContext<unknown, unknown>) => Promise<{ readonly id: string }>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
   readonly secret: string;
+  readonly captcha?: CaptchaVerifier | undefined;
 }): RouteDefinition[] {
-  const { cardPayments, tenantOf, guestOf, secret } = dependencies;
+  const { cardPayments, tenantOf, guestOf, secret, captcha } = dependencies;
   const byToken = async (context: RequestContext<unknown, unknown>, token: string | undefined, input: AsaasCardPaymentInput) => {
     const code = context.params['code'] ?? '';
     await ipLimiter.consume(context.ip);
@@ -78,7 +81,11 @@ export function buildAsaasCardPaymentRoutes(dependencies: {
     // Right after the hold: the status token from the booking response is the proof.
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/reservation-requests/:code/payment/asaas-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com cartão no site, logo depois da reserva', bodySchema: cardBodySchema,
-      handler: (context) => byToken(context, context.body.token, inputOf(context.body)),
+      handler: async (context) => {
+        // Typed cards are what card testing uses: the same Turnstile as the booking form (off when the deploy has no keys).
+        await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
+        return byToken(context, context.body.token, inputOf(context.body));
+      },
     }),
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/reservation-requests/:code/payment/asaas-saved-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com um cartão salvo logo depois da reserva (hóspede logado)', bodySchema: savedCardBodySchema,
@@ -86,7 +93,10 @@ export function buildAsaasCardPaymentRoutes(dependencies: {
     }),
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/asaas-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar com cartão a minha reserva', bodySchema: cardBodySchema,
-      handler: (context) => asGuest(context, inputOf(context.body)),
+      handler: async (context) => {
+        await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
+        return asGuest(context, inputOf(context.body));
+      },
     }),
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/asaas-saved-card', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar a minha reserva com um cartão salvo', bodySchema: savedCardBodySchema,

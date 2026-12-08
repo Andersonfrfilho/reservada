@@ -118,7 +118,7 @@ export function StripeConnectionSection(): ReactNode {
   return (
     <section className="card company-card" aria-labelledby="company-stripe-connection">
       <h2 id="company-stripe-connection">Conexão com a Stripe</h2>
-      <p className="hint">Cobra Pix, boleto e cartão (com Apple Pay e Google Pay) direto na página. O dinheiro cai na conta Stripe da empresa; as chaves ficam guardadas cifradas e nunca voltam para a tela.</p>
+      <p className="hint">Cobra Apple Pay e Google Pay direto na página; com o Asaas conectado, Pix, boleto e cartão (parcelado) ficam no Asaas. Sem o Asaas, a Stripe cobra tudo (Pix, boleto e cartão). O dinheiro cai na conta Stripe da empresa; as chaves ficam guardadas cifradas e nunca voltam para a tela.</p>
       <ConnectionStatus connection={connection} />
       {connection.isConfigured ? <StoredKeys connection={connection} /> : null}
       <WebhookAddress webhookUrl={connection.webhookUrl} />

@@ -39,7 +39,8 @@ export const BOOKING_RULES_LIMITS = {
 export const BOOKING_RULES_DEFAULTS = {
   isPrepaidBookingEnabled: false,
   paymentPlan: 'full',
-  paymentGateway: 'stripe',
+  // Asaas takes Pix, boleto and the card (installments) once it is connected, tested and has the webhook token; until then (or without it) Stripe keeps charging. Stripe stays for Apple Pay and Google Pay.
+  paymentGateway: 'asaas',
   // With one payment of the whole total, the site summary shows only the total; on, it also shows "paid now" and the deadline.
   isPaymentDetailInSummary: false,
   // The site hold is short (security review 2026-12-05): an unpaid hold blocks the dates for everyone else, and the site guest is paying right there.

@@ -46,22 +46,23 @@ function dayMonthOfIso(isoDate: string): string {
   return `${day}/${month}`;
 }
 
-// Without a plan (a company with no lodging package) the dates are plain ones, 25 days ahead.
-async function lodgingToPackageList({ chat, now, lodgingPlan }: ScenarioContext): Promise<void> {
+// Hospedagem lists every package first; the guest picks one, and only then the dates and people are asked.
+async function lodgingToPackageList({ chat }: ScenarioContext): Promise<void> {
   await chat.say(GREETING);
   await chat.pick(MENU.LODGING);
-  await chat.say(lodgingPlan ? dayMonthOfIso(lodgingPlan.stay.checkIn) : dayMonthIn({ now, days: 25 }));
-  await chat.say(lodgingPlan?.stay.checkOut ? dayMonthOfIso(lodgingPlan.stay.checkOut) : dayMonthIn({ now, days: 27 }));
-  await chat.say(`${lodgingPlan?.stay.guests ?? 2} adultos`);
-  await chat.say('nenhuma');
 }
 
+// Without a plan (a company with no lodging package) the dates are plain ones, 25 days ahead.
 async function lodgingRequest(context: ScenarioContext): Promise<void> {
-  const { chat, lodgingPlan } = context;
+  const { chat, now, lodgingPlan } = context;
   await lodgingToPackageList(context);
   if (lodgingPlan) await chat.pick(lodgingPlan.packageId);
   else await chat.pickFirst();
   await chat.pick(OPTION.RESERVE);
+  await chat.say(lodgingPlan ? dayMonthOfIso(lodgingPlan.stay.checkIn) : dayMonthIn({ now, days: 25 }));
+  await chat.say(lodgingPlan?.stay.checkOut ? dayMonthOfIso(lodgingPlan.stay.checkOut) : dayMonthIn({ now, days: 27 }));
+  await chat.say(`${lodgingPlan?.stay.guests ?? 2} adultos`);
+  await chat.say('nenhuma');
   if (lodgingPlan?.stay.priceOptionKey && await chat.offers(lodgingPlan.stay.priceOptionKey)) await chat.pick(lodgingPlan.stay.priceOptionKey);
   await pickName(chat, 'Cliente Exemplo');
   await chat.say('Vamos comemorar um aniversário de casamento');

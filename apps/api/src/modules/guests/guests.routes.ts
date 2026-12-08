@@ -156,7 +156,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote' | 'convertToHold'>;
-  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken' | 'boletoPayerOf'>;
   // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
   readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;

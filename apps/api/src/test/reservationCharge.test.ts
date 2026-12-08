@@ -763,7 +763,7 @@ describe('billing profile: the CPF and the address the guest chose to keep fill 
   const profileOf = async (cookie: string) => dataOf<{ hasCpf: boolean; cpfMasked: string | null; address: { street: string } | null; consentedAt: string | null }>((await context.request({ method: 'GET', path: profilePath, ip: 'profile-read', headers: { cookie } })).body);
   const storedProfile = (cpf: string) => database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM guest_billing_profiles WHERE row_to_json(guest_billing_profiles)::text LIKE ${`%${cpf}%`} OR row_to_json(guest_billing_profiles)::text LIKE '%Guardada%'`);
 
-  test('nothing is kept without the guest\'s tick; with it the CPF (the account\'s own) and the address are sealed and fill the next boleto', async () => {
+  test('the account\'s own CPF is kept on its own; the address only with the guest\'s tick; both sealed and fill the next boleto', async () => {
     await connectStripe();
     const guest = { phone: '(00) 97777-3301', cpf: buildValidCpf(7401), ip: 'profile-a', name: 'Hospede Perfil Cobranca' };
     const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
@@ -774,11 +774,11 @@ describe('billing profile: the CPF and the address the guest chose to keep fill 
     // Nothing typed and nothing kept: the server asks instead of inventing it.
     expect((await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-1', headers: { cookie }, body: {} })).status).toBe(400);
     fakeStripe.clear();
-    // The first boleto, typed once and not ticked: nothing is kept.
+    // The first boleto, typed once and the address not ticked: the account's own CPF is kept on its own, the address is not.
     const unticked = await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-1', headers: { cookie }, body: { cpf: guest.cpf, address } });
     expect(unticked.status).toBe(200);
-    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, address: null });
-    // The same, with the tick: the account's own CPF and the address are kept, sealed.
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: true, address: null });
+    // With the tick on the address: it is kept too, sealed.
     const ticked = await holdOf(await siteHold({ method: 'boleto', cookie }));
     expect((await context.request({ method: 'POST', path: boletoPathOf(ticked.body.code), ip: 'profile-1b', headers: { cookie }, body: { cpf: guest.cpf, address, saveProfile: true } })).status).toBe(200);
     expect(await profileOf(cookie)).toMatchObject({ hasCpf: true, cpfMasked: expect.stringMatching(/^\*\*\*/), address: { street: 'Rua Guardada Fictícia' } });
@@ -817,6 +817,28 @@ describe('billing profile: the CPF and the address the guest chose to keep fill 
     const stranger = await signUpGuest({ context, slug: SLUG, phone: '(00) 97777-3303', cpf: buildValidCpf(7404), ip: 'profile-c', name: 'Hospede Estranho' });
     expect((await profileOf(stranger)).address).toBeNull();
     expect((await context.request({ method: 'GET', path: profilePath, ip: 'profile-5' })).status).toBe(401);
+  });
+
+  test('a CNPJ is accepted (check digits) and a company reservation brings its own CNPJ and address; nothing of a company is kept on the account', async () => {
+    await connectStripe();
+    const guest = { phone: '(00) 97777-3305', cpf: buildValidCpf(7406), ip: 'profile-e', name: 'Hospede Pedido Empresa' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const { body } = await holdOf(await siteHold({ method: 'boleto', cookie }));
+    const payerPath = `${boletoPathOf(body.code).replace('/payment/boleto', '/payment/boleto-payer')}`;
+    expect(dataOf<{ kind: string }>((await context.request({ method: 'GET', path: payerPath, ip: 'profile-8', headers: { cookie } })).body).kind).toBe('person');
+    // A wrong CNPJ is refused; a right one is a valid payer document.
+    expect((await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-9', headers: { cookie }, body: { cpf: '11.222.333/0001-82', address } })).status).toBe(400);
+    await database.execute(sql`UPDATE reservations SET billing_kind = 'company', billing_cnpj = '11222333000181', billing_legal_name = 'Empresa Exemplo Ltda',
+      billing_address = ${JSON.stringify({ postalCode: '01001000', street: 'Avenida Empresa Fictícia', streetNumber: '10', complement: '', district: 'Centro', city: 'Cidade Exemplo', state: 'SP' })}::jsonb WHERE code = ${body.code}`);
+    const company = dataOf<{ kind: string; cnpjMasked: string; legalName: string; cnpj?: string; address: { street: string } | null }>((await context.request({ method: 'GET', path: payerPath, ip: 'profile-8', headers: { cookie } })).body);
+    expect(company).toMatchObject({ kind: 'company', cnpjMasked: '11.222.333/0001-81', legalName: 'Empresa Exemplo Ltda', address: { street: 'Avenida Empresa Fictícia' } });
+    expect(company.cnpj).toBeUndefined();
+    fakeStripe.clear();
+    expect((await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-10', headers: { cookie }, body: { saveProfile: true } })).status).toBe(200);
+    const sent = fakeStripe.lastBodyOf(INTENTS);
+    expect(sent?.get('payment_method_data[boleto][tax_id]')).toBe('11222333000181');
+    expect(sent?.get('payment_method_data[billing_details][address][line1]') ?? sent?.get('payment_method_data[billing_details][address][postal_code]')).toBeTruthy();
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, address: null });
   });
 
   test('revoking and the account deletion request erase the CPF and the address at once, and the audit holds no value', async () => {

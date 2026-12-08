@@ -23,6 +23,7 @@ export type CardPayer = { readonly mode: 'token'; readonly code: string; readonl
 export type PostalCodeLookup = { readonly status: 'found'; readonly street: string; readonly district: string; readonly city: string; readonly state: string } | { readonly status: 'not-found' | 'unavailable' };
 export type PayMethod = 'pix' | 'card' | 'boleto';
 export type PaymentMethodOptions = { readonly current: PayMethod | null; readonly allowed: readonly PayMethod[]; readonly changesLeft: number };
+export type BoletoPayer = { readonly kind: 'person' } | { readonly kind: 'company'; readonly cnpjMasked: string; readonly legalName: string | null; readonly address: BoletoAddress | null };
 export type BillingProfile = { readonly hasCpf: boolean; readonly cpfMasked: string | null; readonly address: BoletoAddress | null; readonly consentedAt: string | null };
 export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
 
@@ -143,6 +144,8 @@ export const publicApi = {
   saveBillingProfile: (body: { readonly cpf?: string; readonly address?: BoletoAddress }): Promise<BillingProfile> =>
     basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'PUT', body: { ...body, acceptsStorage: true } })),
   removeBillingProfile: (): Promise<BillingProfile> => basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'DELETE' })),
+  // Who pays the boleto by default: a company's CNPJ and address when the reservation was made in a company's name.
+  fetchBoletoPayer: (code: string): Promise<BoletoPayer> => basePath().then((base) => request<BoletoPayer>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto-payer`)),
   // Without `cpf`/`address` the server uses the ones kept on the account; `saveProfile` asks it to keep what was typed (only the account's own CPF is ever kept).
   issueReservationBoleto: (code: string, payerData: { readonly cpf?: string; readonly address?: BoletoAddress; readonly saveProfile?: boolean; readonly captchaToken?: string }): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),

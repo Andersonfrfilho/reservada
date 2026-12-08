@@ -132,7 +132,8 @@
     "installments": "Cuotas",
     "installmentOne": "Un solo pago · {amount}",
     "installmentMany": "{count} cuotas de {amount} sin interés",
-    "installmentsHint": "Sin interés para usted. El total es el mismo en cualquier opción."
+    "installmentsHint": "Sin interés para usted. El total es el mismo en cualquier opción.",
+    "cardsMoved": "Por seguridad, necesitamos que vuelva a ingresar los datos de su tarjeta."
   },
   "stripe": {
     "title": "Paga con tarjeta, Apple Pay o Google Pay",

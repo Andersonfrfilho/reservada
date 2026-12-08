@@ -155,7 +155,9 @@ describe('global back command', () => {
   test('lodging: "voltar" re-asks the previous question, keeping what came before', async () => {
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    await chat.tap('none', 'list');
     await chat.text(TODAY_PLUS.checkIn);
     const askedGuests = await chat.text(TODAY_PLUS.checkOut);
     expect(bodies(askedGuests)).toContain('Quantos adultos');

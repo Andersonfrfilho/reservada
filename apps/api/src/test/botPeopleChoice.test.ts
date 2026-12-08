@@ -6,7 +6,7 @@ import { tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 
-import { bodiesOf, createChatOpener, optionIdsOf, type BotChat } from './botChatHarness';
+import { bodiesOf, createChatOpener, optionIdsOf, reachArrivalQuestion, type BotChat } from './botChatHarness';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type SentMessage, type TestContext } from './testApplication';
 
 const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
@@ -33,7 +33,7 @@ afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 async function reachPeopleQuestion(chat: BotChat): Promise<SentMessage> {
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
+  await reachArrivalQuestion(chat);
   await chat.text('12/12');
   const replies = await chat.text('14/12');
   const question = replies.at(-1);
@@ -51,11 +51,11 @@ describe('"Quantos adultos vêm?" as a list', () => {
     for (const option of question.options) expect(Array.from(option.title).length).toBeLessThanOrEqual(LIST_LIMITS.rowTitle);
   });
 
-  test('a tapped shortcut moves on to the packages', async () => {
+  test('a tapped shortcut moves on to the next question', async () => {
     const chat = openChat();
     await reachPeopleQuestion(chat);
     expect(bodiesOf(await chat.tap('3', 'list'))).toContain('crianças');
-    expect(bodiesOf(await chat.tap('0', 'list'))).toContain('pacotes');
+    expect(bodiesOf(await chat.tap('0', 'list'))).toContain('Em nome de quem');
   });
 
   test('a typed number still works', async () => {
@@ -70,13 +70,13 @@ describe('"Quantos adultos vêm?" as a list', () => {
     expect(bodiesOf(await range.tap('range_7_10', 'list'))).toContain('de 7 a 10');
     expect(bodiesOf(await range.text('12'))).toContain('Pode me mandar só o número');
     expect(bodiesOf(await range.text('8'))).toContain('crianças');
-    expect(bodiesOf(await range.text('0'))).toContain('pacotes');
+    expect(bodiesOf(await range.text('0'))).toContain('Em nome de quem');
 
     const more = openChat();
     await reachPeopleQuestion(more);
     expect(bodiesOf(await more.tap('more_than_10', 'list'))).toContain('a partir de 11');
     expect(bodiesOf(await more.text('15'))).toContain('crianças');
-    expect(bodiesOf(await more.text('nenhuma'))).toContain('pacotes');
+    expect(bodiesOf(await more.text('nenhuma'))).toContain('Em nome de quem');
   });
 
   test('a typed 8 is 8 people, not the eighth row', async () => {

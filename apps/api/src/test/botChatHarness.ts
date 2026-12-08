@@ -48,3 +48,10 @@ export function createChatOpener(params: { readonly getContext: () => TestContex
 
 export const bodiesOf = (messages: readonly SentMessage[]): string => messages.map((message) => message.body).join('\n');
 export const optionIdsOf = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
+
+// Lodging request with the package left undecided: the next question is the arrival date (the "Hospedagem" menu now lists packages first).
+export async function reachArrivalQuestion(chat: BotChat): Promise<SentMessage[]> {
+  await chat.tap('reservation_request', 'list');
+  await chat.tap('lodging');
+  return chat.tap('none', 'list');
+}

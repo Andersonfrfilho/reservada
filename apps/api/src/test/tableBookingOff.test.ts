@@ -30,13 +30,13 @@ async function setPublicTableBooking(isPublicEnabled: boolean): Promise<void> {
 
 async function requestLodging(chat: BotChat): Promise<SentMessage[]> {
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
+  const list = await chat.tap('lodging_packages', 'list');
+  await chat.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
+  await chat.tap('reserve');
   await chat.text('11/12');
   await chat.text('14/12');
   await chat.tap('2', 'list');
-  const list = await chat.tap('0', 'list');
-  await chat.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
-  await chat.tap('reserve');
+  await chat.tap('0', 'list');
   await chat.tap('profile');
   await chat.tap('skip');
   await chat.tap('skip');

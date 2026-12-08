@@ -28,12 +28,12 @@ async function reserveThroughTheBot(paymentChoice?: string, dates: readonly [str
   const chat = openChat();
   await chat.text('oi');
   await chat.tap('lodging_packages', 'list');
+  await chat.tap(packageId, 'list');
+  await chat.tap('reserve');
   await chat.text(dates[0]);
   await chat.text(dates[1]);
   await chat.tap('2', 'list');
   await chat.tap('0', 'list');
-  await chat.tap(packageId, 'list');
-  await chat.tap('reserve');
   await chat.tap('casal', 'list');
   await chat.tap('profile');
   await chat.tap('skip');

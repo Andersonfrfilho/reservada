@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 
 import { dateTextToSlashForm } from '@/shared/time/dateText';
 
-import { bodiesOf, createChatOpener } from './botChatHarness';
+import { bodiesOf, createChatOpener, reachArrivalQuestion } from './botChatHarness';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
@@ -33,14 +33,14 @@ describe('the bot understands the date answers', () => {
   ])('check-in "%s" is confirmed as the next 3 of January', async (answer, expected) => {
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
+    await reachArrivalQuestion(chat);
     expect(bodiesOf(await chat.text(answer))).toContain(expected);
   });
 
   test('a day already past this year rolls to the next occurrence', async () => {
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
+    await reachArrivalQuestion(chat);
     expect(bodiesOf(await chat.text('5 de março'))).toContain('05/03');
   });
 });

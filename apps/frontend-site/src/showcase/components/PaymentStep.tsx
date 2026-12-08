@@ -12,6 +12,7 @@ import { CURRENT_LOCALE } from '../../i18n/currentLocale';
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { pixQrBase64Of } from '../../payments/pixQrCode';
 import { StripePaymentForm } from '../../payments/StripePaymentForm';
+import { StripeWalletButtons } from '../../payments/StripeWalletButtons';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
 import { BoletoPanel } from './BoletoPanel';
@@ -46,7 +47,7 @@ export function PaymentStep({ payment, method, payer, onPaid }: PaymentStepProps
   if (view.kind === 'hidden' && deposit === undefined) return null;
   return (
     <>
-      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} payer={payer} onPaid={onPaid} /> : (
+      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} wallet={payment?.wallet ?? null} payer={payer} onPaid={onPaid} /> : (
         <p className="portal-note" role="status">
           <Icon name="message" />
           <span>{t(NOTE_MESSAGE[view.kind])}</span>
@@ -59,7 +60,7 @@ export function PaymentStep({ payment, method, payer, onPaid }: PaymentStepProps
 
 // One charge to pay; the balance and the security deposit have their own description and waiting text.
 // The card (and Apple Pay / Google Pay) is paid in Stripe's form right here; the boleto shows its bar code and line here; the Pix code and QR come from the house component.
-function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; readonly payer: CardPayer | undefined; readonly onPaid?: (() => void) | undefined }): ReactNode {
+function PayerCard({ charge, wallet = null, payer, onPaid }: { readonly charge: GuestCharge; readonly wallet?: GuestCharge | null; readonly payer: CardPayer | undefined; readonly onPaid?: (() => void) | undefined }): ReactNode {
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const embedded = charge.embedded ?? null;
@@ -96,6 +97,7 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
         </PaymentsProvider>
       )}
       {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} installmentOptions={charge.installmentOptions ?? []} onPaid={onPaid} /> : null}
+      {isCardHere && wallet?.embedded ? <StripeWalletButtons publishableKey={wallet.embedded.publishableKey} clientSecret={wallet.embedded.clientSecret} onPaid={onPaid} /> : null}
       {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} onPaid={onPaid} />}
       {(charge.pixDiscountCents ?? 0) > 0 ? <p className="pix-discount-note" role="status">{t('payment.pixDiscountApplied', { saving: formatCurrencyCents(charge.pixDiscountCents ?? 0) })}</p> : null}
       {charge.boleto === null || dueOn === undefined ? null : <p className="boleto-hint" role="status">{t('payment.boleto.dueOn', { date: dueOn })}</p>}

@@ -59,3 +59,6 @@
 .showcase .pix-rules { margin-top: 6px; font-size: 0.85rem; color: var(--ink-soft); }
 .showcase .pix-rules summary { cursor: pointer; font-weight: 600; color: var(--teal-dark); }
 .showcase .pix-rules ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; text-align: left; }
+
+.wallet-pay { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.wallet-pay-title { margin: 0 0 8px; font-size: 0.9rem; color: var(--ink); opacity: 0.75; text-align: center; }

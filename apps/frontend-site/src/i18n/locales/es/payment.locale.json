@@ -174,5 +174,9 @@
     "switch": "Si cambias a tarjeta o boleto antes de pagar, el descuento se quita; si vuelves a Pix, regresa.",
     "stack": "Se suma a los cupones y ofertas de la reserva: el descuento del Pix se calcula sobre el valor que ya los tiene.",
     "deposit": "No vale para el saldo (cuando la reserva tiene anticipo) ni para la garantía."
+  },
+  "wallet": {
+    "title": "O pague con Apple Pay o Google Pay",
+    "sent": "Pago enviado. Esperando la confirmación."
   }
 }

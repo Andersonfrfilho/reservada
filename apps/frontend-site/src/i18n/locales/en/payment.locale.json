@@ -174,5 +174,9 @@
     "switch": "If you switch to card or boleto before paying, the discount is removed; if you go back to Pix, it comes back.",
     "stack": "It adds to the reservation's coupons and offers: the Pix discount is calculated on the amount that already has them.",
     "deposit": "It does not apply to the balance (when the reservation has a deposit) or to the security deposit."
+  },
+  "wallet": {
+    "title": "Or pay with Apple Pay or Google Pay",
+    "sent": "Payment sent. Waiting for confirmation."
   }
 }

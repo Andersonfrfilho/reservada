@@ -730,12 +730,12 @@ describe('the guest changes the way to pay while nothing was paid', () => {
     expect(charges.map((charge) => [charge.kind, charge.status])).toEqual([['pix', 'failed'], ['boleto', 'pending']]);
     expect(charges[1]?.idempotency_key).toBe(`${reservationId}:deposit:1`);
 
-    // Back to the quick window: the boleto is cancelled and the card charge is the only one open.
+    // Back to the quick window: a boleto voucher cannot be cancelled before it expires (Stripe refuses), so it stays at the provider but is hidden from the guest as replaced; the card charge is the only one to pay.
     expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'card' } })).status).toBe(200);
     expect((await rowOf(reservationId))?.holdExpiresAt?.getTime() ?? 0).toBeLessThan(afterBoleto?.holdExpiresAt?.getTime() ?? 0);
     charges = await chargesOf(reservationId);
-    expect(charges.filter((charge) => charge.status === 'pending').map((charge) => charge.kind)).toEqual(['embedded']);
-    expect(charges.filter((charge) => charge.status === 'failed').map((charge) => charge.kind)).toEqual(['pix', 'boleto']);
+    expect(charges.filter((charge) => charge.status === 'pending').map((charge) => charge.kind)).toEqual(['boleto', 'embedded']);
+    expect(charges.filter((charge) => charge.status === 'failed').map((charge) => charge.kind)).toEqual(['pix']);
     const view = dataOf<GuestPaymentView>((await call({ method: 'GET', path: base })).body);
     expect(view.charges).toHaveLength(1);
     expect(view.charges[0]?.kind).toBe('embedded');

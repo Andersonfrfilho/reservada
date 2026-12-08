@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
 import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer, type ChargePayerAddress } from '@adatechnology/payment-contracts';
-import { ChargeInvalidStateError, toChargeDto, type ChargeModule } from '@adatechnology/payment-module';
+import { ChargeInvalidStateError, toChargeDto, type ChargeModule, type StoredCharge } from '@adatechnology/payment-module';
 import { and, count, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
@@ -211,7 +211,8 @@ export class ReservationChargeService {
     const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
     let cancelled = 0;
     // One by one: each cancellation takes its own lock and talks to the provider.
-    for (const charge of charges.filter((candidate) => OPEN_CHARGE_STATUSES.has(candidate.status))) {
+    // A boleto voucher cannot be cancelled before it expires: it is left to expire (a late payment follows the late-payment rule).
+    for (const charge of charges.filter((candidate) => OPEN_CHARGE_STATUSES.has(candidate.status) && candidate.kind !== CHARGE_KIND.BOLETO)) {
       try {
         await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
         cancelled += 1;
@@ -238,14 +239,17 @@ export class ReservationChargeService {
 
   // True when the guest has a stay charge to pay right now; false means the reservation is awaiting payment with nothing to pay (the charge expired or was never made).
   async hasStayChargeToPay(params: { readonly tenantId: string; readonly reservationId: string }): Promise<boolean> {
-    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    const row = await this.findRow(params);
+    const charges = withoutSupersededBoletos(await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) }), row);
     return charges.some((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.PENDING);
   }
 
   async cancelStayChargesForChange(params: { readonly tenantId: string; readonly reservationId: string }): Promise<number> {
     const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
     let cancelled = 0;
-    for (const charge of charges.filter((candidate) => HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING)) {
+    // A boleto voucher cannot be cancelled before it expires (Stripe refuses): it is left to expire, hidden from the guest as replaced (`withoutSupersededBoletos`), and a payment
+    // that still lands on it is settled by the webhook and flagged to the team as a duplicate when the new way was paid too.
+    for (const charge of charges.filter((candidate) => HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && candidate.kind !== CHARGE_KIND.BOLETO)) {
       try {
         await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
         cancelled += 1;
@@ -357,13 +361,24 @@ export class ReservationChargeService {
   }
 
   private async snapshotOf(row: ReservationRow): Promise<PaymentSnapshot> {
-    const [charges, jobs] = await Promise.all([
+    const [allCharges, jobs] = await Promise.all([
       this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) }),
       this.dependencies.queue.listByReference({ type: RESERVATION_JOB_REFERENCE_TYPE, id: row.id }),
     ]);
+    const charges = withoutSupersededBoletos(allCharges, row);
     const creationJob = jobs.filter((job) => job.kind === RESERVATION_JOB_KIND.CREATE_CHARGE).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
     return { state: stateOf({ row, charges, creationJob }), charges, creationJob, holdExpiresAt: row.holdExpiresAt };
   }
+}
+
+// A pending boleto the guest left for another way (or replaced by a newer boleto) still lives at the provider, because a voucher cannot be cancelled before it expires; it is no longer
+// the guest's payment, so it is hidden from the guest's view and from the "is there something to pay" checks.
+export function withoutSupersededBoletos(charges: readonly StoredCharge[], row: Pick<ReservationRow, 'paymentMethod'>): readonly StoredCharge[] {
+  return charges.filter((charge) => {
+    if (charge.kind !== CHARGE_KIND.BOLETO || charge.status !== CHARGE_STATUS.PENDING || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return true;
+    if (row.paymentMethod !== PAYMENT_METHOD.BOLETO) return false;
+    return !charges.some((other) => other.id !== charge.id && other.kind === CHARGE_KIND.BOLETO && other.purpose === charge.purpose && other.createdAt.getTime() > charge.createdAt.getTime());
+  });
 }
 
 function hasBoletoPayer(params: EnsureChargeParams): boolean {

@@ -166,5 +166,13 @@
     "installmentsUpTo": "Up to {count}x of {amount}, interest-free",
     "pixOffer": "Pix coupon: paying by Pix it comes to {amount} ({percent}% off, valid only for Pix)",
     "switchTitle": "Another way to pay"
+  },
+  "pixRules": {
+    "title": "Pix coupon rules",
+    "onlyPix": "{percent}% discount valid only when paying by Pix; it does not apply to card or boleto.",
+    "amount": "The discount is calculated on the amount charged now for the reservation, and the Pix comes out at the final amount.",
+    "switch": "If you switch to card or boleto before paying, the discount is removed; if you go back to Pix, it comes back.",
+    "stack": "It adds to the reservation's coupons and offers: the Pix discount is calculated on the amount that already has them.",
+    "deposit": "It does not apply to the balance (when the reservation has a deposit) or to the security deposit."
   }
 }

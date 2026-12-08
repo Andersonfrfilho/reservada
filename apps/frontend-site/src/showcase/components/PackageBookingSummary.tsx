@@ -14,6 +14,7 @@ import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
+import { PixCouponRules } from './PixCouponRules';
 import { Icon } from './Icon';
 import { Price } from './Price';
 
@@ -124,6 +125,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
         {estimate?.isPrepaid && chosenMethod === 'pix' && pixPercent > 0 && estimate.depositCents > 0 ? (
           <p className="summary-table-note pix-discount-note">{t('reservation.packageSummary.table.pixDiscountNote', { percent: pixPercent, amount: formatCurrencyCents(estimate.depositCents - pixCents), saving: formatCurrencyCents(pixCents) })}</p>
         ) : null}
+        {estimate?.isPrepaid && pixPercent > 0 && estimate.depositCents > 0 ? <PixCouponRules percent={pixPercent} /> : null}
         {notes.map((note) => <p className="summary-table-note" key={note}>{note}</p>)}
       </div>
     </div>

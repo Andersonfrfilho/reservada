@@ -166,5 +166,13 @@
     "installmentsUpTo": "最多 {count} 期，每期 {amount}，免息",
     "pixOffer": "Pix 优惠券：使用 Pix 支付仅需 {amount}（优惠 {percent}%，仅限 Pix）",
     "switchTitle": "其他付款方式"
+  },
+  "pixRules": {
+    "title": "Pix 优惠券规则",
+    "onlyPix": "{percent}% 优惠仅限使用 Pix 支付；信用卡和 Boleto 不适用。",
+    "amount": "优惠按预订当前需支付的金额计算，Pix 直接显示最终金额。",
+    "switch": "付款前改用信用卡或 Boleto，优惠将取消；改回 Pix 则恢复。",
+    "stack": "可与预订的优惠券和优惠叠加：Pix 优惠按已扣除这些优惠后的金额计算。",
+    "deposit": "不适用于尾款（预订含定金时）和押金。"
   }
 }

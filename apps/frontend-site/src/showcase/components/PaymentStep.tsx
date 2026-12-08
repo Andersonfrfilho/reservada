@@ -60,7 +60,7 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const embedded = charge.embedded ?? null;
-  // A boleto shows its due date, never a countdown of minutes.
+  // A boleto shows its due date, never a countdown of minutes; the card has no clock of its own (the reservation's "Prazo para pagar" is the only deadline, a new card form is made on demand).
   const dueOn = charge.boleto === null ? undefined : formatHoldDeadline({ expiresAt: charge.dueAt, timeZone });
   // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
   const pixQr = useMemo(() => (charge.pix === null ? null : charge.pix.qrCodeBase64 ?? pixQrBase64Of(charge.pix.copyPaste)), [charge.pix]);
@@ -69,7 +69,7 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
     <div className="guest-payment">
       <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
         <PayerPaymentCard
-          amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null ? charge.dueAt : null}
+          amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null && embedded === null ? charge.dueAt : null}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
           paymentUrl={null} boleto={null}
         />

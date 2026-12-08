@@ -9,6 +9,7 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { formatCurrencyCents } from '../i18n/formatters';
 import { t } from '../i18n/messages';
 import { preselectedCardOf } from '../lib/savedCards';
+import { BrandIcon } from '../components/BrandIcon';
 import { Icon } from '../showcase/components/Icon';
 import { SavedCardChip } from '../showcase/components/SavedCardChip';
 import { loadStripeFor, stripeLocaleOf } from './stripeLoader';
@@ -232,8 +233,6 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
       )}
       {phase === 'unavailable' ? <p className="portal-note" role="alert">{t('payment.stripe.loadFailed')}</p> : null}
       {/* With a saved card chosen only the wallet buttons show; the card fields come back when "another card" is picked. Both stay mounted so Stripe's frames do not reload. */}
-      {savedCards.length === 0 || chosenCard === undefined || !hasWallet ? null : <p className="stripe-pay-or">{t('payment.card.orPayWith')}</p>}
-      <div ref={walletRef} className="stripe-pay-wallet" hidden={savedCards.length === 0 || chosenCard === undefined} />
       <div ref={mountRef} className="stripe-pay-element" hidden={chosenCard !== undefined} aria-busy={phase === 'loading'} />
       {canUseSavedCards && chosenCard === undefined ? (
         <label className="card-pay-save">
@@ -246,6 +245,11 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
         <span>{isBusy ? t('payment.stripe.processing') : chosenCard === undefined ? t('payment.stripe.pay') : t('payment.card.submitSaved', { amount, last4: chosenCard.last4 })}</span>
       </button>
       <p className="stripe-pay-secure"><Icon name="lock" /><span>{t('payment.stripe.secure')}</span></p>
+      {/* The wallet buttons come last, apart from the card: with a saved card chosen they are a second way to pay; with a new card the Payment Element already carries them. Always mounted so Stripe's frames do not reload. */}
+      {savedCards.length === 0 || chosenCard === undefined || !hasWallet ? null : (
+        <p className="stripe-pay-or"><span className="stripe-pay-or-icons"><BrandIcon brand="google" /><BrandIcon brand="apple" /></span><span>{t('payment.card.orPayWith')}</span></p>
+      )}
+      <div ref={walletRef} className="stripe-pay-wallet" hidden={savedCards.length === 0 || chosenCard === undefined} />
     </form>
   );
 }

@@ -25,6 +25,8 @@ export type MailTexts = {
   readonly friendFallback: string;
   readonly at: string;
   readonly cancelled: Readonly<Record<MailCancelledStatus, { readonly label: string; readonly title: string; readonly text: string }>>;
+  // Added after the cancellation text when the team approved a refund: `{amount}` is the amount going back by the same payment method.
+  readonly cancelledRefund: string;
   readonly validUntil: string;
   readonly priceFrom: string;
   readonly duration: { readonly hours: string; readonly oneHour: string; readonly minutes: string };
@@ -59,6 +61,7 @@ const PORTUGUESE: MailTexts = {
     cancelled: { label: 'Cancelada', title: 'Sua reserva foi cancelada', text: 'Sua reserva foi cancelada.' },
     refused: { label: 'Recusada', title: 'Não foi possível confirmar sua reserva', text: 'Infelizmente não temos disponibilidade para as datas pedidas.' },
   },
+  cancelledRefund: 'A devolução de {amount} será feita pela mesma forma de pagamento. O prazo para o valor aparecer depende do banco ou do cartão.',
   validUntil: 'Vale até {date}.', priceFrom: 'a partir de {price}',
   duration: { hours: '{count} horas', oneHour: '1 hora', minutes: '{count} minutos' },
   buttons: {},
@@ -91,6 +94,7 @@ const ENGLISH: MailTexts = {
     cancelled: { label: 'Cancelled', title: 'Your reservation was cancelled', text: 'Your reservation was cancelled.' },
     refused: { label: 'Declined', title: 'We could not confirm your reservation', text: 'Unfortunately we have no availability for the dates requested.' },
   },
+  cancelledRefund: 'The refund of {amount} will go back through the same payment method. How long it takes to show up depends on your bank or card.',
   validUntil: 'Valid until {date}.', priceFrom: 'from {price}',
   duration: { hours: '{count} hours', oneHour: '1 hour', minutes: '{count} minutes' },
   buttons: {
@@ -126,6 +130,7 @@ const SPANISH: MailTexts = {
     cancelled: { label: 'Cancelada', title: 'Tu reserva fue cancelada', text: 'Tu reserva fue cancelada.' },
     refused: { label: 'Rechazada', title: 'No pudimos confirmar tu reserva', text: 'Lamentablemente no tenemos disponibilidad para las fechas solicitadas.' },
   },
+  cancelledRefund: 'La devolución de {amount} se hará por la misma forma de pago. El plazo para verla depende de tu banco o tarjeta.',
   validUntil: 'Válido hasta el {date}.', priceFrom: 'desde {price}',
   duration: { hours: '{count} horas', oneHour: '1 hora', minutes: '{count} minutos' },
   buttons: {
@@ -161,6 +166,7 @@ const CHINESE: MailTexts = {
     cancelled: { label: '已取消', title: '您的预订已取消', text: '您的预订已取消。' },
     refused: { label: '已婉拒', title: '我们无法确认您的预订', text: '很抱歉，您所选的日期已无空位。' },
   },
+  cancelledRefund: '{amount} 将原路退回。到账时间取决于您的银行或银行卡。',
   validUntil: '有效期至 {date}。', priceFrom: '{price} 起',
   duration: { hours: '{count} 小时', oneHour: '1 小时', minutes: '{count} 分钟' },
   buttons: {

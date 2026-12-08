@@ -27,6 +27,7 @@ import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
 import { StayPayment } from './StayPayment';
 import { StayCancel } from './StayCancel';
+import { StayCancelPaid } from './StayCancelPaid';
 import { StayPayNow } from './StayPayNow';
 import { useIsPrepaidBooking } from '../../context/SiteContext';
 import { todayIso } from '../../lib/format';
@@ -120,6 +121,7 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
         {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
         {isPayable && <StayPayNow stay={item} onStarted={onChanged} />}
         {(item.status === 'awaiting_payment' || item.status === 'pending') && item.paymentOutcome !== 'received' && item.paymentOutcome !== 'issue' && <StayCancel stay={item} onCancelled={onChanged} />}
+        {item.status === 'confirmed' && item.paymentOutcome === 'received' && (item.kind === 'lodging' || item.kind === 'event') && <StayCancelPaid stay={item} onChanged={onChanged} />}
         <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} />
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>

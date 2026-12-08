@@ -37,5 +37,6 @@ export const LEGAL_PLACEHOLDERS = [
   { name: 'termsUrl', description: 'Endereço dos Termos de Uso' },
   { name: 'deletionUrl', description: 'Endereço da página de exclusão de dados' },
   { name: 'deletionDays', description: 'Prazo em dias para atender a exclusão' },
+  { name: 'cancellationRules', description: 'Regras de cancelamento de reserva paga (prazo, faixas de devolução e limite por ano), das regras de reserva da empresa' },
 ] as const;
 export type LegalPlaceholderName = (typeof LEGAL_PLACEHOLDERS)[number]['name'];

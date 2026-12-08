@@ -125,6 +125,10 @@ export function BookingRulesSection(): ReactNode {
           </>
         )}
       </fieldset>
+      <Stepper label="Cancelar reserva paga: prazo" hint="Último dia em que o hóspede pode pedir o cancelamento de uma reserva paga pela Minha conta. 0 = até o dia da entrada." value={rules.guestCancelMinDaysBeforeCheckIn} minimum={0} maximum={365}
+        unit={(value) => `${daysUnit(value)} antes`} onChange={(guestCancelMinDaysBeforeCheckIn) => change({ guestCancelMinDaysBeforeCheckIn })} />
+      <Stepper label="Cancelamentos pagos por ano" hint="Quem chega a este número de cancelamentos pagos aprovados no ano não reserva mais pelo site e pelo WhatsApp, até a equipe liberar. 0 = sem limite." value={rules.guestCancelLimitPerYear} minimum={0} maximum={20}
+        unit={(value) => (value === 1 ? '1 cancelamento' : `${value} cancelamentos`)} onChange={(guestCancelLimitPerYear) => change({ guestCancelLimitPerYear })} />
       <CancellationBandsEditor bands={rules.cancellationBands} errors={errors} onChange={(cancellationBands) => change({ cancellationBands })} />
       <div className="company-actions">
         <button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving || (!draft && depositAmountText === undefined)} onClick={() => void handleSave()}><Icon name="check" />{isSaving ? 'Salvando…' : 'Salvar regras'}</button>

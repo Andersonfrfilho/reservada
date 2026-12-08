@@ -14,6 +14,8 @@ export type BookingRules = {
   holdMinutesByChannel: { whatsapp: number; site: number; panel: number };
   boletoExtraBusinessDays: number;
   boletoMinDaysBeforeCheckIn: number;
+  guestCancelMinDaysBeforeCheckIn: number;
+  guestCancelLimitPerYear: number;
   cardMinDaysBeforeCheckIn: number;
   depositPercent: number;
   balanceDueDaysBeforeCheckIn: number;

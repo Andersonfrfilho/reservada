@@ -14,6 +14,8 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { describeParty } from '@/shared/booking/partyAges';
+import { and, eq, isNotNull } from 'drizzle-orm';
+import { cancellationRequests } from '@/infra/database/schema';
 import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
@@ -98,9 +100,19 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
     return;
   }
   if (row.status === 'cancelled' || row.status === 'refused') {
+    // A cancellation the team approved after the guest asked: the same e-mail also says how much goes back (recorded before the status changes).
+    const [approved] = row.status === 'cancelled'
+      ? await params.database.select({ refundCents: cancellationRequests.approvedRefundCents }).from(cancellationRequests).where(and(eq(cancellationRequests.reservationId, row.id), isNotNull(cancellationRequests.approvedRefundCents))).limit(1)
+      : [];
+    const refundCents = approved?.refundCents ?? 0;
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
-      extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
+      extra: (locale) => {
+        const texts = mailTextsOf(locale);
+        const status = texts.cancelled[row.status as MailCancelledStatus];
+        const refundLine = refundCents > 0 ? ` ${texts.cancelledRefund.replace('{amount}', formatMoney(refundCents))}` : '';
+        return { statusLabel: status.label, statusTitle: status.title, statusText: `${status.text}${refundLine}` };
+      },
     });
   }
 }

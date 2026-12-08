@@ -41,6 +41,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   const [document, setDocument] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [addressNumber, setAddressNumber] = useState('');
+  const [place, setPlace] = useState<{ readonly street: string; readonly district: string; readonly city: string; readonly state: string } | 'not-found' | undefined>(undefined);
   const [email, setEmail] = useState('');
   const [isEmailAsked, setIsEmailAsked] = useState(false);
   const [isBackShown, setIsBackShown] = useState(false);
@@ -81,6 +82,25 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
     }).catch(() => undefined);
     return () => { isActive = false; };
   }, [guest]);
+
+  // The postal code fills the street, the district, the city and the state (shown right under it, so the guest sees which address is being used).
+  const postalDigits = digitsOf(postalCode);
+  useEffect(() => {
+    if (postalDigits.length !== 8) { setPlace(undefined); return undefined; }
+    let isActive = true;
+    void publicApi.lookupPostalCode(postalDigits).then((result) => { if (isActive) setPlace(result.status === 'found' ? result : result.status === 'not-found' ? 'not-found' : undefined); }).catch(() => undefined);
+    return () => { isActive = false; };
+  }, [postalDigits]);
+
+  // The button says what is being paid: "Pagar em 5x de R$ 420,00 sem juros" or "Pagar R$ 2.100,00 à vista" (only when there is a choice of installments), following the selector.
+  const chosenInstallment = installmentOptions.find((option) => option.count === installmentCount);
+  const hasInstallmentChoice = installmentOptions.length >= 2 && chosenInstallment !== undefined;
+  const payAmount = formatCurrencyCents(amountCents);
+  const submitLabel = chosenCard === undefined
+    ? !hasInstallmentChoice ? t('payment.card.submit', { amount: payAmount })
+      : chosenInstallment.count === 1 ? t('payment.card.submitCash', { amount: payAmount }) : t('payment.card.submitInstallments', { count: chosenInstallment.count, amount: formatCurrencyCents(chosenInstallment.installmentCents) })
+    : !hasInstallmentChoice ? t('payment.card.submitSaved', { amount: payAmount, last4: chosenCard.last4 })
+      : chosenInstallment.count === 1 ? t('payment.card.submitSavedCash', { amount: payAmount, last4: chosenCard.last4 }) : t('payment.card.submitSavedInstallments', { count: chosenInstallment.count, amount: formatCurrencyCents(chosenInstallment.installmentCents), last4: chosenCard.last4 });
 
   function validate(): Partial<Record<Field, string>> {
     const found: Partial<Record<Field, string>> = {};
@@ -252,6 +272,9 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
             <input {...fieldProps('postalCode')} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={postalCode} disabled={isBusy} onChange={(event) => setPostalCode(formatPostalCode(event.target.value))} />
             {errorOf('postalCode')}
           </div>
+          {place === undefined ? null : (
+            <p className="card-pay-place card-pay-wide" role="status">{place === 'not-found' ? t('payment.card.postalCodeNotFound') : t('payment.card.postalCodeFound', { street: place.street, district: place.district, city: place.city, state: place.state })}</p>
+          )}
           <div className="form-field">
             <label htmlFor={`${formId}-addressNumber`}>{t('payment.card.addressNumber')}</label>
             <input {...fieldProps('addressNumber')} value={addressNumber} disabled={isBusy} maxLength={10} onChange={(event) => setAddressNumber(event.target.value)} />
@@ -280,7 +303,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
           )}
           <button type="submit" className="btn btn-primary card-pay-submit card-pay-wide" disabled={isBusy}>
             {isBusy ? <span className="card-pay-spinner" aria-hidden="true" /> : <Icon name="lock" />}
-            <span>{isBusy ? t('payment.card.processing') : chosenCard === undefined ? t('payment.card.submit', { amount: formatCurrencyCents(amountCents) }) : t('payment.card.submitSaved', { amount: formatCurrencyCents(amountCents), last4: chosenCard.last4 })}</span>
+            <span>{isBusy ? t('payment.card.processing') : submitLabel}</span>
           </button>
           {chosenCard === undefined ? <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.secure')}</span></p> : null}
         </form>

@@ -29,7 +29,8 @@ export function detectCardBrand(digits: string): CardBrand | undefined {
 export const CARD_BRAND_LABEL: Readonly<Record<CardBrand, string>> = { elo: 'Elo', hipercard: 'Hipercard', amex: 'American Express', diners: 'Diners Club', visa: 'Visa', mastercard: 'Mastercard' };
 
 export const cvvLengthOf = (brand: CardBrand | undefined): number => (brand === 'amex' ? 4 : 3);
-export const maxDigitsOf = (brand: CardBrand | undefined): number => (brand === 'amex' ? 15 : brand === 'diners' ? 14 : 19);
+// Visa, Mastercard, Elo and Hipercard have 16 digits, American Express 15 and Diners 14; only a number whose network is not known yet (the first digits) may still grow up to 19.
+export const maxDigitsOf = (brand: CardBrand | undefined): number => (brand === 'amex' ? 15 : brand === 'diners' ? 14 : brand === undefined ? 19 : 16);
 
 // "5162 3062 1937 8829"; American Express "3782 822463 10005"; Diners "3056 930902 5904".
 export function formatCardNumber(digits: string, brand: CardBrand | undefined = detectCardBrand(digits)): string {

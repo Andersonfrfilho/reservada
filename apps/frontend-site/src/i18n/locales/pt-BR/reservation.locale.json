@@ -57,7 +57,9 @@
     "optional": "opcional",
     "consent": "Aceito que meus dados sejam usados só para tratar este pedido (LGPD)",
     "sending": "Enviando…",
-    "sendRequest": "Enviar pedido"
+    "sendRequest": "Enviar pedido",
+    "viewInAccount": "Ver na minha conta",
+    "createPassword": "Criar uma senha"
   },
   "preReservation": {
     "sent": "Reserva enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",

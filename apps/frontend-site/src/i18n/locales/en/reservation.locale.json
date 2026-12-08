@@ -57,7 +57,9 @@
     "optional": "optional",
     "consent": "I agree that my data is used only to handle this request (LGPD, Brazilian data protection law)",
     "sending": "Sending…",
-    "sendRequest": "Send request"
+    "sendRequest": "Send request",
+    "viewInAccount": "View in my account",
+    "createPassword": "Create a password"
   },
   "preReservation": {
     "sent": "Booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",

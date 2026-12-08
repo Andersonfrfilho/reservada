@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { barcodeFromLine, interleaved2of5 } from './boletoBarcode';
-import { detectCardBrand, formatCardNumber, formatExpiry, isExpiryValid, isLuhnValid } from './cardBrand';
+import { detectCardBrand, formatCardNumber, formatExpiry, isExpiryValid, isLuhnValid, maxDigitsOf } from './cardBrand';
 import { cardFaceOf, issuerOf } from './cardIssuer';
 
 describe('card number', () => {
@@ -46,5 +46,14 @@ describe('boleto bar code', () => {
     expect(drawn?.bars).toHaveLength(2 + 22 * 5 + 2);
     expect(drawn?.width).toBe(4 + 22 * 18 + 5);
     expect(barcodeFromLine('123')).toBeUndefined();
+  });
+});
+
+describe('how many digits each network accepts', () => {
+  test('16 for Visa, Mastercard, Elo and Hipercard; 15 for Amex; 14 for Diners; open only while the network is unknown', () => {
+    expect([maxDigitsOf('visa'), maxDigitsOf('mastercard'), maxDigitsOf('elo'), maxDigitsOf('hipercard')]).toEqual([16, 16, 16, 16]);
+    expect(maxDigitsOf('amex')).toBe(15);
+    expect(maxDigitsOf('diners')).toBe(14);
+    expect(maxDigitsOf(undefined)).toBe(19);
   });
 });

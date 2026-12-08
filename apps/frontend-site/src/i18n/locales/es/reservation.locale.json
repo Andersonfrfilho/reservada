@@ -57,7 +57,9 @@
     "optional": "opcional",
     "consent": "Acepto que mis datos se usen solo para tramitar este pedido (LGPD, ley brasileña de protección de datos)",
     "sending": "Enviando…",
-    "sendRequest": "Enviar pedido"
+    "sendRequest": "Enviar pedido",
+    "viewInAccount": "Ver en mi cuenta",
+    "createPassword": "Crear una contraseña"
   },
   "preReservation": {
     "sent": "Reserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",

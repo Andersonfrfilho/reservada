@@ -48,11 +48,11 @@ export function PaymentMethodSwitch({ code, method, canRegenerate = false, hasNo
   const offered = allowed.filter((option) => option !== method || canRegenerate);
   if (offered.length === 0) return null;
   return (
-    <div className="payment-switch">
+    <div className="payment-switch is-compact">
       <p className="portal-note"><Icon name="receipt" /><span><strong>{t(canRegenerate ? 'payment.switch.chooseTitle' : 'payment.switch.title')}</strong> {t(canRegenerate ? 'payment.switch.chooseHint' : hasNoCharge ? 'payment.switch.hintNoCharge' : 'payment.switch.hint')}</span></p>
-      <div className="checkout-actions">
+      <div className="payment-switch-actions">
         {offered.map((option) => (
-          <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
+          <button key={option} type="button" className="btn btn-ghost btn-compact" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
             <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t(canRegenerate ? 'payment.switch.creating' : 'payment.switch.busy') : t(canRegenerate ? 'payment.switch.choose' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
           </button>
         ))}

@@ -22,6 +22,8 @@ export type GuestChargeView = {
   readonly installmentOptions: readonly InstallmentOption[] | null;
   // What the company's Pix discount took off this charge (0 when it is not a Pix of the stay or there is no discount); `amountCents` is already net of it.
   readonly pixDiscountCents: number;
+  // On a card charge of the stay: what it would cost paid by Pix (the Pix discount is a coupon only Pix can use); null when there is no discount or the charge is not a card.
+  readonly pixOffer: { readonly amountCents: number; readonly discountCents: number; readonly percent: number } | null;
 };
 
 // The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.

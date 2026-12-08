@@ -368,6 +368,8 @@ export type GuestCharge = {
   readonly installmentOptions?: readonly { readonly count: number; readonly installmentCents: number; readonly totalCents: number }[] | null;
   // What the company's Pix discount took off this charge (`amountCents` is already net); 0 or absent when none.
   readonly pixDiscountCents?: number;
+  // On a card charge: what the same payment costs by Pix (a coupon only Pix can use); absent when there is no discount.
+  readonly pixOffer?: { readonly amountCents: number; readonly discountCents: number; readonly percent: number } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {

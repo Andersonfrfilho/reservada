@@ -159,5 +159,12 @@
     "busy": "正在更换…",
     "failed": "暂时无法更换，请重试。"
   },
-  "pixDiscountApplied": "已应用 Pix 优惠：您节省了 {saving}。"
+  "pixDiscountApplied": "已应用 Pix 优惠：您节省了 {saving}。",
+  "summary": {
+    "amountLabel": "应付金额",
+    "deadline": "付款截止：{deadline}",
+    "installmentsUpTo": "最多 {count} 期，每期 {amount}，免息",
+    "pixOffer": "Pix 优惠券：使用 Pix 支付仅需 {amount}（优惠 {percent}%，仅限 Pix）",
+    "switchTitle": "其他付款方式"
+  }
 }

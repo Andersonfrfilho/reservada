@@ -13,6 +13,7 @@ import { cardFaceOf, issuerOf } from '../../lib/cardIssuer';
 import { preselectedCardOf } from '../../lib/savedCards';
 import { CardVisual } from './CardVisual';
 import { Icon } from './Icon';
+import { SelectMenu } from './SelectMenu';
 import { SavedCardChip } from './SavedCardChip';
 
 // `installmentOptions`: how the company lets this amount be split (1x up to its maximum); one option = only in one payment.
@@ -269,14 +270,8 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
           </>)}
           {installmentOptions.length < 2 ? null : (
             <div className="form-field card-pay-wide">
-              <label htmlFor={`${formId}-installments`}>{t('payment.card.installments')}</label>
-              <select id={`${formId}-installments`} value={installmentCount} disabled={isBusy} onChange={(event) => setInstallments(Number(event.target.value))}>
-                {installmentOptions.map((option) => (
-                  <option key={option.count} value={option.count}>
-                    {option.count === 1 ? t('payment.card.installmentOne', { amount: formatCurrencyCents(option.totalCents) }) : t('payment.card.installmentMany', { count: option.count, amount: formatCurrencyCents(option.installmentCents) })}
-                  </option>
-                ))}
-              </select>
+              <SelectMenu id={`${formId}-installments`} label={t('payment.card.installments')} value={String(installmentCount)} onChange={(next) => setInstallments(Number(next))}
+                options={installmentOptions.map((option) => ({ id: String(option.count), label: option.count === 1 ? t('payment.card.installmentOne', { amount: formatCurrencyCents(option.totalCents) }) : t('payment.card.installmentMany', { count: option.count, amount: formatCurrencyCents(option.installmentCents) }) }))} />
               <small>{t('payment.card.installmentsHint')}</small>
             </div>
           )}

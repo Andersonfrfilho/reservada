@@ -159,5 +159,12 @@
     "busy": "Switching…",
     "failed": "We could not switch now. Please try again."
   },
-  "pixDiscountApplied": "Pix discount already applied: you saved {saving}."
+  "pixDiscountApplied": "Pix discount already applied: you saved {saving}.",
+  "summary": {
+    "amountLabel": "Amount to pay",
+    "deadline": "Pay by: {deadline}",
+    "installmentsUpTo": "Up to {count}x of {amount}, interest-free",
+    "pixOffer": "Pix coupon: paying by Pix it comes to {amount} ({percent}% off, valid only for Pix)",
+    "switchTitle": "Another way to pay"
+  }
 }

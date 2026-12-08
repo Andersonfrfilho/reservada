@@ -60,7 +60,7 @@ describe('complete summary before sending', () => {
     expect(text).toContain('*📅 Estadia*\nEntrada: sexta-feira, 11/12/2026\nSaída: domingo, 13/12/2026\n2 noites');
     expect(text).toContain('*💰 Valor*\nA partir de *R$ 1.500,00*');
     expect(text).not.toContain('a noite extra');
-    expect(lastOf(summary)?.options.map((option) => option.title)).toEqual(['✅ Confirmar', '✏️ Corrigir', '❌ Cancelar']);
+    expect(lastOf(summary)?.options.map((option) => option.title)).toEqual(['✅ Confirmar', '✏️ Corrigir', '🙋 Chamar a equipe', '❌ Cancelar']);
   });
 
   test('a stay past the package window adds the extra-night note', async () => {

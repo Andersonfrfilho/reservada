@@ -192,8 +192,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_reservation), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
-        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],
-        byAnswer: { confirm: 'pay_method_check', fix: 'fix', cancel: 'cancelled' }, fallback: texts.fallback,
+        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.HUMAN, NAV_OPTION.CANCEL],
+        byAnswer: { confirm: 'pay_method_check', fix: 'fix', human: NODE.HANDOFF, cancel: 'cancelled' }, fallback: texts.fallback,
       }),
       fix: choiceNode({
         id: 'fix', question: texts.summary_fix_question, options: [['dates', '📅 Datas'], ['people', '👥 Pessoas'], ['name', '🙋 Nome'], NAV_OPTION.EMAIL, ['package', '📦 Pacote'], NAV_OPTION.BACK_TO_SUMMARY],

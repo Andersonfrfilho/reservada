@@ -49,5 +49,10 @@
     "childAge": "Indica la edad del niño, de 0 a 17 años.",
     "document": "Indica el documento (CPF o RG).",
     "mobile": "Indica un celular con código de área."
+  },
+  "country": {
+    "label": "País",
+    "search": "Buscar país",
+    "empty": "Ningún país encontrado"
   }
 }

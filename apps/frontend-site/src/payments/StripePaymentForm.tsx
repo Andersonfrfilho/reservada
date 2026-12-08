@@ -9,7 +9,9 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { formatCurrencyCents } from '../i18n/formatters';
 import { t } from '../i18n/messages';
 import { preselectedCardOf } from '../lib/savedCards';
+import { CountrySelect } from '../showcase/components/CountrySelect';
 import { Icon } from '../showcase/components/Icon';
+import { DEFAULT_COUNTRY } from '../lib/countries';
 import { SavedCardChip } from '../showcase/components/SavedCardChip';
 import { loadStripeFor, stripeLocaleOf } from './stripeLoader';
 
@@ -35,6 +37,8 @@ function refusalOf(error: { readonly type?: string; readonly message?: string })
   return error.type === 'card_error' || error.type === 'validation_error' ? (error.message ?? t('payment.stripe.refused')) : t('payment.stripe.refused');
 }
 
+const billingOf = (country: string): { billing_details: { address: { country: string } } } => ({ billing_details: { address: { country } } });
+
 const phaseOfIntent = (intent: PaymentIntent | undefined): Phase => (intent?.status === 'processing' ? 'analysis' : 'approved');
 
 // Card, Apple Pay and Google Pay in the page: Stripe's Payment Element draws the fields in its own frames, so the card number never touches our pages or our server.
@@ -53,6 +57,9 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
   const [message, setMessage] = useState('');
   const [savedCards, setSavedCards] = useState<readonly SavedCard[]>([]);
   const [choice, setChoice] = useState<string>(NEW_CARD);
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const countryRef = useRef(country);
+  countryRef.current = country;
   const [isSaveAsked, setIsSaveAsked] = useState(false);
   const [isCardSaved, setIsCardSaved] = useState(false);
   const hasChosenRef = useRef(false);
@@ -71,7 +78,11 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
         clientSecret, locale: stripeLocaleOf(CURRENT_LOCALE),
         appearance: { theme: 'stripe', variables: { colorPrimary: cssVariable('--teal-dark', '#1f5f5b'), colorText: cssVariable('--ink', '#1d1d1b'), borderRadius: '10px' } },
       });
-      const element = elements.create('payment', { layout: 'tabs', wallets: { applePay: 'auto', googlePay: 'auto' } });
+      const element = elements.create('payment', {
+        layout: 'tabs', wallets: { applePay: 'auto', googlePay: 'auto' },
+        // The country is asked above, in the house select (searchable, with flags); Stripe's own is a plain native list. It is handed back at confirm.
+        fields: { billingDetails: { address: { country: 'never' } } },
+      });
       element.on('ready', () => { if (isActive) setPhase((current) => (current === 'loading' ? 'ready' : current)); });
       element.on('loaderror', () => { if (isActive) setPhase('unavailable'); });
       element.mount(mountRef.current);
@@ -154,7 +165,7 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
       await elements.fetchUpdates();
     }
     // `if_required`: card and wallets finish here; only a bank that demands its own page leaves and comes back to this same address.
-    const result = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: window.location.href } });
+    const result = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: window.location.href, payment_method_data: billingOf(countryRef.current) } });
     if (result.error) {
       setPhase('ready');
       setMessage(refusalOf(result.error));
@@ -175,7 +186,7 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
     setPhase('paying');
     setMessage('');
     try {
-      const result = await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required', confirmParams: { return_url: window.location.href } });
+      const result = await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required', confirmParams: { return_url: window.location.href, payment_method_data: billingOf(countryRef.current) } });
       if (result.error) { setPhase('ready'); setMessage(refusalOf(result.error)); return; }
       finish(phaseOfIntent(result.paymentIntent));
     } catch (failure: unknown) {
@@ -234,6 +245,12 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
       {/* With a saved card chosen only the wallet buttons show; the card fields come back when "another card" is picked. Both stay mounted so Stripe's frames do not reload. */}
       {savedCards.length === 0 || chosenCard === undefined || !hasWallet ? null : <p className="stripe-pay-or">{t('payment.card.orPayWith')}</p>}
       <div ref={walletRef} className="stripe-pay-wallet" hidden={savedCards.length === 0 || chosenCard === undefined} />
+      {chosenCard === undefined ? (
+        <div className="stripe-pay-country">
+          <label htmlFor={`${formId}-country`}>{t('forms.country.label')}</label>
+          <CountrySelect id={`${formId}-country`} value={country} onChange={setCountry} />
+        </div>
+      ) : null}
       <div ref={mountRef} className="stripe-pay-element" hidden={chosenCard !== undefined} aria-busy={phase === 'loading'} />
       {canUseSavedCards && chosenCard === undefined ? (
         <label className="card-pay-save">

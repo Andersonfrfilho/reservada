@@ -261,6 +261,22 @@ export class ReservationChargeService {
     return cancelled;
   }
 
+  // A stay charge was paid: the way recorded on the reservation becomes the way that actually paid (a boleto paid after swapping to card must not keep showing "card"), and the other
+  // open charges of the stay (card link, Pix) are taken off the provider so the guest is not asked to pay again. A boleto voucher cannot be cancelled and is left to expire.
+  async reconcileAfterPayment(params: { readonly tenantId: string; readonly reservationId: string; readonly paidCharge: Pick<StoredCharge, 'id' | 'kind'> }): Promise<void> {
+    const paidMethod = (Object.entries(CHARGE_KIND_OF_METHOD) as [PaymentMethod, ChargeKind][]).find(([, kind]) => kind === params.paidCharge.kind)?.[0];
+    if (paidMethod) {
+      await this.dependencies.database.update(reservations).set({ paymentMethod: paidMethod, updatedAt: new Date() })
+        .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
+    }
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    for (const charge of charges.filter((candidate) => candidate.id !== params.paidCharge.id && HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && candidate.kind !== CHARGE_KIND.BOLETO)) {
+      await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId }).catch((error: unknown) => {
+        if (!(error instanceof ChargeInvalidStateError)) throw error;
+      });
+    }
+  }
+
   // A charge made while the company could still charge stays valid after it stops: the guest can pay it, so there is nothing to alert.
   private async hasPendingCharge(row: ReservationRow): Promise<boolean> {
     const charges = await this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) });

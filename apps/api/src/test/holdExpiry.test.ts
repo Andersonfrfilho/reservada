@@ -14,7 +14,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
 import { isNotificationDedupeConflict } from '@/modules/mail/dedupeConflict';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
-import { createExpireHoldHandler, type HoldExpiredNotifier } from '@/modules/reservations/holdExpiry.service';
+import { createExpireHoldHandler, OverdueHoldSweep, type HoldExpiredNotifier } from '@/modules/reservations/holdExpiry.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { HOLD_TRANSACTION_CONCURRENCY, PlaceHoldService, type PlaceHoldParams } from '@/modules/reservations/placeHold.service';
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
@@ -492,5 +492,27 @@ describe('dedupe conflict', () => {
     expect(isNotificationDedupeConflict({ code: '23505', constraint_name: 'other_index' })).toBe(false);
     expect(isNotificationDedupeConflict({ code: '40001', constraint_name: 'idx_notifications_dedupe' })).toBe(false);
     expect(isNotificationDedupeConflict(new Error('connection lost'))).toBe(false);
+  });
+});
+
+describe('OverdueHoldSweep', () => {
+  const sweepWith = (notifyGuest: HoldExpiredNotifier) => new OverdueHoldSweep({ database, scheduler: context.application.reservationJobs.scheduler, reservationsService: context.application.services.reservationsService, notifyGuest });
+  const lapse = (reservationId: string, interval: string) => database.update(reservations).set({ holdExpiresAt: sql`now() - ${sql.raw(`interval '${interval}'`)}` }).where(eq(reservations.id, reservationId));
+
+  test('expires a hold whose timer was lost, frees its dates and tells the guest once; a hold inside the grace or still open is kept; a second run does nothing', async () => {
+    const lost = await placeHold(holdParams());
+    const insideGrace = await placeHold(holdParams());
+    const open = await placeHold(holdParams());
+    await lapse(lost, '2 hours');
+    await lapse(insideGrace, '2 minutes');
+    const { notifier, calls } = recordingNotifier();
+    expect(await sweepWith(notifier).runOnce()).toBeGreaterThanOrEqual(1);
+    expect((await rowOf(lost))?.status).toBe('expired');
+    expect((await rowOf(insideGrace))?.status).toBe('awaiting_payment');
+    expect((await rowOf(open))?.status).toBe('awaiting_payment');
+    expect(calls.filter((call) => call.reservationId === lost)).toHaveLength(1);
+    expect(await auditCountOf(lost)).toBe(1);
+    expect(await sweepWith(notifier).runOnce()).toBe(0);
+    expect(calls.filter((call) => call.reservationId === lost)).toHaveLength(1);
   });
 });

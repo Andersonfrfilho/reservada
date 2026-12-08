@@ -62,13 +62,50 @@ async function expireIfDue(params: HoldExpiryDependencies & { readonly tenantId:
     if (row.status === HOLD_STATUS.EXPIRED) return 'already_expired';
     if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return 'closed';
     if (!row.isDue) return row.deadline && row.deadline.getTime() <= params.job.runAt.getTime() ? 'not_due_yet' : 'superseded';
-    await transaction.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() }).where(eq(reservations.id, reservationId));
-    await params.scheduler.cancelPending({ reservationId }, { transaction });
-    await scheduleChargeCancellation({ scheduler: params.scheduler, executor: transaction, tenantId, reservationId });
-    await recordAudit({
-      executor: transaction, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: reservationId,
-      metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: HOLD_EXPIRY_ORIGIN },
-    });
+    await markExpired({ transaction, scheduler: params.scheduler, tenantId, reservationId, origin: HOLD_EXPIRY_ORIGIN });
     return 'expired';
   });
+}
+
+async function markExpired(params: { readonly transaction: Parameters<Parameters<Database['transaction']>[0]>[0]; readonly scheduler: ReservationJobScheduler; readonly tenantId: string; readonly reservationId: string; readonly origin: string }): Promise<void> {
+  const { transaction, tenantId, reservationId } = params;
+  await transaction.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() }).where(eq(reservations.id, reservationId));
+  await params.scheduler.cancelPending({ reservationId }, { transaction });
+  await scheduleChargeCancellation({ scheduler: params.scheduler, executor: transaction, tenantId, reservationId });
+  await recordAudit({
+    executor: transaction, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: reservationId,
+    metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: params.origin },
+  });
+}
+
+export const OVERDUE_HOLD_ORIGIN = 'hold_sweep';
+// A hold whose `expire_hold` timer was lost or never armed (a demonstration fixture, a queue wipe) would keep the dates blocked forever: the sweep expires what is overdue by the grace.
+const OVERDUE_GRACE_MINUTES = 10;
+
+// Idempotent like the timer: it re-reads each overdue hold under the row lock and only acts on one still awaiting payment; the dates free when the status leaves `awaiting_payment`.
+export class OverdueHoldSweep {
+  constructor(private readonly dependencies: HoldExpiryDependencies) {}
+
+  async runOnce(): Promise<number> {
+    const { database } = this.dependencies;
+    const overdue = await database.select({ id: reservations.id, tenantId: reservations.tenantId }).from(reservations)
+      .where(and(eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), sql`${reservations.holdExpiresAt} <= now() - make_interval(mins => ${OVERDUE_GRACE_MINUTES})`));
+    let expired = 0;
+    for (const { id, tenantId } of overdue) {
+      const isExpired = await database.transaction(async (transaction) => {
+        const [row] = await transaction.select({ status: reservations.status, isOverdue: sql<boolean | null>`${reservations.holdExpiresAt} <= now() - make_interval(mins => ${OVERDUE_GRACE_MINUTES})` })
+          .from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, id))).for('update');
+        if (row?.status !== HOLD_STATUS.AWAITING_PAYMENT || !row.isOverdue) return false;
+        await markExpired({ transaction, scheduler: this.dependencies.scheduler, tenantId, reservationId: id, origin: OVERDUE_HOLD_ORIGIN });
+        return true;
+      });
+      if (!isExpired) continue;
+      await this.dependencies.reservationsService.releaseCoupon({ tenantId, reservationId: id });
+      await this.dependencies.notifyGuest({ tenantId, reservationId: id, holdNonce: `sweep:${id}` }).catch((error: unknown) => logger.warn('overdue hold guest notice failed', { reservationId: id, error: error instanceof Error ? error.name : 'unknown' }));
+      this.dependencies.reservationsService.publish({ tenantId, reservationId: id });
+      expired += 1;
+    }
+    if (expired > 0) logger.info('overdue holds expired', { count: expired });
+    return expired;
+  }
 }

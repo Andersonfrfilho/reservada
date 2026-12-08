@@ -200,7 +200,7 @@ import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
 import { createReservationJobQueue, type ReservationJobQueue } from '@/modules/shared/jobs/reservationJobQueue';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
-import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
+import { createExpireHoldHandler, OverdueHoldSweep } from '@/modules/reservations/holdExpiry.service';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
 import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
@@ -351,6 +351,7 @@ export type Application = {
     readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly stalePendingExpiry: StalePendingExpiry;
+    readonly overdueHoldSweep: OverdueHoldSweep;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
     readonly mediaStore: TenantMediaStore;
@@ -549,6 +550,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       if (failure) throw failure.reason;
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+    reconcilePaidStay: ({ tenantId, reservationId, charge }) => reservationChargesRef.current?.reconcileAfterPayment({ tenantId, reservationId, paidCharge: charge }) ?? Promise.resolve(),
     countApprovedStayCharges: async ({ tenantId, reservationId }) => (await chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }))
       .filter((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.APPROVED).length,
     notifyGuestOfPayment: async ({ tenantId, reservationId, charge }) => {
@@ -560,6 +562,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
+  const reservationChargesRef: { current: ReservationChargeService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
@@ -593,6 +596,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     }),
   });
   balanceRef.current = balance;
+  reservationChargesRef.current = reservationCharges;
   remindBalanceRef.current = createRemindBalanceHandler({ balance });
   chargeBalanceRef.current = createChargeBalanceHandler({ balance });
   const verifiedWebhooks = createVerifiedWebhookProcessor({
@@ -725,9 +729,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     if (job.templateName === BOLETO_ISSUED_NOTICE) return sendBoletoIssued(job);
     return job.templateName === PAYMENT_REFUNDED_NOTICE ? sendPaymentRefunded(job) : sendGuestTemplate(job);
   };
-  expireHoldRef.current = createExpireHoldHandler({
-    database, scheduler: reservationJobs.scheduler, reservationsService, notifyGuest: createHoldExpiredNotifier({ mail, outbound: whatsapp.outbound }),
-  });
+  const holdExpiryDependencies = { database, scheduler: reservationJobs.scheduler, reservationsService, notifyGuest: createHoldExpiredNotifier({ mail, outbound: whatsapp.outbound }) };
+  expireHoldRef.current = createExpireHoldHandler(holdExpiryDependencies);
+  const overdueHoldSweep = new OverdueHoldSweep(holdExpiryDependencies);
   registerGuestSiteRequestWhatsApp({ reservationsService, tenantsService, outbound: whatsapp.outbound, approvedTemplates });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -880,7 +884,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

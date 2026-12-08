@@ -53,6 +53,8 @@ type Dependencies = {
   readonly notifyGuestOfPayment?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
   // How many stay charges (deposit or full) of the reservation are approved right now; two or more means the guest paid twice and the team must refund one.
   readonly countApprovedStayCharges?: ((params: { readonly tenantId: string; readonly reservationId: string }) => Promise<number>) | undefined;
+  // After a stay charge confirms the reservation: records the way that paid and cancels the other open charges of the stay; best effort.
+  readonly reconcilePaidStay?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
   // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
   readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
@@ -90,7 +92,10 @@ export class PaymentSettlementService {
     const tenantId = charge.tenantKey;
     const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
-    if (PAID_OUTCOMES.has(outcome)) await this.tellGuestOfPayment({ tenantId, reservationId, charge });
+    if (PAID_OUTCOMES.has(outcome)) {
+      await this.tellGuestOfPayment({ tenantId, reservationId, charge });
+      await this.dependencies.reconcilePaidStay?.({ tenantId, reservationId, charge }).catch((error: unknown) => logger.warn('paid stay not reconciled', { reservationId, error: error instanceof Error ? error.name : 'unknown' }));
+    }
     await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
     await this.warnOfDuplicatePayment({ tenantId, reservationId, chargeId: charge.id, code: row.code });
     return outcome;

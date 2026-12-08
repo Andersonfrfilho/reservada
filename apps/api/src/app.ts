@@ -549,6 +549,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       if (failure) throw failure.reason;
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+    reconcilePaidStay: ({ tenantId, reservationId, charge }) => reservationChargesRef.current?.reconcileAfterPayment({ tenantId, reservationId, paidCharge: charge }) ?? Promise.resolve(),
     countApprovedStayCharges: async ({ tenantId, reservationId }) => (await chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }))
       .filter((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.APPROVED).length,
     notifyGuestOfPayment: async ({ tenantId, reservationId, charge }) => {
@@ -560,6 +561,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
+  const reservationChargesRef: { current: ReservationChargeService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
@@ -593,6 +595,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     }),
   });
   balanceRef.current = balance;
+  reservationChargesRef.current = reservationCharges;
   remindBalanceRef.current = createRemindBalanceHandler({ balance });
   chargeBalanceRef.current = createChargeBalanceHandler({ balance });
   const verifiedWebhooks = createVerifiedWebhookProcessor({

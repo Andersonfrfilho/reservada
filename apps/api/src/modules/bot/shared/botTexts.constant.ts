@@ -555,6 +555,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Não temos um pacote que comporte esse número de pessoas 😕 Quer falar com a equipe para ver o que dá para fazer?',
     placeholders: [],
   },
+  package_dates_unavailable: {
+    label: 'Pacotes: datas fora da regra',
+    description: 'Quando as datas pedidas não servem para nenhum pacote (só fim de semana, dia fechado). {{reason}} explica o motivo e {{suggestion}} é a próxima data livre.',
+    defaultBody: 'Nessas datas não conseguimos receber você 😕 {{reason}}\n\nA próxima opção livre é *{{suggestion}}*. Quer escolher outras datas?',
+    placeholders: ['{{reason}}', '{{suggestion}}'],
+  },
   package_none_fit_alternative: {
     label: 'Pacotes: nenhum comporta (alternativa)',
     description: 'Antes de oferecer a equipe, quando o grupo é maior que qualquer pacote livre nas datas. {{packageName}} e {{capacity}} são o maior pacote livre; {{guests}} é o grupo.',

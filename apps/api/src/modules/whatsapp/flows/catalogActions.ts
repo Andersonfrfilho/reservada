@@ -6,7 +6,8 @@ import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { formatMoney } from '@/shared/text/formatters';
-import { WEEKDAY_NAMES } from '@/shared/time/dates';
+import { WEEKDAY_NAMES, formatIsoDateBr } from '@/shared/time/dates';
+import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { countedPhrase } from '@/shared/i18n/botWords';
 
@@ -14,7 +15,7 @@ import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.ty
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import { isLocationFaq } from './frontDeskFlows';
-import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf } from './packageFit';
+import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf, stayPeriodOf } from './packageFit';
 import { fillScheduleVariables } from './scheduleVariables';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { categoriesOf, listRow, pageOf, readNumber, readText } from './flowContext';
@@ -22,6 +23,7 @@ import { categoriesOf, listRow, pageOf, readNumber, readText } from './flowConte
 const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '🏡', event: '🎉' };
 const ALL_WEEKDAYS = 7;
 const TEXT_MESSAGE_LIMIT = 4000;
+const SUGGESTION_SEARCH_DAYS = 90;
 
 export function describePackagePrice(params: { readonly item: PackageView; readonly quoteOnlyText: string }): string {
   return describeFromPrice(params);
@@ -146,6 +148,36 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
       if (!largest || guests === undefined || guests <= largest.capacity) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
       const text = await botTexts.renderBotText({ tenantId: session.companyId, key: 'package_none_fit_alternative', variables: { packageName: largest.item.name, capacity: String(largest.capacity), guests: String(guests) } });
       return { context: { [CONTEXT_KEY.CHECK_PASSED]: true, [botTextVariable('package_none_fit_alternative')]: text } };
+    },
+    // The dates break the stay rules (weekend only, closed days) for every package: say why and offer the next free arrival,
+    // instead of blaming the group size.
+    [FLOW_ACTION.DESCRIBE_NO_DATES]: async ({ node, session, context }) => {
+      const category = node.actionParams?.['category'] === 'event' ? 'event' : 'lodging';
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
+      const [items, calendar] = await Promise.all([
+        packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
+        loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
+      ]);
+      const notPassed = { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      const first = items[0];
+      if (!checkIn || !first || items.some((item) => fitsRequest({ item, guests: undefined, checkIn, checkOut, calendar }))) return notPassed;
+      const reason = stayPeriodOf({ item: first, checkIn, checkOut, calendar }).violation ?? '';
+      let suggestion = '';
+      for (let day = 1; day <= SUGGESTION_SEARCH_DAYS && suggestion === ''; day += 1) {
+        const candidate = shiftIsoDate(checkIn, day);
+        // eslint-disable-next-line no-await-in-loop -- stops at the first free arrival
+        const fitting = items.filter((item) => fitsRequest({ item, guests: undefined, checkIn: candidate, calendar }));
+        // eslint-disable-next-line no-await-in-loop
+        const free = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn: candidate, checkOut: undefined, calendar });
+        const match = free[0];
+        if (match) {
+          const period = periodOf({ item: match, checkIn: candidate, checkOut: undefined, calendar });
+          suggestion = period.checkOut ? `${formatIsoDateBr(period.checkIn)} → ${formatIsoDateBr(period.checkOut)}` : formatIsoDateBr(period.checkIn);
+        }
+      }
+      const text = await botTexts.renderBotText({ tenantId: session.companyId, key: 'package_dates_unavailable', variables: { reason, suggestion: suggestion || '—' } });
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: true, [botTextVariable('package_dates_unavailable')]: text } };
     },
     [FLOW_ACTION.DESCRIBE_MENU_CATEGORY]: async ({ node, session, context }) => {
       const category = readText(context, CONTEXT_KEY.MENU_CATEGORY);

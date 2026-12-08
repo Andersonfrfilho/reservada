@@ -59,6 +59,32 @@ describe('package rules in the bot (spec 006)', () => {
     expect(card).toContain('• Casal com pet: R$ 2.250,00');
   });
 
+  test('dates no package takes get the reason and the next free dates, not a group-size refusal', async () => {
+    // Only the weekend chalet stays on offer, so a Thursday arrival fits nothing.
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const [tenant] = await database.select({ id: tenants.id }).from(tenants);
+    const tenantId = tenant?.id ?? '';
+    const others = (await service.list({ tenantId, onlyActive: true, category: 'lodging' })).filter((item) => item.id !== weekendChaletId);
+    await Promise.all(others.map((item) => service.update({ tenantId, packageId: item.id, changes: { isPaused: true } })));
+    let reply: SentMessage[];
+    try {
+      const chat = openChat();
+      await chat.text('oi');
+      await chat.tap('lodging_packages', 'list');
+      await chat.text('10/12');
+      await chat.text('12/12');
+      await chat.tap('2', 'list');
+      reply = await chat.tap('0', 'list');
+    } finally {
+      await Promise.all(others.map((item) => service.update({ tenantId, packageId: item.id, changes: { isPaused: false } })));
+    }
+    const text = bodiesOf(reply);
+    expect(text).not.toContain('comporte esse número de pessoas');
+    expect(text).toContain('Nessas datas não conseguimos receber você');
+    expect(text).toContain('A próxima opção livre é');
+    expect(optionIdsOf(lastOf(reply))).toContain('dates');
+  });
+
   test('reserving asks the profile, snaps the departure to Sunday and records the profile with its estimate', async () => {
     const chat = openChat();
     await chat.text('oi');

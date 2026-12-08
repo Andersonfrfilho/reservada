@@ -92,6 +92,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   package_search_intro: '为了只显示适合您人数的套餐，我需要两项信息：日期和人数 😊 之后团队会确认是否有空位。',
   package_smaller_party_note: '可容纳 {{minimumGuests}} 至 {{capacity}} 人；价格为套餐价格。',
   package_none_fit: '我们没有适合这个人数的套餐 😕 要联系团队看看有什么办法吗？',
+  package_dates_unavailable: '这些日期我们无法接待 😕 {{reason}}\n\n下一个空闲日期是 *{{suggestion}}*。要选择其他日期吗？',
   package_none_fit_alternative: '这些日期最大的空闲套餐是{{packageName}}，最多{{capacity}}人。{{guests}}人的话，团队可以看看能否组合多个套餐 💛',
   menu_site_link: '这是我们的展示页，有照片、价格和全部详情 🌿 点击下方按钮 👇',
   catalog_link: '想看看照片和全部详情吗？点击下方按钮 👇',

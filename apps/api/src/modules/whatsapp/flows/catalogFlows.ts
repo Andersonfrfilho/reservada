@@ -27,7 +27,14 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       ...buildDateQuestions({ texts, isLodging }),
       ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, hasCribQuestion: true, next: 'check_fit' }),
       check_fit: actionNode({ id: 'check_fit', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_fit' }),
-      has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'no_fit_alt' }),
+      has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'no_dates' }),
+      // The dates, not the group, may be what no package takes (weekend-only rule): say so and offer the next free dates.
+      no_dates: actionNode({ id: 'no_dates', kind: FLOW_ACTION.DESCRIBE_NO_DATES, params: { category }, next: 'has_no_dates' }),
+      has_no_dates: checkNode({ id: 'has_no_dates', whenPassed: 'dates_choice', whenFailed: 'no_fit_alt' }),
+      dates_choice: choiceNode({
+        id: 'dates_choice', question: texts.package_dates_unavailable, options: [['dates', '📅 Outras datas'], NAV_OPTION.MENU],
+        byAnswer: { dates: isLodging ? 'checkin' : 'event_date', menu: flowTarget(FLOW_KEY.MENU_ENTRY) }, fallback: texts.fallback,
+      }),
       // A group bigger than the largest free package: name that package before offering the team.
       no_fit_alt: actionNode({ id: 'no_fit_alt', kind: FLOW_ACTION.DESCRIBE_NO_FIT, params: { category }, next: 'has_alt' }),
       has_alt: checkNode({ id: 'has_alt', whenPassed: 'alt_message', whenFailed: 'none_fit' }),

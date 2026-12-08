@@ -28,6 +28,7 @@ export const FLOW_ACTION = {
   NORMALIZE_ORDER_TIME: 'normalize_order_time',
   DESCRIBE_PACKAGE: 'describe_package',
   DESCRIBE_NO_FIT: 'describe_no_fit',
+  DESCRIBE_NO_DATES: 'describe_no_dates',
   SEND_PACKAGE_PHOTO: 'send_package_photo',
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',

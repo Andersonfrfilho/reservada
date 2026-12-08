@@ -118,7 +118,7 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
           <p className="stay-hint" id={`reschedule-${item.code}`}><Icon name="clock" />{describeBlockedReason(rescheduleState)}</p>
         )}
         {(item.securityDepositCents ?? 0) > 0 && PAYABLE_STATUSES.includes(item.status) && <StaySecurityDeposit stay={item} onAccepted={onChanged} />}
-        {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
+        {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} onPaid={onChanged} />}
         {isPayable && <StayPayNow stay={item} onStarted={onChanged} />}
         {(item.status === 'awaiting_payment' || item.status === 'pending') && item.paymentOutcome !== 'received' && item.paymentOutcome !== 'issue' && <StayCancel stay={item} onCancelled={onChanged} />}
         {item.status === 'confirmed' && item.paymentOutcome === 'received' && (item.kind === 'lodging' || item.kind === 'event') && <StayCancelPaid stay={item} onChanged={onChanged} />}

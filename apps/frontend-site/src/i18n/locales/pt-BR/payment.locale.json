@@ -159,5 +159,12 @@
     "busy": "Trocando…",
     "failed": "Não foi possível trocar agora. Tente de novo."
   },
-  "pixDiscountApplied": "Desconto do Pix já aplicado: você economizou {saving}."
+  "pixDiscountApplied": "Desconto do Pix já aplicado: você economizou {saving}.",
+  "summary": {
+    "amountLabel": "Valor a pagar",
+    "deadline": "Prazo para pagar: {deadline}",
+    "installmentsUpTo": "No cartão, em até {count}x de {amount} sem juros",
+    "pixOffer": "Cupom Pix: pagando por Pix, fica {amount} ({percent}% de desconto, só vale no Pix)",
+    "switchTitle": "Outra forma de pagar"
+  }
 }

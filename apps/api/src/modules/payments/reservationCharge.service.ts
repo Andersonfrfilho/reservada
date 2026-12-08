@@ -344,7 +344,7 @@ export class ReservationChargeService {
       }
     }
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(row.tenantId)).bookingRules);
-    return toGuestView(snapshot, embedded, (totalCents) => installmentOptionsOf({ totalCents, ...rules }), row.depositCents ?? null);
+    return toGuestView(snapshot, embedded, (totalCents) => installmentOptionsOf({ totalCents, ...rules }), row.depositCents ?? null, rules.pixDiscountPercent);
   }
 
   // The boleto the hold could not issue (it needs the CPF, never stored, and the retry job has none): the guest types it in "Minha conta" and the charge is made now,

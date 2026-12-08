@@ -2,6 +2,7 @@
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
 import { CHARGE_STATUS } from '@adatechnology/payment-contracts';
 import type { InstallmentOption } from '@/shared/booking/cardInstallments';
+import { pixDiscountCents } from '@/shared/booking/pixDiscount';
 import type { StoredCharge } from '@adatechnology/payment-module';
 
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
@@ -41,11 +42,11 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
 export type InstallmentsOf = (totalCents: number) => readonly InstallmentOption[];
 const NO_INSTALLMENTS: InstallmentsOf = () => [];
 
-export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map(), installmentsOf: InstallmentsOf = NO_INSTALLMENTS, listAmountCents: number | null = null): GuestPaymentView {
+export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map(), installmentsOf: InstallmentsOf = NO_INSTALLMENTS, listAmountCents: number | null = null, pixDiscountPercent = 0): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
   const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf, pixDiscountOfCharge(charge, listAmountCents))), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf, 0) : null };
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf, pixDiscountOfCharge(charge, listAmountCents), pixDiscountPercent)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf, 0, 0) : null };
 }
 
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
@@ -64,7 +65,7 @@ export function pixDiscountOfCharge(charge: StoredCharge, listAmountCents: numbe
   return isStayPix && listAmountCents !== null ? Math.max(0, listAmountCents - charge.amountCents) : 0;
 }
 
-function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>, installmentsOf: InstallmentsOf, pixDiscountCents: number): GuestChargeView {
+function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>, installmentsOf: InstallmentsOf, pixDiscountCents: number, pixDiscountPercent: number): GuestChargeView {
   const isPaid = charge.status === CHARGE_STATUS.APPROVED;
   return {
     purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
@@ -74,8 +75,15 @@ function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, emb
     paymentUrl: isPaid || charge.kind !== 'payment_link' ? null : charge.paymentUrl,
     boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: charge.boleto.barCode } : null,
     embedded: isPaid ? null : embedded.get(charge.id) ?? null,
-    provider: charge.provider, pixDiscountCents,
+    provider: charge.provider, pixDiscountCents, pixOffer: pixOfferOf(charge, pixDiscountPercent),
     // A card paid on our site through Asaas can be split: the options (1x up to the company's maximum); a single option means only in one payment.
     installmentOptions: !isPaid && charge.kind === 'payment_link' && charge.provider === 'asaas' ? installmentsOf(charge.amountCents) : null,
   };
+}
+
+// The Pix discount works like a coupon that only a Pix payment can use: a card charge of the stay shows what the same stay would cost paid by Pix. Never applied to the card itself.
+export function pixOfferOf(charge: StoredCharge, percent: number): GuestChargeView['pixOffer'] {
+  const isStayCard = (charge.kind === 'payment_link' || charge.kind === 'embedded') && charge.status === CHARGE_STATUS.PENDING && (charge.purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT || charge.purpose === RESERVATION_CHARGE_PURPOSE.FULL);
+  const discountCents = isStayCard ? pixDiscountCents({ amountCents: charge.amountCents, percent }) : 0;
+  return discountCents > 0 ? { amountCents: charge.amountCents - discountCents, discountCents, percent } : null;
 }

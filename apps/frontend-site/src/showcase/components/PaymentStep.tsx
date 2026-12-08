@@ -69,15 +69,30 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
   // Stripe's Pix brings only the copy-and-paste code: the QR is drawn here from it.
   const pixQr = useMemo(() => (charge.pix === null ? null : charge.pix.qrCodeBase64 ?? pixQrBase64Of(charge.pix.copyPaste)), [charge.pix]);
   const messages = copy?.pendingText ? { ...PAYER_MESSAGES, payerPendingText: t(copy.pendingText) } : PAYER_MESSAGES;
+  const isCard = isCardHere || embedded !== null;
+  const deadline = isCard ? formatHoldDeadline({ expiresAt: charge.dueAt, timeZone }) : undefined;
+  const splits = (charge.installmentOptions ?? []).filter((option) => option.count > 1).at(-1);
   return (
     <div className="guest-payment">
-      <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
-        <PayerPaymentCard
-          amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null && embedded === null ? charge.dueAt : null}
-          pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
-          paymentUrl={isCardHere || embedded !== null ? null : charge.paymentUrl} boleto={null}
-        />
-      </PaymentsProvider>
+      {isCard ? (
+        // A card has no Pix code of its own to sit next to: the amount, the way to split it, the Pix coupon and the deadline come first, the card form right under them.
+        <header className="payment-summary">
+          <p className="payment-summary-description">{t(copy?.description ?? 'payment.description')}</p>
+          <p className="payment-summary-label">{t('payment.summary.amountLabel')}</p>
+          <p className="payment-summary-amount">{formatCurrencyCents(charge.amountCents)}</p>
+          {splits === undefined ? null : <p className="payment-summary-line">{t('payment.summary.installmentsUpTo', { count: splits.count, amount: formatCurrencyCents(splits.installmentCents) })}</p>}
+          {charge.pixOffer == null ? null : <p className="payment-summary-pix">{t('payment.summary.pixOffer', { amount: formatCurrencyCents(charge.pixOffer.amountCents), percent: charge.pixOffer.percent })}</p>}
+          {deadline === undefined ? null : <p className="payment-summary-deadline">{t('payment.summary.deadline', { deadline })}</p>}
+        </header>
+      ) : (
+        <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
+          <PayerPaymentCard
+            amountCents={charge.amountCents} currency={charge.currency} description={t(copy?.description ?? 'payment.description')} status="pending" expiresAt={charge.boleto === null && embedded === null ? charge.dueAt : null}
+            pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: pixQr, ticketUrl: null }}
+            paymentUrl={charge.paymentUrl} boleto={null}
+          />
+        </PaymentsProvider>
+      )}
       {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} installmentOptions={charge.installmentOptions ?? []} onPaid={onPaid} /> : null}
       {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} onPaid={onPaid} />}
       {(charge.pixDiscountCents ?? 0) > 0 ? <p className="pix-discount-note" role="status">{t('payment.pixDiscountApplied', { saving: formatCurrencyCents(charge.pixDiscountCents ?? 0) })}</p> : null}

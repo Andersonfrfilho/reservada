@@ -37,3 +37,20 @@
 .guest-payment .apy-payer { width: 100%; max-width: none; box-sizing: border-box; }
 .guest-payment .apy-payer-wrap, .guest-payment .apy-root { align-items: stretch; width: 100%; }
 .guest-payment .apy-qr--payer { margin-inline: auto; }
+
+/* One screen, one order: what to pay (amount, split, Pix coupon, deadline), then how (the card form), then the other ways, small. */
+.showcase .payment-summary { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); text-align: left; }
+.showcase .payment-summary p { margin: 0; }
+.showcase .payment-summary-description { font-weight: 700; }
+.showcase .payment-summary-label { margin-top: 6px; font-size: 0.85rem; color: var(--ink-soft); }
+.showcase .payment-summary-amount { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--teal-dark); }
+.showcase .payment-summary-line { font-size: 0.92rem; }
+.showcase .payment-summary-pix { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--teal-tint, #e6f2ef); color: var(--teal-dark); font-size: 0.9rem; font-weight: 600; }
+.showcase .payment-summary-deadline { margin-top: 6px; font-size: 0.88rem; color: var(--ink-soft); }
+.showcase .payment-summary + .card-pay { margin-top: 10px; }
+
+/* "Trocar para Pix" and the other ways: a quiet row, small buttons, never bigger than the pay button. */
+.showcase .payment-switch.is-compact { display: grid; gap: 6px; margin-top: 10px; }
+.showcase .payment-switch.is-compact .portal-note { margin: 0; font-size: 0.85rem; }
+.showcase .payment-switch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.showcase .payment-switch-actions .btn-compact { width: auto; min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }

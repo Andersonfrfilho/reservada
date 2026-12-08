@@ -115,3 +115,6 @@
 
 .stripe-pay-or { margin: 4px 0; font-size: 0.9rem; opacity: 0.75; }
 .checkout-actions .pay-later { width: 100%; justify-content: center; }
+
+/* The installments select looks like the other fields and is as tall as a finger. */
+.showcase .card-pay-form select { width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream, #fff); font: inherit; font-size: 1rem; color: var(--ink); box-sizing: border-box; }

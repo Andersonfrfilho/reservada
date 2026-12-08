@@ -52,7 +52,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
       {isBoletoAsked && watch === 'waiting' && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
       {shownPayment !== undefined && watch === 'waiting' && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
-      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && <PaymentMethodSwitch code={code} method={shownMethod} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
+      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && <PaymentMethodSwitch code={code} method={shownMethod} canRegenerate={paymentStepOf(shownPayment, shownMethod).kind === 'hidden'} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>

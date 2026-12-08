@@ -55,7 +55,7 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
           {payment !== undefined && !isNothingToShow && !isBoletoWaiting && (
             <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={method} payment={payment} method={method} payer={{ mode: 'guest', code: stay.code }} /></Suspense></PaymentStepBoundary>
           )}
-          {payment !== undefined && <PaymentMethodSwitch code={stay.code} method={method} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
+          {payment !== undefined && <PaymentMethodSwitch code={stay.code} method={method} canRegenerate={isPaymentMissing} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
           <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>
             <Icon name="clock" /><span>{t('showcase.stays.payment.refresh')}</span>
           </button>

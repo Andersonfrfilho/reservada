@@ -163,7 +163,7 @@
   "summary": {
     "amountLabel": "应付金额",
     "deadline": "付款截止：{deadline}",
-    "installmentsUpTo": "信用卡最多 {count} 期，每期 {amount}，免息",
+    "installmentsUpTo": "最多 {count} 期，每期 {amount}，免息",
     "pixOffer": "Pix 优惠券：使用 Pix 支付仅需 {amount}（优惠 {percent}%，仅限 Pix）",
     "switchTitle": "其他付款方式"
   }

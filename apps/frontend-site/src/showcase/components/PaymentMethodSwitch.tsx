@@ -12,12 +12,14 @@ type PaymentMethodSwitchProps = {
   readonly code: string;
   // The way to pay now: changes after a swap, and the options are read again.
   readonly method: PayMethod | undefined;
+  // The way already chosen is offered again only when it has no charge to pay (it failed or was never made); with its form, QR code or boleto on screen it is not.
+  readonly canRegenerate?: boolean;
   readonly onChanged: (params: { readonly method: PayMethod; readonly payment: GuestPayment }) => void;
 };
 
 // While nothing was paid, a signed-in guest can pick another way (the server takes the old charge off the provider and makes the new one). Nothing shows when
 // no other way fits these dates, the changes ran out or the reservation is not waiting for payment any more.
-export function PaymentMethodSwitch({ code, method, onChanged }: PaymentMethodSwitchProps): ReactNode {
+export function PaymentMethodSwitch({ code, method, canRegenerate = false, onChanged }: PaymentMethodSwitchProps): ReactNode {
   const [allowed, setAllowed] = useState<readonly PayMethod[]>([]);
   const [busy, setBusy] = useState<PayMethod | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -41,12 +43,13 @@ export function PaymentMethodSwitch({ code, method, onChanged }: PaymentMethodSw
     }
   }
 
-  if (allowed.length === 0) return null;
+  const offered = allowed.filter((option) => option !== method || canRegenerate);
+  if (offered.length === 0) return null;
   return (
     <div className="payment-switch">
       <p className="portal-note"><Icon name="receipt" /><span><strong>{t('payment.switch.title')}</strong> {t('payment.switch.hint')}</span></p>
       <div className="checkout-actions">
-        {allowed.map((option) => (
+        {offered.map((option) => (
           <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
             <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t('payment.switch.busy') : t(option === method ? 'payment.switch.regenerate' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
           </button>

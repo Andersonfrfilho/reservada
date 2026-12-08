@@ -45,6 +45,17 @@ export function startFakeAsaas() {
       if (refundsOf !== undefined) return payments.has(refundsOf) ? Response.json({ data: refunds.get(refundsOf) ?? [] }) : new Response(null, { status: 404, headers: JSON_HEADERS });
       const refundOf = request.method === 'POST' ? /^\/payments\/([^/]+)\/refund$/.exec(url.pathname)?.[1] : undefined;
       if (refundOf !== undefined) return answerRefund({ paymentId: refundOf, body: body ?? {} });
+      // An installment purchase is refunded as a whole (the real API refuses a refund on one installment of a card purchase); the refund shows on the first installment's list.
+      const installmentRefundOf = request.method === 'POST' ? /^\/installments\/([^/]+)\/refund$/.exec(url.pathname)?.[1] : undefined;
+      if (installmentRefundOf !== undefined) {
+        const first = [...payments.values()].find((payment) => payment.installment === installmentRefundOf);
+        const purchase = installments.get(installmentRefundOf);
+        if (!first || !purchase) return new Response(null, { status: 404, headers: JSON_HEADERS });
+        const list = refunds.get(first.id) ?? [];
+        list.push({ id: `ref_fake_ins_${list.length + 1}`, value: typeof body?.['value'] === 'number' ? body['value'] : purchase.value, description: String(body?.['description'] ?? ''), status: 'DONE' });
+        refunds.set(first.id, list);
+        return Response.json(purchase);
+      }
       if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
       if (request.method === 'DELETE') return answerDelete(url.pathname);
       if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: rejectDescription }] }, { status: 400 });

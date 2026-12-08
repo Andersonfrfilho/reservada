@@ -7,6 +7,8 @@ import { database } from '@/infra/database/connection';
 import { reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { createAsaasPaymentProvider } from '@adatechnology/asaas-payment-provider';
+import { withInstallmentRefunds } from '@/modules/payments/asaasInstallmentRefund';
 import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentStatusToken } from '@/modules/payments/paymentStatusToken';
 import type { GuestPaymentView } from '@/modules/payments/reservationCharge.types';
@@ -154,5 +156,37 @@ describe('the account is believed only for the whole purchase', () => {
     // A payment of R$ 666,67 alone, without an installment to vouch for it, is below the charge.
     fakeAsaas.markPaid(paymentId, 'CONFIRMED', 666.67);
     expect((await verifier.verify(charge, { paymentId })).isConfirmed).toBe(true);
+  });
+});
+
+describe('refunding a card purchase split in installments', () => {
+  const providerOf = async () => {
+    const config = await context.application.services.paymentConnection.loadProviderConfig(tenantId);
+    expect(config).toBeDefined();
+    return withInstallmentRefunds(createAsaasPaymentProvider(config!), config!);
+  };
+
+  test('a 3x purchase is refunded as a whole at the installment, once per key', async () => {
+    const hold = await holdWithCard();
+    expect((await payCard(hold, { installments: 3 }, 'card-refund-3x')).status).toBe(200);
+    const paymentId = `pay_fake_${fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').length}`;
+    const provider = await providerOf();
+    const first = await provider.refundCharge!({ paymentId, idempotencyKey: 'refund-test-3x-1' });
+    expect(first.status).toBe('approved');
+    const posts = () => fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path.endsWith('/refund'));
+    expect(posts().at(-1)?.path).toMatch(/^\/installments\/ins_fake_\d+\/refund$/);
+    const count = posts().length;
+    // The same key again (a retry after a lost answer) finds the refund and sends nothing.
+    const again = await provider.refundCharge!({ paymentId, idempotencyKey: 'refund-test-3x-1' });
+    expect(again.id).toBe(first.id);
+    expect(posts()).toHaveLength(count);
+  });
+
+  test('a card in one payment keeps the SDK refund path', async () => {
+    const hold = await holdWithCard();
+    expect((await payCard(hold, {}, 'card-refund-1x')).status).toBe(200);
+    const paymentId = `pay_fake_${fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').length}`;
+    await (await providerOf()).refundCharge!({ paymentId, idempotencyKey: 'refund-test-1x-1' });
+    expect(fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path.endsWith('/refund')).at(-1)?.path).toBe(`/payments/${paymentId}/refund`);
   });
 });

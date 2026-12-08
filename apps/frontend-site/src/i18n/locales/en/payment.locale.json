@@ -109,6 +109,10 @@
     "secure": "Your card details go straight to Stripe, which processes the payment; we never see the number."
   },
   "switch": {
+    "chooseTitle": "How would you like to pay?",
+    "chooseHint": "Pick a way and we create the payment now.",
+    "choose": "Pay with {method}",
+    "creating": "Creating…",
     "title": "Prefer to pay another way?",
     "hint": "As long as nothing has been paid, you can switch. The previous payment, still unpaid, stops being valid.",
     "pix": "Pix",

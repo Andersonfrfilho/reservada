@@ -47,11 +47,11 @@ export function PaymentMethodSwitch({ code, method, canRegenerate = false, onCha
   if (offered.length === 0) return null;
   return (
     <div className="payment-switch">
-      <p className="portal-note"><Icon name="receipt" /><span><strong>{t('payment.switch.title')}</strong> {t('payment.switch.hint')}</span></p>
+      <p className="portal-note"><Icon name="receipt" /><span><strong>{t(canRegenerate ? 'payment.switch.chooseTitle' : 'payment.switch.title')}</strong> {t(canRegenerate ? 'payment.switch.chooseHint' : 'payment.switch.hint')}</span></p>
       <div className="checkout-actions">
         {offered.map((option) => (
           <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
-            <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t('payment.switch.busy') : t(option === method ? 'payment.switch.regenerate' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
+            <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t(canRegenerate ? 'payment.switch.creating' : 'payment.switch.busy') : t(canRegenerate ? 'payment.switch.choose' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
           </button>
         ))}
       </div>

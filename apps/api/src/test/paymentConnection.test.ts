@@ -37,6 +37,7 @@ const fakeAsaas = Bun.serve({
     if (fakeAsaasMode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
     if (fakeAsaasMode === 'refuses') return Response.json({ errors: [{ code: 'invalid_access_token', description: 'A chave de API informada não pertence a esta conta' }] }, { status: 401 });
     if (fakeAsaasMode === 'intermediary') return Response.json({ errors: [{ code: 'route_not_found', description: 'rota inexistente' }] }, { status: 404 });
+    if (url.pathname === '/finance/balance') return Response.json({ balance: 0 });
     return new Response(null, { status: 404, headers: { 'content-type': 'application/json;charset=utf-8' } });
   },
 });

@@ -43,7 +43,7 @@ import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from 
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
-import { fitsRequest, periodOf, startDaysText, stayPeriodOf } from './packageFit';
+import { fitsRequest, isPackageFree, periodOf, startDaysText, stayPeriodOf } from './packageFit';
 import { contactPhoneOf } from './contactPhoneActions';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow, type SummaryDiscount } from './summaryBuilders';
 
@@ -167,13 +167,18 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // A date refused by the company calendar (season days, day off, blocked date, minimum): the reason, then the season notice.
 export async function describeDateRefusal(params: {
-  readonly services: Pick<BotFlowServices, 'botTexts' | 'database'>; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined;
+  readonly services: Pick<BotFlowServices, 'botTexts' | 'database'> & Partial<Pick<BotFlowServices, 'reservationsService'>>; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined;
 }): Promise<string | undefined> {
   const { services, tenantId, item, checkIn } = params;
   const calendar = await loadStayCalendar({ executor: services.database, tenantId });
   const resolution = resolveStayRules({ target: stayTargetOf(item), date: checkIn, calendar });
   const period = stayPeriodOf({ item, checkIn, checkOut: params.checkOut, calendar });
-  if (period.violation === undefined) return undefined;
+  if (period.violation === undefined) {
+    // Allowed by the calendar, but the package may already be held on those days.
+    if (services.reservationsService === undefined) return undefined;
+    const free = await isPackageFree({ reservationsService: services.reservationsService, tenantId, item, checkIn, checkOut: params.checkOut, calendar });
+    return free ? undefined : services.botTexts.renderBotText({ tenantId, key: 'stay_date_unavailable', variables: { stayRefusal: 'Essas datas já estão reservadas neste pacote.' } });
+  }
   const isPlainStartDay = resolution.season === null && resolution.special === null && !isStartAllowed(resolution.rules, checkIn) && resolution.refusal === period.violation;
   const refusal = isPlainStartDay
     ? await services.botTexts.renderBotText({ tenantId, key: 'package_start_day', variables: { allowedDays: startDaysText({ item, calendar, checkIn }) } })
@@ -186,7 +191,7 @@ export async function describeDateRefusal(params: {
 
 // With a package already picked: a start day it does not take (spec 006, or the company calendar), a departure that breaks the
 // calendar and a group over what it holds are refused, with the reason or the capacity in the retry text.
-export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts' | 'database'>): FlowAnswerValidator {
+export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts' | 'database' | 'reservationsService'>): FlowAnswerValidator {
   return async ({ companyId, node, value, context }) => {
     const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
     if (!packageId || packageId === UNKNOWN_PACKAGE_ID) return undefined;

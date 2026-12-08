@@ -231,7 +231,7 @@ describe('a company with a tested connection and paid reservations', () => {
     expect(retried.lastError).toBeTruthy();
     expect(retried.nextRunAt.getTime()).toBeGreaterThan(Date.now());
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
-    expect(staff).toMatchObject({ state: 'charge_pending', charges: [], creation: { attempts: 1, maxAttempts: 5 } });
+    expect(staff).toMatchObject({ state: 'charge_pending', charges: [], creation: { attempts: 1, maxAttempts: 5 }, stripe: { references: [] } });
 
     fakeStripe.setMode('ok');
     fakeStripe.clear();

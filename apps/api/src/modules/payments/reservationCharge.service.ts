@@ -21,7 +21,8 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { chargeFailureReasonOf } from './chargeFailureReason';
-import { PAYMENT_PROVIDER, type PaymentProviderName } from './paymentConnection.constant';
+import { PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, type PaymentProviderName } from './paymentConnection.constant';
+import { buildStripeReference } from './stripeReference';
 import type { StripeConnectionService } from './stripeConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
@@ -360,14 +361,26 @@ export class ReservationChargeService {
   }
 
   async staffView(params: { readonly tenantId: string; readonly reservationId: string }): Promise<StaffPaymentView> {
-    const snapshot = await this.snapshotOf(await this.findRow(params));
+    const row = await this.findRow(params);
+    const snapshot = await this.snapshotOf(row);
     const job = snapshot.creationJob;
     return {
       state: snapshot.state, charges: snapshot.charges.map(toChargeDto),
       creation: job && OPEN_JOB_STATUSES.has(job.status) ? { attempts: job.attempts, maxAttempts: job.maxAttempts, nextAttemptAt: job.nextRunAt.toISOString() } : null,
       // A stable code mapped from the failed job, never the provider's text (it can echo the guest's data).
       failureReason: snapshot.state === RESERVATION_PAYMENT_STATE.CHARGE_FAILED ? chargeFailureReasonOf(job?.lastError) : null,
+      stripe: await this.stripeReferencesOf(row),
     };
+  }
+
+  // Every charge of the reservation (superseded ones too: the team looks them up in Stripe) with its Stripe id and the dashboard link of the connection's mode.
+  private async stripeReferencesOf(row: ReservationRow): Promise<StaffPaymentView['stripe']> {
+    const [allCharges, summary] = await Promise.all([
+      this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) }),
+      this.dependencies.stripe.getSummary(row.tenantId).catch(() => undefined),
+    ]);
+    const environment = summary?.isConfigured ? (summary.environment === PAYMENT_ENVIRONMENT.PRODUCTION ? 'live' : 'test') : null;
+    return { environment, references: allCharges.map((charge) => buildStripeReference({ charge, environment })) };
   }
 
   private async findRow(params: { readonly tenantId: string; readonly reservationId: string }): Promise<ReservationRow> {

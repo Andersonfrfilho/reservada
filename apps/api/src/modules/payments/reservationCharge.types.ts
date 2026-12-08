@@ -31,7 +31,11 @@ export type StaffPaymentView = {
   readonly creation: { readonly attempts: number; readonly maxAttempts: number; readonly nextAttemptAt: string | null } | null;
   // Why the creation job failed, as a stable code (e.g. PAYMENT_CONFIG_INVALID); null unless the state is `charge_failed`.
   readonly failureReason: string | null;
+  // Where each Stripe object lives: ids and the dashboard link (team only; `environment` null when the company has no Stripe connection).
+  readonly stripe: { readonly environment: 'test' | 'live' | null; readonly references: readonly StripeChargeReference[] };
 };
+
+export type StripeChargeReference = { readonly chargeId: string; readonly purpose: string; readonly status: string; readonly paymentId: string | null; readonly dashboardUrl: string | null };
 
 export type EnsureChargeParams = {
   readonly tenantId: string;

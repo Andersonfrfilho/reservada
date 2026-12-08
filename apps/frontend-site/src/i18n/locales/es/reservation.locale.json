@@ -36,7 +36,7 @@
       },
       "pixDiscountBadge": "{percent}% de descuento",
       "pixDiscountNote": "Pagando con Pix pagas {amount} ({percent}% de descuento, ahorras {saving}).",
-      "pixDiscountLine": "Descuento - pago con Pix ({percent}%)",
+      "pixDiscountLine": "Cupón Pix ({percent}%) · válido solo pagando con Pix",
       "payablePix": "Total a pagar con Pix",
       "payableCard": "Total a pagar con tarjeta"
     },

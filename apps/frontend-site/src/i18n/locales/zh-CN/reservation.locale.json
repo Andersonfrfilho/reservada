@@ -36,7 +36,7 @@
       },
       "pixDiscountBadge": "优惠{percent}%",
       "pixDiscountNote": "使用 Pix 支付仅需 {amount}（优惠{percent}%，节省 {saving}）。",
-      "pixDiscountLine": "优惠 - Pix 支付（{percent}%）",
+      "pixDiscountLine": "Pix 优惠券（{percent}%）· 仅限 Pix 支付",
       "payablePix": "Pix 应付总额",
       "payableCard": "信用卡应付总额"
     },

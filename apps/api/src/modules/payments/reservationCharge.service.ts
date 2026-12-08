@@ -396,6 +396,7 @@ export class ReservationChargeService {
       creation: job && OPEN_JOB_STATUSES.has(job.status) ? { attempts: job.attempts, maxAttempts: job.maxAttempts, nextAttemptAt: job.nextRunAt.toISOString() } : null,
       // A stable code mapped from the failed job, never the provider's text (it can echo the guest's data).
       failureReason: snapshot.state === RESERVATION_PAYMENT_STATE.CHARGE_FAILED ? chargeFailureReasonOf(job?.lastError) : null,
+      installments: row.paymentInstallments ?? null,
       stripe: await this.stripeReferencesOf(row),
     };
   }

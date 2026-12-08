@@ -7,6 +7,7 @@ import { database } from '@/infra/database/connection';
 import { reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentStatusToken } from '@/modules/payments/paymentStatusToken';
 import type { GuestPaymentView } from '@/modules/payments/reservationCharge.types';
 
@@ -134,5 +135,24 @@ describe('card through Asaas, with installments', () => {
     expect(text).not.toContain(CARD.number);
     expect(text).not.toContain(CARD.cvv);
     expect(text).toContain('"installments":2');
+  });
+});
+
+describe('the account is believed only for the whole purchase', () => {
+  test('one installment of a 3x card is worth the whole purchase, not just its own value', async () => {
+    const hold = await holdWithCard();
+    expect((await payCard(hold, { installments: 3 }, 'card-verify')).status).toBe(200);
+    const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').length;
+    const paymentId = `pay_fake_${created}`;
+    const [row] = await database.execute<{ id: string; tenant_key: string; reference: string; amount_cents: number; provider_charge_id: string | null }>(
+      sql`SELECT id, tenant_key, reference, amount_cents, provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${hold.id}`}`);
+    expect(row).toBeDefined();
+    const charge = { id: row?.id, tenantKey: row?.tenant_key, reference: row?.reference, amountCents: row?.amount_cents, providerChargeId: row?.provider_charge_id } as never;
+    const verifier = new AsaasPaymentVerifier({ database, connection: context.application.services.paymentConnection });
+    // The fake made the payment with its own installment (R$ 666,67) and the whole purchase at /installments: the verifier must read the purchase.
+    expect((await verifier.verify(charge, { paymentId })).isConfirmed).toBe(true);
+    // A payment of R$ 666,67 alone, without an installment to vouch for it, is below the charge.
+    fakeAsaas.markPaid(paymentId, 'CONFIRMED', 666.67);
+    expect((await verifier.verify(charge, { paymentId })).isConfirmed).toBe(true);
   });
 });

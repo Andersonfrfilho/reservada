@@ -13,6 +13,8 @@ export type PaymentTermsRow = {
   readonly depositCents: number | null;
   readonly balanceCents: number | null;
   readonly balanceDueOn: string | null;
+  // Card installments the guest chose (Asaas); only written to the payment-received e-mail when more than one.
+  readonly paymentInstallments?: number | null;
 };
 
 // "2026-12-07" and "14:30" of an instant, in the company's time (the deadline the guest reads is local).
@@ -39,7 +41,8 @@ export function describeHoldPayment(params: { readonly row: PaymentTermsRow; rea
 // After a payment cleared: the amount paid now and what is left (nothing when the payment was the whole stay or the balance itself).
 export function describeReceivedPayment(params: { readonly row: PaymentTermsRow; readonly paidCents: number; readonly isBalance: boolean; readonly locale: SiteLocale }): Record<string, string> {
   const { row, locale } = params;
-  return { paidAmount: formatMoney(params.paidCents), ...(params.isBalance ? {} : balanceOf(row, locale)) };
+  const installments = !params.isBalance && (row.paymentInstallments ?? 0) > 1 ? { paidInstallments: String(row.paymentInstallments) } : {};
+  return { paidAmount: formatMoney(params.paidCents), ...installments, ...(params.isBalance ? {} : balanceOf(row, locale)) };
 }
 
 const STAFF_METHOD_LABEL: Readonly<Record<string, string>> = { pix: 'Pix', card: 'Cartão de crédito', boleto: 'Boleto' };

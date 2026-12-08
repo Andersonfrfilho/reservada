@@ -79,7 +79,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
           <button type="button" className="btn btn-secondary" aria-busy={isRetrying} disabled={isRetrying} onClick={() => void handleRetry()}><Icon name="check" />{isRetrying ? 'Gerando…' : 'Gerar a cobrança de novo'}</button>
         </div>
       ) : null}
-      {payment.data?.stripe ? <StripeReferences stripe={payment.data.stripe} /> : null}
+      {payment.data?.stripe ? <StripeReferences stripe={payment.data.stripe} installments={payment.data.installments} /> : null}
       <SecurityDepositBlock reservationId={reservationId} reloadKey={reloadKey} onChanged={handleChanged} />
       {can('company:manage') ? <DisputeEvidenceButton reservationId={reservationId} /> : null}
       <div className="reservada-payments">

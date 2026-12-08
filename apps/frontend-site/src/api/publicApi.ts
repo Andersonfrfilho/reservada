@@ -25,6 +25,13 @@ export type PayMethod = 'pix' | 'card' | 'boleto';
 export type PaymentMethodOptions = { readonly current: PayMethod | null; readonly allowed: readonly PayMethod[]; readonly changesLeft: number };
 export type BoletoPayer = { readonly kind: 'person' } | { readonly kind: 'company'; readonly cnpjMasked: string; readonly legalName: string | null; readonly address: BoletoAddress | null };
 export type BillingProfile = { readonly hasCpf: boolean; readonly cpfMasked: string | null; readonly address: BoletoAddress | null; readonly consentedAt: string | null };
+// The card typed on our own form and paid through Asaas, with installments: sent once, straight to the server that hands it to the provider; never kept by the site.
+export type AsaasCardPaymentBody = {
+  readonly purpose?: string; readonly token?: string; readonly email?: string; readonly saveCard?: boolean; readonly installments?: number; readonly document: string; readonly postalCode: string; readonly addressNumber: string;
+  readonly card: { readonly holderName: string; readonly number: string; readonly expiryMonth: string; readonly expiryYear: string; readonly cvv: string };
+};
+export type AsaasSavedCardPaymentBody = { readonly savedCardId: string; readonly purpose?: string; readonly token?: string; readonly installments?: number };
+export type AsaasCardPaymentResult = { readonly outcome: 'approved' | 'analysis'; readonly installments: number; readonly savedCard?: SavedCard | null };
 export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
 
 const cardPaymentBase = (base: string, payer: CardPayer): string => (payer.mode === 'token'
@@ -42,7 +49,15 @@ export const publicApi = {
     basePath().then((base) => request<{ savedCard: SavedCard | null }>(`${cardPaymentBase(base, payer)}/card/remember`, { method: 'POST', body: cardPaymentBody(payer, purpose) })),
   paySavedCard: (payer: CardPayer, savedCardId: string, purpose?: string): Promise<CardPaymentResult> =>
     basePath().then((base) => request<CardPaymentResult>(`${cardPaymentBase(base, payer)}/saved-card`, { method: 'POST', body: { ...cardPaymentBody(payer, purpose), savedCardId } })),
-  fetchSavedCards: (): Promise<SavedCard[]> => basePath().then((base) => request<SavedCard[]>(`${base}/guests/me/cards`)),
+  fetchSavedCards: (provider?: 'stripe' | 'asaas'): Promise<SavedCard[]> => basePath().then((base) => request<SavedCard[]>(`${base}/guests/me/cards${provider === undefined ? '' : `?provider=${provider}`}`)),
+  payAsaasCardWithToken: (code: string, body: AsaasCardPaymentBody): Promise<AsaasCardPaymentResult> =>
+    basePath().then((base) => request<AsaasCardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/asaas-card`, { method: 'POST', body })),
+  payAsaasCardAsGuest: (code: string, body: AsaasCardPaymentBody): Promise<AsaasCardPaymentResult> =>
+    basePath().then((base) => request<AsaasCardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/asaas-card`, { method: 'POST', body })),
+  payAsaasSavedCardWithToken: (code: string, body: AsaasSavedCardPaymentBody): Promise<AsaasCardPaymentResult> =>
+    basePath().then((base) => request<AsaasCardPaymentResult>(`${base}/reservation-requests/${encodeURIComponent(code)}/payment/asaas-saved-card`, { method: 'POST', body })),
+  payAsaasSavedCardAsGuest: (code: string, body: AsaasSavedCardPaymentBody): Promise<AsaasCardPaymentResult> =>
+    basePath().then((base) => request<AsaasCardPaymentResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/asaas-saved-card`, { method: 'POST', body })),
   setDefaultSavedCard: (cardId: string): Promise<SavedCard> =>
     basePath().then((base) => request<SavedCard>(`${base}/guests/me/cards/${encodeURIComponent(cardId)}/default`, { method: 'PUT' })),
   removeSavedCard: (cardId: string): Promise<void> =>

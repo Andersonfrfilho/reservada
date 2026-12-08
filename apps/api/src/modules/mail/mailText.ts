@@ -14,6 +14,8 @@ export type MailTexts = {
     readonly onePerson: string; readonly manyPeople: string;
     readonly orderTitle: string; readonly order: string; readonly when: string; readonly dishes: string; readonly total: string;
     readonly paid: string; readonly dueNow: string; readonly balance: string; readonly paidInFull: string; readonly payUntil: string; readonly balanceDueOn: string;
+    // Under "amount paid" when the card was split: {count} installments, no interest.
+    readonly installments: string;
   };
   // The line under the account button: invites to create the account (or to enter it) and says what gets linked; {code} is the reservation or order code.
   readonly accountInvite: { readonly createReservation: string; readonly enterReservation: string; readonly linkReservation: string; readonly createOrder: string; readonly enterOrder: string; readonly setPassword: string };
@@ -38,7 +40,7 @@ const PORTUGUESE: MailTexts = {
     title: 'Resumo da reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento em', occasion: 'Ocasião', reservation: 'Reserva', guest: 'Hóspede', package: 'Pacote', before: 'Antes', now: 'Agora',
     dates: 'Datas', people: 'Pessoas', addons: 'Opcionais', phone: 'Telefone', email: 'E-mail', channel: 'Canal', estimate: 'Valor estimado', notes: 'Observação', onePerson: '1 pessoa', manyPeople: '{count} pessoas',
     orderTitle: 'Resumo do pedido', order: 'Pedido', when: 'Quando', dishes: 'Pratos', total: 'Total',
-    paid: 'Valor pago', dueNow: 'A pagar agora', balance: 'Saldo restante', paidInFull: 'Nada, a reserva está paga', payUntil: 'até {date}', balanceDueOn: 'vence em {date}',
+    paid: 'Valor pago', dueNow: 'A pagar agora', balance: 'Saldo restante', paidInFull: 'Nada, a reserva está paga', payUntil: 'até {date}', balanceDueOn: 'vence em {date}', installments: 'no cartão, em {count}x sem juros',
   },
   accountInvite: {
     createReservation: 'Crie sua conta com este e-mail e a reserva {code} fica ligada a ela, junto de tudo o que você reservar depois.',
@@ -72,7 +74,7 @@ const ENGLISH: MailTexts = {
     title: 'Reservation summary', staffTitle: 'Reservation', visit: 'Visit', eventOn: 'Event on', occasion: 'Occasion', reservation: 'Reservation', guest: 'Guest', package: 'Package', before: 'Before', now: 'Now',
     dates: 'Dates', people: 'Guests', addons: 'Extras', phone: 'Phone', email: 'E-mail', channel: 'Channel', estimate: 'Estimated price', notes: 'Notes', onePerson: '1 guest', manyPeople: '{count} guests',
     orderTitle: 'Order summary', order: 'Order', when: 'When', dishes: 'Dishes', total: 'Total',
-    paid: 'Amount paid', dueNow: 'To pay now', balance: 'Balance left', paidInFull: 'Nothing, the reservation is paid', payUntil: 'by {date}', balanceDueOn: 'due on {date}',
+    paid: 'Amount paid', dueNow: 'To pay now', balance: 'Balance left', paidInFull: 'Nothing, the reservation is paid', payUntil: 'by {date}', balanceDueOn: 'due on {date}', installments: 'on the card, in {count} interest-free installments',
   },
   accountInvite: {
     createReservation: 'Create your account with this e-mail and reservation {code} will be linked to it, along with everything you book later.',
@@ -108,7 +110,7 @@ const SPANISH: MailTexts = {
     title: 'Resumen de la reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento el', occasion: 'Ocasión', reservation: 'Reserva', guest: 'Huésped', package: 'Paquete', before: 'Antes', now: 'Ahora',
     dates: 'Fechas', people: 'Personas', addons: 'Extras', phone: 'Teléfono', email: 'Correo', channel: 'Canal', estimate: 'Valor estimado', notes: 'Observación', onePerson: '1 persona', manyPeople: '{count} personas',
     orderTitle: 'Resumen del pedido', order: 'Pedido', when: 'Cuándo', dishes: 'Platos', total: 'Total',
-    paid: 'Importe pagado', dueNow: 'A pagar ahora', balance: 'Saldo restante', paidInFull: 'Nada, la reserva está pagada', payUntil: 'hasta {date}', balanceDueOn: 'vence el {date}',
+    paid: 'Importe pagado', dueNow: 'A pagar ahora', balance: 'Saldo restante', paidInFull: 'Nada, la reserva está pagada', payUntil: 'hasta {date}', balanceDueOn: 'vence el {date}', installments: 'con tarjeta, en {count} cuotas sin interés',
   },
   accountInvite: {
     createReservation: 'Crea tu cuenta con este correo y la reserva {code} quedará vinculada a ella, junto con todo lo que reserves después.',
@@ -144,7 +146,7 @@ const CHINESE: MailTexts = {
     title: '预订摘要', staffTitle: '预订', visit: '参观', eventOn: '活动日期', occasion: '场合', reservation: '预订', guest: '住客', package: '套餐', before: '原日期', now: '现日期',
     dates: '日期', people: '人数', addons: '附加项目', phone: '电话', email: '电子邮件', channel: '渠道', estimate: '预估价格', notes: '备注', onePerson: '1 人', manyPeople: '{count} 人',
     orderTitle: '订餐摘要', order: '订餐', when: '时间', dishes: '菜品', total: '合计',
-    paid: '已付金额', dueNow: '现在应付', balance: '剩余尾款', paidInFull: '无，预订已付清', payUntil: '请于 {date} 前支付', balanceDueOn: '{date} 到期',
+    paid: '已付金额', dueNow: '现在应付', balance: '剩余尾款', paidInFull: '无，预订已付清', payUntil: '请于 {date} 前支付', balanceDueOn: '{date} 到期', installments: '信用卡，分 {count} 期免息',
   },
   accountInvite: {
     createReservation: '使用此邮箱创建账户，预订 {code} 将自动关联到账户，之后的预订也都在这里。',

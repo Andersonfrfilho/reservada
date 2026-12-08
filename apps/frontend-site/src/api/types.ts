@@ -374,6 +374,8 @@ export type GuestCharge = {
 // Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
 export type GuestPayment = {
   readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[];
+  // The Stripe charge behind the Apple Pay / Google Pay buttons, shown next to the card paid on Asaas.
+  readonly wallet?: GuestCharge | null;
   // The security deposit's own charge, apart from the stay's.
   readonly securityDeposit?: GuestCharge | null;
 };

@@ -91,7 +91,12 @@ describe('Pix and boleto go to the gateway the company chose, when it is ready',
     expect(pixCharges.map((row) => [row.provider, row.kind])).toEqual([['asaas', 'pix']]);
     expect(pixCharges[0]?.provider_charge_id).toMatch(/^pay_/);
     const card = await holdAndCharge('card');
-    expect((await chargesOf(card)).map((row) => [row.provider, row.kind])).toEqual([['asaas', 'payment_link']]);
+    // Apple Pay / Google Pay stay with Stripe: next to the card on Asaas there is a Stripe wallet charge, shown apart in the guest's view and never in the list of ways to pay.
+    expect((await chargesOf(card)).map((row) => [row.provider, row.kind])).toEqual([['asaas', 'payment_link'], ['stripe', 'embedded']]);
+    const view = await context.application.services.reservationCharges.guestViewOfHold({ tenantId, reservationId: card });
+    expect(view.charges.map((charge) => [charge.provider, charge.kind])).toEqual([['asaas', 'payment_link']]);
+    expect(view.wallet).toMatchObject({ provider: 'stripe', kind: 'embedded', amountCents: view.charges[0]?.amountCents });
+    expect((await chargesOf(pix)).map((row) => row.provider)).toEqual(['asaas']);
   });
 
   test('the team sees which gateway holds each charge, with its id and link', async () => {

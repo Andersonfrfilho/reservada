@@ -8,6 +8,7 @@ import type { StoredCharge } from '@adatechnology/payment-module';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 
+import { PAYMENT_PROVIDER } from './paymentConnection.constant';
 import { RESERVATION_CHARGE_PURPOSE, RESERVATION_PAYMENT_STATE, type ReservationPaymentState } from './reservationCharge.constant';
 import type { EmbeddedPaymentView, GuestChargeView, GuestPaymentView } from './reservationCharge.types';
 
@@ -46,7 +47,16 @@ export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<str
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
   const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf, pixDiscountOfCharge(charge, listAmountCents), pixDiscountPercent)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf, 0, 0) : null };
+  const stay = payable.filter(isStayCharge);
+  // Card on Asaas (installments) and the wallets (Apple Pay, Google Pay) on Stripe live side by side: the Stripe one is shown apart, as the wallet option of the same payment.
+  const hasAsaasCard = stay.some((charge) => charge.kind === 'payment_link' && charge.provider === PAYMENT_PROVIDER.ASAAS);
+  const isWallet = (charge: StoredCharge): boolean => hasAsaasCard && charge.kind === 'embedded' && charge.provider === PAYMENT_PROVIDER.STRIPE && charge.status === CHARGE_STATUS.PENDING;
+  const wallet = stay.filter(isWallet).at(-1);
+  const view = (charge: StoredCharge): GuestChargeView => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf, pixDiscountOfCharge(charge, listAmountCents), pixDiscountPercent);
+  return {
+    state: snapshot.state, charges: stay.filter((charge) => !isWallet(charge)).map(view), wallet: wallet ? view(wallet) : null,
+    securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf, 0, 0) : null,
+  };
 }
 
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.

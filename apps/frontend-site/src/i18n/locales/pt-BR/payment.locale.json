@@ -174,5 +174,9 @@
     "switch": "Se você trocar para cartão ou boleto antes de pagar, o desconto sai; se voltar para o Pix, ele volta.",
     "stack": "Soma com cupons e ofertas da reserva: o desconto do Pix é calculado sobre o valor que já tem esses descontos.",
     "deposit": "Não vale para o saldo (quando a reserva tem sinal) nem para a caução."
+  },
+  "wallet": {
+    "title": "Ou pague com Apple Pay ou Google Pay",
+    "sent": "Pagamento enviado. Aguardando a confirmação."
   }
 }

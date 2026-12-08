@@ -29,8 +29,9 @@ export type GuestChargeView = {
 // The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.
 export type EmbeddedPaymentView = { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string };
 
+// `wallet`: the Stripe charge for Apple Pay / Google Pay, offered next to the card paid on Asaas; null when there is none.
 // `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.
-export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly securityDeposit: GuestChargeView | null };
+export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly wallet: GuestChargeView | null; readonly securityDeposit: GuestChargeView | null };
 
 // The team sees the creation retry (how many tries, when the next one runs) next to the charges.
 export type StaffPaymentView = {

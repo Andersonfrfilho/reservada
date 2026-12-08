@@ -229,7 +229,24 @@ export class ReservationChargeService {
       payer: payerOf({ row, params }),
     });
     if (created && method === PAYMENT_METHOD.BOLETO) await this.announceBoleto({ tenantId, reservationId, round: await this.methodChangesOf({ tenantId, reservationId }) });
+    if (provider === PAYMENT_PROVIDER.ASAAS && kind === CHARGE_KIND.PAYMENT_LINK) await this.ensureWalletCharge({ row, purpose, amountCents, round: await this.methodChangesOf({ tenantId, reservationId }), payer: payerOf({ row, params }) });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // Apple Pay and Google Pay are the one thing Stripe does here when the company pays by Asaas: next to the card (typed on our page, in installments) the guest also gets a
+  // Stripe charge for the wallet buttons. Best effort: without a ready Stripe connection, or when Stripe fails, the card on Asaas stays the only way and nothing breaks.
+  private async ensureWalletCharge(params: { readonly row: ReservationRow; readonly purpose: ReservationChargePurpose; readonly amountCents: number; readonly round: number; readonly payer: ChargePayer }): Promise<void> {
+    const { row } = params;
+    try {
+      if (!(await this.dependencies.stripe.isReady(row.tenantId))) return;
+      await this.dependencies.charges.createCharge({
+        tenantKey: row.tenantId, provider: PAYMENT_PROVIDER.STRIPE, kind: CHARGE_KIND.EMBEDDED, amount: { cents: params.amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(row.id), purpose: params.purpose,
+        description: `${params.purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
+        idempotencyKey: `${buildChargeIdempotencyKey({ reservationId: row.id, purpose: params.purpose, round: params.round })}:wallet`, expiresAt: this.expiryOf({ kind: CHARGE_KIND.EMBEDDED, row }), payer: params.payer,
+      });
+    } catch (error) {
+      logger.warn('wallet charge could not be made, the card stays the way to pay', { reservationId: row.id, error: describeError(error) });
+    }
   }
 
   // Takes off the provider what the guest could still pay of a reservation that no longer holds the dates. Idempotent (a charge already cancelled is returned as it is) and safe against the

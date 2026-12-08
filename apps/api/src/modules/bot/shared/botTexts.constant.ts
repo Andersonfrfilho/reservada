@@ -198,7 +198,7 @@ export const BOT_TEXT_DEFINITIONS = {
   reservation_ask_checkin: {
     label: 'Reserva: entrada',
     description: 'Pergunta a data de entrada (hospedagem).',
-    defaultBody: 'Qual a data de entrada? 📅 (ex.: 12/12)',
+    defaultBody: 'Nossas hospedagens são de *fim de semana*: entrada na sexta e saída no domingo (em feriados e temporadas pode variar). 🌿\n\nQual a data de entrada? 📅 (ex.: 18/12)',
     placeholders: [],
   },
   reservation_ask_event_date: {

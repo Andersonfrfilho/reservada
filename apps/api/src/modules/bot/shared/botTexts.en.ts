@@ -32,7 +32,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   reservation_intro: 'Wonderful! 🥰 I will take down your reservation request and our team will check availability for you.',
   reservation_ask_kind: 'Is it for lodging or for an event?',
   reservation_ask_package: 'Do you already know which package you want? If not, that is fine 😉',
-  reservation_ask_checkin: 'What is the check-in date? 📅 (e.g. 12/12)',
+  reservation_ask_checkin: 'Our stays are *weekends*: check-in on Friday and check-out on Sunday (holidays and seasons may vary). 🌿\n\nWhat is the check-in date? 📅 (e.g. 18/12)',
   reservation_ask_event_date: 'What is the date of the event? 📅 (e.g. 20/03)',
   reservation_ask_checkout: 'And the check-out date?',
   reservation_ask_adults: 'How many adults are coming? 👨‍👩 Tap *Choose* or write the number.',

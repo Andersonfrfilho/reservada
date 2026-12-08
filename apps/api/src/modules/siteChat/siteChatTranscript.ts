@@ -16,6 +16,12 @@ const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=';
 // The welcome sticker and other files the robot sends are WhatsApp things; the site shows only words.
 const SKIPPED_TYPES: ReadonlySet<string> = new Set(['sticker', 'image', 'video', 'audio', 'document']);
 
+// WhatsApp shows ```text``` as a monospace block (the reservation code, to copy); the site widget knows only *bold* and _italic_, so the
+// backticks would show as they are: the block becomes bold there.
+export function forWidget(text: string): string {
+  return text.replace(/```\s*([^`]+?)\s*```/g, '*$1*');
+}
+
 function contentOf(message: MessagePayloadView): string {
   const payload = message.payload;
   if (payload?.type === 'cta_url' && payload.action.parameters) return `${payload.body.text}\n${payload.action.parameters.display_text}: ${payload.action.parameters.url}`;
@@ -40,7 +46,7 @@ export function toWidgetMessages(messages: readonly MessagePayloadView[]): Widge
     .filter((message) => message.direction === 'inbound' || !SKIPPED_TYPES.has(message.type))
     .map((message) => ({
       id: message.id, direction: message.direction, sender: message.sender, type: 'text' as const,
-      content: SKIPPED_TYPES.has(message.type) ? '📎' : contentOf(message), payload: { rows: optionsOf(message) }, createdAt: message.timestamp,
+      content: SKIPPED_TYPES.has(message.type) ? '📎' : forWidget(contentOf(message)), payload: { rows: optionsOf(message) }, createdAt: message.timestamp,
     }))
     .filter((message) => message.content !== '');
 }

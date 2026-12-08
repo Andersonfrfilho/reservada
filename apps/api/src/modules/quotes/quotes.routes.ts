@@ -53,7 +53,7 @@ const quoteResponseSchema = z.discriminatedUnion('status', [
     offer: z.object({ name: z.string(), discountCents: z.number().int() }).nullable(),
     coupon: z.object({ code: z.string(), status: z.enum([QUOTE_COUPON_STATUS.APPLIED, QUOTE_COUPON_STATUS.INVALID, QUOTE_COUPON_STATUS.SUPERSEDED]), discountPercent: z.number().nullable(), discountCents: z.number().int(), message: z.string().nullable() }).nullable(),
     discountCents: z.number().int(), totalCents: z.number().int(), isPrepaidBookingEnabled: z.boolean(), willHold: z.boolean(), depositPercent: z.number(), depositCents: z.number().int(), balanceCents: z.number().int(),
-    balanceDueOn: z.string().nullable(), isFullPaymentDue: z.boolean(), paymentMethods: z.array(z.enum([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO])),
+    balanceDueOn: z.string().nullable(), isFullPaymentDue: z.boolean(), pixDiscountPercent: z.number(), pixDiscountCents: z.number(), paymentMethods: z.array(z.enum([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO])),
     holdExpiresAt: z.string().nullable(), boletoHoldExpiresAt: z.string().nullable(), reasons: z.array(z.string()),
   }),
   z.object({ status: z.literal(QUOTE_STATUS.ON_REQUEST), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(), reasons: z.array(z.string()) }),

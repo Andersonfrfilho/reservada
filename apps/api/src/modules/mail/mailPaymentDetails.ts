@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { pixDiscountCents } from '@/shared/booking/pixDiscount';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { formatMoney } from '@/shared/text/formatters';
 
@@ -10,6 +11,7 @@ export type PaymentTermsRow = {
   readonly status: string;
   readonly holdExpiresAt: Date | null;
   readonly paymentTotalCents: number | null;
+  readonly paymentMethod?: string | null;
   readonly depositCents: number | null;
   readonly balanceCents: number | null;
   readonly balanceDueOn: string | null;
@@ -30,10 +32,12 @@ function balanceOf(row: PaymentTermsRow, locale: SiteLocale): Record<string, str
 }
 
 // The pre-reservation that waits for payment: what to pay now (the deposit, or the whole stay), until when the dates stay held, and the balance left for later.
-export function describeHoldPayment(params: { readonly row: PaymentTermsRow; readonly locale: SiteLocale }): Record<string, string> {
+export function describeHoldPayment(params: { readonly row: PaymentTermsRow; readonly locale: SiteLocale; readonly pixDiscountPercent?: number | undefined }): Record<string, string> {
   const { row, locale } = params;
   if (row.status !== 'awaiting_payment' || row.paymentTotalCents === null) return {};
-  const dueNow = (row.depositCents ?? 0) > 0 ? row.depositCents ?? 0 : row.paymentTotalCents;
+  const listDue = (row.depositCents ?? 0) > 0 ? row.depositCents ?? 0 : row.paymentTotalCents;
+  // Paying by Pix takes the company's discount off, so the amount to pay is the Pix one.
+  const dueNow = listDue - (row.paymentMethod === 'pix' ? pixDiscountCents({ amountCents: listDue, percent: params.pixDiscountPercent ?? 0 }) : 0);
   const deadline = row.holdExpiresAt ? describeDayAtTime({ ...localDayAndTime(row.holdExpiresAt), locale }) : '';
   return { amountDueNow: formatMoney(dueNow), ...(deadline ? { payUntilText: deadline } : {}), ...((row.depositCents ?? 0) > 0 ? balanceOf(row, locale) : {}) };
 }

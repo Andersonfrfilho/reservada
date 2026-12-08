@@ -16,6 +16,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { installmentOptionsOf, maxInstallmentsFor } from '@/shared/booking/cardInstallments';
+import { pixDiscountCents } from '@/shared/booking/pixDiscount';
 import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
 import { NotFoundError, PaymentAlreadyReceivedError, ValidationError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
@@ -32,7 +33,7 @@ import {
 } from './reservationCharge.constant';
 import type { EmbeddedPaymentView, EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 import { isValidPaymentStatusToken } from './paymentStatusToken';
-import { OPEN_JOB_STATUSES, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
+import { OPEN_JOB_STATUSES, pixDiscountOfCharge, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
 
 const logger = createLogger('reservation-charge');
 const MILLISECONDS_PER_DAY = 86_400_000;
@@ -210,14 +211,16 @@ export class ReservationChargeService {
     if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return CHARGE_CREATION_OUTCOME.CLOSED;
     if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) return CHARGE_CREATION_OUTCOME.LAPSED;
     if (!(await this.isEnabled(tenantId))) return (await this.hasPendingCharge(row)) ? CHARGE_CREATION_OUTCOME.EXISTING : CHARGE_CREATION_OUTCOME.DISABLED;
-    const amountCents = row.depositCents ?? 0;
-    if (amountCents <= 0) return CHARGE_CREATION_OUTCOME.CLOSED;
+    const listAmountCents = row.depositCents ?? 0;
+    if (listAmountCents <= 0) return CHARGE_CREATION_OUTCOME.CLOSED;
     const purpose = (row.balanceCents ?? 0) > 0 ? RESERVATION_CHARGE_PURPOSE.DEPOSIT : RESERVATION_CHARGE_PURPOSE.FULL;
     const method = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
     // Stripe's boleto needs the payer's CPF and full address, never stored: without them the guest types them in "Minha conta" and the boleto is made then.
     const { provider, kind } = await this.routeOf({ tenantId, method });
     if (method === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params, provider)) return CHARGE_CREATION_OUTCOME.AWAITING_PAYER;
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules);
+    // Paying by Pix takes the company's discount off what is charged (the reservation's total stays as it is: the discount is the price of the Pix).
+    const amountCents = listAmountCents - (method === PAYMENT_METHOD.PIX ? pixDiscountCents({ amountCents: listAmountCents, percent: rules.pixDiscountPercent }) : 0);
     const { created } = await this.dependencies.charges.createCharge({
       ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: maxInstallmentsFor({ totalCents: amountCents, ...rules }) } : {}),
       tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
@@ -341,7 +344,7 @@ export class ReservationChargeService {
       }
     }
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(row.tenantId)).bookingRules);
-    return toGuestView(snapshot, embedded, (totalCents) => installmentOptionsOf({ totalCents, ...rules }));
+    return toGuestView(snapshot, embedded, (totalCents) => installmentOptionsOf({ totalCents, ...rules }), row.depositCents ?? null);
   }
 
   // The boleto the hold could not issue (it needs the CPF, never stored, and the retry job has none): the guest types it in "Minha conta" and the charge is made now,
@@ -397,6 +400,7 @@ export class ReservationChargeService {
       // A stable code mapped from the failed job, never the provider's text (it can echo the guest's data).
       failureReason: snapshot.state === RESERVATION_PAYMENT_STATE.CHARGE_FAILED ? chargeFailureReasonOf(job?.lastError) : null,
       installments: row.paymentInstallments ?? null,
+      pixDiscountCents: Math.max(0, ...snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED).map((charge) => pixDiscountOfCharge(charge, row.depositCents ?? null))),
       stripe: await this.stripeReferencesOf(row),
     };
   }

@@ -9,7 +9,7 @@ import { retryReservationCharge } from '@/api/paymentSummaryApi';
 import { useAuth } from '@/auth/AuthContext';
 import { getReservationPayment } from '@/api/reservationsApi';
 import { useResource } from '@/hooks/useResource';
-import { formatDateTime } from '@/lib/format';
+import { formatCents, formatDateTime } from '@/lib/format';
 import { CHARGE_PROVIDER_LABEL, CHARGE_PURPOSE_LABEL, describeChargeFailure, PAYMENT_STATE_VIEW } from '@/lib/paymentLabels';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
@@ -79,6 +79,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
           <button type="button" className="btn btn-secondary" aria-busy={isRetrying} disabled={isRetrying} onClick={() => void handleRetry()}><Icon name="check" />{isRetrying ? 'Gerando…' : 'Gerar a cobrança de novo'}</button>
         </div>
       ) : null}
+      {(payment.data?.pixDiscountCents ?? 0) > 0 ? <p className="payment-note" role="status"><Icon name="check" />Desconto do Pix aplicado na cobrança: {formatCents(payment.data?.pixDiscountCents ?? 0)}. O valor total da reserva não muda.</p> : null}
       {payment.data?.stripe ? <StripeReferences stripe={payment.data.stripe} installments={payment.data.installments} /> : null}
       <SecurityDepositBlock reservationId={reservationId} reloadKey={reloadKey} onChanged={handleChanged} />
       {can('company:manage') ? <DisputeEvidenceButton reservationId={reservationId} /> : null}

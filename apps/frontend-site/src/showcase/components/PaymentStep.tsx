@@ -9,6 +9,7 @@ import type { CardPayer } from '../../api/publicApi';
 import type { GuestCharge, GuestPayment, ReservationHold } from '../../api/types';
 import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
+import { formatCurrencyCents } from '../../i18n/formatters';
 import { pixQrBase64Of } from '../../payments/pixQrCode';
 import { StripePaymentForm } from '../../payments/StripePaymentForm';
 import { t } from '../../i18n/messages';
@@ -79,6 +80,7 @@ function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; re
       </PaymentsProvider>
       {isCardHere && payer !== undefined ? <CardPaymentForm payer={payer} amountCents={charge.amountCents} purpose={charge.purpose} installmentOptions={charge.installmentOptions ?? []} onPaid={onPaid} /> : null}
       {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} onPaid={onPaid} />}
+      {(charge.pixDiscountCents ?? 0) > 0 ? <p className="pix-discount-note" role="status">{t('payment.pixDiscountApplied', { saving: formatCurrencyCents(charge.pixDiscountCents ?? 0) })}</p> : null}
       {charge.boleto === null || dueOn === undefined ? null : <p className="boleto-hint" role="status">{t('payment.boleto.dueOn', { date: dueOn })}</p>}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>

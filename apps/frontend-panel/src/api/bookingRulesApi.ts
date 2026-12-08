@@ -23,6 +23,8 @@ export type BookingRules = {
   // Card installments with no interest to the guest (the company bears the gateway fee); only the card paid through Asaas can be split.
   cardMaxInstallments: number;
   cardMinInstallmentCents: number;
+  // Percent off the stay's charge when paid by Pix (0 = no discount).
+  pixDiscountPercent: number;
   depositPercent: number;
   balanceDueDaysBeforeCheckIn: number;
   balanceReminderDaysBeforeDue: number;

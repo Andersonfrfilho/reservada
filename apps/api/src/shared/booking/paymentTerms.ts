@@ -4,6 +4,7 @@ import type { HolidayCalendar } from '@adatechnology/holidays';
 
 import type { BookingRules } from './bookingRules.schema';
 import { shiftIsoDate } from './packageBookingRules';
+import { pixDiscountCents } from './pixDiscount';
 
 export const PAYMENT_METHOD = { PIX: 'pix', CARD: 'card', BOLETO: 'boleto' } as const;
 export const PAYMENT_METHODS = [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO] as const;
@@ -45,6 +46,9 @@ export type PaymentTerms = {
   readonly balanceDueOn: string | null;
   readonly isFullPaymentDue: boolean;
   readonly paymentMethods: readonly PaymentMethod[];
+  // The company's discount for paying the deposit (or the whole stay) by Pix: the percent and what it takes off `depositCents`. 0 when there is none.
+  readonly pixDiscountPercent: number;
+  readonly pixDiscountCents: number;
   // Null when the company does not take paid pre-reservations (nothing is held).
   readonly holdExpiresAt: string | null;
 };
@@ -78,7 +82,7 @@ export function buildPaymentTerms(params: {
 }): PaymentTerms {
   const { rules, totalCents } = params;
   if (!rules.isPrepaidBookingEnabled) {
-    return { isPrepaidBookingEnabled: false, depositPercent: 0, depositCents: 0, balanceCents: totalCents, balanceDueOn: null, isFullPaymentDue: false, paymentMethods: [], holdExpiresAt: null };
+    return { isPrepaidBookingEnabled: false, depositPercent: 0, depositCents: 0, balanceCents: totalCents, balanceDueOn: null, isFullPaymentDue: false, paymentMethods: [], pixDiscountPercent: 0, pixDiscountCents: 0, holdExpiresAt: null };
   }
   // Full plan: the whole total is charged when booking, whatever the company or the package set as deposit.
   const depositPercent = rules.paymentPlan === 'full' ? FULL_PERCENT : params.depositPercentOverride ?? rules.depositPercent;
@@ -94,6 +98,7 @@ export function buildPaymentTerms(params: {
   return {
     isPrepaidBookingEnabled: true, depositPercent, depositCents, balanceCents, balanceDueOn: balanceCents > 0 ? balanceDueOn : null, isFullPaymentDue,
     paymentMethods: paymentMethodsFor({ daysUntilCheckIn, rules }),
+    pixDiscountPercent: rules.pixDiscountPercent, pixDiscountCents: pixDiscountCents({ amountCents: depositCents, percent: rules.pixDiscountPercent }),
     holdExpiresAt: holdDeadlineOf({ now: params.now, holdMinutes, daysUntilCheckIn, checkIn: params.checkIn }).toISOString(),
   };
 }

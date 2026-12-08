@@ -20,6 +20,8 @@ export type GuestChargeView = {
   // The gateway that holds the charge; a card is typed in Stripe's form (`embedded`) or on our own form (`asaas`, with the installment options).
   readonly provider: string;
   readonly installmentOptions: readonly InstallmentOption[] | null;
+  // What the company's Pix discount took off this charge (0 when it is not a Pix of the stay or there is no discount); `amountCents` is already net of it.
+  readonly pixDiscountCents: number;
 };
 
 // The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.
@@ -37,6 +39,8 @@ export type StaffPaymentView = {
   readonly failureReason: string | null;
   // How many installments the guest chose on the card (Asaas); null when not paid by card or in one payment before this was recorded.
   readonly installments: number | null;
+  // What the Pix discount took off the stay's Pix charge (0 when none).
+  readonly pixDiscountCents: number;
   // Where each Stripe object lives: ids and the dashboard link (team only; `environment` null when the company has no Stripe connection).
   readonly stripe: { readonly environment: 'test' | 'live' | null; readonly references: readonly StripeChargeReference[] };
 };

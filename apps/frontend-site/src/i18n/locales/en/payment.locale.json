@@ -158,5 +158,6 @@
     "regenerate": "Create the payment by {method}",
     "busy": "Switching…",
     "failed": "We could not switch now. Please try again."
-  }
+  },
+  "pixDiscountApplied": "Pix discount already applied: you saved {saving}."
 }

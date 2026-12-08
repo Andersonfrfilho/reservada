@@ -158,5 +158,6 @@
     "regenerate": "重新生成{method}付款",
     "busy": "正在更换…",
     "failed": "暂时无法更换，请重试。"
-  }
+  },
+  "pixDiscountApplied": "已应用 Pix 优惠：您节省了 {saving}。"
 }

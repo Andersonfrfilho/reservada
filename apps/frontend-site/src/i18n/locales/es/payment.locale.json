@@ -158,5 +158,6 @@
     "regenerate": "Generar el pago por {method}",
     "busy": "Cambiando…",
     "failed": "No pudimos cambiar ahora. Inténtalo de nuevo."
-  }
+  },
+  "pixDiscountApplied": "Descuento de Pix ya aplicado: ahorraste {saving}."
 }

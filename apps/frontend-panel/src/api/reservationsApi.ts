@@ -20,6 +20,8 @@ export type ReservationPaymentView = {
   failureReason?: string | null;
   // Where each charge lives in Stripe (ids and the dashboard link of the connection's mode); team only.
   installments?: number | null;
+  // What the Pix discount took off the stay's Pix charge (0 when none).
+  pixDiscountCents?: number;
   stripe?: { environment: 'test' | 'live' | null; references: { provider?: string; chargeId: string; purpose: string; status: string; paymentId: string | null; dashboardUrl: string | null }[] };
 };
 export function getReservationPayment(id: string): Promise<ReservationPaymentView> {

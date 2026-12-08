@@ -71,7 +71,7 @@ beforeAll(async () => {
     tenantId, input: { category: 'lodging', name: 'Chalé da Stripe', priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
   })).id;
   expect((await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: PRICING }, resourceIds: [], holdsCheckoutDay: false } })).status).toBe(204);
-  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'full' } })).status).toBe(200);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, paymentPlan: 'full', pixDiscountPercent: 0 } })).status).toBe(200);
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {

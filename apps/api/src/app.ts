@@ -90,6 +90,7 @@ import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/mod
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildChargeReference, ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
+import { withInstallmentRefunds } from '@/modules/payments/asaasInstallmentRefund';
 import { AsaasCardPaymentService } from '@/modules/payments/cardPayment/asaasCardPayment.service';
 import { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { createSavedCardVault } from '@/modules/payments/cardPayment/savedCardVault';
@@ -583,7 +584,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     resolveProvider: async ({ tenantKey, provider }) => {
       if (provider === PAYMENT_PROVIDER.ASAAS) {
         const asaasConfig = await paymentConnection.loadProviderConfig(tenantKey);
-        return asaasConfig ? createAsaasPaymentProvider(asaasConfig) : undefined;
+        return asaasConfig ? withInstallmentRefunds(createAsaasPaymentProvider(asaasConfig), asaasConfig) : undefined;
       }
       if (provider !== PAYMENT_PROVIDER.STRIPE) return undefined;
       const stripeConfig = await stripeConnection.loadProviderConfig(tenantKey);

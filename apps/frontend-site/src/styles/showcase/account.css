@@ -43,8 +43,6 @@
 @media (min-width: 720px) {
   .showcase .stay-card.is-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .showcase .stay-card.is-hero img { height: 100%; min-height: 260px; }
-  .showcase .stay-card:not(.is-hero) { grid-template-columns: 200px minmax(0, 1fr); }
-  .showcase .stay-card:not(.is-hero) img { height: 100%; }
 }
 
 .showcase .stay-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -249,9 +247,21 @@
 @media (min-width: 720px) {
   .showcase .stay-card.is-hero { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
   .showcase .stay-card.is-hero img, .showcase .stay-card.is-hero .photo-placeholder { min-height: 180px; height: 100%; }
-  .showcase .stay-card:not(.is-hero):not(.is-compact) { grid-template-columns: 160px minmax(0, 1fr); }
   .showcase .stay-card.is-compact.is-hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1024px) {
   .showcase .stay-card:not(.is-hero) img, .showcase .stay-card:not(.is-hero) .photo-placeholder { height: 150px; }
 }
+
+/* Grade e cartões (correção 2026-12-08): coluna nunca abaixo de 320 px, foto sempre acima do texto,
+   título e selo de situação quebram para a linha de baixo em vez de cortar. */
+.showcase .stay-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+@media (min-width: 1024px) { .showcase .stay-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1500px) { .showcase .stay-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.showcase .stay-list > .stay-card { min-width: 0; align-self: start; }
+.showcase .stay-card:not(.is-hero) { grid-template-columns: minmax(0, 1fr); }
+.showcase .stay-card:not(.is-hero) img, .showcase .stay-card:not(.is-hero) .photo-placeholder { height: 150px; }
+.showcase .stay-top { flex-wrap: wrap; align-items: flex-start; }
+.showcase .stay-top h3 { flex: 1 1 12ch; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+.showcase .stay-top .status-chip { flex: 0 0 auto; max-width: 100%; white-space: normal; text-align: left; overflow-wrap: break-word; }
+.showcase .stay-card { overflow: hidden; }

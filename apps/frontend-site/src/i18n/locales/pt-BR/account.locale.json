@@ -222,5 +222,26 @@
     "removed": "Cartão removido.",
     "defaultChanged": "Cartão padrão atualizado.",
     "note": "Guardamos só a bandeira, o final e um código da operadora."
+  },
+  "billing": {
+    "title": "Endereço e CPF de cobrança",
+    "intro": "Guardamos o seu CPF e o endereço de cobrança, cifrados, para o formulário do boleto já vir preenchido. A tela mostra o CPF só mascarado, e você apaga tudo quando quiser.",
+    "cpfKept": "CPF guardado: {cpf}",
+    "cpfNone": "CPF ainda não guardado.",
+    "addressNone": "Endereço ainda não guardado.",
+    "addressLine": "{street}, {number} · {city}/{state} · CEP {postalCode}",
+    "add": "Guardar CPF e endereço",
+    "edit": "Alterar",
+    "remove": "Apagar CPF e endereço",
+    "confirmRemove": "Apagar o CPF e o endereço guardados?",
+    "confirm": "Sim, apagar",
+    "cancel": "Cancelar",
+    "cpfOnce": "Informe o seu CPF uma única vez: ele precisa ser o da sua conta. Depois não pedimos de novo.",
+    "agree": "Autorizo guardar o meu CPF e o endereço de cobrança nesta conta.",
+    "agreeHint": "Usamos só para preencher o boleto. Você pode apagar a qualquer momento, e também apagamos se você pedir a exclusão da conta. Veja a Política de Privacidade.",
+    "agreeRequired": "Marque a autorização para guardar.",
+    "save": "Salvar",
+    "saved": "Salvo. O boleto já virá preenchido.",
+    "removed": "CPF e endereço apagados."
   }
 }

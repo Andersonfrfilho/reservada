@@ -222,5 +222,26 @@
     "removed": "Tarjeta eliminada.",
     "defaultChanged": "Tarjeta predeterminada actualizada.",
     "note": "Guardamos solo la marca, los últimos dígitos y un código de la operadora."
+  },
+  "billing": {
+    "title": "CPF y dirección de cobro",
+    "intro": "Guardamos tu CPF y tu dirección de cobro, cifrados, para que el formulario del boleto venga rellenado. La pantalla muestra el CPF solo enmascarado y puedes borrar todo cuando quieras.",
+    "cpfKept": "CPF guardado: {cpf}",
+    "cpfNone": "Aún no hay CPF guardado.",
+    "addressNone": "Aún no hay dirección guardada.",
+    "addressLine": "{street}, {number} · {city}/{state} · CP {postalCode}",
+    "add": "Guardar CPF y dirección",
+    "edit": "Cambiar",
+    "remove": "Borrar CPF y dirección",
+    "confirmRemove": "¿Borrar el CPF y la dirección guardados?",
+    "confirm": "Sí, borrar",
+    "cancel": "Cancelar",
+    "cpfOnce": "Indica tu CPF una sola vez: debe ser el de tu cuenta. No lo pediremos de nuevo.",
+    "agree": "Autorizo guardar mi CPF y mi dirección de cobro en esta cuenta.",
+    "agreeHint": "Solo para rellenar el boleto. Puedes borrarlos cuando quieras y también los borramos si pides eliminar la cuenta. Consulta la Política de Privacidad.",
+    "agreeRequired": "Marca la autorización para guardar.",
+    "save": "Guardar",
+    "saved": "Guardado. El boleto vendrá rellenado.",
+    "removed": "CPF y dirección borrados."
   }
 }

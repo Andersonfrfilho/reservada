@@ -755,3 +755,83 @@ describe('the guest changes the way to pay while nothing was paid', () => {
     expect((await rowOf(paid.reservationId))?.paymentMethod).toBe('pix');
   });
 });
+
+describe('billing profile: the CPF and the address the guest chose to keep fill the boleto form', () => {
+  const profilePath = `/v1/public/${SLUG}/guests/me/billing-profile`;
+  const address = { postalCode: '01001-000', street: 'Rua Guardada Fictícia', number: '77', city: 'Cidade Exemplo', state: 'sp' };
+  const boletoPathOf = (code: string) => `/v1/public/${SLUG}/guests/me/reservations/${code}/payment/boleto`;
+  const profileOf = async (cookie: string) => dataOf<{ hasCpf: boolean; cpfMasked: string | null; address: { street: string } | null; consentedAt: string | null }>((await context.request({ method: 'GET', path: profilePath, ip: 'profile-read', headers: { cookie } })).body);
+  const storedProfile = (cpf: string) => database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM guest_billing_profiles WHERE row_to_json(guest_billing_profiles)::text LIKE ${`%${cpf}%`} OR row_to_json(guest_billing_profiles)::text LIKE '%Guardada%'`);
+
+  test('nothing is kept without the guest\'s tick; with it the CPF (the account\'s own) and the address are sealed and fill the next boleto', async () => {
+    await connectStripe();
+    const guest = { phone: '(00) 97777-3301', cpf: buildValidCpf(7401), ip: 'profile-a', name: 'Hospede Perfil Cobranca' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const digits = guest.cpf.replace(/\D/g, '');
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, cpfMasked: null, address: null, consentedAt: null });
+
+    const { body } = await holdOf(await siteHold({ method: 'boleto', cookie }));
+    // Nothing typed and nothing kept: the server asks instead of inventing it.
+    expect((await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-1', headers: { cookie }, body: {} })).status).toBe(400);
+    fakeStripe.clear();
+    // The first boleto, typed once and not ticked: nothing is kept.
+    const unticked = await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-1', headers: { cookie }, body: { cpf: guest.cpf, address } });
+    expect(unticked.status).toBe(200);
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, address: null });
+    // The same, with the tick: the account's own CPF and the address are kept, sealed.
+    const ticked = await holdOf(await siteHold({ method: 'boleto', cookie }));
+    expect((await context.request({ method: 'POST', path: boletoPathOf(ticked.body.code), ip: 'profile-1b', headers: { cookie }, body: { cpf: guest.cpf, address, saveProfile: true } })).status).toBe(200);
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: true, cpfMasked: expect.stringMatching(/^\*\*\*/), address: { street: 'Rua Guardada Fictícia' } });
+    expect(JSON.stringify(await profileOf(cookie))).not.toContain(digits);
+    expect((await storedProfile(digits))[0]?.found).toBe(0);
+
+    // Next boleto: nothing to type, the kept data is used.
+    const second = await holdOf(await siteHold({ method: 'boleto', cookie }));
+    fakeStripe.clear();
+    expect((await context.request({ method: 'POST', path: boletoPathOf(second.body.code), ip: 'profile-2', headers: { cookie }, body: {} })).status).toBe(200);
+    const sent = fakeStripe.lastBodyOf(INTENTS);
+    expect(sent?.get('payment_method_data[boleto][tax_id]')).toBe(digits);
+    expect(sent?.get('payment_method_data[billing_details][address][postal_code]')).toBe('01001000');
+  });
+
+  test('another payer is one-off: typing someone else\'s CPF never overwrites or saves, and the profile cannot hold a CPF that is not the account\'s', async () => {
+    await connectStripe();
+    const guest = { phone: '(00) 97777-3302', cpf: buildValidCpf(7402), ip: 'profile-b', name: 'Hospede Outro Pagador' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const other = buildValidCpf(7403).replace(/\D/g, '');
+    const { body } = await holdOf(await siteHold({ method: 'boleto', cookie }));
+    fakeStripe.clear();
+    const issued = await context.request({ method: 'POST', path: boletoPathOf(body.code), ip: 'profile-3', headers: { cookie }, body: { cpf: other, address, saveProfile: true } });
+    expect(issued.status).toBe(200);
+    expect(fakeStripe.lastBodyOf(INTENTS)?.get('payment_method_data[boleto][tax_id]')).toBe(other);
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, address: null });
+    expect((await storedProfile(other))[0]?.found).toBe(0);
+
+    const put = (payload: unknown) => context.request({ method: 'PUT', path: profilePath, ip: 'profile-4', headers: { cookie }, body: payload });
+    expect((await put({ cpf: other, acceptsStorage: true })).status).toBe(400);
+    expect((await put({ address, acceptsStorage: false })).status).toBe(400);
+    expect((await put({ acceptsStorage: true })).status).toBe(400);
+    expect((await put({ address, acceptsStorage: true })).status).toBe(200);
+    expect((await profileOf(cookie)).address?.street).toBe('Rua Guardada Fictícia');
+    // Another guest's session reaches only their own profile.
+    const stranger = await signUpGuest({ context, slug: SLUG, phone: '(00) 97777-3303', cpf: buildValidCpf(7404), ip: 'profile-c', name: 'Hospede Estranho' });
+    expect((await profileOf(stranger)).address).toBeNull();
+    expect((await context.request({ method: 'GET', path: profilePath, ip: 'profile-5' })).status).toBe(401);
+  });
+
+  test('revoking and the account deletion request erase the CPF and the address at once, and the audit holds no value', async () => {
+    const guest = { phone: '(00) 97777-3304', cpf: buildValidCpf(7405), ip: 'profile-d', name: 'Hospede Apaga Perfil' };
+    const cookie = await signUpGuest({ context, slug: SLUG, ...guest });
+    const put = await context.request({ method: 'PUT', path: profilePath, ip: 'profile-6', headers: { cookie }, body: { address, acceptsStorage: true } });
+    expect(put.status).toBe(200);
+    const removed = await context.request({ method: 'DELETE', path: profilePath, ip: 'profile-6', headers: { cookie } });
+    expect(dataOf<{ hasCpf: boolean; address: unknown }>(removed.body)).toMatchObject({ hasCpf: false, address: null });
+
+    await context.request({ method: 'PUT', path: profilePath, ip: 'profile-7', headers: { cookie }, body: { address, acceptsStorage: true } });
+    expect((await profileOf(cookie)).address).not.toBeNull();
+    expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/data-deletion-request`, ip: 'profile-8', headers: { cookie } })).status).toBe(201);
+    expect(await profileOf(cookie)).toMatchObject({ hasCpf: false, address: null });
+    const audited = await database.execute<{ found: number }>(sql`SELECT count(*)::int AS found FROM audit_events WHERE action = 'guest_account.billing_profile_changed' AND (metadata::text LIKE '%Guardada%' OR metadata::text LIKE ${`%${guest.cpf.replace(/\D/g, '')}%`})`);
+    expect(audited[0]?.found).toBe(0);
+  });
+});

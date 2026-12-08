@@ -180,6 +180,8 @@ import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService, PASSWORD_SETUP_CHANNEL } from '@/modules/guests/guestPasswordAuth.service';
 import { GuestActivationBot } from '@/modules/guests/guestActivationBot.service';
 import { createTwilioSender, createWhatsappTemplateSender } from '@/modules/guests/guestVerificationSenders';
+import { GuestBillingProfileService } from '@/modules/guests/guestBillingProfile.service';
+import { createGuestBillingVault } from '@/modules/guests/guestBillingVault';
 import { GuestPhotoService } from '@/modules/guests/guestPhoto.service';
 import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
 import { GuestActivationService } from '@/modules/guests/guestActivation.service';
@@ -628,8 +630,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   const cardPayments = new CardPaymentService({ database, charges: chargeModule.useCases, savedCards, loadProviderConfig: (tenantId) => stripeConnection.loadProviderConfig(tenantId), now: params.now });
   const guestPhotoService = new GuestPhotoService(database, mediaStore);
+  // The guest's saved CPF and billing address: sealed per field, kept only with consent, erased at once by the deletion request.
+  const guestBillingProfiles = new GuestBillingProfileService(database, createGuestBillingVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), environment.GUEST_IDENTITY_PEPPER ?? '', params.now);
   dataDeletionService.eraseOnRequest = async (account) => {
     await cardPayments.removeAllCards(account);
+    await guestBillingProfiles.erase({ tenantId: account.tenantId, guestAccountId: account.guestAccountId });
     await guestPhotoService.erase({ tenantId: account.tenantId, guestId: account.guestAccountId });
   };
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
@@ -830,7 +835,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

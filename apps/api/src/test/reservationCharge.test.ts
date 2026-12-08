@@ -757,6 +757,10 @@ describe('the guest changes the way to pay while nothing was paid', () => {
     const view = dataOf<GuestPaymentView>((await call({ method: 'GET', path: base })).body);
     expect(view.charges).toHaveLength(1);
     expect(view.charges[0]?.kind).toBe('embedded');
+    // The Pix coupon is dropped with the Pix charge: card and boleto are charged the full amount, the screen shows no applied discount.
+    const full = (await rowOf(reservationId))?.depositCents ?? 0;
+    expect(charges.filter((charge) => charge.kind !== 'pix').map((charge) => Number(charge.amount_cents))).toEqual([full, full]);
+    expect(view.charges[0]?.pixDiscountCents ?? 0).toBe(0);
 
     // Two changes left: pix and then the limit.
     expect((await call({ method: 'PUT', path: `${base}/method`, body: { paymentMethod: 'pix' } })).status).toBe(200);

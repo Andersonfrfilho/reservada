@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 
 // The quick replies of the chat (SDK 0.2.0 draws them as a block that is always open) live behind a lightning button next to
-// the message field. The block opens by itself the first time the bot offers options (so the visitor sees the menu), closes when
-// one is chosen or when the button is tapped again, and later options wait closed, with a dot on the button.
+// the message field. The block opens by itself every time the bot offers a new set of options (so the visitor always sees what
+// to tap next, e.g. the menu after a new "Oi"), closes when one is chosen or when the button is tapped again, and stays as the
+// visitor left it while the same options are redrawn.
 // Works on the open shadow root; the SDK keeps rendering `.options` and `hidden` as before.
 
 export const SHORTCUTS_CSS = `.options:not(.shortcuts-open) { display: none; }
@@ -43,7 +44,7 @@ export function attachShortcuts(root: ShadowRoot, label: string): (() => void) |
   button.append(buildBoltIcon());
   composer.prepend(button);
 
-  let hasAutoOpened = false;
+  let lastSignature = '';
   const setOpen = (isOpen: boolean): void => {
     options.classList.toggle('shortcuts-open', isOpen);
     button.setAttribute('aria-expanded', String(isOpen));
@@ -52,9 +53,9 @@ export function attachShortcuts(root: ShadowRoot, label: string): (() => void) |
   const sync = (): void => {
     const hasOptions = !options.hidden && options.children.length > 0;
     button.hidden = !hasOptions;
-    if (!hasOptions) { setOpen(false); return; }
-    if (!hasAutoOpened) { hasAutoOpened = true; setOpen(true); return; }
-    if (!options.classList.contains('shortcuts-open')) button.setAttribute('data-has-news', 'true');
+    if (!hasOptions) { lastSignature = ''; setOpen(false); return; }
+    const signature = Array.from(options.children, (child) => child.textContent ?? '').join('|');
+    if (signature !== lastSignature) { lastSignature = signature; setOpen(true); }
   };
   const onButton = (): void => setOpen(!options.classList.contains('shortcuts-open'));
   const onOption = (event: Event): void => { if ((event.target as HTMLElement).closest('.option')) setOpen(false); };

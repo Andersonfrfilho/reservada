@@ -133,7 +133,13 @@
     "installmentOne": "One payment · {amount}",
     "installmentMany": "{count}x of {amount}, interest-free",
     "installmentsHint": "No interest for you. The total is the same in every option.",
-    "cardsMoved": "For your security, we need you to enter your card details again."
+    "cardsMoved": "For your security, we need you to enter your card details again.",
+    "postalCodeFound": "Address found: {street}, {district}, {city}/{state}. Enter the number.",
+    "postalCodeNotFound": "Postal code not found. Check the digits.",
+    "submitCash": "Pay {amount} in one payment",
+    "submitInstallments": "Pay in {count}x of {amount}, interest-free",
+    "submitSavedCash": "Pay {amount} in one payment with card ending {last4}",
+    "submitSavedInstallments": "Pay in {count}x of {amount}, interest-free, with card ending {last4}"
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",

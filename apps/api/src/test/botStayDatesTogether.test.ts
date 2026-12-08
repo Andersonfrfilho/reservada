@@ -7,7 +7,7 @@ import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { parsePackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { PackagesService } from '@/modules/catalog/packages.service';
 
-import { bodiesOf, createChatOpener } from './botChatHarness';
+import { bodiesOf, createChatOpener, reachArrivalQuestion } from './botChatHarness';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
@@ -32,7 +32,7 @@ afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 async function atArrivalQuestion() {
   const chat = openChat();
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
+  await reachArrivalQuestion(chat);
   return chat;
 }
 

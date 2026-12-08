@@ -61,7 +61,9 @@ describe('date confirmations', () => {
   test('lodging: check-in and check-out are confirmed with weekday, holiday and nights', async () => {
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    await chat.tap('none', 'list');
     const checkIn = bodies(await chat.text('21/04/2027'));
     expect(checkIn).toContain('Entrada na quarta-feira, 21/04/2027 📅');
     expect(checkIn).toContain('É feriado de Tiradentes 🇧🇷');
@@ -74,7 +76,9 @@ describe('date confirmations', () => {
   test('weekend dates use "no sábado" and one night is singular', async () => {
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    await chat.tap('none', 'list');
     expect(bodies(await chat.text('24/04/2027'))).toContain('Entrada no sábado, 24/04/2027 📅');
     const checkOut = bodies(await chat.text('25/04/2027'));
     expect(checkOut).toContain('Saída no domingo, 25/04/2027 📅');

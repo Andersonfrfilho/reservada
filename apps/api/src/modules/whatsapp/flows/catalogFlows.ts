@@ -22,7 +22,8 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
     nodes: {
       start: actionNode({ id: 'start', kind: FLOW_ACTION.START_PACKAGE_SEARCH, params: { category }, next: 'check' }),
       check: actionNode({ id: 'check', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_options' }),
-      has_options: checkNode({ id: 'has_options', whenPassed: 'intro', whenFailed: 'empty' }),
+      // Lodging shows every package right away; the dates and people come after the guest picks one (the reservation flow asks them).
+      has_options: checkNode({ id: 'has_options', whenPassed: isLodging ? 'pick' : 'intro', whenFailed: 'empty' }),
       intro: messageNode({ id: 'intro', text: texts.package_search_intro, next: isLodging ? 'checkin' : 'event_date' }),
       ...buildDateQuestions({ texts, isLodging }),
       ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, hasCribQuestion: true, next: 'check_fit' }),
@@ -52,8 +53,9 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       }),
       ...locationNodes({ id: 'place', next: 'actions' }),
       actions: choiceNode({
-        id: 'actions', question: texts.package_actions, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
-        byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
+        // The team is offered later (at the end of the reservation), not as an early way out of choosing a lodging.
+        id: 'actions', question: texts.package_actions, options: isLodging ? [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes']] : [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
+        byAnswer: { reserve: 'reserve', others: 'pick', ...(isLodging ? {} : { human: NODE.HANDOFF }) }, fallback: texts.fallback,
       }),
       reserve: setContextNode({ id: 'reserve', values: { [CONTEXT_KEY.RESERVATION_PRESET]: true }, next: flowTarget(FLOW_KEY.RESERVATION) }),
       none_fit: emptyChoiceNode({ id: 'none_fit', texts, question: texts.package_none_fit, answersNo: 'goodbye' }),

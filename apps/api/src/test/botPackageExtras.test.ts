@@ -47,38 +47,31 @@ beforeAll(async () => {
 }, 30_000);
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
-async function askPackagesFor(chat: ReturnType<typeof openChat>, guests: string): Promise<readonly SentMessage[]> {
+// Hospedagem lists every package first; the party size is asked only after one is chosen.
+async function askPackagesFor(chat: ReturnType<typeof openChat>): Promise<readonly SentMessage[]> {
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
-  await chat.text('11/12');
-  await chat.text('13/12');
-  await chat.text(guests);
-  return chat.tap('0', 'list');
+  return chat.tap('lodging_packages', 'list');
 }
 
 describe('a package whose minimum is a hint', () => {
-  test('a couple is offered the whole-house package (with a note) and not the one that keeps its minimum', async () => {
-    const chat = openChat();
-    const list = await askPackagesFor(chat, '2');
+  test('Hospedagem lists the whole-house, plain and strict-minimum packages alike', async () => {
+    const list = await askPackagesFor(openChat());
     const ids = optionIdsOf(lastOf(list));
     expect(ids).toContain(wholeHouseId);
     expect(ids).toContain(plainId);
-    expect(ids).not.toContain(strictHouseId);
-    const row = lastOf(list)?.options.find((option) => option.id === wholeHouseId) as { description?: string } | undefined;
-    expect(row?.description).toContain('Acomoda de 6 a 12 pessoas');
+    expect(ids).toContain(strictHouseId);
   });
 
   test('the card is preceded by the cover photo with the package name, and by nothing when there is no photo', async () => {
     const withPhoto = openChat();
-    await askPackagesFor(withPhoto, '2');
+    await askPackagesFor(withPhoto);
     const before = context.sent.length;
     const card = await withPhoto.tap(wholeHouseId, 'list');
     const kinds = context.sent.slice(before).map((message) => message.kind);
     expect(kinds[0]).toBe('image');
     expect(context.sent[before]?.body).toBe('Recanto inteiro');
-    expect(bodiesOf(card)).toContain('Acomoda de 6 a 12 pessoas; o valor é o do pacote.');
     const withoutPhoto = openChat();
-    await askPackagesFor(withoutPhoto, '2');
+    await askPackagesFor(withoutPhoto);
     const startedAt = context.sent.length;
     await withoutPhoto.tap(plainId, 'list');
     expect(context.sent.slice(startedAt).map((message) => message.kind)).not.toContain('image');

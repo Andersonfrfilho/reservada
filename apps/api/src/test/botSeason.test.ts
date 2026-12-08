@@ -10,7 +10,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { StayRulesService } from '@/modules/stayRules/stayRules.service';
 import { STAY_RULE_KIND } from '@/modules/stayRules/stayRule.schema';
 
-import { bodiesOf, createChatOpener, optionIdsOf } from './botChatHarness';
+import { bodiesOf, createChatOpener, optionIdsOf, reachArrivalQuestion } from './botChatHarness';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type SentMessage, type TestContext } from './testApplication';
 
 // Friday 10 a.m. in São Paulo, before the season (dates typed as DD/MM land in 2041).
@@ -40,27 +40,28 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
-async function listFor(params: { readonly checkIn: string; readonly checkOut: string }): Promise<{ readonly confirmation: string; readonly options: string[] }> {
+async function arrivalConfirmation(checkIn: string): Promise<string> {
   const chat = openChat();
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
-  const confirmation = bodiesOf(await chat.text(params.checkIn));
-  await chat.text(params.checkOut);
-  await chat.tap('2', 'list');
-  return { confirmation, options: optionIdsOf(lastOf(await chat.tap('0', 'list'))) };
+  await reachArrivalQuestion(chat);
+  return bodiesOf(await chat.text(checkIn));
 }
 
 describe('the season in the bot', () => {
-  test('a Wednesday arrival in the season is offered, with the season notice right on the date', async () => {
-    const inSeason = await listFor({ checkIn: '02/01', checkOut: '04/01' });
-    expect(inSeason.confirmation).toContain(NOTICE);
-    expect(inSeason.options).toContain(chaletId);
+  test('a Wednesday arrival in the season gets the season notice right on the date, and the package takes it', async () => {
+    expect(await arrivalConfirmation('02/01')).toContain(NOTICE);
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    await chat.tap(chaletId, 'list');
+    const accepted = bodiesOf(await chat.text('02/01'));
+    expect(accepted).toContain(NOTICE);
+    expect(accepted).not.toContain('a entrada do pacote');
   });
 
-  test('outside the season the Wednesday arrival is not offered and no notice is sent', async () => {
-    const outside = await listFor({ checkIn: '06/03', checkOut: '08/03' });
-    expect(outside.confirmation).not.toContain(NOTICE);
-    expect(outside.options).not.toContain(chaletId);
+  test('outside the season no notice is sent', async () => {
+    expect(await arrivalConfirmation('06/03')).not.toContain(NOTICE);
   });
 
   test('with the package picked, an arrival outside the season days is refused with the reason and the notice', async () => {
@@ -80,12 +81,12 @@ describe('the season in the bot', () => {
     const chat = openChat();
     await chat.text('oi');
     await chat.tap('lodging_packages', 'list');
+    await chat.tap(chaletId, 'list');
+    await chat.tap('reserve');
     await chat.text('09/01');
     await chat.text('10/01');
     await chat.tap('2', 'list');
     await chat.tap('0', 'list');
-    await chat.tap(chaletId, 'list');
-    await chat.tap('reserve');
     await chat.tap('profile');
     await chat.tap('skip');
     await chat.tap('skip');

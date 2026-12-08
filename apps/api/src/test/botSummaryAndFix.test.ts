@@ -38,14 +38,14 @@ afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 async function reachSummary(chat: BotChat, params: { readonly checkOut: string }): Promise<SentMessage[]> {
   await chat.text('oi');
-  await chat.tap('lodging_packages', 'list');
-  await chat.text('11/12');
-  await chat.text(params.checkOut);
-  await chat.tap('4', 'list');
-  const list = await chat.tap('0', 'list');
+  const list = await chat.tap('lodging_packages', 'list');
   expect(optionIdsOf(lastOf(list))).toContain(weekendPackageId);
   await chat.tap(weekendPackageId, 'list');
   await chat.tap('reserve');
+  await chat.text('11/12');
+  await chat.text(params.checkOut);
+  await chat.tap('4', 'list');
+  await chat.tap('0', 'list');
   await chat.tap('profile');
   await chat.tap('skip');
   await chat.tap('skip');

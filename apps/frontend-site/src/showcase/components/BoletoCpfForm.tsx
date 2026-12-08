@@ -19,7 +19,7 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
   const [profile, setProfile] = useState<BillingProfile | undefined>(undefined);
   const [isEditing, setIsEditing] = useState(false);
   const [isOtherPayer, setIsOtherPayer] = useState(false);
-  const [wantsToKeep, setWantsToKeep] = useState(false);
+  const [wantsToKeep, setWantsToKeep] = useState(true);
   const [draft, setDraft] = useState<BillingDraft>(EMPTY_BILLING_DRAFT);
   const [errors, setErrors] = useState<BillingProblems>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -84,7 +84,7 @@ export function BoletoCpfForm({ code, onIssued }: BoletoCpfFormProps): ReactNode
     <form className="boleto-cpf-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
       <p className="portal-note"><Icon name="barcode" /><span>{t('payment.boleto.askPayer')}</span></p>
       <BillingFields idPrefix={`boleto-${code}`} draft={draft} setDraft={setDraft} errors={errors} setErrors={setErrors} disabled={isSending} hasCpf={isAskingCpf} />
-      {hasKeptCpf && !isOtherPayer && <button type="button" className="btn btn-ghost" disabled={isSending} onClick={() => setIsOtherPayer(true)}><span>{t('payment.boleto.otherCpf')}</span></button>}
+      {hasKeptCpf && !isOtherPayer && <button type="button" className="btn btn-ghost" disabled={isSending} onClick={() => { setIsOtherPayer(true); setWantsToKeep(false); }}><span>{t('payment.boleto.otherCpf')}</span></button>}
       <div className="form-field consent-field">
         <label htmlFor={`boleto-keep-${code}`}>
           <input id={`boleto-keep-${code}`} type="checkbox" checked={wantsToKeep} disabled={isSending} onChange={(event) => setWantsToKeep(event.target.checked)} />

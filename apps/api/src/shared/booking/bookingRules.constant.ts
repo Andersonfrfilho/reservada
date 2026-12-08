@@ -28,6 +28,9 @@ export const BOOKING_RULES_LIMITS = {
   guestCancelLimitPerYear: { minimum: 0, maximum: 20 },
   maxActiveHoldsPerContact: { minimum: 1, maximum: 20 },
   maxActiveHoldsPerIp: { minimum: 1, maximum: 50 },
+  // Card installments (no interest to the guest; the company bears the gateway fee): how many at most and the smallest installment.
+  cardMaxInstallments: { minimum: 1, maximum: 12 },
+  cardMinInstallmentCents: { minimum: 100, maximum: 100_000_000 },
 } as const;
 
 // Product defaults (spec 007 §4); a company changes them on the panel, and the stored value only carries what it set.
@@ -59,4 +62,7 @@ export const BOOKING_RULES_DEFAULTS = {
   maxActiveHoldsPerContact: 2,
   // Unpaid site holds per network address (a family or an office shares one): stops one person blocking the calendar with many phones.
   maxActiveHoldsPerIp: 4,
+  // Up to 3x with no interest, each installment at least R$ 100 (owner decision 2026-12-08). 1 = card only in one payment.
+  cardMaxInstallments: 3,
+  cardMinInstallmentCents: 10_000,
 } as const;

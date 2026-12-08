@@ -55,6 +55,8 @@ export const bookingRulesSchema = z.object({
   guestCancelLimitPerYear: boundedInteger({ range: LIMITS.guestCancelLimitPerYear, fallback: DEFAULTS.guestCancelLimitPerYear }),
   maxActiveHoldsPerContact: boundedInteger({ range: LIMITS.maxActiveHoldsPerContact, fallback: DEFAULTS.maxActiveHoldsPerContact }),
   maxActiveHoldsPerIp: boundedInteger({ range: LIMITS.maxActiveHoldsPerIp, fallback: DEFAULTS.maxActiveHoldsPerIp }),
+  cardMaxInstallments: boundedInteger({ range: LIMITS.cardMaxInstallments, fallback: DEFAULTS.cardMaxInstallments }),
+  cardMinInstallmentCents: boundedInteger({ range: LIMITS.cardMinInstallmentCents, fallback: DEFAULTS.cardMinInstallmentCents }),
 });
 
 export type BookingRules = z.infer<typeof bookingRulesSchema>;

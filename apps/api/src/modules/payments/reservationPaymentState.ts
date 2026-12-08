@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
 import { CHARGE_STATUS } from '@adatechnology/payment-contracts';
+import type { InstallmentOption } from '@/shared/booking/cardInstallments';
 import type { StoredCharge } from '@adatechnology/payment-module';
 
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
@@ -37,11 +38,14 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
   return RESERVATION_PAYMENT_STATE.NONE;
 }
 
-export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map()): GuestPaymentView {
+export type InstallmentsOf = (totalCents: number) => readonly InstallmentOption[];
+const NO_INSTALLMENTS: InstallmentsOf = () => [];
+
+export function toGuestView(snapshot: PaymentSnapshot, embedded: ReadonlyMap<string, EmbeddedPaymentView> = new Map(), installmentsOf: InstallmentsOf = NO_INSTALLMENTS): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
   const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded) : null };
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt, embedded, installmentsOf)), securityDeposit: deposit ? toGuestChargeView(deposit, null, embedded, installmentsOf) : null };
 }
 
 // The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
@@ -54,7 +58,7 @@ export function dueAtShownOf(charge: StoredCharge, holdExpiresAt: Date | null): 
   return charge.dueAt === null || holdExpiresAt.getTime() < charge.dueAt.getTime() ? holdExpiresAt : charge.dueAt;
 }
 
-function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>): GuestChargeView {
+function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, embedded: ReadonlyMap<string, EmbeddedPaymentView>, installmentsOf: InstallmentsOf): GuestChargeView {
   const isPaid = charge.status === CHARGE_STATUS.APPROVED;
   return {
     purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
@@ -64,5 +68,8 @@ function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null, emb
     paymentUrl: isPaid || charge.kind !== 'payment_link' ? null : charge.paymentUrl,
     boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: charge.boleto.barCode } : null,
     embedded: isPaid ? null : embedded.get(charge.id) ?? null,
+    provider: charge.provider,
+    // A card paid on our site through Asaas can be split: the options (1x up to the company's maximum); a single option means only in one payment.
+    installmentOptions: !isPaid && charge.kind === 'payment_link' && charge.provider === 'asaas' ? installmentsOf(charge.amountCents) : null,
   };
 }

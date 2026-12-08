@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ChargeDto, ChargePayerAddress } from '@adatechnology/payment-contracts';
 
+import type { InstallmentOption } from '@/shared/booking/cardInstallments';
 import type { ReservationPaymentState } from './reservationCharge.constant';
 
 // Only what the guest needs to pay: no charge id, provider id, reference or idempotency key.
@@ -16,6 +17,9 @@ export type GuestChargeView = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode: string | null } | null;
   // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay); null for every other kind.
   readonly embedded: EmbeddedPaymentView | null;
+  // The gateway that holds the charge; a card is typed in Stripe's form (`embedded`) or on our own form (`asaas`, with the installment options).
+  readonly provider: string;
+  readonly installmentOptions: readonly InstallmentOption[] | null;
 };
 
 // The publishable key is public by design; the client secret only confirms this one PaymentIntent, is asked to Stripe on each read and never stored.

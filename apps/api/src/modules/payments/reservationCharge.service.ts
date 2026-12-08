@@ -15,6 +15,7 @@ import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJ
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
+import { installmentOptionsOf, maxInstallmentsFor } from '@/shared/booking/cardInstallments';
 import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
 import { NotFoundError, PaymentAlreadyReceivedError, ValidationError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
@@ -94,10 +95,13 @@ export class ReservationChargeService {
     return rules.paymentGateway === 'asaas' && (await this.isAsaasReady(params.tenantId));
   }
 
-  // The gateway of a charge: Pix and boleto go to Asaas when the company chose it and Asaas is ready; everything else (card, Apple Pay, Google Pay) stays on Stripe.
+  // The gateway of a charge: with Asaas chosen and ready, Pix, boleto and card go there (card = installments); otherwise everything stays on Stripe.
   async routeOf(params: { readonly tenantId: string; readonly method: PaymentMethod }): Promise<ChargeRoute> {
     const kind = CHARGE_KIND_OF_METHOD[params.method];
-    if (params.method !== PAYMENT_METHOD.CARD && (await this.isAsaasRouted(params))) return { provider: PAYMENT_PROVIDER.ASAAS, kind };
+    if (await this.isAsaasRouted(params)) {
+      // The card is typed on our site and paid through Asaas (installments); its charge is the payment link the card is paid against.
+      return { provider: PAYMENT_PROVIDER.ASAAS, kind: params.method === PAYMENT_METHOD.CARD ? CHARGE_KIND.PAYMENT_LINK : kind };
+    }
     return { provider: PAYMENT_PROVIDER.STRIPE, kind };
   }
 
@@ -213,7 +217,9 @@ export class ReservationChargeService {
     // Stripe's boleto needs the payer's CPF and full address, never stored: without them the guest types them in "Minha conta" and the boleto is made then.
     const { provider, kind } = await this.routeOf({ tenantId, method });
     if (method === PAYMENT_METHOD.BOLETO && !hasBoletoPayer(params, provider)) return CHARGE_CREATION_OUTCOME.AWAITING_PAYER;
+    const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules);
     const { created } = await this.dependencies.charges.createCharge({
+      ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: maxInstallmentsFor({ totalCents: amountCents, ...rules }) } : {}),
       tenantKey: tenantId, provider, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
       description: `${purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
       idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose, round: await this.methodChangesOf({ tenantId, reservationId }) }), expiresAt: this.expiryOf({ kind, row }),
@@ -284,7 +290,8 @@ export class ReservationChargeService {
   // A stay charge was paid: the way recorded on the reservation becomes the way that actually paid (a boleto paid after swapping to card must not keep showing "card"), and the other
   // open charges of the stay (card link, Pix) are taken off the provider so the guest is not asked to pay again. A boleto voucher cannot be cancelled and is left to expire.
   async reconcileAfterPayment(params: { readonly tenantId: string; readonly reservationId: string; readonly paidCharge: Pick<StoredCharge, 'id' | 'kind'> }): Promise<void> {
-    const paidMethod = (Object.entries(CHARGE_KIND_OF_METHOD) as [PaymentMethod, ChargeKind][]).find(([, kind]) => kind === params.paidCharge.kind)?.[0];
+    // A card paid through Asaas is a payment-link charge: also the card way.
+    const paidMethod = params.paidCharge.kind === CHARGE_KIND.PAYMENT_LINK ? PAYMENT_METHOD.CARD : (Object.entries(CHARGE_KIND_OF_METHOD) as [PaymentMethod, ChargeKind][]).find(([, kind]) => kind === params.paidCharge.kind)?.[0];
     if (paidMethod) {
       await this.dependencies.database.update(reservations).set({ paymentMethod: paidMethod, updatedAt: new Date() })
         .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
@@ -333,7 +340,8 @@ export class ReservationChargeService {
         }
       }
     }
-    return toGuestView(snapshot, embedded);
+    const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(row.tenantId)).bookingRules);
+    return toGuestView(snapshot, embedded, (totalCents) => installmentOptionsOf({ totalCents, ...rules }));
   }
 
   // The boleto the hold could not issue (it needs the CPF, never stored, and the retry job has none): the guest types it in "Minha conta" and the charge is made now,

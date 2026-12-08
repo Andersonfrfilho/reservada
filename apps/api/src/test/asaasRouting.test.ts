@@ -83,7 +83,7 @@ describe('Pix and boleto go to the gateway the company chose, when it is ready',
     expect((await chargesOf(reservationId)).map((row) => row.provider)).toEqual(['stripe']);
   });
 
-  test('Asaas chosen, connected, tested and with the webhook token: Pix goes to Asaas, the card stays on Stripe', async () => {
+  test('Asaas chosen, connected, tested and with the webhook token: Pix and card go to Asaas', async () => {
     expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: ASAAS_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
     expect((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken, body: {} })).status).toBe(200);
     const pix = await holdAndCharge('pix');
@@ -91,7 +91,7 @@ describe('Pix and boleto go to the gateway the company chose, when it is ready',
     expect(pixCharges.map((row) => [row.provider, row.kind])).toEqual([['asaas', 'pix']]);
     expect(pixCharges[0]?.provider_charge_id).toMatch(/^pay_/);
     const card = await holdAndCharge('card');
-    expect((await chargesOf(card)).map((row) => [row.provider, row.kind])).toEqual([['stripe', 'embedded']]);
+    expect((await chargesOf(card)).map((row) => [row.provider, row.kind])).toEqual([['asaas', 'payment_link']]);
   });
 
   test('the team sees which gateway holds each charge, with its id and link', async () => {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { contacts } from './contacts';
 import { tenants } from './tenants';
@@ -135,6 +135,8 @@ export const reservations = pgTable(
     paymentMethod: varchar('payment_method', { length: 10 }),
     // Security deposit the hold owes (integer cents): set only when the reservation was made inside the cancellation deadline (T3.5); null = no deposit.
     securityDepositCents: integer('security_deposit_cents'),
+    // How many installments the guest chose on the card (Asaas); null = not paid by card or in one payment before this existed. The charge itself lives in the payment module.
+    paymentInstallments: smallint('payment_installments'),
     // Booking portal (channel `ota`): which portal and its own booking id; one reservation per portal booking and tenant.
     externalSource: varchar('external_source', { length: 40 }),
     externalReference: varchar('external_reference', { length: 80 }),

@@ -51,6 +51,8 @@ import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
 import { buildGuestPaymentMethodRoutes } from './guestPaymentMethod.routes';
 import type { PaymentMethodChangeService } from '@/modules/reservations/paymentMethodChange.service';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
+import { buildAsaasCardPaymentRoutes } from '@/modules/payments/cardPayment/asaasCardPayment.routes';
+import type { AsaasCardPaymentService } from '@/modules/payments/cardPayment/asaasCardPayment.service';
 import { buildCardPaymentRoutes } from '@/modules/payments/cardPayment/cardPayment.routes';
 import type { CardPaymentService } from '@/modules/payments/cardPayment/cardPayment.service';
 import { buildGuestSecurityDepositRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
@@ -159,6 +161,8 @@ export type GuestsRoutesDependencies = {
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken' | 'boletoPayerOf'>;
   // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
   readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
+  // The card typed on our own form and paid through Asaas, with installments (when the company routed card to Asaas).
+  readonly asaasCardPayments?: Pick<AsaasCardPaymentService, 'payByToken' | 'payAsGuest'> | undefined;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
   readonly vapidPublicKey: string | undefined;
@@ -377,6 +381,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
     ...(dependencies.guestCancellation ? buildGuestCancellationRoutes({ cancellations: dependencies.guestCancellation, activeGuestOf }) : []),
     ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),
+    ...(dependencies.asaasCardPayments ? buildAsaasCardPaymentRoutes({ cardPayments: dependencies.asaasCardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...(dependencies.cardPayments ? buildCardPaymentRoutes({ cardPayments: dependencies.cardPayments, tenantOf, guestOf, secret: environment.JWT_SECRET }) : []),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),

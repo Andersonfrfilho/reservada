@@ -17,7 +17,10 @@ const paymentSchema = z.object({
   externalReference: z.string().nullish(),
   paymentLink: z.string().nullish(),
   deleted: z.boolean().nullish(),
+  // Set when the payment is one installment of a card purchase: its own `value` is only that installment.
+  installment: z.string().nullish(),
 });
+const installmentSchema = z.object({ value: z.number().nullish(), paymentValue: z.number().nullish(), installmentCount: z.number().nullish() });
 type AsaasPayment = z.infer<typeof paymentSchema>;
 
 const referenceOf = (externalReference: string): string => {
@@ -38,18 +41,41 @@ export class AsaasPaymentVerifier {
     const payment = await this.fetchPayment({ tenantKey: charge.tenantKey, paymentId });
     if (!payment) return expected === EXPECTED_PAYMENT_STATE.FAILED ? { isConfirmed: true } : { isConfirmed: false, reason: 'payment not found at the provider' };
     if (!this.isBoundToCharge({ payment, charge })) return { isConfirmed: false, reason: 'payment does not belong to this charge' };
-    return this.judge({ payment, charge, expected });
+    return this.judge({ payment, charge, expected, totalCents: await this.paidTotalCentsOf({ tenantKey: charge.tenantKey, payment }) });
   }
 
-  private judge(params: { readonly payment: AsaasPayment; readonly charge: StoredCharge; readonly expected: ExpectedPaymentState }): PaymentVerification {
-    const { payment, charge, expected } = params;
+  private judge(params: { readonly payment: AsaasPayment; readonly charge: StoredCharge; readonly expected: ExpectedPaymentState; readonly totalCents: number | null }): PaymentVerification {
+    const { payment, charge, expected, totalCents } = params;
     const status = payment.status ?? '';
     if (expected === EXPECTED_PAYMENT_STATE.FAILED) return payment.deleted || !ASAAS_MONEY_STATUSES.has(status) ? { isConfirmed: true } : { isConfirmed: false, reason: `provider status is ${status}` };
     const accepted = { [EXPECTED_PAYMENT_STATE.PAID]: ASAAS_PAID_STATUSES, [EXPECTED_PAYMENT_STATE.SETTLED]: ASAAS_SETTLED_STATUSES, [EXPECTED_PAYMENT_STATE.REFUNDED]: ASAAS_REFUNDED_STATUSES, [EXPECTED_PAYMENT_STATE.CHARGEBACK]: ASAAS_CHARGEBACK_STATUSES }[expected];
     if (!accepted.has(status)) return { isConfirmed: false, reason: `provider status is ${payment.status ?? 'unknown'}` };
     if (expected !== EXPECTED_PAYMENT_STATE.PAID && expected !== EXPECTED_PAYMENT_STATE.SETTLED) return { isConfirmed: true };
-    if (payment.value === null || payment.value === undefined || Math.round(payment.value * 100) < charge.amountCents) return { isConfirmed: false, reason: 'provider value is below the charge' };
+    if (totalCents === null || totalCents < charge.amountCents) return { isConfirmed: false, reason: 'provider value is below the charge' };
     return { isConfirmed: true };
+  }
+
+  // What the guest paid in all: the payment's value, or for one installment of a card purchase the whole purchase (read from the installment, never the notice).
+  private async paidTotalCentsOf(params: { readonly tenantKey: string; readonly payment: AsaasPayment }): Promise<number | null> {
+    const { payment } = params;
+    const own = payment.value === null || payment.value === undefined ? null : Math.round(payment.value * 100);
+    if (!payment.installment) return own;
+    const config = await this.dependencies.connection.loadProviderConfig(params.tenantKey);
+    if (!config) throw new PaymentVerificationUnavailableError('company has no Asaas connection');
+    let response: Response;
+    try {
+      response = await (config.fetch ?? globalThis.fetch)(`${ASAAS_API_URL[config.environment]}/installments/${encodeURIComponent(payment.installment)}`, {
+        method: 'GET', headers: { access_token: config.apiKey, accept: 'application/json' }, signal: AbortSignal.timeout(PAYMENT_LOOKUP_TIMEOUT_MS),
+      });
+    } catch {
+      throw new PaymentVerificationUnavailableError('network failure or timeout');
+    }
+    if (!response.ok) throw new PaymentVerificationUnavailableError(`provider answered ${response.status}`);
+    const parsed = installmentSchema.safeParse(await response.json().catch(() => undefined));
+    if (!parsed.success) throw new PaymentVerificationUnavailableError('unexpected answer');
+    const wholeCents = Math.round((parsed.data.value ?? 0) * 100);
+    const byPartsCents = Math.round((parsed.data.paymentValue ?? 0) * (parsed.data.installmentCount ?? 0) * 100);
+    return Math.max(wholeCents, byPartsCents, own ?? 0) || null;
   }
 
   // The payment that paid (a card link is paid by a payment of its own, stored when the notice moved the charge); the charge's own id when it is already one.

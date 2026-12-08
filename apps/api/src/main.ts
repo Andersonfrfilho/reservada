@@ -5,6 +5,7 @@ import { environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database, sqlClient } from '@/infra/database/connection';
 import { createPostgresEventRelay } from '@/infra/realtime/postgresEventRelay';
 import { runMigrations } from '@/infra/database/migrate';
+import { pauseStagingMenuOptions } from '@/infra/database/stagingMenuAdjustments';
 import { ContentError, type PublicPost } from '@adatechnology/content-contracts';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
@@ -48,6 +49,14 @@ const application = createApplication({
 });
 if (PROCESS_ROLE === 'cron') await runDailyJobsAndExit();
 if (isServingHttp) await application.initialize();
+// Staging only: the first menu of the robot without the restaurant, the advance order and the team call (see the module).
+if (isServingHttp && resolveAppEnvironment(environment) === 'staging') {
+  const stagingTenant = await application.services.tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  if (stagingTenant) {
+    const pausedCount = await pauseStagingMenuOptions({ database, tenantId: stagingTenant.id });
+    if (pausedCount > 0) logger.info('staging menu options paused', { count: pausedCount });
+  }
+}
 if (PROCESS_ROLE === 'all') {
   application.services.certificateExpiryCheck.start();
   application.services.exchangeRatesJob?.start();

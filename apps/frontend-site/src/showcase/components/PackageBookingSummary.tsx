@@ -68,6 +68,9 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const canChoose = estimate !== undefined && estimate.isPrepaid && estimate.finalCents > estimate.depositCents;
   // The company charges the whole total when booking (no deposit): the same lines as paying in full, with no choice to make.
   const isFull = (isPayingInFull && canChoose) || (estimate !== undefined && estimate.isPrepaid && estimate.finalCents <= estimate.depositCents);
+  // The Pix discount is on the charge (the deposit, or the whole total when paid in full): shown as lines, following the way chosen.
+  const payableBase = estimate === undefined ? 0 : isFull ? estimate.finalCents : estimate.depositCents;
+  const showPixLines = estimate?.isPrepaid === true && pixPercent > 0 && pixCents > 0 && payableBase > 0;
   const notes = estimate === undefined ? [] : [
     isFull && canChoose ? t('reservation.packageSummary.table.noteFull') : estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
     ...(discountCents > 0 && estimate.isPrepaid ? [t('reservation.packageSummary.table.noteCoupon')] : []),
@@ -84,6 +87,12 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
             {estimate === undefined ? null : <>
               {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}{canRemoveCoupon ? <> <button type="button" className="summary-remove-coupon" onClick={onRemoveCoupon}>{t('campaign.coupon.remove')}</button></> : null}</th><td>−<Price cents={discountCents} /></td></tr> : null}
               <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.total')}</th><td><Price cents={estimate.finalCents} /></td></tr>
+              {showPixLines ? (chosenMethod === 'pix'
+                ? <>
+                  <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.pixDiscountLine', { percent: pixPercent })}</th><td>−<Price cents={pixCents} /></td></tr>
+                  <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.payablePix')}</th><td><Price cents={payableBase - pixCents} /></td></tr>
+                </>
+                : <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.payableCard')}</th><td><Price cents={payableBase} /></td></tr>) : null}
               {/* One payment of the whole total (no deposit to choose): the total says it all unless the company asked for the lines; the deadline comes with the payment screen and the e-mail. */}
               {estimate.isPrepaid && (canChoose || !isFull || isPaymentDetailShown) ? <>
                 <tr className="is-deposit"><th scope="row">{isFull ? t('reservation.packageSummary.table.paidNow') : t('reservation.packageSummary.table.deposit')}</th><td><Price cents={isFull ? estimate.finalCents : estimate.depositCents} /></td></tr>

@@ -74,11 +74,14 @@ export class GuestBillingProfileService {
 
   // After a boleto the guest asked to remember: a CPF typed is kept only when it is the account's own (someone else's CPF stays one-off, and so does the address typed with it).
   // Best effort: the boleto is already issued, so a failure here only means the guest types again next time.
-  async rememberAfterBoleto(params: Scope & { readonly cpf?: string | undefined; readonly address?: BillingAddress | undefined; readonly ip?: string | undefined }): Promise<void> {
+  async rememberAfterBoleto(params: Scope & { readonly cpf?: string | undefined; readonly address?: BillingAddress | undefined; readonly keepAddress: boolean; readonly ip?: string | undefined }): Promise<void> {
     try {
+      // The account's own CPF is kept on its own (it was given at sign-up to identify the guest; the form tells so and Perfil erases it); the address only when asked.
+      // Someone else's CPF is never kept, and neither is the address typed with it.
       if (params.cpf !== undefined && !this.isAccountCpf(await this.accountOf(params), params.cpf)) return;
-      if (params.cpf === undefined && params.address === undefined) return;
-      await this.save(params);
+      const address = params.keepAddress ? params.address : undefined;
+      if (params.cpf === undefined && address === undefined) return;
+      await this.save({ ...params, address });
     } catch (error: unknown) {
       logger.warn('billing profile not kept after the boleto', { guestAccountId: params.guestAccountId, error: describeError(error) });
     }

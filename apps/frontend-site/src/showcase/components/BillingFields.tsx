@@ -4,7 +4,7 @@ import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction
 import { publicApi } from '../../api/publicApi';
 import { t } from '../../i18n/messages';
 import { maskCpf } from '../../lib/cpf';
-import { digitsOf, maskPostalCode, type BillingDraft, type BillingField, type BillingProblems } from './billingDraft';
+import { digitsOf, maskDocument, maskPostalCode, type BillingDraft, type BillingField, type BillingProblems } from './billingDraft';
 
 type BillingFieldsProps = {
   readonly idPrefix: string;
@@ -14,10 +14,12 @@ type BillingFieldsProps = {
   readonly setErrors: Dispatch<SetStateAction<BillingProblems>>;
   readonly disabled: boolean;
   readonly hasCpf: boolean;
+  // The boleto payer may be a company: the field takes a CPF or a CNPJ.
+  readonly allowsCnpj?: boolean;
 };
 
 // CPF (optional line) and billing address; a full CEP fills state, street, district and city once (the lines stay editable and a failed lookup just leaves them to be typed).
-export function BillingFields({ idPrefix, draft, setDraft, errors, setErrors, disabled, hasCpf }: BillingFieldsProps): ReactNode {
+export function BillingFields({ idPrefix, draft, setDraft, errors, setErrors, disabled, hasCpf, allowsCnpj = false }: BillingFieldsProps): ReactNode {
   const [lookup, setLookup] = useState<'idle' | 'loading' | 'not-found'>('idle');
   const idOf = (name: BillingField): string => `${idPrefix}-${name}`;
 
@@ -61,7 +63,7 @@ export function BillingFields({ idPrefix, draft, setDraft, errors, setErrors, di
   return (
     <>
       <div className="boleto-fields">
-        {hasCpf && field('cpf', { label: 'CPF', wide: true, inputMode: 'numeric', placeholder: '000.000.000-00', mask: maskCpf })}
+        {hasCpf && field('cpf', { label: allowsCnpj ? 'CPF ou CNPJ' : 'CPF', wide: true, inputMode: 'numeric', placeholder: allowsCnpj ? '000.000.000-00 / 00.000.000/0000-00' : '000.000.000-00', mask: allowsCnpj ? maskDocument : maskCpf })}
         {field('postalCode', { label: t('payment.boleto.postalCode'), inputMode: 'numeric', autoComplete: 'postal-code', placeholder: '00000-000', mask: maskPostalCode })}
         {field('state', { label: t('payment.boleto.state'), autoComplete: 'address-level1', placeholder: 'UF', maxLength: 2, mask: (value) => value.toUpperCase() })}
         {field('street', { label: t('payment.boleto.street'), wide: true, autoComplete: 'address-line1', maxLength: 120 })}

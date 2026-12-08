@@ -310,6 +310,20 @@ export class ReservationChargeService {
     return this.guestViewOf(row);
   }
 
+  // Who pays the boleto by default: a reservation in a company's name carries its CNPJ and address (from the order); a personal one has none (the guest's own CPF is asked or kept).
+  async boletoPayerOf(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string }): Promise<{ readonly kind: 'person' } | { readonly kind: 'company'; readonly cnpj: string; readonly legalName: string | null; readonly address: { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement: string; readonly district: string; readonly city: string; readonly state: string } | null }> {
+    const [row] = await this.dependencies.database.select().from(reservations)
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code), eq(reservations.guestAccountId, params.guestAccountId)));
+    if (!row) throw new NotFoundError('Reserva');
+    if (row.billingKind !== 'company' || !row.billingCnpj) return { kind: 'person' };
+    const kept = row.billingAddress;
+    const isComplete = kept !== null && kept.postalCode.replace(/\D/g, '').length === 8 && kept.street !== '' && kept.streetNumber !== '' && kept.city !== '' && /^[A-Za-z]{2}$/.test(kept.state);
+    return {
+      kind: 'company', cnpj: row.billingCnpj, legalName: row.billingLegalName,
+      address: kept !== null && isComplete ? { postalCode: kept.postalCode.replace(/\D/g, ''), street: kept.street, number: kept.streetNumber, complement: kept.complement, district: kept.district, city: kept.city, state: kept.state.toUpperCase() } : null,
+    };
+  }
+
   // The status the site polls right after the hold, with no login: the signed token (made for this one reservation) is the proof; anything else is a 404 that says nothing.
   async statusByToken(params: { readonly tenantId: string; readonly code: string; readonly token: string; readonly secret: string }): Promise<{ readonly status: string; readonly paymentState: string }> {
     const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code)));

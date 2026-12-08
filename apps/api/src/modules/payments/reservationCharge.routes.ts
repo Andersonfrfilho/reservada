@@ -9,6 +9,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
 import { ValidationError } from '@/shared/errors/AppError';
+import { isValidCnpj, maskCnpj } from '@/shared/text/cnpj';
 import { isValidCpf } from '@/shared/text/cpf';
 
 import type { GuestBillingProfileService } from '@/modules/guests/guestBillingProfile.service';
@@ -32,12 +33,13 @@ export const billingAddressSchema = z.object({
 // CPF and address are optional: left out, the ones the guest kept on the account are used. The payer can be someone else: typing another CPF/address is one-off and never overwrites the account's.
 const boletoSchema = z.object({
   captchaToken: z.string().max(2048).optional(),
-  cpf: z.string().trim().max(20).refine(isValidCpf, 'Informe um CPF válido').optional(),
+  // CPF (a person) or CNPJ (a company): the provider tells them apart by the digits. Both are checked by their check digits.
+  cpf: z.string().trim().max(20).refine((value) => isValidCpf(value) || isValidCnpj(value), 'Informe um CPF ou CNPJ válido').optional(),
   address: billingAddressSchema.optional(),
   // Ask to keep the CPF (only if it is the account's own) and the address for the next boleto; needs the guest's explicit tick.
   saveProfile: z.boolean().optional(),
 });
-const MISSING_PAYER_MESSAGE = 'Informe o CPF e o endereço de quem vai pagar';
+const MISSING_PAYER_MESSAGE = 'Informe o CPF ou CNPJ e o endereço de quem vai pagar';
 
 // Both reads prove the reservation belongs to the caller (the token's company, or the signed-in guest) before the charge module is asked for anything.
 export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView' | 'retryCreation'> }): RouteDefinition[] {
@@ -54,7 +56,7 @@ export function buildReservationChargeStaffRoutes({ charges }: { readonly charge
 }
 
 export function buildGuestReservationChargeRoutes(dependencies: {
-  readonly charges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
+  readonly charges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'boletoPayerOf'>;
   readonly billingProfiles: Pick<GuestBillingProfileService, 'resolvePayer' | 'rememberAfterBoleto'>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
   readonly captcha?: CaptchaVerifier | undefined;
@@ -69,7 +71,17 @@ export function buildGuestReservationChargeRoutes(dependencies: {
         return { data: await charges.guestView({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '' }) };
       },
     }),
-    // The CPF and the address go to the provider; they are never logged or put in a job, and are kept only when the guest asked (`saveProfile`).
+    // Who the boleto is for by default: a reservation in a company's name brings the CNPJ and address given in the order (the CNPJ comes masked).
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/guests/me/reservations/:code/payment/boleto-payer', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Quem paga o boleto por padrão (pessoa ou empresa da reserva)',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        readLimiter.consume(`${context.ip}:${principal.guestId}`);
+        const payer = await charges.boletoPayerOf({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '' });
+        return { data: payer.kind === 'person' ? payer : { ...payer, cnpjMasked: maskCnpj(payer.cnpj), cnpj: undefined } };
+      },
+    }),
+    // The CPF and the address go to the provider; they are never logged or put in a job, and the account's own CPF is kept on its own and the address only when the guest asked (`saveProfile`).
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/boleto', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Gerar o boleto da minha reserva com o CPF e o endereço de quem paga', bodySchema: boletoSchema,
       handler: async (context) => {
@@ -79,14 +91,16 @@ export function buildGuestReservationChargeRoutes(dependencies: {
         await captcha?.assertHuman({ token: context.body.captchaToken, ip: context.ip });
         const scope = { tenantId: principal.tenantId, guestAccountId: principal.guestId };
         const typedCpf = context.body.cpf?.replace(/\D/g, '');
-        const saved = typedCpf === undefined || context.body.address === undefined ? await billingProfiles.resolvePayer(scope) : {};
+        // A reservation in a company's name pays with the company's CNPJ and address from the order (what is typed wins); a personal one, with what the guest kept.
+        const company = await charges.boletoPayerOf({ ...scope, code: context.params['code'] ?? '' });
+        const saved = typedCpf !== undefined && context.body.address !== undefined ? {} : company.kind === 'company' ? { cpf: company.cnpj, ...(company.address === null ? {} : { address: company.address }) } : await billingProfiles.resolvePayer(scope);
         const cpf = typedCpf ?? saved.cpf;
         const address = context.body.address ?? saved.address;
         if (cpf === undefined || address === undefined) {
           throw new ValidationError(MISSING_PAYER_MESSAGE, [...(cpf === undefined ? [{ path: 'cpf', message: MISSING_PAYER_MESSAGE }] : []), ...(address === undefined ? [{ path: 'address', message: MISSING_PAYER_MESSAGE }] : [])]);
         }
         const payment = await charges.issueBoletoForGuest({ ...scope, code: context.params['code'] ?? '', cpf, address: { ...address, country: 'BR' } });
-        if (context.body.saveProfile === true) await billingProfiles.rememberAfterBoleto({ ...scope, cpf: typedCpf, address: context.body.address, ip: context.ip });
+        if (company.kind === 'person') await billingProfiles.rememberAfterBoleto({ ...scope, cpf: typedCpf, address: context.body.address, keepAddress: context.body.saveProfile === true, ip: context.ip });
         return { data: payment };
       },
     }),

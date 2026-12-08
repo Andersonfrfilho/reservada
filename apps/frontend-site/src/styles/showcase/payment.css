@@ -52,8 +52,8 @@
 /* "Trocar para Pix" and the other ways: a quiet row, small buttons, never bigger than the pay button. */
 .showcase .payment-switch.is-compact { display: grid; gap: 6px; margin-top: 10px; }
 .showcase .payment-switch.is-compact .portal-note { margin: 0; font-size: 0.85rem; }
-.showcase .payment-switch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.showcase .payment-switch-actions .btn-compact { width: auto; min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
+.showcase .payment-switch-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.showcase .payment-switch-actions .btn-compact { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; padding: 6px 12px; font-size: 0.88rem; }
 
 /* Pix coupon rules: collapsed, small, under the coupon line. */
 .showcase .pix-rules { margin-top: 6px; font-size: 0.85rem; color: var(--ink-soft); }
@@ -61,4 +61,7 @@
 .showcase .pix-rules ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; text-align: left; }
 
 .wallet-pay { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.wallet-pay-title { margin: 0 0 8px; font-size: 0.9rem; color: var(--ink); opacity: 0.75; text-align: center; }
+.wallet-pay-title { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; color: var(--ink); }
+.wallet-pay-title > span:last-child { opacity: 0.75; }
+.wallet-pay-icons { display: inline-flex; align-items: center; gap: 6px; }
+.wallet-pay-icons .brand-icon { width: 18px; height: 18px; }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { describeError } from '../api/ApiError';
 import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
+import { BrandIcon } from '../components/BrandIcon';
 import { loadStripeFor, stripeLocaleOf } from './stripeLoader';
 
 type StripeWalletButtonsProps = { readonly publishableKey: string; readonly clientSecret: string; readonly onPaid?: (() => void) | undefined };
@@ -44,7 +45,10 @@ export function StripeWalletButtons({ publishableKey, clientSecret, onPaid }: St
 
   return (
     <div className="wallet-pay" hidden={!hasWallet}>
-      <p className="wallet-pay-title">{t('payment.wallet.title')}</p>
+      <p className="wallet-pay-title">
+        <span className="wallet-pay-icons"><BrandIcon brand="google" /><BrandIcon brand="apple" /></span>
+        <span>{t('payment.wallet.title')}</span>
+      </p>
       <div ref={mountRef} />
       {message === '' ? null : <p className="form-error" role="alert">{message}</p>}
       {isDone ? <p className="portal-note" role="status">{t('payment.wallet.sent')}</p> : null}

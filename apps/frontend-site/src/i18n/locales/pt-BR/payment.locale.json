@@ -132,7 +132,8 @@
     "installments": "Parcelamento",
     "installmentOne": "À vista · {amount}",
     "installmentMany": "{count}x de {amount} sem juros",
-    "installmentsHint": "Sem juros para você. O valor total é o mesmo em qualquer opção."
+    "installmentsHint": "Sem juros para você. O valor total é o mesmo em qualquer opção.",
+    "cardsMoved": "Por segurança, precisamos que você informe os dados do cartão novamente."
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",

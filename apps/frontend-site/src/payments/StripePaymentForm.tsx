@@ -9,6 +9,7 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { formatCurrencyCents } from '../i18n/formatters';
 import { t } from '../i18n/messages';
 import { preselectedCardOf } from '../lib/savedCards';
+import { BrandIcon } from '../components/BrandIcon';
 import { CountrySelect } from '../showcase/components/CountrySelect';
 import { Icon } from '../showcase/components/Icon';
 import { DEFAULT_COUNTRY } from '../lib/countries';
@@ -62,6 +63,7 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
   countryRef.current = country;
   const [isSaveAsked, setIsSaveAsked] = useState(false);
   const [isCardSaved, setIsCardSaved] = useState(false);
+  const [hasMovedCards, setHasMovedCards] = useState(false);
   const hasChosenRef = useRef(false);
   const canUseSavedCards = guest !== undefined && payer !== undefined;
   const chosenCard = savedCards.find((card) => card.id === choice);
@@ -107,9 +109,10 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
   useEffect(() => {
     if (!canUseSavedCards) { setSavedCards([]); setChoice(NEW_CARD); return undefined; }
     let isActive = true;
-    publicApi.fetchSavedCards().then((cards) => {
+    publicApi.fetchSavedCards('stripe').then((cards) => {
       if (!isActive) return;
       setSavedCards(cards);
+      if (cards.length === 0) void publicApi.fetchSavedCards('asaas').then((others) => { if (isActive) setHasMovedCards(others.length > 0); }).catch(() => undefined);
       const preselected = preselectedCardOf(cards);
       if (preselected !== undefined && !hasChosenRef.current) setChoice(preselected.id);
     }).catch(() => undefined);
@@ -241,10 +244,9 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
           </label>
         </fieldset>
       )}
+      {hasMovedCards && savedCards.length === 0 ? <p className="portal-note" role="status"><Icon name="lock" /><span>{t('payment.card.cardsMoved')}</span></p> : null}
       {phase === 'unavailable' ? <p className="portal-note" role="alert">{t('payment.stripe.loadFailed')}</p> : null}
       {/* With a saved card chosen only the wallet buttons show; the card fields come back when "another card" is picked. Both stay mounted so Stripe's frames do not reload. */}
-      {savedCards.length === 0 || chosenCard === undefined || !hasWallet ? null : <p className="stripe-pay-or">{t('payment.card.orPayWith')}</p>}
-      <div ref={walletRef} className="stripe-pay-wallet" hidden={savedCards.length === 0 || chosenCard === undefined} />
       {chosenCard === undefined ? (
         <div className="stripe-pay-country">
           <label htmlFor={`${formId}-country`}>{t('forms.country.label')}</label>
@@ -263,6 +265,11 @@ export function StripePaymentForm({ publishableKey, clientSecret, amountCents, p
         <span>{isBusy ? t('payment.stripe.processing') : chosenCard === undefined ? t('payment.stripe.pay') : t('payment.card.submitSaved', { amount, last4: chosenCard.last4 })}</span>
       </button>
       <p className="stripe-pay-secure"><Icon name="lock" /><span>{t('payment.stripe.secure')}</span></p>
+      {/* The wallet buttons come last, apart from the card: with a saved card chosen they are a second way to pay; with a new card the Payment Element already carries them. Always mounted so Stripe's frames do not reload. */}
+      {savedCards.length === 0 || chosenCard === undefined || !hasWallet ? null : (
+        <p className="stripe-pay-or"><span className="stripe-pay-or-icons"><BrandIcon brand="google" /><BrandIcon brand="apple" /></span><span>{t('payment.card.orPayWith')}</span></p>
+      )}
+      <div ref={walletRef} className="stripe-pay-wallet" hidden={savedCards.length === 0 || chosenCard === undefined} />
     </form>
   );
 }

@@ -1,17 +1,17 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { AsaasApiError, ASAAS_API_KEY_PREFIX, createAsaasPaymentProvider, type AsaasProviderConfig, type FetchLike } from '@adatechnology/asaas-payment-provider';
-import { supportsRefunds } from '@adatechnology/payment-contracts';
+import { ASAAS_API_KEY_PREFIX, ASAAS_API_URL, type AsaasProviderConfig, type FetchLike } from '@adatechnology/asaas-payment-provider';
 import { randomBytes } from 'node:crypto';
 
 import { and, eq, sql } from 'drizzle-orm';
 
+import { createLogger } from '@/shared/logging/logger';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { companyPaymentConnections } from '@/infra/database/schema';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 
 import {
-  CREDENTIAL_PROBE_IDEMPOTENCY_KEY, CREDENTIAL_PROBE_PAYMENT_ID, PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, WEBHOOK_TOKEN_RANDOM_BYTES,
+  PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, WEBHOOK_TOKEN_RANDOM_BYTES,
   type PaymentConnectionTestStatus, type PaymentEnvironment,
 } from './paymentConnection.constant';
 import { PaymentConnectionInvalidError, PaymentConnectionNotConfiguredError } from './paymentConnection.errors';
@@ -20,7 +20,9 @@ import type { PaymentConnectionVault } from './paymentConnectionVault';
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
+const PROBE_TIMEOUT_MS = 10_000;
+const PROBE_USER_AGENT = 'reservada-payments/1.0';
+const logger = createLogger('payments.asaas-connection');
 
 type ConnectionRow = typeof companyPaymentConnections.$inferSelect;
 
@@ -28,14 +30,6 @@ function environmentOfKey(apiKey: string): PaymentEnvironment {
   const environment = Object.values(PAYMENT_ENVIRONMENT).find((candidate) => apiKey.startsWith(ASAAS_API_KEY_PREFIX[candidate]));
   if (!environment) throw new PaymentConnectionInvalidError('Esta não parece uma chave de API do Asaas (ela começa com $aact_hmlg_ no sandbox ou $aact_prod_ em produção)', [{ path: 'apiKey', message: 'Chave de API inválida' }]);
   return environment;
-}
-
-function classifyProbeFailure(error: unknown): PaymentConnectionTestStatus {
-  if (!(error instanceof AsaasApiError)) throw error;
-  if (error.httpStatus === HTTP_UNAUTHORIZED || error.httpStatus === HTTP_FORBIDDEN) return PAYMENT_CONNECTION_TEST_STATUS.REJECTED;
-  // Observed on the real sandbox: an accepted key reads the missing probe payment as a bare 404 with no error code; a 404 that carries a code came from something else.
-  if (error.httpStatus === HTTP_NOT_FOUND && error.providerCodes.length === 0) return PAYMENT_CONNECTION_TEST_STATUS.VALID;
-  return PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE;
 }
 
 export class PaymentConnectionService {
@@ -178,14 +172,20 @@ export class PaymentConnectionService {
     });
   }
 
+  // A read that changes nothing: the account balance. Every failure ends as a status the owner can act on (refused key, provider out of reach), never as a generic error;
+  // what went wrong is logged without the key.
   private async probe(config: AsaasProviderConfig): Promise<PaymentConnectionTestStatus> {
-    const provider = createAsaasPaymentProvider(config);
-    if (!supportsRefunds(provider)) return PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE;
+    const send = config.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
     try {
-      await provider.refundCharge({ paymentId: CREDENTIAL_PROBE_PAYMENT_ID, idempotencyKey: CREDENTIAL_PROBE_IDEMPOTENCY_KEY });
-      return PAYMENT_CONNECTION_TEST_STATUS.VALID;
+      const response = await send(`${ASAAS_API_URL[config.environment]}/finance/balance`, {
+        method: 'GET', headers: { access_token: config.apiKey, 'User-Agent': PROBE_USER_AGENT, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      });
+      if (response.ok) return PAYMENT_CONNECTION_TEST_STATUS.VALID;
+      logger.warn('asaas connection test refused', { httpStatus: response.status, environment: config.environment });
+      return response.status === HTTP_UNAUTHORIZED || response.status === HTTP_FORBIDDEN ? PAYMENT_CONNECTION_TEST_STATUS.REJECTED : PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE;
     } catch (error) {
-      return classifyProbeFailure(error);
+      logger.warn('asaas connection test failed', { errorName: error instanceof Error ? error.name : 'unknown', environment: config.environment });
+      return PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE;
     }
   }
 

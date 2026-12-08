@@ -35,7 +35,10 @@
         "boleto": "Bank slip (boleto)"
       },
       "pixDiscountBadge": "{percent}% off",
-      "pixDiscountNote": "Paying by Pix you pay {amount} ({percent}% off, you save {saving})."
+      "pixDiscountNote": "Paying by Pix you pay {amount} ({percent}% off, you save {saving}).",
+      "pixDiscountLine": "Discount - paying by Pix ({percent}%)",
+      "payablePix": "Total to pay by Pix",
+      "payableCard": "Total to pay by card"
     },
     "noPaymentReason": "This package has no calculated price for these dates, so there is no online payment: the team sends the price and the payment link after your request."
   },

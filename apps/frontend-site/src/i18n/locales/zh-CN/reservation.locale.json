@@ -35,7 +35,10 @@
         "boleto": "Boleto 银行单"
       },
       "pixDiscountBadge": "优惠{percent}%",
-      "pixDiscountNote": "使用 Pix 支付仅需 {amount}（优惠{percent}%，节省 {saving}）。"
+      "pixDiscountNote": "使用 Pix 支付仅需 {amount}（优惠{percent}%，节省 {saving}）。",
+      "pixDiscountLine": "优惠 - Pix 支付（{percent}%）",
+      "payablePix": "Pix 应付总额",
+      "payableCard": "信用卡应付总额"
     },
     "noPaymentReason": "该套餐在这些日期没有可计算的价格，因此无法在线支付：提交申请后，团队会发送价格和付款链接。"
   },

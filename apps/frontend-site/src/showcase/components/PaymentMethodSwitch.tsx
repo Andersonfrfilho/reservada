@@ -14,12 +14,14 @@ type PaymentMethodSwitchProps = {
   readonly method: PayMethod | undefined;
   // The way already chosen is offered again only when it has no charge to pay (it failed or was never made); with its form, QR code or boleto on screen it is not.
   readonly canRegenerate?: boolean;
+  // Nothing was made yet (a boleto still waiting for the CPF): the hint does not talk about a previous payment.
+  readonly hasNoCharge?: boolean;
   readonly onChanged: (params: { readonly method: PayMethod; readonly payment: GuestPayment }) => void;
 };
 
 // While nothing was paid, a signed-in guest can pick another way (the server takes the old charge off the provider and makes the new one). Nothing shows when
 // no other way fits these dates, the changes ran out or the reservation is not waiting for payment any more.
-export function PaymentMethodSwitch({ code, method, canRegenerate = false, onChanged }: PaymentMethodSwitchProps): ReactNode {
+export function PaymentMethodSwitch({ code, method, canRegenerate = false, hasNoCharge = false, onChanged }: PaymentMethodSwitchProps): ReactNode {
   const [allowed, setAllowed] = useState<readonly PayMethod[]>([]);
   const [busy, setBusy] = useState<PayMethod | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -47,11 +49,11 @@ export function PaymentMethodSwitch({ code, method, canRegenerate = false, onCha
   if (offered.length === 0) return null;
   return (
     <div className="payment-switch">
-      <p className="portal-note"><Icon name="receipt" /><span><strong>{t('payment.switch.title')}</strong> {t('payment.switch.hint')}</span></p>
+      <p className="portal-note"><Icon name="receipt" /><span><strong>{t(canRegenerate ? 'payment.switch.chooseTitle' : 'payment.switch.title')}</strong> {t(canRegenerate ? 'payment.switch.chooseHint' : hasNoCharge ? 'payment.switch.hintNoCharge' : 'payment.switch.hint')}</span></p>
       <div className="checkout-actions">
         {offered.map((option) => (
           <button key={option} type="button" className="btn btn-ghost" aria-busy={busy === option} disabled={busy !== undefined} onClick={() => void change(option)}>
-            <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t('payment.switch.busy') : t(option === method ? 'payment.switch.regenerate' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
+            <Icon name={METHOD_ICON[option]} /><span>{busy === option ? t(canRegenerate ? 'payment.switch.creating' : 'payment.switch.busy') : t(canRegenerate ? 'payment.switch.choose' : 'payment.switch.action', { method: t(`payment.switch.${option}`) })}</span>
           </button>
         ))}
       </div>

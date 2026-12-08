@@ -113,6 +113,11 @@
     "secure": "Os dados do cartão vão direto para a Stripe, que processa o pagamento; nós nunca vemos o número."
   },
   "switch": {
+    "hintNoCharge": "Escolha outra forma e geramos o pagamento agora.",
+    "chooseTitle": "Como você quer pagar?",
+    "chooseHint": "Escolha uma forma e geramos o pagamento agora.",
+    "choose": "Pagar com {method}",
+    "creating": "Gerando…",
     "title": "Prefere pagar de outra forma?",
     "hint": "Enquanto não houver pagamento, você pode trocar. O pagamento anterior, ainda não pago, deixa de valer.",
     "pix": "Pix",

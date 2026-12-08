@@ -13,7 +13,7 @@ import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.const
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { PAYMENT_METHOD, QUOTE_CHANNEL, type PaymentMethod } from '@/shared/booking/paymentTerms';
-import { NotFoundError, ReservationChangedMeanwhileError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError, PaymentAlreadyReceivedError, ReservationChangedMeanwhileError, ValidationError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -29,6 +29,7 @@ const MESSAGE = {
   NOT_OPEN: 'Esta reserva não está aguardando pagamento: não dá para trocar a forma de pagamento.',
   UNAVAILABLE: 'Esta forma de pagamento não está disponível para estas datas',
   SAME: 'Esta já é a forma de pagamento escolhida',
+  CANCEL_FAILED: 'Não foi possível desfazer o pagamento anterior agora. Ele continua valendo; tente de novo em instantes ou fale com a equipe.',
   LIMIT: 'Você já trocou a forma de pagamento o máximo de vezes. Fale com a equipe.',
 } as const;
 
@@ -84,6 +85,13 @@ export class PaymentMethodChangeService {
     // A boleto holds the dates for days, Pix and card for a short window: leaving a boleto starts the short one now; moving between Pix and card keeps the deadline; going to a boleto takes its own.
     const deadline = params.paymentMethod === PAYMENT_METHOD.BOLETO ? new Date(quote.boletoHoldExpiresAt ?? '') : current === PAYMENT_METHOD.BOLETO ? new Date(quote.holdExpiresAt ?? '') : row.holdExpiresAt;
     if (deadline === null || Number.isNaN(deadline.getTime()) || deadline.getTime() <= this.now().getTime()) throw new ValidationError(MESSAGE.UNAVAILABLE, { field: 'paymentMethod' });
+    // The old open charge leaves the provider BEFORE anything changes here: when the provider refuses (it did with a boleto voucher), the reservation keeps the way the guest
+    // had and its charge, instead of ending with a new way and no charge. A payment that landed meanwhile stops here and the webhook settles it.
+    await charges.cancelStayChargesForChange({ tenantId: params.tenantId, reservationId: row.id }).catch((error: unknown) => {
+      if (error instanceof PaymentAlreadyReceivedError) throw error;
+      logger.warn('old charge could not leave the provider; the way to pay is unchanged', { reservationId: row.id, error: describeError(error) });
+      throw new ValidationError(MESSAGE.CANCEL_FAILED);
+    });
     await database.transaction(async (transaction) => {
       const [locked] = await transaction.select().from(reservations).where(eq(reservations.id, row.id)).for('update');
       if (!locked || locked.status !== HOLD_STATUS.AWAITING_PAYMENT) throw new ValidationError(MESSAGE.NOT_OPEN);
@@ -101,8 +109,7 @@ export class PaymentMethodChangeService {
         targetKind: 'reservation', targetId: row.id, metadata: { from: current, to: params.paymentMethod, holdExpiresAt: deadline.toISOString() },
       });
     });
-    // After the commit: the old charge leaves the provider (a payment that landed meanwhile stops here and the webhook settles it), then the new one is made.
-    await charges.cancelStayChargesForChange({ tenantId: params.tenantId, reservationId: row.id });
+    // After the commit: the new charge is made.
     await charges.tryCreateNow({ tenantId: params.tenantId, reservationId: row.id }).catch((error: unknown) => logger.warn('new charge left to the retry job', { reservationId: row.id, error: describeError(error) }));
     this.dependencies.reservationsService.publish({ tenantId: params.tenantId, reservationId: row.id });
     return { code: row.code, paymentMethod: params.paymentMethod };

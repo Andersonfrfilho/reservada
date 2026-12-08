@@ -20,10 +20,11 @@ export type PaymentVerifier = {
 };
 
 // Each charge is checked against the account of the provider that made it; a provider with no verifier (an old one) is never believed.
-export function createProviderPaymentVerifier(verifiers: { readonly stripe: PaymentVerifier }): PaymentVerifier {
+export function createProviderPaymentVerifier(verifiers: { readonly asaas?: PaymentVerifier | undefined; readonly stripe: PaymentVerifier }): PaymentVerifier {
   return {
     verify: async (charge, options) => {
       if (charge.provider === PAYMENT_PROVIDER.STRIPE) return verifiers.stripe.verify(charge, options);
+      if (charge.provider === PAYMENT_PROVIDER.ASAAS && verifiers.asaas) return verifiers.asaas.verify(charge, options);
       return { isConfirmed: false, reason: `no verifier for provider ${charge.provider}` };
     },
   };

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-export const PAYMENT_PROVIDER = { STRIPE: 'stripe' } as const;
+export const PAYMENT_PROVIDER = { ASAAS: 'asaas', STRIPE: 'stripe' } as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDER)[keyof typeof PAYMENT_PROVIDER];
 
 export const PAYMENT_ENVIRONMENT = { SANDBOX: 'sandbox', PRODUCTION: 'production' } as const;
@@ -17,6 +17,7 @@ export const STRIPE_WEBHOOK_SECRET_AAD_PREFIX = 'stripe-connection:webhook-secre
 // What the site charges through Stripe. `card` is the Payment Element: card, Apple Pay and Google Pay.
 export const STRIPE_METHOD = { CARD: 'card', PIX: 'pix', BOLETO: 'boleto' } as const;
 export type StripeMethod = (typeof STRIPE_METHOD)[keyof typeof STRIPE_METHOD];
+export const DEFAULT_STRIPE_METHODS: readonly StripeMethod[] = [STRIPE_METHOD.CARD, STRIPE_METHOD.PIX, STRIPE_METHOD.BOLETO];
 
 export const WEBHOOK_TOKEN_MINIMUM_LENGTH = 32;
 export const WEBHOOK_TOKEN_RANDOM_BYTES = 32;

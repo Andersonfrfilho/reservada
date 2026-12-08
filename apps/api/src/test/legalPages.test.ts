@@ -199,9 +199,9 @@ describe('the pages in every site language', () => {
     }
     const english = dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'en')).body);
     expect(english.markdown).toContain('Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018)');
-    expect(english.updatedLabel).toBe('December 7, 2026');
+    expect(english.updatedLabel).toBe('December 8, 2026');
     expect(dataOf<PublicPage>((await fetchPage('terms', SLUG, 'es')).body).markdown).toContain('Estos términos explican');
-    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年12月7日');
+    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年12月8日');
     expect(dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'xx')).body).locale).toBe('pt-BR');
   });
 

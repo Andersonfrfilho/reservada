@@ -60,7 +60,7 @@
     "copied": "Copied!",
     "copyFailed": "Could not copy. Select the line and copy it.",
     "pdf": "Download the boleto (PDF)",
-    "askPayer": "To issue the boleto, enter the CPF and address of the person paying. We do not keep this data on the site.",
+    "askPayer": "To issue the boleto, enter the CPF and address of the person paying.",
     "issue": "Issue the boleto",
     "postalCode": "Postal code (CEP)",
     "street": "Street",
@@ -73,7 +73,14 @@
     "invalidPostalCode": "Invalid postal code",
     "invalidState": "Enter the two-letter state code",
     "lookingUp": "Looking up the address…",
-    "postalCodeNotFound": "Postal code not found. Check the number or fill in the address below."
+    "postalCodeNotFound": "Postal code not found. Check the number or fill in the address below.",
+    "savedIntro": "We will issue the boleto with the CPF {cpf} and the address kept on your account.",
+    "savedAddress": "{street}, {number} · {city}/{state} · ZIP {postalCode}",
+    "useOther": "Use another CPF or address",
+    "otherCpf": "Someone else is paying (another CPF)",
+    "keep": "Keep my CPF and address on my account for the next boletos",
+    "keepHint": "Optional. They are stored encrypted and you can erase them any time in My account > Profile.",
+    "keepOtherHint": "Optional. Only the address is kept: another person's CPF is never kept on your account."
   },
   "card": {
     "approvedTitle": "Payment approved!",

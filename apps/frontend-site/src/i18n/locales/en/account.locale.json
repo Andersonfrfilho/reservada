@@ -222,5 +222,26 @@
     "removed": "Card removed.",
     "defaultChanged": "Default card updated.",
     "note": "We keep only the brand, the last digits and a code from the card company."
+  },
+  "billing": {
+    "title": "Billing CPF and address",
+    "intro": "We keep your CPF and billing address, encrypted, so the boleto form comes filled in. The screen shows the CPF only masked, and you can erase everything any time.",
+    "cpfKept": "CPF kept: {cpf}",
+    "cpfNone": "No CPF kept yet.",
+    "addressNone": "No address kept yet.",
+    "addressLine": "{street}, {number} · {city}/{state} · ZIP {postalCode}",
+    "add": "Keep CPF and address",
+    "edit": "Change",
+    "remove": "Erase CPF and address",
+    "confirmRemove": "Erase the kept CPF and address?",
+    "confirm": "Yes, erase",
+    "cancel": "Cancel",
+    "cpfOnce": "Enter your CPF once: it must be the one on your account. We will not ask again.",
+    "agree": "I allow my CPF and billing address to be kept on this account.",
+    "agreeHint": "Used only to fill in the boleto. You can erase them any time, and we also erase them if you ask for your account to be deleted. See the Privacy Policy.",
+    "agreeRequired": "Tick the permission to keep them.",
+    "save": "Save",
+    "saved": "Saved. The boleto will come filled in.",
+    "removed": "CPF and address erased."
   }
 }

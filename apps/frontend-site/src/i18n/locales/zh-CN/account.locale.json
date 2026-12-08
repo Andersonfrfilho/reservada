@@ -222,5 +222,26 @@
     "removed": "卡已删除。",
     "defaultChanged": "默认卡已更新。",
     "note": "我们只保存卡组织、卡号末四位和发卡机构提供的代码。"
+  },
+  "billing": {
+    "title": "账单 CPF 与地址",
+    "intro": "我们会加密保存您的 CPF 和账单地址，让 boleto 表单自动填好。页面仅显示打码后的 CPF，您可随时删除全部信息。",
+    "cpfKept": "已保存 CPF：{cpf}",
+    "cpfNone": "尚未保存 CPF。",
+    "addressNone": "尚未保存地址。",
+    "addressLine": "{street}，{number} · {city}/{state} · 邮编 {postalCode}",
+    "add": "保存 CPF 和地址",
+    "edit": "修改",
+    "remove": "删除 CPF 和地址",
+    "confirmRemove": "确定删除已保存的 CPF 和地址吗？",
+    "confirm": "是，删除",
+    "cancel": "取消",
+    "cpfOnce": "请填写一次 CPF：必须是您账户上的 CPF。之后不会再询问。",
+    "agree": "我同意在此账户中保存我的 CPF 和账单地址。",
+    "agreeHint": "仅用于填写 boleto。您可随时删除；申请删除账户时我们也会一并删除。详见隐私政策。",
+    "agreeRequired": "请勾选同意保存。",
+    "save": "保存",
+    "saved": "已保存。boleto 将自动填好。",
+    "removed": "CPF 和地址已删除。"
   }
 }

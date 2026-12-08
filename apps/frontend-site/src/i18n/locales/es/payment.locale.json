@@ -60,7 +60,7 @@
     "copied": "¡Copiado!",
     "copyFailed": "No se pudo copiar. Selecciona la línea y cópiala.",
     "pdf": "Descargar el boleto (PDF)",
-    "askPayer": "Para generar el boleto, indica el CPF y la dirección de quien va a pagar. No guardamos estos datos en la web.",
+    "askPayer": "Para generar el boleto, indica el CPF y la dirección de quien va a pagar.",
     "issue": "Generar el boleto",
     "postalCode": "Código postal (CEP)",
     "street": "Calle",
@@ -73,7 +73,14 @@
     "invalidPostalCode": "Código postal inválido",
     "invalidState": "Indica el estado con dos letras",
     "lookingUp": "Buscando la dirección…",
-    "postalCodeNotFound": "CEP no encontrado. Revisa el número o completa la dirección abajo."
+    "postalCodeNotFound": "CEP no encontrado. Revisa el número o completa la dirección abajo.",
+    "savedIntro": "Vamos a generar el boleto con el CPF {cpf} y la dirección guardados en tu cuenta.",
+    "savedAddress": "{street}, {number} · {city}/{state} · CP {postalCode}",
+    "useOther": "Usar otro CPF o dirección",
+    "otherCpf": "Paga otra persona (otro CPF)",
+    "keep": "Guardar mi CPF y mi dirección en mi cuenta para los próximos boletos",
+    "keepHint": "Opcional. Se guardan cifrados y puedes borrarlos cuando quieras en Mi cuenta > Perfil.",
+    "keepOtherHint": "Opcional. Solo se guarda la dirección: el CPF de otra persona nunca se guarda en tu cuenta."
   },
   "card": {
     "approvedTitle": "¡Pago aprobado!",

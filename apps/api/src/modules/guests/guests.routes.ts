@@ -38,6 +38,8 @@ import { readRequestLocale } from '@/shared/i18n/requestLocale';
 
 import type { GuestActivationService } from './guestActivation.service';
 import { buildGuestAuthRoutes } from './guestAuth.routes';
+import { buildGuestBillingProfileRoutes } from './guestBillingProfile.routes';
+import type { GuestBillingProfileService } from './guestBillingProfile.service';
 import { buildGuestPhotoRoutes } from './guestPhoto.routes';
 import type { GuestPhotoService } from './guestPhoto.service';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
@@ -170,6 +172,7 @@ export type GuestsRoutesDependencies = {
   readonly dataDeletionService: DataDeletionService;
   readonly activation: GuestActivationService;
   readonly guestPhotoService: GuestPhotoService;
+  readonly guestBillingProfiles: GuestBillingProfileService;
   readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
 };
 
@@ -178,7 +181,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService } = dependencies;
+  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService, guestBillingProfiles } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -364,12 +367,13 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     }),
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
     ...buildGuestPhotoRoutes({ photos: guestPhotoService, guestOf }),
+    ...buildGuestBillingProfileRoutes({ billingProfiles: guestBillingProfiles, guestOf }),
     ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, activation, guestOf }),
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildPostalCodeLookupRoutes({ postalCodeLookup: postalCodeLookup ?? new PostalCodeLookupService() }),
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
-    ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf, captcha }),
+    ...buildGuestReservationChargeRoutes({ charges: reservationCharges, billingProfiles: guestBillingProfiles, guestOf, captcha }),
     ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
     ...(dependencies.guestCancellation ? buildGuestCancellationRoutes({ cancellations: dependencies.guestCancellation, activeGuestOf }) : []),
     ...buildGuestPayPendingRoutes({ reservationsService, placeHold, tenantsService, activeGuestOf }),

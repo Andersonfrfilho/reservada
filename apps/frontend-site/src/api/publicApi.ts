@@ -23,6 +23,7 @@ export type CardPayer = { readonly mode: 'token'; readonly code: string; readonl
 export type PostalCodeLookup = { readonly status: 'found'; readonly street: string; readonly district: string; readonly city: string; readonly state: string } | { readonly status: 'not-found' | 'unavailable' };
 export type PayMethod = 'pix' | 'card' | 'boleto';
 export type PaymentMethodOptions = { readonly current: PayMethod | null; readonly allowed: readonly PayMethod[]; readonly changesLeft: number };
+export type BillingProfile = { readonly hasCpf: boolean; readonly cpfMasked: string | null; readonly address: BoletoAddress | null; readonly consentedAt: string | null };
 export type BoletoAddress = { readonly postalCode: string; readonly street: string; readonly number: string; readonly complement?: string; readonly district?: string; readonly city: string; readonly state: string };
 
 const cardPaymentBase = (base: string, payer: CardPayer): string => (payer.mode === 'token'
@@ -138,7 +139,12 @@ export const publicApi = {
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit`)),
   acceptSecurityDepositTerm: (code: string, termVersion: string): Promise<GuestSecurityDeposit> =>
     basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit/acceptance`, { method: 'POST', body: { termVersion } })),
-  issueReservationBoleto: (code: string, payerData: { readonly cpf: string; readonly address: BoletoAddress; readonly captchaToken?: string }): Promise<GuestPayment> =>
+  fetchBillingProfile: (): Promise<BillingProfile> => basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`)),
+  saveBillingProfile: (body: { readonly cpf?: string; readonly address?: BoletoAddress }): Promise<BillingProfile> =>
+    basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'PUT', body: { ...body, acceptsStorage: true } })),
+  removeBillingProfile: (): Promise<BillingProfile> => basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'DELETE' })),
+  // Without `cpf`/`address` the server uses the ones kept on the account; `saveProfile` asks it to keep what was typed (only the account's own CPF is ever kept).
+  issueReservationBoleto: (code: string, payerData: { readonly cpf?: string; readonly address?: BoletoAddress; readonly saveProfile?: boolean; readonly captchaToken?: string }): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto`, { method: 'POST', body: payerData })),
   // A pre-reservation still without a charge becomes a hold with its payment (same conversion the team does), then the payment is read as usual.
   fetchPaymentMethodOptions: (code: string): Promise<PaymentMethodOptions> =>

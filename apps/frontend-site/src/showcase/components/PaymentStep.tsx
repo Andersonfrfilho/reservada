@@ -20,7 +20,7 @@ import '../../styles/showcase/payment.css';
 import '../../styles/showcase/card-payment.css';
 
 // `payer`: who pays here (the hold's token or the signed-in guest); with a session it also brings the saved cards.
-type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly payer?: CardPayer | undefined };
+type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly payer?: CardPayer | undefined; readonly onPaid?: (() => void) | undefined };
 
 // Description and waiting text by purpose.
 const CHARGE_COPY: Readonly<Record<string, { readonly description: string; readonly pendingText?: string }>> = {
@@ -37,13 +37,13 @@ const PAYER_MESSAGES = Object.fromEntries(PAYER_MESSAGE_KEYS.map((key) => [key, 
 
 // The payment right after the hold: Pix code and QR (with copy), the card link or the boleto, from the house payments component.
 // A stay booked inside the cancellation deadline also shows the security deposit's own card, apart from the stay's money.
-export function PaymentStep({ payment, method, payer }: PaymentStepProps): ReactNode {
+export function PaymentStep({ payment, method, payer, onPaid }: PaymentStepProps): ReactNode {
   const view = paymentStepOf(payment, method);
   const deposit = payment?.securityDeposit?.status === 'pending' ? payment.securityDeposit : undefined;
   if (view.kind === 'hidden' && deposit === undefined) return null;
   return (
     <>
-      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} payer={payer} /> : (
+      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} payer={payer} onPaid={onPaid} /> : (
         <p className="portal-note" role="status">
           <Icon name="message" />
           <span>{t(NOTE_MESSAGE[view.kind])}</span>
@@ -56,7 +56,7 @@ export function PaymentStep({ payment, method, payer }: PaymentStepProps): React
 
 // One charge to pay; the balance and the security deposit have their own description and waiting text.
 // The card (and Apple Pay / Google Pay) is paid in Stripe's form right here; the boleto shows its bar code and line here; the Pix code and QR come from the house component.
-function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly payer: CardPayer | undefined }): ReactNode {
+function PayerCard({ charge, payer, onPaid }: { readonly charge: GuestCharge; readonly payer: CardPayer | undefined; readonly onPaid?: (() => void) | undefined }): ReactNode {
   const timeZone = useCompanyTimeZone();
   const copy = CHARGE_COPY[charge.purpose] ?? CHARGE_COPY['deposit'];
   const embedded = charge.embedded ?? null;
@@ -74,7 +74,7 @@ function PayerCard({ charge, payer }: { readonly charge: GuestCharge; readonly p
           paymentUrl={null} boleto={null}
         />
       </PaymentsProvider>
-      {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} />}
+      {embedded === null ? null : <StripePaymentForm publishableKey={embedded.publishableKey} clientSecret={embedded.clientSecret} amountCents={charge.amountCents} purpose={charge.purpose} payer={payer} onPaid={onPaid} />}
       {charge.boleto === null || dueOn === undefined ? null : <p className="boleto-hint" role="status">{t('payment.boleto.dueOn', { date: dueOn })}</p>}
       {charge.boleto === null ? null : <BoletoPanel identificationField={charge.boleto.identificationField} barCode={charge.boleto.barCode} url={charge.boleto.url} />}
     </div>

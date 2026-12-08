@@ -78,3 +78,16 @@ describe('the WhatsApp asked in the site chat', () => {
     expect(normalizeContactPhone('034999991234')).toBeUndefined();
   });
 });
+
+describe('the change stream of the widget', () => {
+  test('speaks in the default `message` event the SDK listens to, and sends one on connect so nothing is missed on a reconnect', async () => {
+    const sessionId = dataOf<{ sessionId: string }>((await context.request({ method: 'POST', path: '/v1/widget/sessions' })).body).sessionId;
+    const response = await context.application.router.handle(new Request(`http://localhost/v1/widget/sessions/${sessionId}/events`), '127.0.0.1');
+    expect(response?.headers.get('content-type')).toBe('text/event-stream');
+    const reader = response?.body?.getReader();
+    const first = new TextDecoder().decode((await reader?.read())?.value);
+    await reader?.cancel();
+    expect(first).toContain('data: {}');
+    expect(first).not.toContain('event: change');
+  });
+});

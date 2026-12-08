@@ -12,6 +12,7 @@ const TAG = 'Chat do site';
 const SESSIONS_PATH = '/v1/widget/sessions';
 const STREAM_INTERVAL_MS = 2_000;
 const STREAM_LIFETIME_MS = 55_000;
+const CHANGE_MESSAGE = 'data: {}\n\n';
 const VISITOR_NAME = 'Visitante do site';
 const startLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 const messageLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
@@ -39,12 +40,14 @@ function changeStream(params: { readonly siteChat: SiteChatService; readonly ses
       const encoder = new TextEncoder();
       let last = await params.siteChat.version(params.session);
       const startedAt = Date.now();
-      controller.enqueue(encoder.encode(': ok\n\n'));
+      // The widget listens to the default (unnamed) `message` event, and reads the transcript on every one: the first is sent on connect
+      // so what arrived while the stream was reconnecting (it lasts under a minute) is not missed.
+      controller.enqueue(encoder.encode(`: ok\n\n${CHANGE_MESSAGE}`));
       timer = setInterval(() => {
         void params.siteChat.version(params.session).then((current) => {
           if (current !== last) {
             last = current;
-            controller.enqueue(encoder.encode('event: change\ndata: {}\n\n'));
+            controller.enqueue(encoder.encode(CHANGE_MESSAGE));
           }
           if (Date.now() - startedAt > STREAM_LIFETIME_MS) {
             clearInterval(timer);

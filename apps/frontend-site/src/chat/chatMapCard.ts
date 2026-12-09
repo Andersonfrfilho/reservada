@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 
-// The robot sends the place as a Google Maps link ("📍 Sítio da Véinha" + link). In the site chat the long link becomes a compact card:
+// The robot sends the place as a Google Maps link ("📍 place name" + link). In the site chat the long link becomes a compact card:
 // a small map of the spot (Google's keyless embed, the one the page already allows) and an "Open in Maps" button. The card has its final size
 // from the start (a shimmering skeleton under the frame), so the conversation does not jump when the map loads.
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useQuoteForm } from '../../hooks/useQuoteForm';
 import { initialPartyOf } from '../../lib/party';
@@ -27,7 +28,8 @@ import { WhatsAppAlt } from './WhatsAppAlt';
 type QuoteRequestDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
 // The prototype's "Pedir orçamento" (quote-request.js): its own short form, an answer by the contact left, no dates held.
-export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps): ReactNode {
+export function QuoteRequestDialog({ request, onClose: onCloseNow }: QuoteRequestDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const form = useQuoteForm({
@@ -55,7 +57,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.quote.title')}</h2>

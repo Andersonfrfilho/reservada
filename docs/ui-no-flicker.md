@@ -14,3 +14,10 @@ Regra do projeto: nenhuma tela, modal ou lista mostra componentes aparecendo, su
 4. **`prefers-reduced-motion`.** Os tokens de duração viram `0s` e as animações são desligadas; o skeleton fica parado.
 5. **Imagens** com largura e altura (ou `aspect-ratio`) reservadas; fontes com `font-display: swap` e métricas próximas.
 6. **Listas não zeram ao recarregar.** Filtro, página ou recarga mantêm os dados anteriores até os novos chegarem.
+
+## Diálogos e seletores: entrada e saída suaves
+
+- Site: todo diálogo (`.checkout-scrim` + `.checkout`) usa `useAnimatedClose` (`hooks/useAnimatedClose.ts`): o fechar marca `is-closing` e só desmonta depois de ~220 ms. Celular = folha que sobe e desce; a partir de 640 px fade + escala/subida leve. Estilos em `styles/showcase/modal-motion.css`. Dialogo novo: receba `onClose`, renomeie para `onCloseNow`, use `const { close: onClose, isClosing } = useAnimatedClose(onCloseNow)` e ponha `is-closing` no scrim.
+- Seletores (`usePopover(ref, panel, { animateExit: true })`): o painel fica montado por 200 ms com `isClosing`; classe `is-closing` no `.popover` e no `.popover-scrim`. O calendário também entra com fade a cada troca de mês (`.months .month`).
+- Painel: `ui/Modal.tsx` faz o mesmo com `<dialog>` (`.modal.is-closing` e `::backdrop`).
+- `prefers-reduced-motion`: fecha na hora e sem animação.

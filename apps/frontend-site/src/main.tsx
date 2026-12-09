@@ -29,6 +29,7 @@ import './styles/showcase/ambient.css';
 import './styles/showcase/offers.css';
 import './styles/showcase/services.css';
 import './styles/showcase/portal.css';
+import './styles/showcase/modal-motion.css';
 import './styles/showcase/ada-attribution.css';
 import './styles/showcase/detail.css';
 import './styles/showcase/photo-placeholder.css';

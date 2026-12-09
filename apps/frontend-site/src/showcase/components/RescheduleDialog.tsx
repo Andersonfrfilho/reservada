@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type FormEvent, type MouseEvent, type Re
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleResult } from '../../api/types';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { describeDeadline, describeUsage } from '../../lib/rescheduleRules';
 import { t } from '../../i18n/messages';
@@ -20,7 +21,8 @@ import { RescheduleTableFields } from './RescheduleTableFields';
 type RescheduleDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly onChanged: () => void };
 
 // The guest moves the dates (or the table day and time) of their own reservation; the server checks the rule and that the new dates are free.
-export function RescheduleDialog({ stay, onClose, onChanged }: RescheduleDialogProps): ReactNode {
+export function RescheduleDialog({ stay, onClose: onCloseNow, onChanged }: RescheduleDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const loaded = useRescheduleOptions(stay.code);
@@ -57,7 +59,7 @@ export function RescheduleDialog({ stay, onClose, onChanged }: RescheduleDialogP
 
   const state = loaded.status === 'ready' ? loaded.options.state : undefined;
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog reschedule-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.reschedule.title')}</h2>

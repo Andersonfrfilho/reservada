@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 
 import { useGuest } from '../../context/GuestContext';
 import { useIsPrepaidBooking, useIsUndecidedPackageAllowed } from '../../context/SiteContext';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
 import { normalizePersonName } from '../../lib/brazilianDocuments';
@@ -50,7 +51,8 @@ const PHONE_FULL_LENGTH = 11;
 
 type PreReservationDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
-export function PreReservationDialog({ request, onClose }: PreReservationDialogProps): ReactNode {
+export function PreReservationDialog({ request, onClose: onCloseNow }: PreReservationDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const { guest } = useGuest();
@@ -169,7 +171,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
 
   const title = t(values.kind === 'event' ? 'reservation.preReservation.titleEvent' : 'reservation.preReservation.title');
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{title}</h2>

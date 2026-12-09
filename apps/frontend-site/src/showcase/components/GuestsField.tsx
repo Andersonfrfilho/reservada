@@ -19,7 +19,7 @@ type GuestsFieldProps = { readonly label: string; readonly guests: Guests; reado
 // the prototype: adults and children steppers in a popover.
 export function GuestsField({ label, guests, onChange }: GuestsFieldProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
-  const popover = usePopover(rootRef);
+  const popover = usePopover(rootRef, undefined, { animateExit: true });
   return (
     <div className="field" id="guestsField" ref={rootRef}>
       <span className="field-label" id="guestsLabel"><Icon name="users" />{label}</span>
@@ -29,7 +29,7 @@ export function GuestsField({ label, guests, onChange }: GuestsFieldProps): Reac
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
       {popover.isOpen && (
-        <div className="popover guests-popover" role="dialog" aria-label={t('booking.guests.dialog')}>
+        <div className={popover.isClosing ? 'popover guests-popover is-closing' : 'popover guests-popover'} role="dialog" aria-label={t('booking.guests.dialog')}>
           {STEPPERS.map((stepper) => (
             <div key={stepper.kind} className="stepper-row">
               <span className="stepper-icon"><Icon name={stepper.icon} /></span>

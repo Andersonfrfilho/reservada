@@ -67,7 +67,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef<{ x: number; y: number } | undefined>(undefined);
-  const popover = usePopover(rootRef);
+  const popover = usePopover(rootRef, undefined, { animateExit: true });
   const openPopover = popover.open;
   const isWide = useMediaQuery(WIDE_QUERY);
   const { checkIn, checkOut } = range;
@@ -290,9 +290,9 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
         <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? t('booking.dates.chooseDate') : t('booking.dates.chooseDates') : value}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
-      {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
+      {popover.isOpen && <div className={popover.isClosing ? 'popover-scrim is-closing' : 'popover-scrim'} onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? t('booking.dates.dialogSingle') : t('booking.dates.dialogRange')} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+        <div className={popover.isClosing ? 'popover date-popover is-closing' : 'popover date-popover'} role="dialog" aria-label={isSingleDate ? t('booking.dates.dialogSingle') : t('booking.dates.dialogRange')} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
           <div className="popover-head">
             <div className={isSingleDate ? 'range-tabs is-single' : 'range-tabs'}>
               <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>

@@ -161,3 +161,7 @@
 
 /* Share bar right under the post header, before the text. */
 .showcase .news-share--top { margin: 18px auto 8px; padding: 0; border-top: none; }
+
+/* News card placeholder: same footprint as a real card (about 546 px tall in three columns), so the footer does not jump when the list arrives. */
+.showcase .skeleton-news-card { display: block; min-height: 540px; border-radius: 20px; }
+@media (max-width: 640px) { .showcase .skeleton-news-card { min-height: 420px; } }

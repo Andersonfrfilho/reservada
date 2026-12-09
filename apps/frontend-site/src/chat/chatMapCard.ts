@@ -54,6 +54,8 @@ function buildCard(params: { readonly link: HTMLAnchorElement; readonly point: M
   frame.append(iframe);
   const open = document.createElement('a');
   open.className = 'map-card-open';
+  // The button links to the same place: without this mark it would be taken for a new link to turn into a card, again and again.
+  open.setAttribute(ENHANCED, 'true');
   open.href = params.link.href;
   open.target = '_blank';
   open.rel = 'noopener noreferrer';
@@ -66,7 +68,7 @@ export function attachMapCards(root: ShadowRoot, labels: { readonly locale: stri
   const transcript = root.querySelector<HTMLElement>('.transcript');
   if (!transcript) return undefined;
   const enhance = (): void => {
-    for (const link of transcript.querySelectorAll<HTMLAnchorElement>(`.bubble a[href*="google.com/maps/search"]:not([${ENHANCED}])`)) {
+    for (const link of transcript.querySelectorAll<HTMLAnchorElement>(`.bubble a[href*="google.com/maps/search"]:not([${ENHANCED}], .map-card-open)`)) {
       const point = parseMapsLink(link.href);
       if (!point) continue;
       link.setAttribute(ENHANCED, 'true');

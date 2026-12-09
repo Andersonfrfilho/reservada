@@ -21,3 +21,7 @@ Regra do projeto: nenhuma tela, modal ou lista mostra componentes aparecendo, su
 - Seletores (`usePopover(ref, panel, { animateExit: true })`): o painel fica montado por 200 ms com `isClosing`; classe `is-closing` no `.popover` e no `.popover-scrim`. O calendário também entra com fade a cada troca de mês (`.months .month`).
 - Painel: `ui/Modal.tsx` faz o mesmo com `<dialog>` (`.modal.is-closing` e `::backdrop`).
 - `prefers-reduced-motion`: fecha na hora e sem animação.
+
+## Troca de página (site e Minha conta)
+
+`ShowcaseLayout` envolve o `<Outlet />` em `.page-enter` com `key` = caminho: só o miolo entra com fade + subida de 8 px (`--motion-base`); menu, faixa de cupom, rodapé, WhatsApp e chat não remontam. Mudar só `?query` ou `#âncora` não anima (a chave é o caminho). Sem `prefers-reduced-motion`. Não usamos a View Transitions API: o roteador é declarativo (`BrowserRouter`), onde `viewTransition` não existe, e o CSS não atrasa a navegação.

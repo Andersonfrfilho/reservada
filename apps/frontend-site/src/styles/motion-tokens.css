@@ -29,3 +29,8 @@
   .reveal-in, .reveal-height { animation: none; }
   .site-shell *, .site-shell *::before, .site-shell *::after { animation: none !important; transition: none !important; }
 }
+
+/* Troca de página: só o miolo anima, rápido (não atrasa a navegação). */
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } }
+.page-enter { animation: page-enter var(--motion-base) var(--motion-ease); }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }

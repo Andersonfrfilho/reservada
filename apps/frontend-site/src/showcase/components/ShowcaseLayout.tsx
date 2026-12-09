@@ -20,7 +20,8 @@ import { WhatsAppFab } from "./WhatsAppFab";
 // Shell of every page, as in the prototype: sticky nav, page, footer (contact, social and share links, Ada attribution), WhatsApp button.
 export function ShowcaseLayout(): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
-  const isLanding = useLocation().pathname === "/";
+  const pathname = useLocation().pathname;
+  const isLanding = pathname === "/";
   useRevealOnScroll(rootRef);
   useEffect(() => watchOpenModals(), []);
   useScrollToHash(useShowcase().status !== "loading");
@@ -35,7 +36,10 @@ export function ShowcaseLayout(): ReactNode {
           <CampaignStrip />
           <ShowcaseNav isLanding={isLanding} />
           <div id="conteudo">
-            <Outlet />
+            {/* Só a página troca (fade + subida leve); menu, faixa e rodapé ficam fixos. Ver docs/ui-no-flicker.md. */}
+            <div className="page-enter" key={pathname}>
+              <Outlet />
+            </div>
           </div>
         </div>
         <div className="showcase">

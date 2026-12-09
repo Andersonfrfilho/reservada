@@ -8,7 +8,7 @@ const MAPS_LINK = /google\.com\/maps\/search\/\?(?:api=1&(?:amp;)?)?query=(-?\d+
 const MAP_ZOOM = 15;
 const ENHANCED = 'data-map-card';
 
-export const MAP_CARD_CSS = `.map-card { display: block; margin-top: 8px; width: min(260px, 100%); }
+export const MAP_CARD_CSS = `.map-card { display: block; margin-top: 8px; width: 230px; max-width: 100%; }
 .map-card-frame { position: relative; height: 140px; border-radius: 12px; overflow: hidden; background: var(--ada-border, rgba(0, 0, 0, 0.08)); }
 .map-card-frame::before {
   content: ''; position: absolute; inset: 0;

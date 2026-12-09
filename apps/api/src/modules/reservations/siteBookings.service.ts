@@ -7,6 +7,7 @@ import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.servi
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
+import { isOrderPaymentEnabled } from '@/modules/tenants/companySwitches';
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { resolveBirthDate, type Gender } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
@@ -43,6 +44,8 @@ export type StayOrderParams = {
   readonly order: {
     readonly reservationCode: string; readonly date: string; readonly time: string;
     readonly people: number; readonly notes: string; readonly items: readonly SiteOrderLine[];
+    // `online`: the guest goes on to pay the order through the gateway; the default is paying at the restaurant.
+    readonly paymentMode?: 'on_site' | 'online' | undefined;
     // Asked inline when an item has a minimum age and none is on file; kept on the stay.
     readonly birthDate?: string | null | undefined;
   };
@@ -119,7 +122,7 @@ export class SiteBookingsService {
       if (birthDate) await transaction.update(reservations).set({ bookerBirthDate: birthDate }).where(and(eq(reservations.id, stay.id), isNull(reservations.bookerBirthDate)));
       return this.advanceOrdersService.create({
         executor: transaction, tenantId: tenant.id, contactId: contact.id, channel: 'site', reservationId: stay.id,
-        customerName: params.guest.name, guestEmail: params.guest.email ?? stay.guestEmail, locale: params.locale, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines,
+        customerName: params.guest.name, guestEmail: params.guest.email ?? stay.guestEmail, locale: params.locale, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines, paymentMode: order.paymentMode === 'online' && isOrderPaymentEnabled(tenant.siteSettings) ? 'online' : 'on_site',
       });
     });
     await this.advanceOrdersService.announceCreated({ tenantId: tenant.id, orderId: created.id });

@@ -76,6 +76,7 @@ import { buildStayRecordsRoutes } from '@/modules/reservations/stayRecords.route
 import { StayRecordsService } from '@/modules/reservations/stayRecords.service';
 import { DisputeEvidenceService } from '@/modules/securityDeposit/disputeEvidence.service';
 import { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
+import { OrderPaymentService } from '@/modules/payments/orderPayment.service';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
@@ -357,6 +358,7 @@ export type Application = {
     readonly channelConnections: ChannelConnectionService;
     readonly channelBookings: ChannelBookingApplier;
     readonly reservationCharges: ReservationChargeService;
+    readonly orderPayments: OrderPaymentService;
     readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly stalePendingExpiry: StalePendingExpiry;
@@ -560,6 +562,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       if (failure) throw failure.reason;
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+    orderPayments: { settlePaid: (charge) => orderPaymentsRef.current?.settlePaid(charge) ?? Promise.resolve(), settleReversed: (charge) => orderPaymentsRef.current?.settleReversed(charge) ?? Promise.resolve() },
     reconcilePaidStay: ({ tenantId, reservationId, charge }) => reservationChargesRef.current?.reconcileAfterPayment({ tenantId, reservationId, paidCharge: charge }) ?? Promise.resolve(),
     countApprovedStayCharges: async ({ tenantId, reservationId }) => (await chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }))
       .filter((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.APPROVED).length,
@@ -572,6 +575,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
+  const orderPaymentsRef: { current: OrderPaymentService | undefined } = { current: undefined };
   const reservationChargesRef: { current: ReservationChargeService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
     db: database,
@@ -594,6 +598,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, asaas: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now,
     storedPayerDocument: async (scope) => (await guestBillingProfiles.resolvePayer(scope)).cpf,
     onBoletoIssued: ({ tenantId, reservationId, round }) => enqueueBoletoIssuedWhatsApp({ outbound: whatsapp.outbound, tenantId, reservationId, round }) });
+  // The online payment of advance dish orders: same gateway and charge module, the charges tied to the order (`order:<id>`).
+  const orderPayments = new OrderPaymentService({ database, charges: chargeModule.useCases, stripe: stripeConnection, routing: reservationCharges, tenantsService, realtimeHub, notifyStaff: staffNotifier.notifyStaff,
+    storedPayerDocument: async (scope) => (await guestBillingProfiles.resolvePayer(scope)).cpf, now: params.now });
+  orderPaymentsRef.current = orderPayments;
+  advanceOrdersService.onCancelled = ({ tenantId, orderId }) => orderPayments.cancelOpenCharges({ tenantId, orderId });
   const guestCancellation = new GuestCancellationService({
     database, tenantsService, reservationsService, reschedule: rescheduleService, charges: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff,
     staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }), holidayCalendars, ...(params.now ? { now: params.now } : {}),
@@ -861,7 +870,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
-    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, cardPayments, asaasCardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, orderPayments, cardPayments, asaasCardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -906,7 +915,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

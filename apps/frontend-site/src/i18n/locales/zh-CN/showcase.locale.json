@@ -116,6 +116,13 @@
         "confirmed": "已确认",
         "delivered": "已送达",
         "cancelled": "已取消"
+      },
+      "payment": {
+        "paid": "已在线支付",
+        "awaiting": "等待付款",
+        "onSite": "到餐厅支付",
+        "pay": "立即支付",
+        "payOnline": "立即在线支付"
       }
     },
     "live": {

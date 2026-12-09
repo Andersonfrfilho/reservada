@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -87,6 +87,13 @@ export const publicApi = {
     basePath().then((base) => request<SiteBookingResult>(`${base}/table-bookings`, { method: 'POST', body })),
   submitStayOrder: (body: StayOrderBody): Promise<SiteBookingResult> =>
     basePath().then((base) => request<SiteBookingResult>(`${base}/guests/me/orders`, { method: 'POST', body })),
+  // The online payment of a dish order: read where it stands, pay now with Pix or card (makes the charge), or go back to paying at the restaurant.
+  fetchOrderPayment: (code: string): Promise<OrderPayment> =>
+    basePath().then((base) => request<OrderPayment>(`${base}/guests/me/orders/${encodeURIComponent(code)}/payment`)),
+  payOrderOnline: (code: string, method: OrderPayMethod): Promise<OrderPayment> =>
+    basePath().then((base) => request<OrderPayment>(`${base}/guests/me/orders/${encodeURIComponent(code)}/payment`, { method: 'POST', body: { method } })),
+  payOrderOnSite: (code: string): Promise<OrderPayment> =>
+    basePath().then((base) => request<OrderPayment>(`${base}/guests/me/orders/${encodeURIComponent(code)}/payment/on-site`, { method: 'POST', body: {} })),
   fetchBusinessHours: (params: { readonly from: string; readonly to: string }): Promise<PublicBusinessHours> =>
     basePath().then((base) => request<PublicBusinessHours>(`${base}/business-hours?from=${params.from}&to=${params.to}`)),
   fetchMenu: (params: { readonly date: string; readonly time: string }): Promise<MenuSections> =>

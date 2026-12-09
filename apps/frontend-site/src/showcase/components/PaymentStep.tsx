@@ -32,6 +32,7 @@ const CHARGE_COPY: Readonly<Record<string, { readonly description: string; reado
   deposit: { description: 'payment.description' },
   full: { description: 'payment.descriptionFull' },
   balance: { description: 'payment.descriptionBalance', pendingText: 'payment.payerPendingTextBalance' },
+  dishes: { description: 'payment.descriptionDishes', pendingText: 'payment.payerPendingTextDishes' },
   security_deposit: { description: 'payment.descriptionSecurityDeposit', pendingText: 'payment.payerPendingTextSecurityDeposit' },
 };
 

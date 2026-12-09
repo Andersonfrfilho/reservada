@@ -5,7 +5,7 @@ import type { IconName } from '@/ui/Icon';
 // Who took the money: the company's Stripe account (Asaas only on old charges), or the team at the front desk.
 export const CHARGE_PROVIDER_LABEL: Readonly<Record<string, string>> = { stripe: 'Stripe', asaas: 'Asaas', manual: 'Balcão' };
 
-export const CHARGE_PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total', balance: 'Saldo', security_deposit: 'Caução' };
+export const CHARGE_PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total', balance: 'Saldo', security_deposit: 'Caução', dishes: 'Pedido de pratos' };
 
 // What the reservation's payment is doing now, in the team's words (state of `GET /reservations/:id/payment`).
 export const PAYMENT_STATE_VIEW: Readonly<Record<string, { readonly label: string; readonly tone: ChipTone; readonly icon: IconName }>> = {

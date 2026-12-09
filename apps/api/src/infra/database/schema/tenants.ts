@@ -195,6 +195,8 @@ export type SiteSettings = {
   readonly welcomeSurprise?: { readonly isEnabled?: boolean | undefined } | undefined;
   // `isUndecidedAllowed` false (default true): the guest must pick a package, with no "Ainda não sei" option on the site and in the robot.
   readonly packageChoice?: { readonly isUndecidedAllowed?: boolean | undefined } | undefined;
+  // Paying an advance dish order online (Pix or card) from the guest area (on unless the company turns it off; also needs the gateway ready).
+  readonly orderPayment?: { readonly isEnabled?: boolean | undefined } | undefined;
   // The robot's chat on the site and in the guest area (off until the company turns it on).
   readonly siteChat?: { readonly isEnabled?: boolean | undefined } | undefined;
   // Post-sale messages on the Evolution lines (off until the company turns them on); per milestone: on/off, day offset and local time.

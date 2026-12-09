@@ -97,7 +97,7 @@ export type SitePresentation = {
   readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
   // The robot's chat on the site and in the guest area; absent means off (older payloads).
   readonly siteChat?: { readonly isEnabled: boolean };
-  readonly booking?: { readonly isPrepaidEnabled: boolean; readonly isPaymentDetailInSummary?: boolean };
+  readonly booking?: { readonly isPrepaidEnabled: boolean; readonly isOrderPaymentEnabled?: boolean; readonly isPaymentDetailInSummary?: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };
@@ -459,6 +459,8 @@ export type StayOrderBody = {
   readonly people: number;
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
+  // `online`: the guest goes on to pay it right after sending; the default is paying at the restaurant.
+  readonly paymentMode?: 'on_site' | 'online';
   // Asked inline when a chosen dish has a minimum age; the server keeps it on the stay.
   readonly birthDate?: string;
 } & MarketingFields;
@@ -512,7 +514,17 @@ export type GuestOrderStatus = 'pending' | 'confirmed' | 'cancelled' | 'delivere
 export type GuestOrder = {
   readonly code: string; readonly reservationCode: string | null; readonly scheduledFor: string; readonly scheduledTime: string; readonly people: number; readonly status: GuestOrderStatus;
   readonly totalCents: number; readonly createdAt: string;
+  // Where the money stands: paid at the restaurant, an online payment still to make, or paid online.
+  readonly payment: { readonly mode: 'on_site' | 'online'; readonly status: OrderPaymentStatus; readonly method: OrderPayMethod | null; readonly paidAt: string | null };
   readonly items: readonly { readonly name: string; readonly quantity: number; readonly unitPriceCents: number; readonly note: string }[];
+};
+
+export type OrderPaymentStatus = 'on_site' | 'awaiting_payment' | 'paid';
+export type OrderPayMethod = 'pix' | 'card';
+// `GET|POST /guests/me/orders/:code/payment`: the same charge shapes the stay's payment screen draws, with the order's own state.
+export type OrderPayment = {
+  readonly code: string; readonly mode: 'on_site' | 'online'; readonly method: OrderPayMethod | null; readonly status: OrderPaymentStatus; readonly totalCents: number;
+  readonly isOnlineAvailable: boolean; readonly pixDiscountPercent: number; readonly pixDiscountCents: number; readonly payment: GuestPayment | null;
 };
 
 // An NFS-e already issued for the guest's own stay; the file links last a few minutes.

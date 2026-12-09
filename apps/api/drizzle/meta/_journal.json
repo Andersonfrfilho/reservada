@@ -498,6 +498,13 @@
       "when": 1796701713422,
       "tag": "0070_card_installments",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796782743629,
+      "tag": "0071_advance_order_payment",
+      "breakpoints": true
     }
   ]
 }

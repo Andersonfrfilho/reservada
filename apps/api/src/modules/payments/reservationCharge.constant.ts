@@ -43,3 +43,10 @@ export type ChargeCreationOutcome = (typeof CHARGE_CREATION_OUTCOME)[keyof typeo
 
 // The guest waits for the right-away attempt at most this long; the durable job (and the provider lookup by reference) finishes what the response left behind.
 export const INLINE_CHARGE_DEADLINE_MS = 8_000;
+
+// The online payment of an advance dish order (not of a stay): its charges are tied to the order by `order:<id>` and never settle a reservation hold.
+export const ORDER_CHARGE_REFERENCE_PREFIX = 'order:';
+export const ORDER_CHARGE_PURPOSE = 'dishes';
+export const ORDER_CHARGE_DESCRIPTION = 'Pedido de pratos';
+// An order's Pix or card link stays payable this long; after it the guest simply asks for a new one.
+export const ORDER_CHARGE_EXPIRY_HOURS = 24;

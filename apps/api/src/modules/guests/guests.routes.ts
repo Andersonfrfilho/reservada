@@ -50,6 +50,8 @@ import { buildGuestCancellationRoutes } from '@/modules/reservations/guestCancel
 import { buildGuestPayPendingRoutes } from './guestPayPending.routes';
 import { buildGuestPaymentMethodRoutes } from './guestPaymentMethod.routes';
 import type { PaymentMethodChangeService } from '@/modules/reservations/paymentMethodChange.service';
+import { buildGuestOrderPaymentRoutes } from '@/modules/payments/orderPayment.routes';
+import type { OrderPaymentService } from '@/modules/payments/orderPayment.service';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildAsaasCardPaymentRoutes } from '@/modules/payments/cardPayment/asaasCardPayment.routes';
 import type { AsaasCardPaymentService } from '@/modules/payments/cardPayment/asaasCardPayment.service';
@@ -144,7 +146,7 @@ const tableBookingSchema = z.object({
   offersConsent: z.boolean().optional(),
   ...marketingFieldsShape,
 });
-const stayOrderSchema = z.object({ ...marketingFieldsShape, ...slotFields, birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
+const stayOrderSchema = z.object({ ...marketingFieldsShape, ...slotFields, paymentMode: z.enum(['on_site', 'online']).optional(), birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
 
 export type GuestsRoutesDependencies = {
   // Optional Turnstile check on the booking form (a hold blocks dates; a script must not place them).
@@ -160,6 +162,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote' | 'convertToHold'>;
+  readonly orderPayments: Pick<OrderPaymentService, 'guestView' | 'choose' | 'switchToOnSite'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken' | 'boletoPayerOf'>;
   // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
   readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
@@ -187,7 +190,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService, guestBillingProfiles } = dependencies;
+  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, orderPayments, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService, guestBillingProfiles } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -293,7 +296,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { items } = await siteBookingsService.ordersOfGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
         return { data: items.map((order) => ({
           code: order.code, reservationCode: order.reservationCode, scheduledFor: order.scheduledFor, scheduledTime: order.scheduledTime, people: order.people, status: order.status,
-          totalCents: order.totalCents, createdAt: order.createdAt, items: order.items.map((item) => ({ name: item.name, quantity: item.quantity, unitPriceCents: item.unitPriceCents, note: item.note })),
+          totalCents: order.totalCents, payment: order.payment, createdAt: order.createdAt, items: order.items.map((item) => ({ name: item.name, quantity: item.quantity, unitPriceCents: item.unitPriceCents, note: item.note })),
         })) };
       },
     }),
@@ -379,6 +382,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildPostalCodeLookupRoutes({ postalCodeLookup: postalCodeLookup ?? new PostalCodeLookupService() }),
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
+    ...buildGuestOrderPaymentRoutes({ orderPayments, guestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, billingProfiles: guestBillingProfiles, guestOf, captcha }),
     ...(paymentMethodChange ? buildGuestPaymentMethodRoutes({ methodChange: paymentMethodChange, activeGuestOf }) : []),
     ...(dependencies.guestCancellation ? buildGuestCancellationRoutes({ cancellations: dependencies.guestCancellation, activeGuestOf }) : []),

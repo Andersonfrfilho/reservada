@@ -133,7 +133,7 @@ describe('welcome surprise switch', () => {
     const site = (await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body;
     const { welcomeSurprise: _a, guestNotifications: _b, packageChoice: _c, siteChat: _d, ...form } = dataOf<Record<string, unknown>>(site);
     expect((await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: form })).status).toBe(200);
-    const after = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean; isSiteChatEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
+    const after = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean; isSiteChatEnabled: boolean; isOrderPaymentEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
     expect(after).toEqual({ isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: true, isSiteChatEnabled: true, isOrderPaymentEnabled: true });
   });
 });

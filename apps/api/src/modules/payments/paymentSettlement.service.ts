@@ -14,7 +14,7 @@ import { ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { RecordPaymentReversal } from './paymentReversalAudit';
-import { HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
+import { HOLD_SETTLING_PURPOSES, ORDER_CHARGE_REFERENCE_PREFIX, RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
 
 const logger = createLogger('payment-settlement');
 const TIMERS_THAT_END_WITH_PAYMENT: ReadonlySet<string> = new Set([RESERVATION_JOB_KIND.EXPIRE_HOLD, RESERVATION_JOB_KIND.CREATE_CHARGE]);
@@ -55,6 +55,8 @@ type Dependencies = {
   readonly countApprovedStayCharges?: ((params: { readonly tenantId: string; readonly reservationId: string }) => Promise<number>) | undefined;
   // After a stay charge confirms the reservation: records the way that paid and cancels the other open charges of the stay; best effort.
   readonly reconcilePaidStay?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
+  // The online payment of an advance dish order (`order:<id>` charges): marks the order paid, or not paid again after a refund. Never touches a reservation.
+  readonly orderPayments?: { readonly settlePaid: (charge: StoredCharge) => Promise<void>; readonly settleReversed: (charge: StoredCharge) => Promise<void> } | undefined;
   // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
   readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
@@ -78,6 +80,10 @@ export class PaymentSettlementService {
 
   private async settleApprovedCharge(params: ChargeHookParams): Promise<SettlementOutcome> {
     const { charge } = params;
+    if (charge.reference.startsWith(ORDER_CHARGE_REFERENCE_PREFIX)) {
+      await this.dependencies.orderPayments?.settlePaid(charge);
+      return SETTLEMENT_OUTCOME.UNRELATED;
+    }
     const reservationId = reservationIdOfReference(charge.reference);
     if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) {
       await this.tellGuestOfPayment({ tenantId: charge.tenantKey, reservationId, charge });
@@ -111,6 +117,10 @@ export class PaymentSettlementService {
   // A refund or a chargeback is already on the charge's status (the module records it): the reservation history keeps it, the team is told so it can look at the reservation,
   // and a refund (not a chargeback) is told to the guest by e-mail.
   async noticeRefunded(params: ChargeHookParams): Promise<void> {
+    if (params.charge.reference.startsWith(ORDER_CHARGE_REFERENCE_PREFIX)) {
+      await this.dependencies.orderPayments?.settleReversed(params.charge);
+      return;
+    }
     const reservationId = reservationIdOfReference(params.charge.reference);
     if (!reservationId) return;
     const row = await this.dependencies.reservationsService.findRow({ tenantId: params.charge.tenantKey, reservationId });

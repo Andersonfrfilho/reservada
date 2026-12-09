@@ -157,6 +157,12 @@ export function useIsPrepaidBooking(): boolean {
   return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true;
 }
 
+// The guest may pay the dishes of an advance order online (Pix or card): the company charges online and did not turn it off in Empresa > Reservas.
+export function useIsOrderPaymentOnline(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true && state.site.booking.isOrderPaymentEnabled !== false;
+}
+
 // With one payment of the whole total, the summary shows only the total unless the company asked for the "paid now" and deadline lines too.
 export function useIsPaymentDetailInSummary(): boolean {
   const state = useSite();

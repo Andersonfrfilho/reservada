@@ -39,6 +39,8 @@ export type CreateAdvanceOrderParams = {
   readonly scheduledTime: string;
   readonly people: number;
   readonly notes: string;
+  // `online` = the guest will pay it through the gateway (the order is born "awaiting payment"); default `on_site`.
+  readonly paymentMode?: 'on_site' | 'online' | undefined;
   readonly items: readonly { readonly menuItemId: string; readonly quantity: number; readonly note?: string | undefined }[];
 };
 
@@ -57,6 +59,8 @@ export type AdvanceOrderView = {
   readonly reservationId: string | null;
   readonly reservationCode: string | null;
   readonly totalCents: number;
+  // Where the money stands: paid at the restaurant (`on_site`), an online payment still to make (`awaiting_payment`) or paid online (`paid`), with the way chosen (pix | card).
+  readonly payment: { readonly mode: 'on_site' | 'online'; readonly status: 'on_site' | 'awaiting_payment' | 'paid'; readonly method: string | null; readonly paidAt: string | null };
   // minimumAge: the "+18" pill; customerAge: the orderer's age on the day, when the birth date is on file (staff only, never exported).
   readonly items: { name: string; unitPriceCents: number; quantity: number; note: string; minimumAge: number | null }[];
   readonly customerAge: number | null;
@@ -89,6 +93,8 @@ export class AdvanceOrdersService {
   // Plugged by the application: tells the team an order arrived (after the commit, never inside it).
   onCreated?: (params: { readonly tenantId: string; readonly orderId: string }) => Promise<void>;
   // Plugged by the application: the origin of the order (its reservation's, else the customer's WhatsApp conversation).
+  // Plugged by the application: the order was cancelled, so its open online charge is taken off the gateway (after the commit).
+  onCancelled?: (params: { readonly tenantId: string; readonly orderId: string }) => Promise<void>;
   resolveAttributionId?: (params: { readonly tenantId: string; readonly contactId: string; readonly reservationId: string | undefined }) => Promise<string | undefined>;
 
   constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
@@ -125,7 +131,7 @@ export class AdvanceOrdersService {
             tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId ?? null,
             channel: params.channel ?? 'whatsapp', reservationId: params.reservationId ?? null,
             customerName: params.customerName, guestEmail: params.guestEmail?.trim().toLowerCase() || null, locale: params.locale ?? DEFAULT_SITE_LOCALE, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
-            people: params.people, notes: params.notes, totalCents, attributionId: attributionId ?? null,
+            people: params.people, notes: params.notes, totalCents, paymentMode: params.paymentMode ?? 'on_site', attributionId: attributionId ?? null,
           }).returning();
           if (!row) throw new NotFoundError('Pedido');
           return row;
@@ -176,6 +182,7 @@ export class AdvanceOrdersService {
       action: AUDIT_ACTION.ORDER_STATUS_CHANGED, targetKind: 'order', targetId: row.id, metadata: { status: params.status },
     });
     this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: row.id } });
+    if (params.status === 'cancelled') await this.onCancelled?.({ tenantId: params.tenantId, orderId: row.id });
     const [view] = (await this.list({ tenantId: params.tenantId, orderId: row.id })).items;
     if (!view) throw new NotFoundError('Pedido');
     return view;
@@ -206,6 +213,7 @@ function toView(params: {
     reservationId: order.reservationId,
     reservationCode: params.reservationCode,
     totalCents: order.totalCents,
+    payment: { mode: order.paymentMode as 'on_site' | 'online', status: order.paymentMode === 'online' ? (order.paidAt === null ? 'awaiting_payment' : 'paid') : 'on_site', method: order.paymentMethod, paidAt: order.paidAt?.toISOString() ?? null },
     items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity, note: item.note, minimumAge: item.menuItemId ? params.minimumAges.get(item.menuItemId) ?? null : null })),
     customerAge: params.birthDate ? ageOn(params.birthDate, order.scheduledFor) ?? null : null,
     createdAt: order.createdAt.toISOString(),

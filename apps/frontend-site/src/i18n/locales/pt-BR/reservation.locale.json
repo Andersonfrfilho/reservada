@@ -136,7 +136,16 @@
     "fewerPeople": "Menos pessoas",
     "morePeople": "Mais pessoas",
     "minimumAge": "Um dos pratos é só para maiores de {age} anos: precisamos conferir a idade.",
-    "total": "Total"
+    "total": "Total",
+    "introChoice": "Adiante os pratos de um dia da sua estadia ({code}). Você escolhe se paga agora, online, ou no restaurante.",
+    "linkedOnline": "Ligado à sua estadia {code}. Falta só o pagamento online, logo abaixo.",
+    "howToPay": "Como você quer pagar os pratos",
+    "payOnSite": "Pagar no restaurante",
+    "payOnSiteHint": "Você acerta na hora, no restaurante.",
+    "payNow": "Pagar agora",
+    "payNowHint": "Pix ou cartão, aqui mesmo, em segurança.",
+    "paidOnline": "pago online agora",
+    "sendAndPay": "Enviar e pagar"
   },
   "paymentWatch": {
     "paidTitle": "Pagamento confirmado!",

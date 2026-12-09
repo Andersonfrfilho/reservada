@@ -189,5 +189,25 @@
     "title": "Ou pague com Apple Pay ou Google Pay",
     "sent": "Pagamento enviado. Aguardando a confirmação.",
     "loading": "Verificando Apple Pay e Google Pay…"
+  },
+  "descriptionDishes": "Pedido de pratos",
+  "payerPendingTextDishes": "Assim que o pagamento for confirmado, o pedido fica pago.",
+  "order": {
+    "chooseTitle": "Pagar agora?",
+    "payingTitle": "Pague o pedido.",
+    "onSiteHint": "Este pedido de {total} está para ser pago no restaurante. Se preferir, pague agora com Pix ou cartão.",
+    "noChargeHint": "Escolha como pagar os {total} e geramos o pagamento agora.",
+    "payingHint": "Quando o pagamento cair, avisamos aqui. Prefere outra forma? É só trocar.",
+    "payWith": "Pagar com {method}",
+    "switchTo": "Trocar para {method}",
+    "creating": "Gerando…",
+    "payOnSite": "Pagar no restaurante",
+    "pixSaving": "{percent}% de desconto",
+    "method": {
+      "pix": "Pix",
+      "card": "cartão"
+    },
+    "paidTitle": "Pagamento confirmado",
+    "paidText": "Recebemos {amount}. Seu pedido está pago."
   }
 }

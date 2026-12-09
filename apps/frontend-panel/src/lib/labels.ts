@@ -31,6 +31,10 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 export const ORDER_STATUS_TONE: Record<OrderStatus, string> = {
   pending: 'amber', confirmed: 'teal', cancelled: 'gray', delivered: 'green',
 };
+// Where an order's money stands: paid at the restaurant (the default), waiting for the guest's online payment, or paid online.
+export const ORDER_PAYMENT_LABEL = { on_site: 'No restaurante', awaiting_payment: 'Aguardando pagamento', paid: 'Pago online' } as const;
+export const ORDER_PAYMENT_TONE = { on_site: 'gray', awaiting_payment: 'amber', paid: 'green' } as const;
+export const ORDER_PAYMENT_METHOD_LABEL: Record<string, string> = { pix: 'Pix', card: 'Cartão' };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Dono', manager: 'Gerente', front_desk: 'Recepção' };
 
 

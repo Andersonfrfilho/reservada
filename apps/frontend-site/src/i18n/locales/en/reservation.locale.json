@@ -136,7 +136,16 @@
     "fewerPeople": "Fewer people",
     "morePeople": "More people",
     "minimumAge": "One of the dishes is only for guests over {age}: we need to check your age.",
-    "total": "Total"
+    "total": "Total",
+    "introChoice": "Order ahead the dishes for a day of your stay ({code}). You choose to pay now, online, or at the restaurant.",
+    "linkedOnline": "Linked to your stay {code}. Only the online payment is left, just below.",
+    "howToPay": "How would you like to pay for the dishes",
+    "payOnSite": "Pay at the restaurant",
+    "payOnSiteHint": "You settle up there, at the restaurant.",
+    "payNow": "Pay now",
+    "payNowHint": "Pix or card, right here, securely.",
+    "paidOnline": "paid online now",
+    "sendAndPay": "Send and pay"
   },
   "paymentWatch": {
     "paidTitle": "Payment confirmed!",

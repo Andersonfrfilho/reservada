@@ -123,7 +123,7 @@ function StayCard({ item, photo, isHero, isFocused = false, enterIndex, reschedu
         {isPayable && <StayPayNow stay={item} onStarted={onChanged} />}
         {(item.status === 'awaiting_payment' || item.status === 'pending') && item.paymentOutcome !== 'received' && item.paymentOutcome !== 'issue' && <StayCancel stay={item} onCancelled={onChanged} />}
         {item.status === 'confirmed' && item.paymentOutcome === 'received' && (item.kind === 'lodging' || item.kind === 'event') && <StayCancelPaid stay={item} onChanged={onChanged} />}
-        <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} />
+        <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} onChanged={onChanged} />
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>
     </article>
@@ -307,7 +307,7 @@ export function AccountBookings(): ReactNode {
       {showLooseOrders && (
         <section className="stay-section" aria-labelledby="stay-cat-orders">
           <h2 id="stay-cat-orders"><Icon name="receipt" />{t('showcase.stays.category.orders')}</h2>
-          <StayOrders title={t('showcase.stays.category.orders')} orders={looseOrders} changedCodes={changedCodes} />
+          <StayOrders title={t('showcase.stays.category.orders')} orders={looseOrders} changedCodes={changedCodes} onChanged={refresh} />
         </section>
       )}
       {isRevealing && <SkeletonCards count={Math.min(PAGE_SIZE, hiddenCount, 3)} label={t('showcase.stays.loading')} />}

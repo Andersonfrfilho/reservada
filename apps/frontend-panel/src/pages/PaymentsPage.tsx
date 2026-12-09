@@ -14,6 +14,7 @@ import { PaymentSummaryCards } from './payments/PaymentSummaryCards';
 import '@/styles/payments.css';
 
 const RESERVATION_PREFIX = 'reservation:';
+const ORDER_PREFIX = 'order:';
 const renderSelect: RenderSelect = (props) => (
   <div className="field"><label htmlFor={props.id}>{props.label}</label><SelectMenu {...props} /></div>
 );
@@ -24,7 +25,7 @@ export function PaymentsPage(): ReactNode {
   const [openChargeId, setOpenChargeId] = useState<string | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
   const labels: PaymentsLabels = {
-    reference: (reference) => (reference.startsWith(RESERVATION_PREFIX) ? `Reserva ${reference.slice(RESERVATION_PREFIX.length, RESERVATION_PREFIX.length + 8)}…` : reference),
+    reference: (reference) => (reference.startsWith(RESERVATION_PREFIX) ? `Reserva ${reference.slice(RESERVATION_PREFIX.length, RESERVATION_PREFIX.length + 8)}…` : reference.startsWith(ORDER_PREFIX) ? `Pedido de pratos ${reference.slice(ORDER_PREFIX.length, ORDER_PREFIX.length + 8)}…` : reference),
     purpose: (purpose) => CHARGE_PURPOSE_LABEL[purpose] ?? purpose,
     actor: (actorId) => (actorId === staff?.id ? 'Você' : 'Outra pessoa da equipe'),
     provider: (providerId) => CHARGE_PROVIDER_LABEL[providerId] ?? 'Provedor de pagamento',
@@ -32,7 +33,7 @@ export function PaymentsPage(): ReactNode {
   };
   return (
     <>
-      <PageHeader title="Pagamentos" subtitle="O dinheiro das reservas: o que entrou, o que falta, as cobranças e os avisos da Stripe." />
+      <PageHeader title="Pagamentos" subtitle="O dinheiro das reservas e dos pedidos de pratos pagos online: o que entrou, o que falta, as cobranças e os avisos da Stripe." />
       {can('company:manage') ? <PaymentSummaryCards /> : null}
       {can('company:manage') ? <ClosingReport /> : null}
       <div className="reservada-payments payments-page">

@@ -116,6 +116,13 @@
         "confirmed": "Confirmado",
         "delivered": "Entregado",
         "cancelled": "Cancelado"
+      },
+      "payment": {
+        "paid": "Pagado en línea",
+        "awaiting": "Esperando el pago",
+        "onSite": "Se paga en el restaurante",
+        "pay": "Pagar ahora",
+        "payOnline": "Pagar ahora en línea"
       }
     },
     "live": {

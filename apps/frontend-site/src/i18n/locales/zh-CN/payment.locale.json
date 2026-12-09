@@ -189,5 +189,25 @@
     "title": "或使用 Apple Pay 或 Google Pay 付款",
     "sent": "付款已发送，等待确认。",
     "loading": "正在检查 Apple Pay 和 Google Pay…"
+  },
+  "descriptionDishes": "菜品订单",
+  "payerPendingTextDishes": "付款确认后，订单即视为已付款。",
+  "order": {
+    "chooseTitle": "现在支付吗？",
+    "payingTitle": "为订单付款。",
+    "onSiteHint": "这笔 {total} 的订单将到餐厅支付。如果愿意，也可以现在用 Pix 或银行卡支付。",
+    "noChargeHint": "选择 {total} 的付款方式，我们立即为您生成付款。",
+    "payingHint": "款项到账后，我们会在这里通知您。想换一种方式？直接切换即可。",
+    "payWith": "使用{method}付款",
+    "switchTo": "改用{method}",
+    "creating": "正在生成…",
+    "payOnSite": "到餐厅支付",
+    "pixSaving": "优惠 {percent}%",
+    "method": {
+      "pix": "Pix",
+      "card": "银行卡"
+    },
+    "paidTitle": "付款已确认",
+    "paidText": "我们已收到 {amount}。您的订单已付款。"
   }
 }

@@ -136,7 +136,16 @@
     "fewerPeople": "减少人数",
     "morePeople": "增加人数",
     "minimumAge": "其中一道菜仅限 {age} 岁以上的客人：我们需要核对年龄。",
-    "total": "合计"
+    "total": "合计",
+    "introChoice": "提前预订住宿期间某天的菜品（{code}）。您可以选择现在在线支付，或到餐厅支付。",
+    "linkedOnline": "已关联您的住宿 {code}。只差下方的在线支付。",
+    "howToPay": "您想如何支付菜品费用",
+    "payOnSite": "到餐厅支付",
+    "payOnSiteHint": "在餐厅现场结算。",
+    "payNow": "立即支付",
+    "payNowHint": "Pix 或银行卡，就在这里，安全可靠。",
+    "paidOnline": "现已在线支付",
+    "sendAndPay": "提交并支付"
   },
   "paymentWatch": {
     "paidTitle": "付款已确认！",

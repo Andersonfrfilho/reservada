@@ -143,6 +143,8 @@ export type AdvanceOrder = {
   reservationId: string | null;
   reservationCode: string | null;
   totalCents: number;
+  // Paid at the restaurant (`on_site`), an online payment still to make (`awaiting_payment`) or paid online (`paid`, with the way: pix | card).
+  payment: { mode: 'on_site' | 'online'; status: 'on_site' | 'awaiting_payment' | 'paid'; method: string | null; paidAt: string | null };
   items: { name: string; unitPriceCents: number; quantity: number; note: string; minimumAge: number | null }[];
   customerAge: number | null;
   createdAt: string;

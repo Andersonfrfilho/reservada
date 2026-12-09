@@ -136,10 +136,9 @@
     "cardsMoved": "Por seguridad, necesitamos que vuelva a ingresar los datos de su tarjeta.",
     "postalCodeFound": "Dirección encontrada: {street}, {district}, {city}/{state}. Indique el número.",
     "postalCodeNotFound": "CEP no encontrado. Revise los números.",
-    "submitCash": "Pagar {amount} al contado",
-    "submitInstallments": "Pagar en {count}x de {amount} sin intereses",
-    "submitSavedCash": "Pagar {amount} al contado con la tarjeta terminada en {last4}",
-    "submitSavedInstallments": "Pagar en {count}x de {amount} sin intereses con la tarjeta terminada en {last4}"
+    "submitCash": "Pagar {amount} de una vez",
+    "submitInstallments": "Pagar {count}x de {amount} sin intereses",
+    "chargedTo": "Se cobra en la tarjeta terminada en {last4}"
   },
   "stripe": {
     "title": "Paga con tarjeta, Apple Pay o Google Pay",

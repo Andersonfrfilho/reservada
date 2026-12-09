@@ -10,3 +10,15 @@ export function describeError(error: unknown): string {
   // Only a code-shaped token: a provider's message can sit in this field and echo what the guest typed.
   return typeof code === 'string' && STABLE_CODE.test(code) ? `${error.name}:${code}` : error.name;
 }
+
+type ProviderRefusal = { readonly httpStatus?: unknown; readonly providerCodes?: unknown };
+
+// What a payment provider answered when it refused a call, for the log only: its HTTP status, its own error codes (code-shaped tokens) and its message, which the
+// provider's SDK already stripped of e-mails and long digit runs (and cut to 200 characters). Empty for any other error.
+export function describeProviderRefusal(error: unknown): { readonly httpStatus?: number; readonly providerCodes?: readonly string[]; readonly providerMessage?: string } {
+  if (!(error instanceof Error)) return {};
+  const refusal = error as ProviderRefusal;
+  if (typeof refusal.httpStatus !== 'number') return {};
+  const providerCodes = Array.isArray(refusal.providerCodes) ? refusal.providerCodes.filter((code): code is string => typeof code === 'string' && STABLE_CODE.test(code)).slice(0, 5) : [];
+  return { httpStatus: refusal.httpStatus, providerCodes, providerMessage: error.message.slice(0, 300) };
+}

@@ -19,7 +19,7 @@ import { installmentOptionsOf, maxInstallmentsFor } from '@/shared/booking/cardI
 import { pixDiscountCents } from '@/shared/booking/pixDiscount';
 import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
 import { NotFoundError, PaymentAlreadyReceivedError, ValidationError } from '@/shared/errors/AppError';
-import { describeError } from '@/shared/errors/describeError';
+import { describeError, describeProviderRefusal } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { chargeFailureReasonOf } from './chargeFailureReason';
@@ -194,7 +194,7 @@ export class ReservationChargeService {
   async tryCreateNow(params: EnsureChargeParams & { readonly deadlineMs?: number | undefined }): Promise<void> {
     const { deadlineMs = INLINE_CHARGE_DEADLINE_MS, ...ensureParams } = params;
     const attempt = this.ensureCharge(ensureParams).then(() => false, (error: unknown) => {
-      logger.warn('charge left to the retry job', { reservationId: params.reservationId, error: describeError(error) });
+      logger.warn('charge left to the retry job', { reservationId: params.reservationId, error: describeError(error), ...describeProviderRefusal(error) });
       return false;
     });
     let timer: ReturnType<typeof setTimeout> | undefined;

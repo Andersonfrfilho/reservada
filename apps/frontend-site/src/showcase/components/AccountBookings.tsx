@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { Link, useSearchParams } from 'react-router-dom';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { CATEGORY_IDS, countByCategory, groupByCategory, looseOrdersOf, type CategoryId } from '../../lib/stayCategory';
 import { countByFilter, isoDateAliases, matchesFilter, matchesQuery, STAY_FILTER_IDS, type StayFilterId } from '../../lib/stayFilter';
@@ -66,11 +66,11 @@ const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event'
 
 type StayCardProps = {
   readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly rescheduleState: RescheduleState | undefined;
-  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>; readonly isFocused?: boolean;
+  readonly orders: readonly GuestOrder[]; readonly changedCodes: ReadonlySet<string>; readonly isFocused?: boolean; readonly enterIndex?: number | undefined;
   readonly onOrder: (item: GuestReservation) => void; readonly onReschedule: (item: GuestReservation) => void; readonly onCompanions: (item: GuestReservation) => void; readonly onChanged: () => void;
 };
 
-function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
+function StayCard({ item, photo, isHero, isFocused = false, enterIndex, rescheduleState, orders, changedCodes, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
   const timeZone = useCompanyTimeZone();
   const isPrepaid = useIsPrepaidBooking();
@@ -85,7 +85,7 @@ function StayCard({ item, photo, isHero, isFocused = false, rescheduleState, ord
   // A plain request (no hold, no charge yet) for a stay that has not started: the guest can ask for the payment themselves.
   const isPayable = isPrepaid && item.status === 'pending' && item.kind === 'lodging' && item.packageId !== null && item.checkIn > todayIso();
   return (
-    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${hasPhoto ? '' : ' is-compact'}${isFocused ? ' is-focused' : ''}`}>
+    <article id={`reserva-${item.code}`} className={`${isHero ? 'stay-card is-hero' : 'stay-card'}${hasPhoto ? '' : ' is-compact'}${isFocused ? ' is-focused' : ''}${enterIndex === undefined ? '' : ' is-entering'}`} style={enterIndex === undefined ? undefined : { ['--enter-index' as string]: enterIndex }}>
       {hasPhoto && <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />}
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><TipTarget key={item.status} className={`status-chip ${style.className}${changedCodes.has(item.code) ? ' is-changed' : ''}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
@@ -148,6 +148,27 @@ export function AccountBookings(): ReactNode {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [category, setCategory] = useState<CategoryId | 'all'>('all');
   const { reload } = live;
+  // Cards revealed by "show more" (or by reaching the end of the list) fade in; the first page never animates.
+  const [enteringCodes, setEnteringCodes] = useState<ReadonlyMap<string, number>>(new Map());
+  const loadMoreRef = useRef<() => void>(() => undefined);
+  const hasScrolledRef = useRef(false);
+  useEffect(() => {
+    const markScrolled = (): void => { hasScrolledRef.current = true; };
+    window.addEventListener('scroll', markScrolled, { passive: true, once: true });
+    return () => window.removeEventListener('scroll', markScrolled);
+  }, []);
+  // The sentinel loads the next page by itself once the guest scrolls to the end; the button stays as the accessible alternative.
+  const observerRef = useRef<IntersectionObserver | undefined>(undefined);
+  const sentinelRef = useCallback((node: HTMLElement | null): void => {
+    observerRef.current?.disconnect();
+    observerRef.current = undefined;
+    if (node === null || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && hasScrolledRef.current) loadMoreRef.current();
+    }, { rootMargin: '0px 0px 160px 0px' });
+    observer.observe(node);
+    observerRef.current = observer;
+  }, []);
   // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
   const [searchParams] = useSearchParams();
   const focusCode = searchParams.get('reserva')?.trim().toUpperCase() || undefined;
@@ -192,10 +213,20 @@ export function AccountBookings(): ReactNode {
   const visibleUpcoming = upcoming.slice(0, visibleCount);
   const visibleHistory = history.slice(0, Math.max(0, visibleCount - visibleUpcoming.length));
   const hiddenCount = shown.length - visibleUpcoming.length - visibleHistory.length;
+  const loadMore = (): void => {
+    const before = new Set([...visibleUpcoming, ...visibleHistory].map((item) => item.code));
+    const nextCount = visibleCount + PAGE_SIZE;
+    const nextUpcoming = upcoming.slice(0, nextCount);
+    const nextHistory = history.slice(0, Math.max(0, nextCount - nextUpcoming.length));
+    const added = [...nextUpcoming, ...nextHistory].filter((item) => !before.has(item.code));
+    setEnteringCodes(new Map(added.map((item, index) => [item.code, index])));
+    setVisibleCount(nextCount);
+  };
+  loadMoreRef.current = loadMore;
   const refresh = (): void => setReloadCount((count) => count + 1);
   const FILTER_LABEL_KEY: Readonly<Record<StayFilterId, string>> = { all: 'showcase.stays.filter.all', upcoming: 'showcase.stays.filter.upcoming', awaiting: 'showcase.stays.filter.awaiting', history: 'showcase.stays.filter.history' };
   const renderCard = (item: GuestReservation, isHero: boolean): ReactNode => (
-    <StayCard key={item.code} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={isHero} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={refresh} />
+    <StayCard key={item.code} enterIndex={enteringCodes.get(item.code)} isFocused={item.code === focusCode} item={item} photo={photoOf(item)} isHero={isHero} rescheduleState={rescheduleStates[item.code]} orders={orders} changedCodes={changedCodes} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={refresh} />
   );
   const renderGroups = (items: readonly GuestReservation[], hasHero: boolean): ReactNode => {
     const groups = groupByCategory(items);
@@ -257,7 +288,7 @@ export function AccountBookings(): ReactNode {
           <StayOrders title={t('showcase.stays.category.orders')} orders={looseOrders} changedCodes={changedCodes} />
         </section>
       )}
-      {hiddenCount > 0 && <p className="stay-more"><button type="button" className="btn btn-ghost" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>{t('showcase.stays.filter.showMore', { count: hiddenCount })}</button></p>}
+      {hiddenCount > 0 && <p key={visibleCount} ref={sentinelRef} className="stay-more"><button type="button" className="btn btn-ghost" onClick={loadMore}>{t('showcase.stays.filter.showMore', { count: hiddenCount })}</button></p>}
     </div>
   );
 }

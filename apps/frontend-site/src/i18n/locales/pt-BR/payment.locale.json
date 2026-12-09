@@ -138,7 +138,8 @@
     "postalCodeNotFound": "CEP não encontrado. Confira os números.",
     "submitCash": "Pagar {amount} à vista",
     "submitInstallments": "Pagar {count}x de {amount} sem juros",
-    "chargedTo": "Cobrado no cartão com final {last4}"
+    "chargedTo": "Cobrado no cartão com final {last4}",
+    "loading": "Carregando o pagamento…"
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",

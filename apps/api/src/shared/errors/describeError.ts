@@ -11,6 +11,11 @@ export function describeError(error: unknown): string {
   return typeof code === 'string' && STABLE_CODE.test(code) ? `${error.name}:${code}` : error.name;
 }
 
+// A provider can echo what the guest typed: e-mails and any run of digits (CPF, CNPJ, phone, card) never reach a log line.
+function scrubPersonalData(text: string): string {
+  return text.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/\d[\d.\-/ ]{4,}\d/g, '[number]');
+}
+
 type ProviderRefusal = { readonly httpStatus?: unknown; readonly providerCodes?: unknown };
 
 // What a payment provider answered when it refused a call, for the log only: its HTTP status, its own error codes (code-shaped tokens) and its message, which the
@@ -20,5 +25,5 @@ export function describeProviderRefusal(error: unknown): { readonly httpStatus?:
   const refusal = error as ProviderRefusal;
   if (typeof refusal.httpStatus !== 'number') return {};
   const providerCodes = Array.isArray(refusal.providerCodes) ? refusal.providerCodes.filter((code): code is string => typeof code === 'string' && STABLE_CODE.test(code)).slice(0, 5) : [];
-  return { httpStatus: refusal.httpStatus, providerCodes, providerMessage: error.message.slice(0, 300) };
+  return { httpStatus: refusal.httpStatus, providerCodes, providerMessage: scrubPersonalData(error.message).slice(0, 300) };
 }

@@ -64,6 +64,10 @@
     "open": "Habla con nosotros",
     "subtitle": "Respondemos al instante",
     "shortcuts": "Atajos",
+    "map": {
+      "open": "Abrir en Maps",
+      "title": "Mapa del Sítio da Véinha"
+    },
     "dates": {
       "title": "Elegir las fechas",
       "hint": "Elige la entrada y la salida en el calendario.",

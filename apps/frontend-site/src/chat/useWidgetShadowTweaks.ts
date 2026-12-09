@@ -2,6 +2,8 @@
 import { useEffect, type RefObject } from 'react';
 
 import { t } from '../i18n/messages';
+import { CURRENT_LOCALE } from '../i18n/currentLocale';
+import { attachMapCards, MAP_CARD_CSS } from './chatMapCard';
 import { attachShortcuts, SHORTCUTS_CSS } from './chatShortcuts';
 
 // Host-side adjustments to the chat widget's open shadow root (SDK 0.2.0; custom properties of the page cross the boundary).
@@ -95,15 +97,17 @@ export function useWidgetShadowTweaks(hostRef: RefObject<HTMLElement | null>, is
     let root: ShadowRoot | undefined;
     let stopKeeping: (() => void) | undefined;
     let stopShortcuts: (() => void) | undefined;
+    let stopMapCards: (() => void) | undefined;
     const attach = (): void => {
       const shadowRoot = hostRef.current?.shadowRoot;
       if (!shadowRoot) { frame = requestAnimationFrame(attach); return; }
       root = shadowRoot;
       sheet = new CSSStyleSheet();
-      sheet.replaceSync(`${WIDGET_CSS}\n${SHORTCUTS_CSS}`);
+      sheet.replaceSync(`${WIDGET_CSS}\n${SHORTCUTS_CSS}\n${MAP_CARD_CSS}`);
       shadowRoot.adoptedStyleSheets = [...shadowRoot.adoptedStyleSheets, sheet];
       const transcript = shadowRoot.querySelector<HTMLElement>('.transcript');
       stopShortcuts = attachShortcuts(shadowRoot, t('site.chat.shortcuts'));
+      stopMapCards = attachMapCards(shadowRoot, { locale: CURRENT_LOCALE, open: t('site.chat.map.open'), title: t('site.chat.map.title') });
       if (transcript) stopKeeping = keepEndInView(transcript, shadowRoot.querySelector<HTMLElement>('.options'));
     };
     attach();
@@ -111,6 +115,7 @@ export function useWidgetShadowTweaks(hostRef: RefObject<HTMLElement | null>, is
       cancelAnimationFrame(frame);
       stopKeeping?.();
       stopShortcuts?.();
+      stopMapCards?.();
       if (root && sheet) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((item) => item !== sheet);
     };
   }, [hostRef, isActive]);

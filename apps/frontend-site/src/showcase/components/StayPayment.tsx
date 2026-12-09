@@ -10,6 +10,7 @@ import { paymentStepOf } from '../paymentStep';
 import { Icon } from './Icon';
 import { BoletoCpfForm } from './BoletoCpfForm';
 import { PaymentMethodSwitch } from './PaymentMethodSwitch';
+import { PaymentSwitchSkeleton } from './PaymentSwitchSkeleton';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
 
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
@@ -37,6 +38,7 @@ export function StayPayment({ stay, onPaid }: StayPaymentProps): ReactNode {
   }, [isOpen, stay.code, reloadCount]);
 
   // Right after the card is approved the panel would keep "waiting" and the switch buttons until the next poll: read the payment again now and the list once the webhook has had a moment.
+  const [isSwitching, setIsSwitching] = useState(false);
   const handlePaid = (): void => {
     setReloadCount((count) => count + 1);
     onPaid?.();
@@ -58,14 +60,18 @@ export function StayPayment({ stay, onPaid }: StayPaymentProps): ReactNode {
       {isOpen && (
         <section id={panelId} className="stay-payment-panel" aria-label={t('showcase.stays.payment.payTitle')}>
           {error !== undefined && <p className="portal-note" role="alert">{error}</p>}
+          {isSwitching ? <PaymentSwitchSkeleton /> : (
+            <>
           {isPaymentMissing && <p className="portal-note" role="status">{t('showcase.stays.payment.paymentMissing')}</p>}
           {paidCharge !== undefined && <p className="portal-note" role="status"><Icon name="check" /><span>{t('showcase.stays.payment.paid', { amount: formatCurrencyCents(paidCharge.amountCents) })}</span></p>}
           {isNothingDue && <p className="portal-note" role="status">{t('showcase.stays.payment.nothingDue')}</p>}
           {isBoletoWaiting && <BoletoCpfForm code={stay.code} onIssued={setPayment} />}
           {payment !== undefined && !isNothingToShow && !isBoletoWaiting && (
-            <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={method} payment={payment} method={method} payer={{ mode: 'guest', code: stay.code }} onPaid={handlePaid} /></Suspense></PaymentStepBoundary>
+            <PaymentStepBoundary><Suspense fallback={<PaymentSwitchSkeleton />}><div className="reveal-in" key={method}><PaymentStep key={method} payment={payment} method={method} payer={{ mode: 'guest', code: stay.code }} onPaid={handlePaid} /></div></Suspense></PaymentStepBoundary>
           )}
-          {payment !== undefined && <PaymentMethodSwitch code={stay.code} method={method} canRegenerate={isPaymentMissing} hasNoCharge={isBoletoWaiting} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
+            </>
+          )}
+          {payment !== undefined && <PaymentMethodSwitch code={stay.code} method={method} canRegenerate={isPaymentMissing} hasNoCharge={isBoletoWaiting} onBusyChange={setIsSwitching} onChanged={(changed) => { setChangedMethod(changed.method); setPayment(changed.payment); }} />}
           <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>
             <Icon name="clock" /><span>{t('showcase.stays.payment.refresh')}</span>
           </button>

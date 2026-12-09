@@ -3,7 +3,16 @@ import type { ReactNode } from 'react';
 
 import { BrandImage } from './BrandImage';
 
-export function LoadingState({ label = 'Carregando…' }: { label?: string }): ReactNode {
+// "rows" is for lists and tables: grey placeholder lines with the size of the real rows, so the page does not jump when the data arrives.
+export function LoadingState({ label = 'Carregando…', variant = 'spinner', rows = 6 }: { label?: string; variant?: 'spinner' | 'rows'; rows?: number }): ReactNode {
+  if (variant === 'rows') {
+    return (
+      <div className="skeleton-rows" role="status" aria-busy="true">
+        <span className="sr-only">{label}</span>
+        {Array.from({ length: rows }, (_, index) => <div key={index} className="skeleton-row" aria-hidden="true"><i className="skeleton skeleton-cell is-short" /><i className="skeleton skeleton-cell" /><i className="skeleton skeleton-cell is-medium" /><i className="skeleton skeleton-cell is-short" /></div>)}
+      </div>
+    );
+  }
   return (
     <div className="state-view" role="status">
       <span className="spinner" aria-hidden="true" />

@@ -12,6 +12,7 @@ import type { LiveChange } from '../../lib/guestLiveChanges';
 import { useGuestLiveData } from '../hooks/useGuestLiveData';
 import { describeLiveChange, LiveNotices } from './LiveNotices';
 import { StayOrders } from './StayOrders';
+import { SkeletonCards } from './SkeletonCards';
 
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
@@ -151,6 +152,9 @@ export function AccountBookings(): ReactNode {
   // Cards revealed by "show more" (or by reaching the end of the list) fade in; the first page never animates.
   const [enteringCodes, setEnteringCodes] = useState<ReadonlyMap<string, number>>(new Map());
   const loadMoreRef = useRef<() => void>(() => undefined);
+  const [isRevealing, setIsRevealing] = useState(false);
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(revealTimerRef.current), []);
   const hasScrolledRef = useRef(false);
   useEffect(() => {
     const markScrolled = (): void => { hasScrolledRef.current = true; };
@@ -189,7 +193,7 @@ export function AccountBookings(): ReactNode {
   const orders = live.state.status === 'ready' ? live.state.orders : [];
   const changedCodes = new Set(liveChanges.map((change) => change.code));
 
-  if (state.status === 'loading') return <p className="showcase-state" role="status">{t('showcase.stays.loading')}</p>;
+  if (state.status === 'loading') return <SkeletonCards count={3} label={t('showcase.stays.loading')} />;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => (item.packageId !== null && offer.id === item.packageId) || offer.title === item.packageName)?.photos[0]?.src;
@@ -216,13 +220,21 @@ export function AccountBookings(): ReactNode {
   const visibleHistory = history.slice(0, Math.max(0, limit - visibleUpcoming.length));
   const hiddenCount = shown.length - visibleUpcoming.length - visibleHistory.length;
   const loadMore = (): void => {
+    if (isRevealing) return;
     const before = new Set([...visibleUpcoming, ...visibleHistory].map((item) => item.code));
     const nextCount = visibleCount + PAGE_SIZE;
     const nextUpcoming = upcoming.slice(0, nextCount);
     const nextHistory = history.slice(0, Math.max(0, nextCount - nextUpcoming.length));
     const added = [...nextUpcoming, ...nextHistory].filter((item) => !before.has(item.code));
-    setEnteringCodes(new Map(added.map((item, index) => [item.code, index])));
-    setVisibleCount(nextCount);
+    const reveal = (): void => {
+      setEnteringCodes(new Map(added.map((item, index) => [item.code, index])));
+      setVisibleCount(nextCount);
+      setIsRevealing(false);
+    };
+    // A short placeholder first (skipped with reduced motion), so the new page does not pop in out of nowhere.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return; }
+    setIsRevealing(true);
+    revealTimerRef.current = setTimeout(reveal, 260);
   };
   loadMoreRef.current = loadMore;
   const refresh = (): void => setReloadCount((count) => count + 1);
@@ -290,7 +302,8 @@ export function AccountBookings(): ReactNode {
           <StayOrders title={t('showcase.stays.category.orders')} orders={looseOrders} changedCodes={changedCodes} />
         </section>
       )}
-      {hiddenCount > 0 && <p key={visibleCount} ref={sentinelRef} className="stay-more"><button type="button" className="btn btn-ghost" onClick={loadMore}>{t('showcase.stays.filter.showMore', { count: hiddenCount })}</button></p>}
+      {isRevealing && <SkeletonCards count={Math.min(PAGE_SIZE, hiddenCount, 3)} label={t('showcase.stays.loading')} />}
+      {hiddenCount > 0 && !isRevealing && <p key={visibleCount} ref={sentinelRef} className="stay-more"><button type="button" className="btn btn-ghost" onClick={loadMore}>{t('showcase.stays.filter.showMore', { count: hiddenCount })}</button></p>}
     </div>
   );
 }

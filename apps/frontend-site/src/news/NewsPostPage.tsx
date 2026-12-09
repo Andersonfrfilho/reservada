@@ -11,6 +11,7 @@ import { Icon } from '../showcase/components/Icon';
 import { applyPostMeta } from './applyPostMeta';
 import { NewsProvider } from './NewsProvider';
 import { PostArticle } from './PostArticle';
+import { ArticleSkeleton } from '../showcase/components/ArticleSkeleton';
 
 function PostLoader({ slug }: { readonly slug: string }): ReactNode {
   const api = useContentPublicApi();
@@ -28,7 +29,7 @@ function PostLoader({ slug }: { readonly slug: string }): ReactNode {
   }, [post, shareUrl, siteName]);
   // A shared link with an old slug (or only the short id) lands on the canonical address.
   if (post && buildPostRef(post) !== slug.toLowerCase()) return <Navigate to={`/novidades/${encodeURIComponent(buildPostRef(post))}`} replace />;
-  if (resource.isLoading && !post) return <p className="news-state" role="status">{messages.loading}</p>;
+  if (resource.isLoading && !post) return <ArticleSkeleton label={messages.loading} />;
   if (!post) return <p className="news-state"><Icon name="sparkles" />{messages.notFound}</p>;
   // Keyed by post: the typing effect rewraps the text, so each post gets a fresh article instead of a patched one.
   return <PostArticle key={post.id} post={post} shareUrl={shareUrl} />;

@@ -283,3 +283,9 @@
 .showcase .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .showcase .skeleton { animation: none; } }
+
+/* Article skeleton: same footprint as a post (cover 21:9, title, paragraphs). */
+.showcase .skeleton-article { max-width: 760px; margin: 8px auto; min-height: 60vh; }
+.showcase .skeleton-article > div { display: grid; gap: 14px; }
+.showcase .skeleton-cover { width: 100%; aspect-ratio: 21 / 9; border-radius: 24px; }
+@media (max-width: 640px) { .showcase .skeleton-cover { aspect-ratio: 16 / 10; border-radius: 18px; } }

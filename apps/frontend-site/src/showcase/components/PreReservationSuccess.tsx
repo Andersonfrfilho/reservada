@@ -13,6 +13,7 @@ import { usePaymentWatch } from '../../hooks/usePaymentWatch';
 import { Icon } from './Icon';
 import { BoletoCpfForm } from './BoletoCpfForm';
 import { PaymentMethodSwitch } from './PaymentMethodSwitch';
+import { PaymentSwitchSkeleton } from './PaymentSwitchSkeleton';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
 import { paymentStepOf } from '../paymentStep';
 import { ReservationJourney } from './ReservationJourney';
@@ -28,6 +29,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
   const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
   // The form that took the payment tells us right away (before the notice from the gateway reaches the server): from then on nothing here is about paying any more.
   const [isPaidHere, setIsPaidHere] = useState(false);
+  const [isSwitching, setIsSwitching] = useState(false);
   const [changedMethod, setChangedMethod] = useState<ReservationHold['paymentMethod'] | undefined>(undefined);
   const shownPayment = issuedPayment ?? payment;
   const shownMethod = changedMethod ?? hold?.paymentMethod;
@@ -52,9 +54,10 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
       </svg>}
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
-      {isBoletoAsked && watch === 'waiting' && !isPaid && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
-      {shownPayment !== undefined && watch === 'waiting' && !isPaid && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} onPaid={() => setIsPaidHere(true)} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></Suspense></PaymentStepBoundary>}
-      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && !isPaid && <PaymentMethodSwitch code={code} method={shownMethod} canRegenerate={paymentStepOf(shownPayment, shownMethod).kind === 'hidden'} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
+      {isSwitching && watch === 'waiting' && !isPaid && <PaymentSwitchSkeleton />}
+      {!isSwitching && isBoletoAsked && watch === 'waiting' && !isPaid && <BoletoCpfForm code={code} onIssued={setIssuedPayment} />}
+      {!isSwitching && shownPayment !== undefined && watch === 'waiting' && !isPaid && !isBoletoAsked && <PaymentStepBoundary><Suspense fallback={<PaymentSwitchSkeleton />}><div className="reveal-in" key={shownMethod}><PaymentStep key={shownMethod} payment={shownPayment} method={shownMethod} onPaid={() => setIsPaidHere(true)} payer={statusToken === undefined ? undefined : { mode: 'token', code, token: statusToken }} /></div></Suspense></PaymentStepBoundary>}
+      {isGuestSignedIn && shownPayment !== undefined && watch === 'waiting' && !isPaid && <PaymentMethodSwitch code={code} method={shownMethod} onBusyChange={setIsSwitching} canRegenerate={paymentStepOf(shownPayment, shownMethod).kind === 'hidden'} onChanged={({ method, payment: changed }) => { setChangedMethod(method); setIssuedPayment(changed); }} />}
       {isPaid ? null : <p className="portal-note">
         <Icon name="message" />
         <span>

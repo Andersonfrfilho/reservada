@@ -65,3 +65,10 @@
 .wallet-pay-title > span:last-child { opacity: 0.75; }
 .wallet-pay-icons { display: inline-flex; align-items: center; gap: 6px; }
 .wallet-pay-icons .brand-icon { width: 18px; height: 18px; }
+
+/* Troca da forma de pagamento: o espaço da área de pagamento fica reservado enquanto a nova cobrança é criada. */
+.showcase .payment-switch-skeleton { display: grid; gap: 12px; width: 100%; min-height: 280px; align-content: start; padding: 4px 0; }
+.showcase .skeleton-pay-title { height: 22px; width: 55%; }
+.showcase .skeleton-pay-body { height: 190px; }
+.showcase .skeleton-pay-line { height: 16px; width: 80%; }
+.showcase .payment-switch-actions .btn[aria-busy='true'] { opacity: 0.7; }

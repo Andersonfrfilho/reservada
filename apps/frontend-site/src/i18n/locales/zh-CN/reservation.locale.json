@@ -81,6 +81,7 @@
     "option": "选项",
     "bringingPet": "我会带宠物",
     "cpfHint": "用于查看预订进度（CPF 为巴西税号）",
+    "payerCpfHint": "用于生成付款；不会被保存",
     "reserveAndPay": "预订并支付",
     "heldFull": "日期已为您保留至 {deadline}。全额支付 {total}。付清后预订即告确认，无需再付尾款；逾期未付款，日期将重新开放。",
     "generatingPayment": "正在生成支付…"

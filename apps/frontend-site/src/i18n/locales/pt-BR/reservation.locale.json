@@ -81,6 +81,7 @@
     "option": "Opção",
     "bringingPet": "Vou levar pet",
     "cpfHint": "para você acompanhar a reserva",
+    "payerCpfHint": "para gerar o pagamento; não fica guardado",
     "reserveAndPay": "Reservar e pagar",
     "heldFull": "Datas reservadas para você até {deadline}. Pagamento total de {total}. Quando for pago, a reserva fica garantida e não resta saldo; sem pagamento até o prazo, as datas voltam a ficar livres.",
     "generatingPayment": "Gerando seu pagamento…"

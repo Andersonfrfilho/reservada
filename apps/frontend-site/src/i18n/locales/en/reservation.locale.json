@@ -81,6 +81,7 @@
     "option": "Option",
     "bringingPet": "I'm bringing a pet",
     "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)",
+    "payerCpfHint": "to issue the payment; it is not stored",
     "reserveAndPay": "Reserve and pay",
     "heldFull": "Dates held for you until {deadline}. Full payment of {total}. Once paid the booking is guaranteed with no balance left; without payment by the deadline, the dates become available again.",
     "generatingPayment": "Creating your payment…"

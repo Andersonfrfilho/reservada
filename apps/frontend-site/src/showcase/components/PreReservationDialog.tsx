@@ -218,8 +218,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestPhone" label={t('reservation.common.phone')} icon="phone" error={errors.guestPhone}>
                     <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => handlePhoneChange(event.target.value)} />
                   </PortalField>
-                  {guest === undefined && (
-                    <PortalField id="guestCpf" label="CPF" icon="lock" hint={t('reservation.preReservation.cpfHint')} error={errors.guestCpf}>
+                  {(guest === undefined || form.needsPayerCpf) && (
+                    <PortalField id="guestCpf" label="CPF" icon="lock" hint={t(guest === undefined ? 'reservation.preReservation.cpfHint' : 'reservation.preReservation.payerCpfHint')} error={errors.guestCpf}>
                       <input id="guestCpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={values.guestCpf} aria-invalid={errors.guestCpf !== undefined} aria-describedby="guestCpfError" onChange={(event) => handleCpfChange(event.target.value)} />
                     </PortalField>
                   )}

@@ -85,6 +85,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   table_confirmed: '¡Solicitud de mesa anotada! 🍽️ El código viene en el mensaje de abajo 👇\n\nNuestro equipo lo confirmará contigo por aquí.',
   reservation_ask_payment_method: '¿Cómo prefieres pagar? 💳',
   reservation_pay_pix: 'Para pagar por Pix, copia el código del próximo mensaje y pégalo en la app de tu banco (Pix copia y pega) 👇',
+  reservation_pay_pending: '⏳ Solo falta el pago para asegurar tu reserva. Usa el código o el enlace de arriba dentro del plazo; sin pago, las fechas vuelven a quedar libres.',
   reservation_pay_card: 'Paga con tarjeta por el enlace seguro 👇',
   reservation_pay_boleto: 'Para pagar con boleto, abre tu área de huésped e informa el CPF y la dirección de quien va a pagar. El boleto vale hasta el plazo de la reserva 👇',
   reservation_security_deposit: 'Esta reserva está dentro del plazo de cancelación y tiene un *depósito de garantía de {{securityDepositAmount}}*, cobrado aparte y devuelto después de la salida. Para terminar, lee y acepta el término en tu área de huésped 👇',

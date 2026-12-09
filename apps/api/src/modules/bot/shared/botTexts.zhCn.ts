@@ -85,6 +85,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   table_confirmed: '餐桌预订已记录！🍽️ 编号在下面这条消息里 👇\n\n团队会在这里与您确认。',
   reservation_ask_payment_method: '您想用哪种方式付款？💳',
   reservation_pay_pix: '如需用 Pix 支付，请复制下一条消息中的代码，粘贴到您的银行应用（Pix 复制粘贴）👇',
+  reservation_pay_pending: '⏳ 只差付款即可保留您的预订。请在期限内使用上方的代码或链接；逾期未付款，日期将重新开放。',
   reservation_pay_card: '通过安全链接用银行卡支付 👇',
   reservation_pay_boleto: '如需用 Boleto 支付，请打开您的住客专区，填写付款人的 CPF 和地址。Boleto 在预订截止时间前有效 👇',
   reservation_security_deposit: '此预订已在取消期限内，需支付*押金 {{securityDepositAmount}}*，单独收取，退房后退还。请在您的账户中阅读并接受条款以完成预订 👇',

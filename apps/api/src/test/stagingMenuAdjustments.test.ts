@@ -20,14 +20,14 @@ beforeAll(async () => {
 afterAll(async () => { await context.stop(); });
 
 describe('staging menu adjustments', () => {
-  test('pauses only the team call, the restaurant and the advance order, and is idempotent', async () => {
+  test('pauses only the team call, the restaurant, the advance order and the FAQ, and is idempotent', async () => {
     const rows = () => database.select({ action: botMenuOptions.action, isPaused: botMenuOptions.isPaused }).from(botMenuOptions).where(eq(botMenuOptions.tenantId, tenantId));
     await database.update(botMenuOptions).set({ isPaused: false }).where(eq(botMenuOptions.tenantId, tenantId));
     const before = (await rows()).length;
     await pauseStagingMenuOptions({ database, tenantId });
     const after = await rows();
     expect(after).toHaveLength(before);
-    for (const row of after) expect(row.isPaused).toBe(['human', 'restaurant_menu', 'advance_order'].includes(row.action));
+    for (const row of after) expect(row.isPaused).toBe(['human', 'restaurant_menu', 'advance_order', 'faq'].includes(row.action));
     expect(await pauseStagingMenuOptions({ database, tenantId })).toBe(0);
     await database.update(botMenuOptions).set({ isPaused: false }).where(and(eq(botMenuOptions.tenantId, tenantId)));
   });

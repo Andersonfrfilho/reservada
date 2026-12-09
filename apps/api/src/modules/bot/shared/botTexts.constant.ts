@@ -513,6 +513,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Para pagar por Pix, copie o código da próxima mensagem e cole no app do seu banco (Pix copia e cola) 👇',
     placeholders: [],
   },
+  reservation_pay_pending: {
+    label: 'Reserva aguardando pagamento: lembrete final',
+    description: 'Última mensagem depois do pagamento de uma reserva que ainda não foi paga, para que ninguém encerre a conversa achando que já terminou.',
+    defaultBody: '⏳ Falta só o pagamento para garantir sua reserva. Use o código ou o link acima dentro do prazo; sem pagamento, as datas voltam a ficar livres.',
+    placeholders: [],
+  },
   reservation_pay_card: {
     label: 'Reserva aguardando pagamento: cartão',
     description: 'Texto do botão "Pagar com cartão" quando a cobrança da reserva aguardando pagamento saiu como link de cartão.',

@@ -11,6 +11,7 @@ const label = (portuguese: string, english: string, spanish: string, chinese: st
 export const BOT_LABELS = {
   label_menu: label('📋 Ver menu', '📋 View menu', '📋 Ver menú', '📋 查看菜单'),
   label_call_team: label('🙋 Chamar a equipe', '🙋 Call the team', '🙋 Llamar al equipo', '🙋 联系团队'),
+  label_see_other_options: label('🔁 Ver outras opções', '🔁 See other options', '🔁 Ver otras opciones', '🔁 查看其他选项'),
   label_other_questions: label('❓ Outras dúvidas', '❓ Other questions', '❓ Otras dudas', '❓ 其他问题'),
   label_no_thanks: label('👋 Não, obrigado', '👋 No, thanks', '👋 No, gracias', '👋 不用了，谢谢'),
   label_confirm: label('✅ Confirmar', '✅ Confirm', '✅ Confirmar', '✅ 确认'),

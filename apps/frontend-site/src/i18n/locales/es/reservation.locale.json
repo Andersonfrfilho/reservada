@@ -81,6 +81,7 @@
     "option": "Opción",
     "bringingPet": "Llevaré mascota",
     "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)",
+    "payerCpfHint": "para generar el pago; no se guarda",
     "reserveAndPay": "Reservar y pagar",
     "heldFull": "Fechas reservadas para ti hasta {deadline}. Pago total de {total}. Cuando se pague, la reserva queda garantizada y sin saldo; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
     "generatingPayment": "Generando tu pago…"

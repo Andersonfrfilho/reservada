@@ -72,6 +72,8 @@ const PREFER_CURRENT: readonly (keyof ReservationFormValues)[] = ['guestName', '
 export type ReservationFormState = {
   // Kept per mode and package; restored when the same form opens again.
   readonly draft: FormDraft;
+  // A signed-in guest who kept no CPF on the account types it for the charge (the provider needs the payer document).
+  readonly needsPayerCpf: boolean;
   readonly values: ReservationFormValues;
   readonly errors: FieldErrors;
   readonly isSubmitting: boolean;
@@ -103,6 +105,14 @@ export type ReservationFormState = {
 
 export function useReservationForm(initial: InitialValues = {}, draftKey = 'booking'): ReservationFormState {
   const { guest, refresh } = useGuest();
+  // A signed-in guest's account keeps only a hash of the CPF; the payment provider needs the payer's document, so it is asked here unless the guest kept it on the account.
+  const [needsPayerCpf, setNeedsPayerCpf] = useState(false);
+  useEffect(() => {
+    if (guest === undefined) { setNeedsPayerCpf(false); return undefined; }
+    let isActive = true;
+    publicApi.fetchBillingProfile().then((profile) => { if (isActive) setNeedsPayerCpf(!profile.hasCpf); }).catch(() => { if (isActive) setNeedsPayerCpf(true); });
+    return () => { isActive = false; };
+  }, [guest]);
   const isUndecidedAllowed = useIsUndecidedPackageAllowed();
   const { party: initialParty, ...initialValues } = initial;
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
@@ -168,7 +178,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   function validateDetails(): boolean {
-    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed, isSecurityDepositTermRequired: isTermRequiredRef.current }) };
+    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined || needsPayerCpf, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed, isSecurityDepositTermRequired: isTermRequiredRef.current }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
     const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);
@@ -204,7 +214,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       guestName: values.guestName.trim(),
       guestPhone: values.guestPhone,
       guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
-      ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
+      ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : needsPayerCpf ? { payerCpf: values.guestCpf.replace(/\D/g, '') } : {}),
       checkIn: values.checkIn,
       checkOut: values.checkOut === '' ? null : values.checkOut,
       ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(),
@@ -292,6 +302,6 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setAppliedCouponCode: (code) => { appliedCouponRef.current = code; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
+    draft, needsPayerCpf, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setAppliedCouponCode: (code) => { appliedCouponRef.current = code; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

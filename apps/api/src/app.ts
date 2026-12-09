@@ -592,6 +592,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, stripe: stripeConnection, asaas: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now,
+    storedPayerDocument: async (scope) => (await guestBillingProfiles.resolvePayer(scope)).cpf,
     onBoletoIssued: ({ tenantId, reservationId, round }) => enqueueBoletoIssuedWhatsApp({ outbound: whatsapp.outbound, tenantId, reservationId, round }) });
   const guestCancellation = new GuestCancellationService({
     database, tenantsService, reservationsService, reschedule: rescheduleService, charges: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff,

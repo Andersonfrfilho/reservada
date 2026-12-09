@@ -57,6 +57,8 @@ type Dependencies = {
   readonly scheduler: ReservationJobScheduler;
   readonly queue: Pick<JobQueuePort, 'listByReference'>;
   readonly now?: (() => Date) | undefined;
+  // The CPF a signed-in guest chose to keep on the account (sealed): used when the form did not carry one (Asaas needs the payer's document to open the customer).
+  readonly storedPayerDocument?: ((scope: { readonly tenantId: string; readonly guestAccountId: string }) => Promise<string | undefined>) | undefined;
   // Told when a boleto charge is created (best effort: a failure here never undoes the charge); the app queues the WhatsApp notice with its line and PDF link.
   readonly onBoletoIssued?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly round: number }) => Promise<unknown>) | undefined;
 };
@@ -144,9 +146,10 @@ export class ReservationChargeService {
 
   // Idempotent (one charge per reservation and purpose). Charged by the method the guest chose; a boleto without the document (never stored) becomes a Pix.
   // Nothing before the term is accepted, and nothing once the reservation is closed.
-  async ensureSecurityDepositCharge(params: EnsureChargeParams): Promise<ChargeCreationOutcome> {
-    const { tenantId, reservationId } = params;
+  async ensureSecurityDepositCharge(given: EnsureChargeParams): Promise<ChargeCreationOutcome> {
+    const { tenantId, reservationId } = given;
     const row = await this.findRow({ tenantId, reservationId });
+    const params = await this.withStoredDocument(given, row);
     const amountCents = row.securityDepositCents ?? 0;
     if (amountCents <= 0 || CLOSED_RESERVATION_STATUSES.has(row.status)) return CHARGE_CREATION_OUTCOME.CLOSED;
     const [acceptance] = await this.dependencies.database.select({ id: securityDepositAcceptances.id }).from(securityDepositAcceptances)
@@ -164,6 +167,13 @@ export class ReservationChargeService {
       payer: payerOf({ row, params }),
     });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // A payer document typed now wins; otherwise the CPF the signed-in guest kept on the account. Never fails the charge: without one the provider decides.
+  private async withStoredDocument(params: EnsureChargeParams, row: ReservationRow): Promise<EnsureChargeParams> {
+    if (params.payerDocument || !row.guestAccountId || !this.dependencies.storedPayerDocument) return params;
+    const kept = await this.dependencies.storedPayerDocument({ tenantId: row.tenantId, guestAccountId: row.guestAccountId }).catch(() => undefined);
+    return kept ? { ...params, payerDocument: kept } : params;
   }
 
   private async announceBoleto(params: { readonly tenantId: string; readonly reservationId: string; readonly round: number }): Promise<void> {
@@ -205,9 +215,10 @@ export class ReservationChargeService {
   }
 
   // Idempotent: a repeat finds the same charge. It re-reads the reservation and does nothing once the hold is closed or lapsed.
-  async ensureCharge(params: EnsureChargeParams): Promise<ChargeCreationOutcome> {
-    const { tenantId, reservationId } = params;
+  async ensureCharge(given: EnsureChargeParams): Promise<ChargeCreationOutcome> {
+    const { tenantId, reservationId } = given;
     const row = await this.findRow({ tenantId, reservationId });
+    const params = await this.withStoredDocument(given, row);
     if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return CHARGE_CREATION_OUTCOME.CLOSED;
     if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) return CHARGE_CREATION_OUTCOME.LAPSED;
     if (!(await this.isEnabled(tenantId))) return (await this.hasPendingCharge(row)) ? CHARGE_CREATION_OUTCOME.EXISTING : CHARGE_CREATION_OUTCOME.DISABLED;

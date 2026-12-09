@@ -34,7 +34,7 @@ describe('formatBasisPointsAsPercent', () => {
 
 describe('describeMarkupExample', () => {
   test('18% example matches the copy shown in the panel', () => {
-    expect(describeMarkupExample(1800).replace(/ /g, ' ')).toBe('Diária no site R$ 1.050,00 → nos portais R$ 1.280,49; depois de 18% de comissão o Sítio recebe R$ 1.050,00.');
+    expect(describeMarkupExample(1800).replace(/ /g, ' ')).toBe('Diária no site R$ 1.050,00 → nos portais R$ 1.280,49; depois de 18% de comissão o estabelecimento recebe R$ 1.050,00.');
   });
 });
 

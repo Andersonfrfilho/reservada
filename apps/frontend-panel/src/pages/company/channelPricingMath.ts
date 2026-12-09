@@ -31,7 +31,7 @@ export function formatBasisPointsAsPercent(basisPoints: number | null): string {
 export function describeMarkupExample(basisPoints: number): string {
   const marked = grossUpCents({ priceCents: EXAMPLE_PRICE_CENTS, basisPoints });
   if (basisPoints <= 0) return `Diária no site ${formatCents(EXAMPLE_PRICE_CENTS)} → nos portais o mesmo valor, sem acréscimo.`;
-  return `Diária no site ${formatCents(EXAMPLE_PRICE_CENTS)} → nos portais ${formatCents(marked)}; depois de ${formatBasisPointsAsPercent(basisPoints)}% de comissão o Sítio recebe ${formatCents(EXAMPLE_PRICE_CENTS)}.`;
+  return `Diária no site ${formatCents(EXAMPLE_PRICE_CENTS)} → nos portais ${formatCents(marked)}; depois de ${formatBasisPointsAsPercent(basisPoints)}% de comissão o estabelecimento recebe ${formatCents(EXAMPLE_PRICE_CENTS)}.`;
 }
 
 // The biggest commission the team filled in (null when none): the markup that leaves the company whole on the dearest portal.

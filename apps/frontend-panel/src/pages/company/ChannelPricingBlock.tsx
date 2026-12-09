@@ -54,7 +54,7 @@ export function ChannelPricingBlock({ pricing, onSaved }: ChannelPricingBlockPro
   return (
     <>
       <h3 className="channel-subtitle">Comissões dos portais</h3>
-      <p className="muted">Os portais descontam a comissão do valor que o hóspede paga. O acréscimo abaixo sobe o preço enviado a todos eles para o Sítio receber o mesmo valor do site. Os percentuais vêm do contrato de cada portal: confira os seus.</p>
+      <p className="muted">Os portais descontam a comissão do valor que o hóspede paga. O acréscimo abaixo sobe o preço enviado a todos eles para o estabelecimento receber o mesmo valor do site. Os percentuais vêm do contrato de cada portal: confira os seus.</p>
       <div className="channel-commissions">
         {pricing.commissions.map((entry) => (
           <div key={entry.portal} className="channel-commission-row">

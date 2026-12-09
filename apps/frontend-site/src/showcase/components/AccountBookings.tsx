@@ -177,12 +177,20 @@ export function AccountBookings(): ReactNode {
   const [searchParams] = useSearchParams();
   const focusCode = searchParams.get('reserva')?.trim().toUpperCase() || undefined;
   const isListReady = live.state.status === 'ready';
+  const hasFocusedStay = live.state.status === 'ready' && focusCode !== undefined && live.state.reservations.some((item) => item.code === focusCode);
+  // A booking made a moment ago may not be in the list the page loaded earlier: ask for the list again once (the 30 s refresh would take its time).
+  const reloadedForRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (focusCode === undefined || !isListReady) return;
+    if (focusCode === undefined || !isListReady || hasFocusedStay || reloadedForRef.current === focusCode) return;
+    reloadedForRef.current = focusCode;
+    void reload();
+  }, [focusCode, isListReady, hasFocusedStay, reload]);
+  useEffect(() => {
+    if (focusCode === undefined || !isListReady || !hasFocusedStay) return;
     const target = document.getElementById(`reserva-${focusCode}`);
     if (target === null) return;
     target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-  }, [focusCode, isListReady]);
+  }, [focusCode, isListReady, hasFocusedStay]);
   useEffect(() => {
     let isActive = true;
     publicApi.fetchRescheduleStates().then((states) => { if (isActive) setRescheduleStates(states); }).catch(() => undefined);

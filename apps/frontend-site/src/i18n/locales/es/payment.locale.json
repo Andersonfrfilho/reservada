@@ -135,11 +135,14 @@
     "installmentsHint": "Sin interés para usted. El total es el mismo en cualquier opción.",
     "cardsMoved": "Por seguridad, necesitamos que vuelva a ingresar los datos de su tarjeta.",
     "postalCodeFound": "Dirección encontrada: {street}, {district}, {city}/{state}. Indique el número.",
-    "postalCodeNotFound": "CEP no encontrado. Revise los números.",
+    "postalCodeNotFound": "CEP no encontrado. Revise los números; si son correctos, puede continuar, el banco verifica el CEP y el número.",
     "submitCash": "Pagar {amount} de una vez",
     "submitInstallments": "Pagar {count}x de {amount} sin intereses",
     "chargedTo": "Se cobra en la tarjeta terminada en {last4}",
-    "loading": "Cargando el pago…"
+    "loading": "Cargando el pago…",
+    "addressWrongHint": "¿Otra dirección? Corrija el CEP de arriba: el banco verifica el CEP y el número.",
+    "noNumberHint": "¿Sin número? Escriba S/N.",
+    "noPostalCodeHint": "¿Sin CEP? Use el de su calle o ciudad: el banco solo acepta una dirección de cobro con CEP."
   },
   "stripe": {
     "title": "Paga con tarjeta, Apple Pay o Google Pay",
@@ -184,6 +187,7 @@
   },
   "wallet": {
     "title": "O pague con Apple Pay o Google Pay",
-    "sent": "Pago enviado. Esperando la confirmación."
+    "sent": "Pago enviado. Esperando la confirmación.",
+    "loading": "Comprobando Apple Pay y Google Pay…"
   }
 }

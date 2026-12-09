@@ -135,11 +135,14 @@
     "installmentsHint": "对您免息，任何方案总额相同。",
     "cardsMoved": "出于安全考虑，请重新填写您的银行卡信息。",
     "postalCodeFound": "已找到地址：{street}，{district}，{city}/{state}。请填写门牌号。",
-    "postalCodeNotFound": "未找到该邮编，请检查数字。",
+    "postalCodeNotFound": "未找到该邮编。请检查数字；如果无误可以继续，银行核对的是邮编和门牌号。",
     "submitCash": "一次付清 {amount}",
     "submitInstallments": "分 {count} 期，每期 {amount}，免息",
     "chargedTo": "将从尾号 {last4} 的卡扣款",
-    "loading": "正在加载支付…"
+    "loading": "正在加载支付…",
+    "addressWrongHint": "地址不对？请更正上方邮编：银行核对的是邮编和门牌号。",
+    "noNumberHint": "没有门牌号？请填写 S/N。",
+    "noPostalCodeHint": "没有邮编？请使用您所在街道或城市的邮编：银行只接受带邮编的账单地址。"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",
@@ -184,6 +187,7 @@
   },
   "wallet": {
     "title": "或使用 Apple Pay 或 Google Pay 付款",
-    "sent": "付款已发送，等待确认。"
+    "sent": "付款已发送，等待确认。",
+    "loading": "正在检查 Apple Pay 和 Google Pay…"
   }
 }

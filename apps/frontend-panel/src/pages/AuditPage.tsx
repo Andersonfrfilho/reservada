@@ -38,7 +38,7 @@ export function AuditPage(): ReactNode {
         actions={<ExportMenu area="audit" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
         <PeriodFilter id="a-period" label="Período" period={listQuery.period} onChange={listQuery.setPeriod} />
       </FilterBar>
-      {list.isLoading && !list.data ? <LoadingState /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nada registrado neste período" hint="Mude a busca ou as datas, ou limpe os filtros." /> : null}
       {rows.length > 0 ? (

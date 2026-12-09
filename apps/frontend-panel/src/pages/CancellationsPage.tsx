@@ -99,7 +99,7 @@ export function CancellationsPage(): ReactNode {
   return (
     <>
       <PageHeader title="Cancelamentos" subtitle="Pedidos de hóspedes para cancelar uma reserva já paga. Há dinheiro a devolver: decida cada pedido." />
-      {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhum pedido de cancelamento" hint="Quando um hóspede pedir para cancelar uma reserva paga, o pedido aparece aqui." /> : null}
       {rows.length > 0 ? (

@@ -2,11 +2,12 @@
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
+import { SkeletonCards } from './SkeletonCards';
 
 type LoadingOrError = { readonly status: 'loading' } | { readonly status: 'error'; readonly message: string };
 
 export function ShowcaseState({ state }: { readonly state: LoadingOrError }): ReactNode {
-  if (state.status === 'loading') return <p className="showcase-state" role="status">{t('showcase.state.loading')}</p>;
+  if (state.status === 'loading') return <SkeletonCards count={3} label={t('showcase.state.loading')} />;
   return (
     <div className="showcase-state" role="alert">
       <p>{state.message}</p>

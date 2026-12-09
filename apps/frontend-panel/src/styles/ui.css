@@ -187,3 +187,16 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 
 .template-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; color: var(--ink-soft); white-space: nowrap; }
 .confirm-message { white-space: pre-line; }
+
+/* Skeleton placeholders: soft grey blocks with a slow shimmer; reduced motion keeps them still. */
+.skeleton { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--teal-tint) 0%, color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)) 50%, var(--teal-tint) 100%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; }
+.skeleton-rows { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.skeleton-row { display: grid; grid-template-columns: 0.8fr 2fr 1.4fr 0.8fr; gap: 16px; align-items: center; min-height: 52px; padding: 0 16px; border-top: 1px solid var(--line); }
+.skeleton-row:first-of-type { border-top: 0; }
+.skeleton-cell { height: 14px; }
+.skeleton-cell.is-short { width: 70%; }
+.skeleton-cell.is-medium { width: 85%; }
+@media (max-width: 640px) { .skeleton-row { grid-template-columns: 1fr 1fr; min-height: 64px; } .skeleton-row .skeleton:nth-child(n+3) { display: none; } }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.skeleton-rows .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

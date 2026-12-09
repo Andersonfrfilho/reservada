@@ -117,7 +117,7 @@ export function ReservationsPage(): ReactNode {
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label}</button>)}
       </BatchActionBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando reservas…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando reservas…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhuma reserva encontrada" hint="Ajuste os filtros ou crie uma reserva pelo botão Nova reserva." /> : null}
       {rows.length > 0 ? (

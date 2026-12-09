@@ -122,7 +122,7 @@ export function OrdersPage(): ReactNode {
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label} selecionados</button>)}
       </BatchActionBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhum pedido por aqui" hint="Quando alguém pedir antecipado pelo robô, o pedido aparece nesta tela." /> : null}
       {rows.length > 0 ? (

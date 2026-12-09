@@ -64,6 +64,10 @@
     "open": "Chat with us",
     "subtitle": "We answer right away",
     "shortcuts": "Shortcuts",
+    "map": {
+      "open": "Open in Maps",
+      "title": "Map of Sítio da Véinha"
+    },
     "dates": {
       "title": "Choose your dates",
       "hint": "Pick check-in and check-out on the calendar.",

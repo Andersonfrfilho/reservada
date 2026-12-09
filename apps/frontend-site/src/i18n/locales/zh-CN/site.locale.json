@@ -64,6 +64,10 @@
     "open": "与我们聊天",
     "subtitle": "即时回复",
     "shortcuts": "快捷选项",
+    "map": {
+      "open": "在地图中打开",
+      "title": "Sítio da Véinha 地图"
+    },
     "dates": {
       "title": "选择日期",
       "hint": "请在日历中选择入住和退房日期。",

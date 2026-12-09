@@ -78,7 +78,15 @@ type DishPickerProps = {
 // isGrid shows photo cards in columns and leaves the total to the caller (a sticky footer).
 export function DishPicker({ state, draft, onChange, isGrid = false, sectionName = '', query = '' }: DishPickerProps): ReactNode {
   if (state.status === 'idle') return <p className="dish-hint"><Icon name="clock" />{t('booking.dishes.idle')}</p>;
-  if (state.status === 'loading') return <p className="dish-hint" role="status"><Icon name="clock" />{t('booking.dishes.loading')}</p>;
+  if (state.status === 'loading') {
+    // Rows with the footprint of the real dishes, so the list does not jump when the menu arrives.
+    return (
+      <div className={`dish-list${isGrid ? ' is-grid' : ''}`} role="status" aria-busy="true">
+        <span className="sr-only">{t('booking.dishes.loading')}</span>
+        {Array.from({ length: 3 }, (_, index) => <i key={index} className="skeleton skeleton-dish" aria-hidden="true" />)}
+      </div>
+    );
+  }
   if (state.status === 'error') return <p className="dish-hint" role="alert"><Icon name="x-circle" />{state.message}</p>;
   if (state.menu.sections.length === 0) return <p className="dish-hint"><Icon name="utensils" />{t('booking.dishes.none')}</p>;
 

@@ -101,3 +101,6 @@
 .showcase .time-periods { display: grid; gap: 12px; }
 .showcase .time-period { display: grid; gap: 6px; }
 .showcase .time-period-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* Dish list placeholder while the menu loads (same height as a dish row). */
+.showcase .skeleton-dish { display: block; min-height: 72px; border-radius: 12px; }

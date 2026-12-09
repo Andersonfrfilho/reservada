@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { formatCurrencyCents } from '../../i18n/formatters';
@@ -24,6 +24,9 @@ type PreReservationSuccessProps = { readonly code: string; readonly title: strin
 // The payments component (and its styles) is fetched only when a company that charges its holds sends a payment.
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
 
+// Eight small sparks leave the check once, in a ring: pure CSS, no library.
+const CONFETTI_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
 export function PreReservationSuccess({ code, title, hold, payment, statusToken, isGuestSignedIn = false, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
   // A signed-in guest has no CPF on the form: a boleto the hold could not issue is asked for here (CPF and address, never stored) and issued through the guest's own route.
   const [issuedPayment, setIssuedPayment] = useState<GuestPayment | undefined>(undefined);
@@ -47,11 +50,14 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
     : balanceCents > 0 && hold !== undefined ? `${t('reservation.paymentWatch.paidText')} ${hold.balanceDueOn === null ? t('reservation.paymentWatch.paidBalance', { balance: formatCurrencyCents(balanceCents) }) : t('reservation.paymentWatch.paidBalanceDue', { balance: formatCurrencyCents(balanceCents), date: formatDate(hold.balanceDueOn) })}`
     : t(hold !== undefined && balanceCents === 0 ? 'reservation.paymentWatch.paidTextFull' : 'reservation.paymentWatch.paidText');
   return (
-    <div className="success-panel" role="status">
-      {isAwaitingPayment ? null : <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
-        <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
-        <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
-      </svg>}
+    <div className={isPaid ? 'success-panel is-paid' : 'success-panel'} role="status">
+      {isAwaitingPayment ? null : <div className={isPaid ? 'success-burst is-celebrating' : 'success-burst'} aria-hidden="true">
+        <svg className="success-check" viewBox="0 0 52 52">
+          <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
+          <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
+        </svg>
+        {isPaid ? CONFETTI_ANGLES.map((angle, index) => <span key={angle} className="success-spark" style={{ '--spark-angle': `${angle}deg`, '--spark-index': index } as CSSProperties} />) : null}
+      </div>}
       <h3 tabIndex={-1}>{isPaid ? t('reservation.paymentWatch.paidTitle') : t('reservation.common.received')}</h3>
       <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
       {isSwitching && watch === 'waiting' && !isPaid && <PaymentSwitchSkeleton />}

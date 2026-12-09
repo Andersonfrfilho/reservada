@@ -479,7 +479,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
   });
   const siteConversionRecorder = new SiteConversionRecorder(attributions, marketingConversions);
-  const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
+  const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH, environment.JWT_SECRET);
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
   const campaignsRef: { current: CampaignSiteService | undefined } = { current: undefined };
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };

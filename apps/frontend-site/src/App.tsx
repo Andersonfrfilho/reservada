@@ -23,6 +23,7 @@ import { ShowcaseLayout } from './showcase/components/ShowcaseLayout';
 import { DetailPage } from './showcase/pages/DetailPage';
 import { MenuPage } from './menu/MenuPage';
 import { LinksPage } from './links/LinksPage';
+import { PayLinkPage } from './pages/PayLinkPage';
 import { LandingPage } from './showcase/pages/LandingPage';
 import { ProductsPage } from './showcase/pages/ProductsPage';
 import { ShowcaseProvider } from './showcase/ShowcaseContext';
@@ -48,6 +49,7 @@ export function App(): ReactNode {
               <Route path="conta" element={<AccountPage />} />
               <Route path="conta/confirmar-email" element={<ConfirmEmailPage />} />
               <Route path="nao-receber" element={<PostSaleOptOutPage />} />
+              <Route path="pagar" element={<PayLinkPage />} />
               <Route path="conta/confirmar-novo-email" element={<ConfirmEmailChangePage />} />
               <Route path="conta/redefinir-senha" element={<ResetPasswordPage />} />
               <Route path="cardapio" element={<MenuPage />} />

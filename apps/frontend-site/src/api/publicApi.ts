@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, PaymentLinkView, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -79,6 +79,9 @@ export const publicApi = {
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),
   fetchReservationRequestStatus: (params: { readonly code: string; readonly token: string }): Promise<{ readonly status: string; readonly paymentState: string }> =>
     basePath().then((base) => request<{ status: string; paymentState: string }>(`${base}/reservation-requests/${encodeURIComponent(params.code)}/status?token=${encodeURIComponent(params.token)}`)),
+  // The payment page of the link sent by e-mail or chat: the signed token in the link is the only key (no login).
+  fetchPaymentLink: (params: { readonly code: string; readonly token: string }): Promise<PaymentLinkView> =>
+    basePath().then((base) => request<PaymentLinkView>(`${base}/payment-links/${encodeURIComponent(params.code)}?token=${encodeURIComponent(params.token)}`)),
   submitQuoteRequest: (body: QuoteRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/quote-requests`, { method: 'POST', body })),
   submitVisitRequest: (body: VisitRequestBody): Promise<VisitRequestResult> =>

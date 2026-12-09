@@ -9,7 +9,7 @@ import { and, count, eq } from 'drizzle-orm';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, reservations, securityDepositAcceptances } from '@/infra/database/schema';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
-import type { ReservationRow } from '@/modules/reservations/reservation.types';
+import { toHoldView, type ReservationRow } from '@/modules/reservations/reservation.types';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -31,7 +31,7 @@ import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
   HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
-import type { EmbeddedPaymentView, EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+import type { EmbeddedPaymentView, EnsureChargeParams, GuestPaymentView, PaymentLinkView, StaffPaymentView } from './reservationCharge.types';
 import { isValidPaymentStatusToken } from './paymentStatusToken';
 import { OPEN_JOB_STATUSES, pixDiscountOfCharge, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
 
@@ -408,6 +408,15 @@ export class ReservationChargeService {
     const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code)));
     if (!row || !isValidPaymentStatusToken({ secret: params.secret, reservationId: row.id, token: params.token })) throw new NotFoundError('Reserva');
     return { status: row.status, paymentState: toGuestView(await this.snapshotOf(row)).state };
+  }
+
+  // What the no-login payment page needs (the link sent by e-mail or chat): the same proof as the status (a signed token for this one reservation, until its deadline) and only
+  // what is needed to pay and recognise it: code, package, dates, amounts and the payment itself. Nothing of the guest (name, phone, e-mail, CPF) leaves here.
+  async linkViewByToken(params: { readonly tenantId: string; readonly code: string; readonly token: string; readonly secret: string }): Promise<PaymentLinkView> {
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code)));
+    if (!row || !isValidPaymentStatusToken({ secret: params.secret, reservationId: row.id, token: params.token, now: this.now() })) throw new NotFoundError('Reserva');
+    const payment = await this.guestViewOf(row);
+    return { code: row.code, status: row.status, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut, hold: toHoldView(row), payment };
   }
 
   // BOLA: the reservation must be this guest's, in this company; anything else is a 404 that does not say whether it exists.

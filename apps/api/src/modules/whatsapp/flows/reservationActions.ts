@@ -441,9 +441,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         tenantId: session.companyId, key: isHold && hold?.expiresAt ? (hold.balanceCents <= 0 ? 'reservation_hold_confirmed_full' : 'reservation_hold_confirmed') : 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
-      // The payment link opens "Minha conta" on this very reservation (`?reserva=`): the guest signs in as the owner (a stranger finds nothing, the code is not a credential)
-      // and the card form or the boleto form is right there; the one-time claim token, when there is one, links the reservation to the account on the way.
-      const payUrl = withReservationFocus({ url: claimUrl, code: reservation.code });
+      // The payment link opens the payment page of this very reservation with no sign-in (signed token); without a deadline it falls back to "Minha conta" (`?reserva=`),
+      // where the guest signs in as the owner (a stranger finds nothing, the code is not a credential); the one-time claim token, when there is one, links the reservation on the way.
+      // With a deadline to pay the link is the signed, no-login payment page (valid until that deadline, only for this reservation); otherwise the guest area as before.
+      const payUrl = reservationClaimsService.buildPaymentLink({ reservationId: reservation.id, code: reservation.code, holdExpiresAt: hold?.expiresAt ? new Date(hold.expiresAt) : undefined, now: services.now() })
+        ?? withReservationFocus({ url: claimUrl, code: reservation.code });
       const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: payUrl,
         awaitsPayment: isHold && hold?.expiresAt !== undefined && hold.expiresAt !== null && reservationParams.paymentMethod !== PAYMENT_METHOD.BOLETO });
       return { context: {

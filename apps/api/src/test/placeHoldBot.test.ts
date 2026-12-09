@@ -110,6 +110,27 @@ describe('bot channel', () => {
     expect(fakeStripe.countOf('POST', '/v1/payment_intents')).toBeGreaterThan(0);
   });
 
+  test('the card button opens the payment page with no sign-in: a signed link for this one reservation, valid until its deadline, showing nothing of the guest', async () => {
+    const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
+    const link = new URL(linkTo(row?.code));
+    expect(link.pathname).toEndWith('/pagar');
+    const token = link.searchParams.get('t') ?? '';
+    expect(Number(token.split('.')[0])).toBe(Math.floor((row?.holdExpiresAt?.getTime() ?? 0) / 1000));
+    const [tenant] = await database.select({ slug: tenants.slug }).from(tenants);
+    const path = `/v1/public/${tenant?.slug}/payment-links/${row?.code}`;
+    const opened = await context.request({ method: 'GET', path: `${path}?token=${encodeURIComponent(token)}`, ip: 'pay-link-1' });
+    expect(opened.status).toBe(200);
+    const view = (opened.body as { data: { code: string; status: string; hold: { paymentMethod: string } | null; payment: { state: string } } & Record<string, unknown> }).data;
+    expect(view).toMatchObject({ code: row?.code, status: 'awaiting_payment', hold: { paymentMethod: 'card' }, payment: { state: 'ready' } });
+    // Only what identifies the reservation and what is owed: nothing of the guest.
+    expect(JSON.stringify(view)).not.toContain(row?.guestPhone ?? 'no-phone');
+    expect(Object.keys(view).sort()).toEqual(['checkIn', 'checkOut', 'code', 'hold', 'packageName', 'payment', 'status']);
+    // A wrong, empty or another reservation's token opens nothing, and says nothing about the reservation.
+    expect((await context.request({ method: 'GET', path: `${path}?token=${token.slice(0, -1)}0`, ip: 'pay-link-2' })).status).toBe(404);
+    expect((await context.request({ method: 'GET', path, ip: 'pay-link-3' })).status).toBe(404);
+    expect((await context.request({ method: 'GET', path: `/v1/public/${tenant?.slug}/payment-links/RES-NOPE?token=${encodeURIComponent(token)}`, ip: 'pay-link-4' })).status).toBe(404);
+  });
+
   test('the guest who picks the boleto gets a button to the guest area, where CPF and address are asked, and no Pix code', async () => {
     await database.delete(reservations).where(eq(reservations.packageId, packageId));
     fakeStripe.clear();

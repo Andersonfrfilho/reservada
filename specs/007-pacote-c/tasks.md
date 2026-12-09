@@ -140,6 +140,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [x] T4.3 (2026-12-04; ao vivo na conta de teste: mudança na agenda chegou à Beds24 em 45 s) Push de disponibilidade e preço coalescido (`channel_push`). Aceite: mudança na agenda chega à Beds24 1×.
 - [x] T4.4 (2026-12-04; webhook e reconciliação testados com porta falsa; ao vivo só a leitura) Reservas do portal: webhook + reconciliação a cada 10 min; entra pela constraint; conflito → alerta.
   Aceite: reserva duplicada do portal entra 1×; colisão gera alerta com as duas reservas.
+- [x] T4.6 (2026-12-09) Acréscimo único nos preços enviados aos portais (gross-up: `preço / (1 − acréscimo)`, para a comissão não comer o preço do site) e tabela editável de comissões (Airbnb 16%, Booking 15%, Decolar 15%, Expedia vazia). `channel_connections.portal_markup_basis_points` / `portal_commissions` (migration 0072), `PUT /v1/channels/pricing`, bloco "Comissões dos portais" em Empresa → Portais. Aplicado em `channelInventory.ts` antes do SDK (o SDK segue só traduzindo estadia em diária).
 
 ## Fase 5 — Pós-venda (M5)
 > 🤖 Modelo: `sonnet`

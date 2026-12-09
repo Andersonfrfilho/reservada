@@ -16,9 +16,11 @@ import {
   CHANNEL_CONNECTION_STATUS, CHANNEL_PROVIDER, CHANNEL_TEST_STATUS, CHANNEL_WEBHOOK_SECRET_RANDOM_BYTES, type ChannelConnectionStatus, type ChannelTestStatus,
 } from './channelConnection.constant';
 import { ChannelConnectionInvalidError, ChannelConnectionNotConfiguredError } from './channelConnection.errors';
-import type { ChannelConnectionSummary, ChannelRoomLinkView, ChannelTestOutcome, ConnectChannelParams, SaveChannelLinksParams, TestChannelParams } from './channelConnection.types';
+import type { ChannelConnectionSummary, ChannelRoomLinkView, ChannelTestOutcome, ConnectChannelParams, SaveChannelLinksParams, SavePortalPricingParams, TestChannelParams } from './channelConnection.types';
 import type { ChannelConnectionVault } from './channelConnectionVault';
 import { exchangeInviteCode, type ChannelProviderFactory, type ChannelRoomCreator } from './channelProviderFactory';
+import { mergePortalCommissions } from './channelPricing';
+import { requestChannelPush } from './channelPushSignal';
 import { createBeds24Rooms } from './beds24RoomCreator';
 import { planRoomCreation, type ChannelRoomCreationOutcome } from './channelRoomPlan';
 
@@ -53,13 +55,30 @@ export class ChannelConnectionService {
     return {
       isConfigured: true, provider: CHANNEL_PROVIDER.BEDS24, propertyId: row.propertyId, status: row.status as ChannelConnectionStatus,
       lastPushAt: row.lastPushAt?.toISOString() ?? null, lastPullAt: row.lastPullAt?.toISOString() ?? null, lastError: row.lastError, lastErrorAt: row.lastErrorAt?.toISOString() ?? null,
-      lastPushSummary: row.lastPushSummary, links, updatedAt: row.updatedAt.toISOString(),
+      lastPushSummary: row.lastPushSummary, links,
+      pricing: { markupBasisPoints: row.portalMarkupBasisPoints, commissions: mergePortalCommissions(row.portalCommissions) }, updatedAt: row.updatedAt.toISOString(),
     };
   }
 
   async listLinks(tenantId: string): Promise<ChannelRoomLinkView[]> {
     const rows = await this.database.select({ packageId: channelRoomLinks.packageId, externalRoomId: channelRoomLinks.externalRoomId }).from(channelRoomLinks).where(eq(channelRoomLinks.tenantId, tenantId));
     return rows;
+  }
+
+  // The markup reaches every nightly price on the portals, so a change asks for a push right away; the commission table is only a reference.
+  async savePortalPricing(params: SavePortalPricingParams): Promise<ChannelConnectionSummary> {
+    await this.database.transaction(async (transaction) => {
+      const updated = await transaction.update(channelConnections)
+        .set({ portalMarkupBasisPoints: params.markupBasisPoints, portalCommissions: params.commissions, updatedBy: params.actorId, updatedAt: this.now() })
+        .where(eq(channelConnections.tenantId, params.tenantId)).returning({ tenantId: channelConnections.tenantId });
+      if (updated.length === 0) throw new ChannelConnectionNotConfiguredError();
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.CHANNEL_PORTAL_PRICING_SAVED,
+        targetKind: 'channel_connection', targetId: params.tenantId, metadata: { provider: CHANNEL_PROVIDER.BEDS24, markupBasisPoints: params.markupBasisPoints, commissions: params.commissions },
+      });
+      await requestChannelPush({ database: transaction, tenantId: params.tenantId });
+    });
+    return this.getSummary(params.tenantId);
   }
 
   // The refresh token is sealed on arrival and never read back by any route.

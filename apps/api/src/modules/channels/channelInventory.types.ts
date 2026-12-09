@@ -19,6 +19,8 @@ export type BuildChannelInventoryParams = {
   readonly priceOptionKey?: string | undefined;
   // The party the portals price (composition pricing); default: the composition's base adults.
   readonly party?: PartyComposition | undefined;
+  // Markup on the portals, in basis points: every stay's price is grossed up so the company nets the site price after the commission. Default 0.
+  readonly markupBasisPoints?: number | undefined;
 };
 
 export type ChannelInventoryPlan = SdkInventoryPlan & {

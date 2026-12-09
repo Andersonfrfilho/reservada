@@ -11,6 +11,7 @@ import { auditEvents, blockedDates, channelConnections, channelPushSignals, chan
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { CHANNEL_JOB_REFERENCE_TYPE } from '@/modules/channels/channelConnection.constant';
 import { createChannelConnectionVault } from '@/modules/channels/channelConnectionVault';
+import { applyPortalMarkup } from '@/modules/channels/channelPricing';
 import { createChannelPushHandler } from '@/modules/channels/channelPush.handler';
 import { ChannelPushService } from '@/modules/channels/channelPush.service';
 import { createChannelPushScheduler } from '@/modules/channels/channelPushScheduler';
@@ -193,6 +194,46 @@ describe('push', () => {
     expect(row?.lastPushAt).not.toBeNull();
     expect(row?.status).toBe('active');
     expect(row?.lastPushSummary?.pushedRooms).toBe(2);
+  });
+
+  test('the portal markup grosses up every pushed price, flags no mismatch, asks for a push, is audited and rejects bad bodies and anonymous calls', async () => {
+    const pricing = (body: unknown, token: string | null = ownerToken) => context.request({ method: 'PUT', path: '/v1/channels/pricing', ...(token ? { token } : {}), body });
+    const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${packageA}`, token: ownerToken, body: { details: { pricing: { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 100_000 }] } }, resourceIds: [], holdsCheckoutDay: false } });
+    expect(rules.status).toBe(204);
+    fake.pushes.length = 0;
+    await pushHandler()(execution());
+    const before = fake.pushes[0]?.find((update) => update.externalRoomId === '1001')?.days ?? [];
+    const priced = before.filter((day) => day.priceCents !== undefined);
+    expect(priced.length).toBeGreaterThan(0);
+
+    expect((await pricing({ markupBasisPoints: 1800, commissions: {} }, null)).status).toBe(401);
+    expect((await pricing({ markupBasisPoints: 5001, commissions: {} })).status).toBe(400);
+    expect((await pricing({ markupBasisPoints: -1, commissions: {} })).status).toBe(400);
+    expect((await pricing({ markupBasisPoints: 12.5, commissions: {} })).status).toBe(400);
+    expect((await pricing({ markupBasisPoints: 100, commissions: { unknown_portal: 1000 } })).status).toBe(400);
+    expect((await pricing({ markupBasisPoints: 100, commissions: { airbnb: 5001 } })).status).toBe(400);
+
+    await database.delete(channelPushSignals);
+    const saved = await pricing({ markupBasisPoints: 1800, commissions: { airbnb: 1700, expedia: 1200, booking_com: null } });
+    expect(saved.status).toBe(200);
+    const view = dataOf<{ pricing: { markupBasisPoints: number; commissions: { portal: string; percentBasisPoints: number | null }[] } }>(saved.body).pricing;
+    expect(view.markupBasisPoints).toBe(1800);
+    expect(view.commissions.map((entry) => [entry.portal, entry.percentBasisPoints])).toEqual([['airbnb', 1700], ['booking_com', null], ['despegar', 1500], ['expedia', 1200]]);
+    expect(await database.select().from(channelPushSignals)).toHaveLength(1);
+    const audit = await database.select().from(auditEvents).where(eq(auditEvents.action, 'channel_connection.portal_pricing_saved'));
+    expect(audit.length).toBeGreaterThanOrEqual(1);
+
+    fake.pushes.length = 0;
+    await pushHandler()(execution());
+    const after = fake.pushes[0]?.find((update) => update.externalRoomId === '1001')?.days ?? [];
+    for (const day of priced) {
+      const marked = after.find((candidate) => candidate.date === day.date)?.priceCents;
+      expect(marked).toBe(applyPortalMarkup({ priceCents: day.priceCents ?? 0, markupBasisPoints: 1800 }));
+    }
+    const [row] = await database.select().from(channelConnections).where(eq(channelConnections.tenantId, tenantId));
+    expect(row?.lastPushSummary?.priceMismatchCount).toBe(0);
+
+    expect((await pricing({ markupBasisPoints: 0, commissions: {} })).status).toBe(200);
   });
 
   test('temporary failure goes back to the queue; the rate limit asks for a new job at the named time; a refusal breaks the connection and tells the team', async () => {

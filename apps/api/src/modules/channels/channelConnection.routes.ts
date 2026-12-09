@@ -7,6 +7,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
 import { CHANNEL_SECRET_MAXIMUM_LENGTH } from './channelConnection.constant';
+import { PORTAL_COMMISSION_KEYS, PORTAL_COMMISSION_MAXIMUM_BASIS_POINTS, PORTAL_MARKUP_MAXIMUM_BASIS_POINTS } from './channelPricing.constant';
 import type { ChannelConnectionService } from './channelConnection.service';
 import type { ChannelConnectionSummary } from './channelConnection.types';
 import { buildChannelWebhookUrl } from './channelWebhook.routes';
@@ -27,6 +28,13 @@ const connectBodySchema = z.object({ propertyId: propertyIdSchema, refreshToken:
 // No body tests the stored credentials; a candidate needs the property too (and it is a refresh token: an invite code is single use and only `connect` may spend it).
 const testBodySchema = z.object({ propertyId: propertyIdSchema.optional(), refreshToken: secretSchema.optional() }).refine((body) => (body.refreshToken === undefined) === (body.propertyId === undefined), { message: 'Informe a propriedade junto com o refresh token', path: ['propertyId'] });
 const linksBodySchema = z.object({ links: z.array(z.object({ packageId: z.string().uuid(), externalRoomId: z.string().trim().min(1).max(40) })).max(200) });
+
+const basisPointsSchema = (maximum: number) => z.number().int().min(0).max(maximum);
+const pricingBodySchema = z.object({
+  markupBasisPoints: basisPointsSchema(PORTAL_MARKUP_MAXIMUM_BASIS_POINTS),
+  commissions: z.record(z.string(), basisPointsSchema(PORTAL_COMMISSION_MAXIMUM_BASIS_POINTS).nullable())
+    .refine((commissions) => Object.keys(commissions).every((portal) => PORTAL_COMMISSION_KEYS.includes(portal)), { message: 'Portal desconhecido' }),
+});
 
 // The owner connects the company's Beds24 account; no route here ever returns the token or the webhook secret, only metadata (the secret appears once, when it is generated).
 export function buildChannelConnectionRoutes({ connections, publicBaseUrl }: { readonly connections: ChannelConnectionService; readonly publicBaseUrl: string }): RouteDefinition[] {
@@ -74,6 +82,10 @@ export function buildChannelConnectionRoutes({ connections, publicBaseUrl }: { r
     defineRoute({
       method: 'PUT', path: '/v1/channels/links', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Ligar unidades a quartos da Beds24 (substitui as ligações)', bodySchema: linksBodySchema,
       handler: async (context) => { const actor = actorOf(context); return { data: withWebhookUrl(await connections.saveLinks({ ...actor, links: context.body.links }), actor.tenantId) }; },
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/channels/pricing', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Acréscimo nos preços dos portais (pontos-base) e tabela de comissões', bodySchema: pricingBodySchema,
+      handler: async (context) => { const actor = actorOf(context); return { data: withWebhookUrl(await connections.savePortalPricing({ ...actor, markupBasisPoints: context.body.markupBasisPoints, commissions: context.body.commissions }), actor.tenantId) }; },
     }),
     defineRoute({
       method: 'POST', path: `${PATH}/webhook-secret`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Gerar um novo segredo do webhook (aparece só nesta resposta; substitui o anterior)',

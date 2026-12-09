@@ -33,6 +33,8 @@ type DateRangePickerProps = {
   readonly isCheckOutOptional?: boolean;
   // Days held by confirmed reservations of the chosen unit: struck through, and a range cannot cross them.
   readonly blockedDays?: BlockedDays;
+  // The occupied days of the chosen unit are still being read: the month says so (no jump) instead of looking free.
+  readonly isLoadingDays?: boolean;
   // Opens the calendar when this number changes (the prototype's `openDates` after picking a unit).
   readonly openSignal?: number;
   // Inside a dialog: one month, so the calendar fits the dialog width instead of being clipped.
@@ -62,7 +64,7 @@ function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): strin
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
 // tabs, quick picks, months with national holidays, hover preview and a bottom sheet on narrow screens.
-export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth, startRule }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, isLoadingDays = false, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth, startRule }: DateRangePickerProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -350,7 +352,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
             <strong aria-live="polite">{formatDateValue(viewMonth, { month: 'long', year: 'numeric' })}</strong>
             <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
           </div>
-          <div className="months" onMouseLeave={() => setHover(undefined)} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
+          <div className={isLoadingDays ? 'months is-loading' : 'months'} aria-busy={isLoadingDays} data-loading-label={isLoadingDays ? t('booking.dates.checking') : undefined} onMouseLeave={() => setHover(undefined)} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
               <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onRefused={handleRefusedDay} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
                 {...(isPackageDay ? { isPackageDay } : {})}

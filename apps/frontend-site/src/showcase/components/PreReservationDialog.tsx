@@ -18,7 +18,7 @@ import { holdOutcomeOf, isDiscountMissingFromHold, preReservationIntroKey } from
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { crossesBlockedDays } from '../bookedNights';
-import { useBookedDays } from '../hooks/useBookedDays';
+import { useBookedDaysState } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
@@ -78,7 +78,7 @@ export function PreReservationDialog({ request, onClose: onCloseNow }: PreReserv
     ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupEvents') })),
   ];
   const selected = offers.find((offer) => offer.id === values.packageId);
-  const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const { days: blockedDays, isLoading: isLoadingDays } = useBookedDaysState(values.packageId === '' ? undefined : values.packageId);
   const stayCalendar = useStayCalendar();
   const startRule = buildStartRule({ offer: selected, blocked: blockedDays, calendar: stayCalendar });
   form.setPartyLimits({ minimum: selected?.details?.booking.allowsSmallerParty === true ? undefined : selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
@@ -194,7 +194,7 @@ export function PreReservationDialog({ request, onClose: onCloseNow }: PreReserv
                     <SelectMenu id="portalPackage" label={t('reservation.preReservation.package')} value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
-                    <DateRangePicker id="portalDates" label={t(values.kind === 'event' ? 'reservation.preReservation.eventDate' : 'reservation.common.dates')} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact startRule={startRule}
+                    <DateRangePicker id="portalDates" label={t(values.kind === 'event' ? 'reservation.preReservation.eventDate' : 'reservation.common.dates')} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isLoadingDays={isLoadingDays} isCompact startRule={startRule}
                       onChange={(next) => { isDatesTouched.current = true; form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>

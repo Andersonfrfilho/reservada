@@ -3,8 +3,20 @@ import type { ReactNode } from 'react';
 
 import { BrandImage } from './BrandImage';
 
-// "rows" is for lists and tables: grey placeholder lines with the size of the real rows, so the page does not jump when the data arrives.
-export function LoadingState({ label = 'Carregando…', variant = 'spinner', rows = 6 }: { label?: string; variant?: 'spinner' | 'rows'; rows?: number }): ReactNode {
+// "rows" is for lists and tables and "form" (the default) for sections, forms and pages: placeholder blocks with roughly the size of the real
+// content, so the page does not jump when the data arrives. "spinner" is only for a spot too small to hold a skeleton.
+export function LoadingState({ label = 'Carregando…', variant = 'form', rows = 6 }: { label?: string; variant?: 'spinner' | 'rows' | 'form'; rows?: number }): ReactNode {
+  if (variant === 'form') {
+    return (
+      <div className="skeleton-form" role="status" aria-busy="true">
+        <span className="sr-only">{label}</span>
+        <div aria-hidden="true">
+          <i className="skeleton skeleton-heading" />
+          {Array.from({ length: Math.min(rows, 4) }, (_, index) => <div key={index} className="skeleton-field"><i className="skeleton skeleton-label" /><i className="skeleton skeleton-input" /></div>)}
+        </div>
+      </div>
+    );
+  }
   if (variant === 'rows') {
     return (
       <div className="skeleton-rows" role="status" aria-busy="true">

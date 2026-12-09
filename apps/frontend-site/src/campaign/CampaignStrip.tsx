@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { RevealHeight } from '../components/RevealHeight';
 import { formatIsoDay } from '../i18n/formatters';
 import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
@@ -15,6 +16,7 @@ export function CampaignStrip(): ReactNode {
   const openDialog = useCampaignDialog();
   if (campaign === undefined) return null;
   return (
+    <RevealHeight>
     <aside className="campaign-strip" aria-label={t('campaign.strip.label')}>
       <button type="button" className="campaign-strip-button" aria-haspopup="dialog" onClick={openDialog}>
         <Icon name="sparkles" />
@@ -22,5 +24,6 @@ export function CampaignStrip(): ReactNode {
       </button>
       {campaign.validTo !== null && <small>{t('campaign.strip.until', { date: formatIsoDay(campaign.validTo) })}</small>}
     </aside>
+    </RevealHeight>
   );
 }

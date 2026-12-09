@@ -199,4 +199,10 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 @media (max-width: 640px) { .skeleton-row { grid-template-columns: 1fr 1fr; min-height: 64px; } .skeleton-row .skeleton:nth-child(n+3) { display: none; } }
 @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-.skeleton-rows .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skeleton-form { display: grid; gap: 16px; min-height: 280px; padding: 8px 0; }
+.skeleton-form > div[aria-hidden] { display: grid; gap: 18px; max-width: 640px; }
+.skeleton-heading { height: 24px; width: 40%; }
+.skeleton-field { display: grid; gap: 8px; }
+.skeleton-label { height: 12px; width: 28%; }
+.skeleton-input { height: 44px; width: 100%; border-radius: 10px; }
+.skeleton-form .sr-only, .skeleton-rows .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

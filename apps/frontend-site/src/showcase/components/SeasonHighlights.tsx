@@ -5,6 +5,7 @@ import { useSitePresentation } from '../../context/SiteContext';
 import { todayIso } from '../../lib/format';
 import { upcomingSeasonHighlights } from '../../../../api/src/shared/booking/seasonHighlights';
 import { useStayCalendar } from '../hooks/useStayCalendar';
+import { RevealHeight } from '../../components/RevealHeight';
 import { Icon } from './Icon';
 
 // The notice (and optional campaign line) of the season that is running or about to start, under the stay notice; nothing when there is none.
@@ -14,7 +15,7 @@ export function SeasonHighlights({ packageId }: { readonly packageId?: string | 
   const highlights = upcomingSeasonHighlights({ seasons: calendar.seasons, today: todayIso(), leadDays: stay.seasonNoticeDays, packageId });
   if (highlights.length === 0) return null;
   return (
-    <>
+    <RevealHeight>
       {highlights.map((highlight) => (
         <p key={highlight.seasonId} className="availability-notice season-highlight">
           <Icon name="sparkles" />
@@ -25,6 +26,6 @@ export function SeasonHighlights({ packageId }: { readonly packageId?: string | 
           </span>
         </p>
       ))}
-    </>
+    </RevealHeight>
   );
 }

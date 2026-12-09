@@ -34,3 +34,9 @@
 @media (prefers-reduced-motion: reduce) {
   .showcase .popover.is-closing, .showcase .popover-scrim.is-closing, .showcase .months .month { animation: none; }
 }
+
+/* Calendário: dias ocupados ainda sendo lidos. A etiqueta flutua (sem deslocar nada) e os dias ficam apagados até chegar. */
+.showcase .months { position: relative; }
+.showcase .months.is-loading .day { opacity: 0.45; pointer-events: none; transition: opacity var(--motion-base, 250ms) ease; }
+.showcase .months.is-loading::after { content: attr(data-loading-label); position: absolute; top: 8px; right: 8px; padding: 4px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.78rem; font-weight: 600; animation: skeleton-shimmer 1.4s ease-in-out infinite; background-size: 200% 100%; }
+@media (prefers-reduced-motion: reduce) { .showcase .months.is-loading::after { animation: none; } }

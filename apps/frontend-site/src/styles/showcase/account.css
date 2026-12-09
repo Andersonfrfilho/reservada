@@ -289,3 +289,10 @@
 .showcase .skeleton-article > div { display: grid; gap: 14px; }
 .showcase .skeleton-cover { width: 100%; aspect-ratio: 21 / 9; border-radius: 24px; }
 @media (max-width: 640px) { .showcase .skeleton-cover { aspect-ratio: 16 / 10; border-radius: 18px; } }
+
+/* Seção da landing carregando: título + cartões, na ordem da página real. */
+.showcase .skeleton-heading { display: grid; justify-items: center; gap: 10px; margin: 0 0 24px; }
+.showcase .skeleton-eyebrow { height: 12px; width: 90px; }
+.showcase .skeleton-title { height: 30px; width: min(360px, 70%); }
+.showcase .skeleton-company { height: 40px; width: 100%; }
+.showcase .company-found.is-loading { padding: 8px 12px; background: transparent; }

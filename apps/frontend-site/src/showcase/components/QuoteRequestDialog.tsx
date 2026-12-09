@@ -8,7 +8,7 @@ import { initialPartyOf } from '../../lib/party';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { CouponField } from '../../campaign/CouponField';
-import { useBookedDays } from '../hooks/useBookedDays';
+import { useBookedDaysState } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
@@ -41,7 +41,7 @@ export function QuoteRequestDialog({ request, onClose: onCloseNow }: QuoteReques
   const offer = offers.find((candidate) => candidate.id === values.packageId);
   const limits = { minimum: offer?.details?.booking.allowsSmallerParty === true ? undefined : offer?.details?.booking.minGuests ?? undefined, maximum: offer?.details?.booking.maxGuests ?? (offer !== undefined && offer.capacity > 0 ? offer.capacity : undefined) };
   form.setPartyLimits(limits);
-  const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const { days: blockedDays, isLoading: isLoadingDays } = useBookedDaysState(values.packageId === '' ? undefined : values.packageId);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
@@ -86,7 +86,7 @@ export function QuoteRequestDialog({ request, onClose: onCloseNow }: QuoteReques
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
                   <DraftRestoredNote draft={form.draft} />
                   <div className="form-field">
-                    <DateRangePicker id="quoteDates" label={t(values.kind === 'event' ? 'reservation.quote.eventDates' : 'reservation.common.dates')} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isCompact
+                    <DateRangePicker id="quoteDates" label={t(values.kind === 'event' ? 'reservation.quote.eventDates' : 'reservation.common.dates')} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isLoadingDays={isLoadingDays} isCompact
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" role="alert">{errors.checkIn ?? errors.checkOut ?? ''}</span>
                   </div>

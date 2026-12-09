@@ -13,7 +13,7 @@ describe('the place the robot sends as a Maps link', () => {
     expect(parseMapsLink(link('&amp;'))).toEqual({ latitude: LATITUDE, longitude: LONGITUDE });
   });
   test('another link is left alone', () => {
-    expect(parseMapsLink('https://staging.sitiodaveinha.com.br/cardapio')).toBeUndefined();
+    expect(parseMapsLink('https://example.com/menu')).toBeUndefined();
   });
   test('the keyless embed of the point, in the visitor language', () => {
     expect(embedUrlOf({ latitude: LATITUDE, longitude: LONGITUDE, locale: 'pt-BR' })).toBe('https://maps.google.com/maps?q=1.25%2C2.5&z=15&hl=pt-BR&output=embed');

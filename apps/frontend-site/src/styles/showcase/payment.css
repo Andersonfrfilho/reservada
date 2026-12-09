@@ -72,3 +72,16 @@
 .showcase .skeleton-pay-body { height: 190px; }
 .showcase .skeleton-pay-line { height: 16px; width: 80%; }
 .showcase .payment-switch-actions .btn[aria-busy='true'] { opacity: 0.7; }
+
+/* Pix and the rest of the payment area: the charge arrives with a soft fade, the QR settles in, the countdown keeps its width and the copy button confirms with a small pop. */
+@keyframes pay-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pay-qr-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes pay-check-pop { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.showcase .apy-payer-countdown strong { display: inline-block; min-width: 10ch; font-variant-numeric: tabular-nums; }
+.showcase .apy-qr { aspect-ratio: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .showcase .pay-fade-in { animation: pay-fade var(--motion-base, 250ms) ease both; }
+  .showcase .apy-qr { animation: pay-qr-in var(--motion-slow, 600ms) var(--motion-ease, ease-out) both; }
+  .showcase .apy-button--done svg { animation: pay-check-pop .35s var(--motion-ease, ease-out) both; }
+  .showcase .apy-button { transition: border-color var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease, background-color var(--motion-fast, 150ms) ease; }
+}

@@ -18,6 +18,7 @@ import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep
 import { BoletoPanel } from './BoletoPanel';
 import { CardPaymentForm } from './CardPaymentForm';
 import { Icon } from './Icon';
+import { PaymentSwitchSkeleton } from './PaymentSwitchSkeleton';
 import { PixCouponRules } from './PixCouponRules';
 
 import '../../styles/showcase/payment.css';
@@ -47,7 +48,13 @@ export function PaymentStep({ payment, method, payer, onPaid }: PaymentStepProps
   if (view.kind === 'hidden' && deposit === undefined) return null;
   return (
     <>
-      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} wallet={payment?.wallet ?? null} payer={payer} onPaid={onPaid} /> : (
+      {view.kind === 'hidden' ? null : view.kind === 'pay' ? <PayerCard charge={view.charge} wallet={payment?.wallet ?? null} payer={payer} onPaid={onPaid} /> : view.kind === 'creating' ? (
+        // The charge is being made: a skeleton the size of the QR / form holds the place (the same one the swap of the way to pay uses), with the plain words under it.
+        <>
+          <PaymentSwitchSkeleton />
+          <p className="portal-note" role="status"><Icon name="message" /><span>{t(NOTE_MESSAGE.creating)}</span></p>
+        </>
+      ) : (
         <p className="portal-note" role="status">
           <Icon name="message" />
           <span>{t(NOTE_MESSAGE[view.kind])}</span>
@@ -75,7 +82,7 @@ function PayerCard({ charge, wallet = null, payer, onPaid }: { readonly charge: 
   const deadline = isCard ? formatHoldDeadline({ expiresAt: charge.dueAt, timeZone }) : undefined;
   const splits = (charge.installmentOptions ?? []).filter((option) => option.count > 1).at(-1);
   return (
-    <div className="guest-payment">
+    <div className="guest-payment pay-fade-in">
       {isCard ? (
         // A card has no Pix code of its own to sit next to: the amount, the way to split it, the Pix coupon and the deadline come first, the card form right under them.
         <header className="payment-summary">

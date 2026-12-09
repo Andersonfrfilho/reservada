@@ -50,9 +50,11 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [phase, setPhase] = useState<Phase>({ kind: 'editing' });
   const resultRef = useRef<HTMLDivElement>(null);
-  const { guest } = useGuest();
+  const { guest, isChecking } = useGuest();
   const [savedCards, setSavedCards] = useState<readonly SavedCard[]>([]);
   const [hasMovedCards, setHasMovedCards] = useState(false);
+  // The form is drawn once, final: until the saved cards are known (or there is no session) a block of the same size waits instead of a form that would turn into another.
+  const [isCardsReady, setIsCardsReady] = useState(false);
   // A saved card's id, or a new card typed now.
   const [choice, setChoice] = useState<string>(NEW_CARD);
   const [isSaveAsked, setIsSaveAsked] = useState(false);
@@ -73,17 +75,20 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   useEffect(() => { if (phase.kind !== 'editing' && phase.kind !== 'processing') resultRef.current?.focus(); }, [phase.kind]);
   // Signed in: the saved cards, with the default one already chosen (unless the guest started typing a new card).
   useEffect(() => {
-    if (guest === undefined) { setSavedCards([]); setChoice(NEW_CARD); return undefined; }
+    if (isChecking) return undefined;
+    if (guest === undefined) { setSavedCards([]); setChoice(NEW_CARD); setIsCardsReady(true); return undefined; }
     let isActive = true;
-    publicApi.fetchSavedCards('asaas').then((cards) => {
+    publicApi.fetchSavedCards('asaas').then(async (cards) => {
+      if (!isActive) return;
+      const others = cards.length === 0 ? await publicApi.fetchSavedCards('stripe').catch(() => []) : [];
       if (!isActive) return;
       setSavedCards(cards);
-      if (cards.length === 0) void publicApi.fetchSavedCards('stripe').then((others) => { if (isActive) setHasMovedCards(others.length > 0); }).catch(() => undefined);
+      setHasMovedCards(others.length > 0);
       const preselected = preselectedCardOf(cards);
       if (preselected !== undefined && !hasTypedRef.current) setChoice(preselected.id);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => { if (isActive) setIsCardsReady(true); });
     return () => { isActive = false; };
-  }, [guest]);
+  }, [guest, isChecking]);
 
   // The postal code fills the street, the district, the city and the state (shown right under it, so the guest sees which address is being used).
   const postalDigits = digitsOf(postalCode);
@@ -235,6 +240,10 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
               <button type="button" className="btn btn-ghost" onClick={() => retry(true)}><Icon name="credit-card" /><span>{t('payment.card.otherCard')}</span></button>
             </div>
           </div>
+        </div>
+      ) : !isCardsReady ? (
+        <div className="card-pay-skeleton" role="status" aria-busy="true" aria-label={t('payment.card.loading')}>
+          <span className="skeleton-line" /><span className="skeleton-line" /><span className="skeleton-line is-short" /><span className="skeleton-line" /><span className="skeleton-line is-button" />
         </div>
       ) : (
         <form className="card-pay-form" noValidate onSubmit={(event) => { void submit(event); }} aria-busy={isBusy}>

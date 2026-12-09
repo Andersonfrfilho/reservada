@@ -124,3 +124,16 @@
 .stripe-pay-country { display: grid; gap: 6px; margin-bottom: 12px; }
 .stripe-pay-country label { font-size: 0.86rem; font-weight: 600; color: var(--ink-soft); }
 .card-pay-place { margin: -4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--ink) 75%, transparent); }
+
+/* The card block never shows one thing and then another: until the saved cards are known, a block of the same size waits (skeleton), and the final form comes in with a short fade. */
+.showcase .card-pay-skeleton { display: grid; gap: 14px; min-height: 420px; align-content: start; padding: 4px 0; }
+.showcase .card-pay-skeleton .skeleton-line { display: block; height: 46px; border-radius: 10px; background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: card-skeleton 1.2s linear infinite; }
+.showcase .card-pay-skeleton .skeleton-line.is-short { width: 55%; }
+.showcase .card-pay-skeleton .skeleton-line.is-button { height: 52px; margin-top: 8px; }
+@keyframes card-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes card-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.showcase .card-pay-form { animation: card-fade-in .2s ease; }
+.showcase .wallet-pay:not([hidden]) { animation: card-fade-in .25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .showcase .card-pay-skeleton .skeleton-line, .showcase .card-pay-form, .showcase .wallet-pay:not([hidden]) { animation: none; }
+}

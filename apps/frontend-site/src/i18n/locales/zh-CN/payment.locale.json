@@ -138,7 +138,8 @@
     "postalCodeNotFound": "未找到该邮编，请检查数字。",
     "submitCash": "一次付清 {amount}",
     "submitInstallments": "分 {count} 期，每期 {amount}，免息",
-    "chargedTo": "将从尾号 {last4} 的卡扣款"
+    "chargedTo": "将从尾号 {last4} 的卡扣款",
+    "loading": "正在加载支付…"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",

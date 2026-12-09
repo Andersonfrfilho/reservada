@@ -384,6 +384,8 @@ export type SecurityDepositRequirement = { readonly amountCents: number; readonl
 export type SecurityDepositTerm = { readonly version: string; readonly text: string; readonly amountCents: number; readonly cancellationDeadlineDays: number };
 export type GuestSecurityDeposit = { readonly isRequired: boolean; readonly amountCents: number; readonly acceptedAt: string | null; readonly term: { readonly version: string; readonly text: string } | null };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
+// What the payment page opened by the e-mail / chat link needs: the reservation's identity and what is owed, never the guest's own data.
+export type PaymentLinkView = { readonly code: string; readonly status: string; readonly packageName: string | null; readonly checkIn: string; readonly checkOut: string | null; readonly hold: ReservationHold | null; readonly payment: GuestPayment };
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null; readonly statusToken?: string };
 
 export type PackageCategory = 'lodging' | 'event';

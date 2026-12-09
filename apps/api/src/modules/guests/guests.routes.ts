@@ -163,7 +163,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote' | 'convertToHold'>;
   readonly orderPayments: Pick<OrderPaymentService, 'guestView' | 'choose' | 'switchToOnSite'>;
-  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken' | 'boletoPayerOf'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken' | 'linkViewByToken' | 'boletoPayerOf'>;
   // Saved cards with Stripe: save the card typed in Stripe's form, pay with a saved one, list and remove them.
   readonly cardPayments?: Pick<CardPaymentService, 'prepareSaving' | 'rememberCard' | 'payWithSavedCard' | 'listCards' | 'setDefaultCard' | 'removeCard'> | undefined;
   // The card typed on our own form and paid through Asaas, with installments (when the company routed card to Asaas).
@@ -266,6 +266,15 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         await statusLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
         return { data: await reservationCharges.statusByToken({ tenantId: tenant.id, code: context.params['code'] ?? '', token: context.url.searchParams.get('token') ?? '', secret: environment.JWT_SECRET }) };
+      },
+    }),
+    // The page opened by the link sent after the booking (e-mail, chat): the signed token is the only key, it opens the payment of that one reservation and nothing else.
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/payment-links/:code', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pagar uma reserva pelo link recebido, sem login (pelo token do link)',
+      handler: async (context) => {
+        await statusLimiter.consume(context.ip);
+        const tenant = await tenantOf(context);
+        return { data: await reservationCharges.linkViewByToken({ tenantId: tenant.id, code: context.params['code'] ?? '', token: context.url.searchParams.get('token') ?? '', secret: environment.JWT_SECRET }) };
       },
     }),
     defineRoute({

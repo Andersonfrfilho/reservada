@@ -209,5 +209,20 @@
     },
     "paidTitle": "Pago confirmado",
     "paidText": "Recibimos {amount}. Tu pedido está pagado."
+  },
+  "link": {
+    "docTitle": "Pagar la reserva · {siteName}",
+    "heading": "Pago de la reserva",
+    "intro": "Paga aquí mismo, sin iniciar sesión ni crear una cuenta.",
+    "code": "Reserva",
+    "dates": "Fechas",
+    "deadline": "Paga hasta {deadline} para mantener las fechas reservadas.",
+    "invalidTitle": "Enlace de pago no disponible",
+    "invalid": "Este enlace de pago no es válido o ya venció. Si tu reserva sigue abierta, entra en Mi cuenta o habla con el equipo.",
+    "unavailable": "No pudimos abrir el pago ahora. Inténtalo de nuevo en unos instantes.",
+    "boletoNote": "Esta reserva se paga con boleto, que necesita tu CPF y dirección. Genera el boleto en Mi cuenta.",
+    "goToAccount": "Ir a Mi cuenta",
+    "backToSite": "Volver a la web",
+    "loading": "Abriendo el pago…"
   }
 }

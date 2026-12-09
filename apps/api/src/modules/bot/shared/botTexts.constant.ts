@@ -297,6 +297,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Quer receber a confirmação por e-mail e o acesso à sua área do hóspede? Escreva o seu e-mail aqui, ou toque em *Pular*. ✉️',
     placeholders: [],
   },
+  email_required: {
+    label: 'E-mail obrigatório (chat do site)',
+    description: 'Só no chat do site: quando a pessoa toca em Pular, avisa que o e-mail é necessário para receber o link de pagamento e pergunta de novo.',
+    defaultBody: 'Aqui no chat do site eu preciso do seu e-mail para enviar o link de pagamento e a confirmação da reserva. Pode escrever o seu e-mail? ✉️',
+    placeholders: [],
+  },
   post_sale_before_check_in: {
     label: 'Pós-venda: lembrete antes da entrada',
     description: 'Linha de pós-venda (Evolution), dias antes da entrada de uma reserva confirmada. O horário e os dias se ajustam em WhatsApp > Pós-venda.',

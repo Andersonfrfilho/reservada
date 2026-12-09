@@ -25,7 +25,11 @@ export function emailQuestionNodes(params: { readonly id: string; readonly texts
       id: `${id}_ask`, question: params.texts.ask_email, options: [NAV_OPTION.SKIP_EMAIL], contextKey: CONTEXT_KEY.GUEST_EMAIL, acceptsFreeText: true,
       byAnswer: { skip: `${id}_skip` }, defaultNext: `${id}_check`, fallback: params.texts.fallback,
     }),
-    [`${id}_skip`]: setContextNode({ id: `${id}_skip`, values: { [CONTEXT_KEY.GUEST_EMAIL]: null, [CONTEXT_KEY.GUEST_EMAIL_ASKED]: true }, next }),
+    // On the site chat there is no WhatsApp to carry the payment link, so the e-mail is not optional there: "Pular" is answered with the reason and the question again.
+    [`${id}_skip`]: actionNode({ id: `${id}_skip`, kind: FLOW_ACTION.REQUIRE_SITE_CHAT_EMAIL, next: `${id}_skip_gate` }),
+    [`${id}_skip_gate`]: checkNode({ id: `${id}_skip_gate`, whenPassed: `${id}_skipped`, whenFailed: `${id}_required` }),
+    [`${id}_skipped`]: setContextNode({ id: `${id}_skipped`, values: { [CONTEXT_KEY.GUEST_EMAIL]: null, [CONTEXT_KEY.GUEST_EMAIL_ASKED]: true }, next }),
+    [`${id}_required`]: messageNode({ id: `${id}_required`, text: params.texts.email_required, next: `${id}_ask` }),
     [`${id}_check`]: actionNode({ id: `${id}_check`, kind: FLOW_ACTION.CHECK_GUEST_EMAIL, next: `${id}_ok` }),
     [`${id}_ok`]: checkNode({ id: `${id}_ok`, whenPassed: next, whenFailed: `${id}_retry` }),
     [`${id}_retry`]: retryNode({ id: `${id}_retry`, retry: `${id}_invalid` }),

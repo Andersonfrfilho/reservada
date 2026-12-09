@@ -14,6 +14,18 @@ export function buildPaymentStatusToken(params: { readonly secret: string; reado
   return `${expiresAt}.${sign({ secret: params.secret, reservationId: params.reservationId, expiresAt })}`;
 }
 
+export const PAYMENT_LINK_MAXIMUM_TTL_SECONDS = 14 * 24 * 60 * 60;
+
+// The link sent by e-mail or chat to pay one reservation without signing in: same proof as the status token (one reservation, signed, short-lived), but it lives as long as
+// the reservation's own deadline to pay (never more than two weeks). It opens the payment of that reservation and nothing else; saved cards still need the guest's own session.
+export function buildPaymentLinkToken(params: { readonly secret: string; readonly reservationId: string; readonly holdExpiresAt: Date; readonly now?: Date }): string | undefined {
+  const nowSeconds = Math.floor((params.now ?? new Date()).getTime() / 1000);
+  const deadline = Math.floor(params.holdExpiresAt.getTime() / 1000);
+  if (!Number.isFinite(deadline) || deadline <= nowSeconds) return undefined;
+  const expiresAt = Math.min(deadline, nowSeconds + PAYMENT_LINK_MAXIMUM_TTL_SECONDS);
+  return `${expiresAt}.${sign({ secret: params.secret, reservationId: params.reservationId, expiresAt })}`;
+}
+
 export function isValidPaymentStatusToken(params: { readonly secret: string; readonly reservationId: string; readonly token: string; readonly now?: Date }): boolean {
   // Exactly `<seconds>.<64 hex>`: Buffer's hex decoding would otherwise ignore trailing junk and accept more than one spelling of a token.
   const match = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(params.token);

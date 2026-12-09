@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
+import { CHAT_CHANNEL, chatChannelOf } from '@/modules/siteChat/chatChannel';
 import { findKnownGuestEmail } from '@/modules/guests/knownGuestEmail';
 
 import type { BotFlowServices, FlowActions } from './botFlow.types';
@@ -25,6 +26,8 @@ export function createEmailActions(services: Pick<BotFlowServices, 'database'>):
       const known = await findKnownGuestEmail({ executor: services.database, tenantId: session.companyId, whatsappNumber: session.whatsappNumber });
       return { context: known ? passedCheck({ [CONTEXT_KEY.GUEST_EMAIL]: known, [CONTEXT_KEY.GUEST_EMAIL_ASKED]: true }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
     },
+    // Passes (the e-mail may be skipped) everywhere but the site chat, where the e-mail is the way the payment link reaches the guest.
+    [FLOW_ACTION.REQUIRE_SITE_CHAT_EMAIL]: async ({ session }) => ({ context: chatChannelOf(session.whatsappNumber) === CHAT_CHANNEL.WEBCHAT ? { [CONTEXT_KEY.CHECK_PASSED]: false } : passedCheck() }),
     [FLOW_ACTION.CHECK_GUEST_EMAIL]: async ({ context }) => {
       const parsed = emailSchema.safeParse(readText(context, CONTEXT_KEY.GUEST_EMAIL) ?? '');
       if (!parsed.success) return { context: { ...failedCheck(context), [CONTEXT_KEY.GUEST_EMAIL]: null } };

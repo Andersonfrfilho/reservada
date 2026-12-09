@@ -209,5 +209,20 @@
     },
     "paidTitle": "付款已确认",
     "paidText": "我们已收到 {amount}。您的订单已付款。"
+  },
+  "link": {
+    "docTitle": "支付预订 · {siteName}",
+    "heading": "预订付款",
+    "intro": "在此直接付款，无需登录或注册账号。",
+    "code": "预订",
+    "dates": "日期",
+    "deadline": "请在 {deadline} 前付款，以保留所订日期。",
+    "invalidTitle": "付款链接不可用",
+    "invalid": "此付款链接无效或已过期。如果您的预订仍然有效，请登录“我的账号”或联系团队。",
+    "unavailable": "暂时无法打开付款页面，请稍后重试。",
+    "boletoNote": "此预订通过 boleto 支付，需要您的 CPF 和地址。请在“我的账号”中生成 boleto。",
+    "goToAccount": "前往我的账号",
+    "backToSite": "返回网站",
+    "loading": "正在打开付款…"
   }
 }

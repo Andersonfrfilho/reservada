@@ -244,7 +244,7 @@ export function toReservationView(params: {
   };
 }
 
-function toHoldView(row: ReservationRow): ReservationHoldView | null {
+export function toHoldView(row: ReservationRow): ReservationHoldView | null {
   if (row.paymentTotalCents === null || row.depositCents === null || row.balanceCents === null || row.paymentMethod === null) return null;
   return {
     expiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentMethod: row.paymentMethod as PaymentMethod, totalCents: row.paymentTotalCents,

@@ -136,6 +136,10 @@ export class MailService {
     const texts = mailTextsOf(locale);
     const settings = tenant.siteSettings;
     const buttons: MailButton[] = [];
+    // A reservation waiting for payment: the first button opens its payment page with no sign-in (signed link, valid until the deadline to pay, only for this reservation).
+    const payLink = mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED && row.status === 'awaiting_payment'
+      ? this.dependencies.claims.buildPaymentLink({ reservationId: row.id, code: row.code, holdExpiresAt: row.holdExpiresAt }) : undefined;
+    if (payLink) buttons.push({ label: 'Pagar agora', url: payLink });
     const placeUrl = placeUrlOf(settings.location);
     // The confirmation (and the "approved, waiting to clear" notice, which can take days for a card) opens the way into the guest area first: the guest of an account with no password gets the single-use link to create it.
     // Every other guest e-mail (but the expired hold's) also turns its account button into "create your password" while the account has none: only e-mail links do this.

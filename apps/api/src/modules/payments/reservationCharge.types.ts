@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ChargeDto, ChargePayerAddress } from '@adatechnology/payment-contracts';
 
+import type { ReservationHoldView } from '@/modules/reservations/reservation.types';
 import type { InstallmentOption } from '@/shared/booking/cardInstallments';
 import type { ReservationPaymentState } from './reservationCharge.constant';
 
@@ -32,6 +33,12 @@ export type EmbeddedPaymentView = { readonly provider: 'stripe'; readonly publis
 // `wallet`: the Stripe charge for Apple Pay / Google Pay, offered next to the card paid on Asaas; null when there is none.
 // `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.
 export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly wallet: GuestChargeView | null; readonly securityDeposit: GuestChargeView | null };
+
+// The no-login payment page (link by e-mail or chat): what identifies the reservation and what is owed, never the guest's own data.
+export type PaymentLinkView = {
+  readonly code: string; readonly status: string; readonly packageName: string | null; readonly checkIn: string; readonly checkOut: string | null;
+  readonly hold: ReservationHoldView | null; readonly payment: GuestPaymentView;
+};
 
 // The team sees the creation retry (how many tries, when the next one runs) next to the charges.
 export type StaffPaymentView = {

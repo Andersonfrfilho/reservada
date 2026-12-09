@@ -209,5 +209,20 @@
     },
     "paidTitle": "Payment confirmed",
     "paidText": "We received {amount}. Your order is paid."
+  },
+  "link": {
+    "docTitle": "Pay for the booking · {siteName}",
+    "heading": "Booking payment",
+    "intro": "Pay right here, no sign-in or account needed.",
+    "code": "Booking",
+    "dates": "Dates",
+    "deadline": "Pay by {deadline} to keep the dates held.",
+    "invalidTitle": "Payment link unavailable",
+    "invalid": "This payment link is not valid or has expired. If your booking is still open, sign in to My account or contact the team.",
+    "unavailable": "We could not open the payment right now. Please try again in a moment.",
+    "boletoNote": "This booking is paid by boleto, which needs your CPF and address. Issue the boleto in My account.",
+    "goToAccount": "Go to My account",
+    "backToSite": "Back to the site",
+    "loading": "Opening the payment…"
   }
 }

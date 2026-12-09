@@ -86,6 +86,7 @@ export const FLOW_ACTION = {
   RESOLVE_CONTACT_PHONE: 'resolve_contact_phone',
   CHECK_CONTACT_PHONE: 'check_contact_phone',
   CHECK_GUEST_EMAIL: 'check_guest_email',
+  REQUIRE_SITE_CHAT_EMAIL: 'require_site_chat_email',
 } as const;
 
 export const CHOICE_PROVIDER = {

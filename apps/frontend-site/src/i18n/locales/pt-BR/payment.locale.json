@@ -209,5 +209,20 @@
     },
     "paidTitle": "Pagamento confirmado",
     "paidText": "Recebemos {amount}. Seu pedido está pago."
+  },
+  "link": {
+    "docTitle": "Pagar a reserva · {siteName}",
+    "heading": "Pagamento da reserva",
+    "intro": "Pague por aqui, sem entrar nem criar conta.",
+    "code": "Reserva",
+    "dates": "Datas",
+    "deadline": "Pague até {deadline} para manter as datas reservadas.",
+    "invalidTitle": "Link de pagamento indisponível",
+    "invalid": "Este link de pagamento não é válido ou já venceu. Se a sua reserva ainda estiver aberta, entre em Minha conta ou fale com a equipe.",
+    "unavailable": "Não conseguimos abrir o pagamento agora. Tente de novo em instantes.",
+    "boletoNote": "Esta reserva é paga por boleto, que precisa do seu CPF e endereço. Gere o boleto em Minha conta.",
+    "goToAccount": "Ir para Minha conta",
+    "backToSite": "Voltar ao site",
+    "loading": "Abrindo o pagamento…"
   }
 }

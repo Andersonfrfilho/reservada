@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 
 import { useGuest } from '../../context/GuestContext';
 import { useSitePresentation } from '../../context/SiteContext';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useTableBookingForm } from '../../hooks/useTableBookingForm';
 import { describePartyDraft } from '../../lib/party';
@@ -29,7 +30,8 @@ const STEP_HEADING_KEYS = { table: 'table.dialog.stepTable', dishes: 'table.dial
 const EMPTY_FILTER: DishFilter = { query: '', sectionName: '' };
 
 // Stepped table booking: the table and who books, optional dishes, then a review. Server validation is unchanged.
-export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactNode {
+export function TableBookingDialog({ onClose: onCloseNow }: TableBookingDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -99,7 +101,7 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('table.dialog.title')}</h2>

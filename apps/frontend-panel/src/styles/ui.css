@@ -135,8 +135,14 @@ table.data tbody tr.is-clickable:hover { background: var(--teal-tint); }
 .modal { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 20px; background: var(--white); color: var(--ink); box-shadow: var(--shadow); }
 .modal.is-wide { width: min(760px, calc(100vw - 24px)); }
 .modal::backdrop { background: rgba(13, 74, 76, 0.5); }
-.modal[open] { animation: sheet-up var(--motion-base) var(--motion-ease); }
+.modal[open] { animation: modal-in var(--motion-base) var(--motion-ease); }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 .modal[open]::backdrop { animation: fade-scrim var(--motion-base) ease; }
+@keyframes modal-out { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes backdrop-out { to { opacity: 0; } }
+.modal.is-closing { animation: modal-out var(--motion-base) ease forwards; }
+.modal.is-closing::backdrop { animation: backdrop-out var(--motion-base) ease forwards; }
+@media (prefers-reduced-motion: reduce) { .modal.is-closing, .modal.is-closing::backdrop { animation: none; } }
 .modal-card { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 22px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { font-size: 1.15rem; color: var(--teal-deep); }

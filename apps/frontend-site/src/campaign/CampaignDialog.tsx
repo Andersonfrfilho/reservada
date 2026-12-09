@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
+import { useAnimatedClose } from '../hooks/useAnimatedClose';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useCouponLeadForm } from '../hooks/useCouponLeadForm';
 import { formatIsoDay } from '../i18n/formatters';
@@ -19,7 +20,8 @@ function describeOutcome(grant: CouponGrant): string {
 }
 
 // Leaves the contact (WhatsApp, e-mail, optional name, LGPD consent) and gets the code on screen; the same code also goes by e-mail.
-export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): ReactNode {
+export function CampaignDialog({ campaign, onClose: onCloseNow }: CampaignDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const form = useCouponLeadForm();
   const { values, errors, grant } = form;
@@ -47,7 +49,7 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="campaignDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="campaignDialogTitle">{campaign.title}</h2>

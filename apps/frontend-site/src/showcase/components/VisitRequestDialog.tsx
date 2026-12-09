@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useVisitRequestForm } from '../../hooks/useVisitRequestForm';
 import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
@@ -32,7 +33,8 @@ function buildVisitTimeOptions(): readonly SelectOption[] {
 }
 
 // "Conheça a disponibilidade": the visitor leaves the wished event date and asks to visit the space; the team answers from the panel.
-export function VisitRequestDialog({ onClose }: { readonly onClose: () => void }): ReactNode {
+export function VisitRequestDialog({ onClose: onCloseNow }: { readonly onClose: () => void }): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const eventPackageIds = showcase.status === 'ready' ? showcase.offers.event.map((offer) => offer.id) : [];
@@ -53,7 +55,7 @@ export function VisitRequestDialog({ onClose }: { readonly onClose: () => void }
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.visit.title')}</h2>

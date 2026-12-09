@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState, type FormEvent, type MouseEvent
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, SiteBookingResult } from '../../api/types';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
@@ -34,7 +35,8 @@ function listStayDays(start: Date | undefined, end: Date | undefined): readonly 
 }
 
 // Advance order of a guest with a lodging reservation: a day of the stay, a time inside the restaurant hours, dishes.
-export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactNode {
+export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const hours = useBusinessHours();
   const stayDays = useMemo(() => listStayDays(parseIso(stay.checkIn), parseIso(stay.checkOut ?? stay.checkIn)), [stay.checkIn, stay.checkOut]);
@@ -104,7 +106,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.stayOrder.title')}</h2>

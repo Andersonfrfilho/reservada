@@ -1,0 +1,36 @@
+/* Entrada e saída suaves de todo diálogo do site (scrim .checkout-scrim + cartão .checkout).
+   Celular: folha que sobe/desce. A partir de 640 px: fade + leve escala/subida.
+   `useAnimatedClose` põe `.is-closing` e fecha de verdade depois de --modal-exit. */
+@keyframes scrim-out { to { opacity: 0; } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes dialog-out { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.showcase .checkout-scrim { animation: fade-scrim var(--motion-base, 250ms) ease; }
+.showcase .checkout-scrim.is-closing { animation: scrim-out 0.22s ease forwards; pointer-events: none; }
+.showcase .checkout-scrim.is-closing > .checkout { animation: sheet-down 0.22s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
+.showcase .checkout-scrim.is-closing > .checkout.order-dialog { animation-name: fade-out; }
+@media (min-width: 640px) {
+  .showcase .checkout { animation: dialog-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .showcase .checkout-scrim.is-closing > .checkout { animation: dialog-out 0.22s ease forwards; }
+}
+.showcase .discard-scrim { animation: fade-scrim var(--motion-fast, 150ms) ease; }
+.showcase .discard-card { animation: dialog-in 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .showcase .checkout-scrim, .showcase .checkout, .showcase .discard-scrim, .showcase .discard-card,
+  .showcase .checkout-scrim.is-closing, .showcase .checkout-scrim.is-closing > .checkout { animation: none; }
+}
+
+/* Seletor de datas e de pessoas: saída suave (usePopover com animateExit) e troca de mês com fade. */
+@keyframes popover-out { to { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes month-in { from { opacity: 0; transform: translateY(4px); } }
+.showcase .popover.is-closing { animation: popover-out 0.2s ease forwards; pointer-events: none; }
+.showcase .popover-scrim.is-closing { animation: scrim-out 0.2s ease forwards; }
+.showcase .months .month { animation: month-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 859px) {
+  .showcase .date-popover.is-closing { animation: sheet-down 0.22s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase .popover.is-closing, .showcase .popover-scrim.is-closing, .showcase .months .month { animation: none; }
+}

@@ -12,7 +12,6 @@ import { NewsPagination } from './NewsPagination';
 import { NewsProvider } from './NewsProvider';
 import { useNewsLabel } from './useNewsLabel';
 import { getListHref } from './newsLinks';
-import { SkeletonCards } from '../showcase/components/SkeletonCards';
 
 const FIRST_PAGE = 1;
 const PAGE_SIZE = 9;
@@ -39,7 +38,7 @@ function NewsList({ page, tag, origin }: NewsListProps): ReactNode {
           ))}
         </nav>
       )}
-      {posts.isLoading && !posts.data && <SkeletonCards count={3} label={messages.loading} />}
+      {posts.isLoading && !posts.data && <div className="offer-grid news-grid" role="status" aria-busy="true"><span className="sr-only">{messages.loading}</span>{[0, 1, 2].map((index) => <i key={index} className="skeleton skeleton-news-card" aria-hidden="true" />)}</div>}
       {posts.error !== undefined && !posts.data && (
         <div className="news-state" role="alert"><p>{messages.loadError}</p><button type="button" className="btn btn-primary" onClick={posts.reload}>{messages.retry}</button></div>
       )}

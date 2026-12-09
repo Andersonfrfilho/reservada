@@ -21,6 +21,7 @@ export const MAP_CARD_CSS = `.map-card { display: block; margin-top: 8px; width:
   display: block; margin-top: 8px; padding: 9px 12px; border-radius: 999px; text-align: center; font-weight: 600; text-decoration: none;
   background: var(--teal-dark, var(--ada-blue)); color: var(--on-primary, #fff);
 }
+.bubble a.map-card-open, .bubble a.map-card-open:visited { color: #fff !important; text-decoration: none !important; }
 @keyframes map-card-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .map-card-frame::before { animation: none; } }`;
 

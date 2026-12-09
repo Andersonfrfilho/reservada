@@ -12,6 +12,7 @@ import { NewsPagination } from './NewsPagination';
 import { NewsProvider } from './NewsProvider';
 import { useNewsLabel } from './useNewsLabel';
 import { getListHref } from './newsLinks';
+import { SkeletonCards } from '../showcase/components/SkeletonCards';
 
 const FIRST_PAGE = 1;
 const PAGE_SIZE = 9;
@@ -38,7 +39,7 @@ function NewsList({ page, tag, origin }: NewsListProps): ReactNode {
           ))}
         </nav>
       )}
-      {posts.isLoading && !posts.data && <p className="news-state" role="status">{messages.loading}</p>}
+      {posts.isLoading && !posts.data && <SkeletonCards count={3} label={messages.loading} />}
       {posts.error !== undefined && !posts.data && (
         <div className="news-state" role="alert"><p>{messages.loadError}</p><button type="button" className="btn btn-primary" onClick={posts.reload}>{messages.retry}</button></div>
       )}

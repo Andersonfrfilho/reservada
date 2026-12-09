@@ -189,8 +189,10 @@ export function AccountBookings(): ReactNode {
   const showLooseOrders = looseOrders.length > 0 && (category === 'all' || category === 'orders');
   const upcoming = shown.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
   const history = shown.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
-  const visibleUpcoming = upcoming.slice(0, visibleCount);
-  const visibleHistory = history.slice(0, Math.max(0, visibleCount - visibleUpcoming.length));
+  // Arriving from "Ver na minha conta" (?reserva=CODE), the booking has to be on screen: the list shows everything instead of stopping at the first page, and the scroll below finds its card.
+  const limit = focusCode !== undefined && state.items.some((item) => item.code === focusCode) ? Math.max(visibleCount, state.items.length) : visibleCount;
+  const visibleUpcoming = upcoming.slice(0, limit);
+  const visibleHistory = history.slice(0, Math.max(0, limit - visibleUpcoming.length));
   const hiddenCount = shown.length - visibleUpcoming.length - visibleHistory.length;
   const refresh = (): void => setReloadCount((count) => count + 1);
   const FILTER_LABEL_KEY: Readonly<Record<StayFilterId, string>> = { all: 'showcase.stays.filter.all', upcoming: 'showcase.stays.filter.upcoming', awaiting: 'showcase.stays.filter.awaiting', history: 'showcase.stays.filter.history' };

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Single source of durations and keyframes of the panel; reduced motion zeroes the tokens, so JS that reads them stops too. */
-:root { --motion-fast: 150ms; --motion-base: 250ms; --motion-slow: 600ms; --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+:root { --motion-fast: 150ms; --motion-base: 250ms; --motion-slow: 600ms; --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); --motion-stagger: 60ms; }
 
 @keyframes fade-scrim { from { opacity: 0; } }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } }
@@ -8,6 +8,12 @@
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* "No flicker" pattern: what arrives after the first paint enters with a light rise + fade (staggered by --stagger-index); lists and tables
+   fade in once, when the data replaces the skeleton. Reduced motion zeroes the tokens and the block below turns the animation off. */
+.reveal-in { animation: rise-in var(--motion-slow) var(--motion-ease) both; animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger)); }
+.data-table-wide, .data-table-cards, .form-reveal { animation: rise-in var(--motion-slow) var(--motion-ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0s; --motion-base: 0s; --motion-slow: 0s; }

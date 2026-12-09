@@ -98,11 +98,9 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
   const chosenInstallment = installmentOptions.find((option) => option.count === installmentCount);
   const hasInstallmentChoice = installmentOptions.length >= 2 && chosenInstallment !== undefined;
   const payAmount = formatCurrencyCents(amountCents);
-  const submitLabel = chosenCard === undefined
-    ? !hasInstallmentChoice ? t('payment.card.submit', { amount: payAmount })
-      : chosenInstallment.count === 1 ? t('payment.card.submitCash', { amount: payAmount }) : t('payment.card.submitInstallments', { count: chosenInstallment.count, amount: formatCurrencyCents(chosenInstallment.installmentCents) })
-    : !hasInstallmentChoice ? t('payment.card.submitSaved', { amount: payAmount, last4: chosenCard.last4 })
-      : chosenInstallment.count === 1 ? t('payment.card.submitSavedCash', { amount: payAmount, last4: chosenCard.last4 }) : t('payment.card.submitSavedInstallments', { count: chosenInstallment.count, amount: formatCurrencyCents(chosenInstallment.installmentCents), last4: chosenCard.last4 });
+  // The card's last digits stay off the button (they made it wrap on a phone): a small line under it says which card is charged.
+  const submitLabel = !hasInstallmentChoice ? t('payment.card.submit', { amount: payAmount })
+    : chosenInstallment.count === 1 ? t('payment.card.submitCash', { amount: payAmount }) : t('payment.card.submitInstallments', { count: chosenInstallment.count, amount: formatCurrencyCents(chosenInstallment.installmentCents) });
 
   function validate(): Partial<Record<Field, string>> {
     const found: Partial<Record<Field, string>> = {};
@@ -311,7 +309,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
             {isBusy ? <span className="card-pay-spinner" aria-hidden="true" /> : <Icon name="lock" />}
             <span>{isBusy ? t('payment.card.processing') : submitLabel}</span>
           </button>
-          {chosenCard === undefined ? <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.secure')}</span></p> : null}
+          {chosenCard === undefined ? <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.secure')}</span></p> : <p className="card-pay-secure card-pay-wide"><Icon name="shield" /><span>{t('payment.card.chargedTo', { last4: chosenCard.last4 })}</span></p>}
         </form>
       )}
     </section>

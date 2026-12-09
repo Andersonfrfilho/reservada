@@ -137,9 +137,8 @@
     "postalCodeFound": "Endereço encontrado: {street}, {district}, {city}/{state}. Informe o número.",
     "postalCodeNotFound": "CEP não encontrado. Confira os números.",
     "submitCash": "Pagar {amount} à vista",
-    "submitInstallments": "Pagar em {count}x de {amount} sem juros",
-    "submitSavedCash": "Pagar {amount} à vista com o final {last4}",
-    "submitSavedInstallments": "Pagar em {count}x de {amount} sem juros com o final {last4}"
+    "submitInstallments": "Pagar {count}x de {amount} sem juros",
+    "chargedTo": "Cobrado no cartão com final {last4}"
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",

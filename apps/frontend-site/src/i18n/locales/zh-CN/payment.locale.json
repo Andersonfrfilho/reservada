@@ -136,10 +136,9 @@
     "cardsMoved": "出于安全考虑，请重新填写您的银行卡信息。",
     "postalCodeFound": "已找到地址：{street}，{district}，{city}/{state}。请填写门牌号。",
     "postalCodeNotFound": "未找到该邮编，请检查数字。",
-    "submitCash": "一次性支付 {amount}",
-    "submitInstallments": "分 {count} 期支付，每期 {amount}，免息",
-    "submitSavedCash": "使用尾号 {last4} 的卡一次性支付 {amount}",
-    "submitSavedInstallments": "使用尾号 {last4} 的卡分 {count} 期支付，每期 {amount}，免息"
+    "submitCash": "一次付清 {amount}",
+    "submitInstallments": "分 {count} 期，每期 {amount}，免息",
+    "chargedTo": "将从尾号 {last4} 的卡扣款"
   },
   "stripe": {
     "title": "使用银行卡、Apple Pay 或 Google Pay 支付",

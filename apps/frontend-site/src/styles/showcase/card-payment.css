@@ -34,7 +34,7 @@
 .showcase .card-pay-wide { grid-column: 1 / -1; }
 .showcase .card-pay-form input { font-size: 1rem; }
 .showcase .card-pay-brand { animation: card-brand-in 0.3s ease; color: var(--teal-dark) !important; font-weight: 700 !important; }
-.showcase .card-pay-submit { justify-content: center; width: 100%; min-height: 52px; font-size: 1.02rem; }
+.showcase .card-pay-submit { justify-content: center; white-space: nowrap; width: 100%; min-height: 52px; font-size: 1.02rem; }
 .showcase .card-pay-secure { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.84rem; color: var(--ink-soft); }
 .showcase .card-pay-spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: card-spin 0.8s linear infinite; }
 @keyframes card-spin { to { transform: rotate(360deg); } }

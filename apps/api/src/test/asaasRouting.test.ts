@@ -9,6 +9,7 @@ import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { StaffPaymentView } from '@/modules/payments/reservationCharge.types';
 
+import { buildValidCpf } from './cpfFixture';
 import { startFakeAsaas } from './fakeAsaas';
 import { connectFakeStripe, startFakeStripe } from './fakeStripe';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -36,7 +37,7 @@ const setGateway = async (paymentGateway: 'stripe' | 'asaas') => {
 };
 
 // Hold a stay through the panel path and run the charge now.
-async function holdAndCharge(method: 'pix' | 'card'): Promise<string> {
+async function holdAndCharge(method: 'pix' | 'card' | 'boleto', payerDocument?: string): Promise<string> {
   counter += 1;
   const start = new Date(Date.UTC(2033, 0, 1) + counter * 3 * MILLISECONDS_PER_DAY);
   const placed = await context.application.services.placeHold.holdOrRequest({
@@ -47,7 +48,7 @@ async function holdAndCharge(method: 'pix' | 'card'): Promise<string> {
     },
   });
   expect(placed.isHold).toBe(true);
-  await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: placed.reservation.id });
+  await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: placed.reservation.id, ...(payerDocument ? { payerDocument } : {}) });
   return placed.reservation.id;
 }
 
@@ -106,6 +107,17 @@ describe('Pix and boleto go to the gateway the company chose, when it is ready',
     expect(reference).toMatchObject({ provider: 'asaas', paymentId: expect.stringMatching(/^pay_/) });
     expect(reference?.dashboardUrl).toContain('https://sandbox.asaas.com/i/');
     expect((await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.id, reservationId))).length).toBe(1);
+  });
+
+  test('swapping away from an Asaas boleto deletes it at Asaas: only one open charge per reservation', async () => {
+    await setGateway('asaas');
+    const reservationId = await holdAndCharge('boleto', buildValidCpf(7100));
+    const [boleto] = await chargesOf(reservationId);
+    expect(boleto).toMatchObject({ provider: 'asaas', kind: 'boleto', status: 'pending' });
+    fakeAsaas.clear();
+    expect(await context.application.services.reservationCharges.cancelStayChargesForChange({ tenantId, reservationId })).toBe(1);
+    expect(fakeAsaas.deletedIds).toContain(boleto?.provider_charge_id ?? 'missing');
+    expect((await chargesOf(reservationId))[0]?.status).toBe('failed');
   });
 
   test('back to Stripe: new Pix charges leave Asaas again', async () => {

@@ -269,7 +269,7 @@ export class ReservationChargeService {
     let cancelled = 0;
     // One by one: each cancellation takes its own lock and talks to the provider.
     // A boleto voucher cannot be cancelled before it expires: it is left to expire (a late payment follows the late-payment rule).
-    for (const charge of charges.filter((candidate) => OPEN_CHARGE_STATUSES.has(candidate.status) && candidate.kind !== CHARGE_KIND.BOLETO)) {
+    for (const charge of charges.filter((candidate) => OPEN_CHARGE_STATUSES.has(candidate.status) && !isUncancellableBoleto(candidate))) {
       try {
         await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
         cancelled += 1;
@@ -306,7 +306,7 @@ export class ReservationChargeService {
     let cancelled = 0;
     // A boleto voucher cannot be cancelled before it expires (Stripe refuses): it is left to expire, hidden from the guest as replaced (`withoutSupersededBoletos`), and a payment
     // that still lands on it is settled by the webhook and flagged to the team as a duplicate when the new way was paid too.
-    for (const charge of charges.filter((candidate) => HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && candidate.kind !== CHARGE_KIND.BOLETO)) {
+    for (const charge of charges.filter((candidate) => HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && !isUncancellableBoleto(candidate))) {
       try {
         await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
         cancelled += 1;
@@ -328,7 +328,7 @@ export class ReservationChargeService {
         .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
     }
     const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
-    for (const charge of charges.filter((candidate) => candidate.id !== params.paidCharge.id && HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && candidate.kind !== CHARGE_KIND.BOLETO)) {
+    for (const charge of charges.filter((candidate) => candidate.id !== params.paidCharge.id && HOLD_SETTLING_PURPOSES.has(candidate.purpose) && candidate.status === CHARGE_STATUS.PENDING && !isUncancellableBoleto(candidate))) {
       await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId }).catch((error: unknown) => {
         if (!(error instanceof ChargeInvalidStateError)) throw error;
       });
@@ -479,4 +479,9 @@ function hasBoletoPayer(params: EnsureChargeParams, provider: PaymentProviderNam
 
 function payerOf(params: { readonly row: ReservationRow; readonly params: EnsureChargeParams }): ChargePayer {
   return { name: params.row.guestName, email: params.row.guestEmail ?? undefined, document: params.params.payerDocument, address: params.params.payerAddress };
+}
+
+// A Stripe boleto voucher cannot be cancelled before it expires; an Asaas boleto is a normal charge that the provider deletes while it is still open.
+function isUncancellableBoleto(charge: Pick<StoredCharge, 'kind' | 'provider'>): boolean {
+  return charge.kind === CHARGE_KIND.BOLETO && charge.provider !== PAYMENT_PROVIDER.ASAAS;
 }

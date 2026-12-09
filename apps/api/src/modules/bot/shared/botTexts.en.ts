@@ -85,6 +85,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   table_confirmed: 'Table request noted! 🍽️ The code is in the message below 👇\n\nOur team will confirm with you here.',
   reservation_ask_payment_method: 'How would you like to pay? 💳',
   reservation_pay_pix: 'To pay by Pix, copy the code in the next message and paste it in your bank app (Pix copy and paste) 👇',
+  reservation_pay_pending: '⏳ Only the payment is left to secure your reservation. Use the code or link above within the deadline; without payment the dates are released.',
   reservation_pay_card: 'Pay by card through the secure link 👇',
   reservation_pay_boleto: 'To pay by boleto, open your guest area and enter the CPF and address of the person paying. The boleto is valid until the reservation deadline 👇',
   reservation_security_deposit: 'This reservation is inside the cancellation period and has a *security deposit of {{securityDepositAmount}}*, charged separately and returned after check-out. To finish, read and accept the terms in your guest area 👇',

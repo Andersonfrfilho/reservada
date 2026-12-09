@@ -444,7 +444,8 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       // The payment link opens "Minha conta" on this very reservation (`?reserva=`): the guest signs in as the owner (a stranger finds nothing, the code is not a credential)
       // and the card form or the boleto form is right there; the one-time claim token, when there is one, links the reservation to the account on the way.
       const payUrl = withReservationFocus({ url: claimUrl, code: reservation.code });
-      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: payUrl });
+      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment, cardPageUrl: payUrl,
+        awaitsPayment: isHold && hold?.expiresAt !== undefined && hold.expiresAt !== null && reservationParams.paymentMethod !== PAYMENT_METHOD.BOLETO });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,

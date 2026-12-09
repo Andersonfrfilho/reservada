@@ -14,10 +14,13 @@ export async function holdPaymentContext(params: {
   readonly database: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string; readonly payment: GuestPaymentView | undefined;
   // The guest area (or its claim link): a card charge is paid there, in Stripe's form, with Apple Pay and Google Pay.
   readonly cardPageUrl: string;
+  // A charged hold that waits for payment by Pix or card: the guest area link is always offered, even when the charge came back in another shape,
+  // so a confirmed reservation never ends without a way to pay.
+  readonly awaitsPayment?: boolean;
 }): Promise<Record<string, string | boolean>> {
   const open = params.payment?.charges.find((charge) => charge.status === 'pending');
   const pixCode = open?.pix?.copyPaste ?? '';
-  const cardUrl = open?.kind === 'embedded' ? params.cardPageUrl : '';
+  const cardUrl = open?.kind === 'embedded' || (params.awaitsPayment === true && pixCode === '') ? params.cardPageUrl : '';
   const [row] = await params.database.select({ amountCents: reservations.securityDepositCents, acceptanceId: securityDepositAcceptances.id }).from(reservations)
     .leftJoin(securityDepositAcceptances, eq(securityDepositAcceptances.reservationId, reservations.id))
     .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
@@ -26,6 +29,7 @@ export async function holdPaymentContext(params: {
   return {
     [CONTEXT_KEY.PAYMENT_PIX_CODE]: pixCode, [CONTEXT_KEY.HAS_PAYMENT_PIX]: pixCode !== '',
     [CONTEXT_KEY.PAYMENT_CARD_URL]: cardUrl, [CONTEXT_KEY.HAS_PAYMENT_CARD]: pixCode === '' && cardUrl !== '',
+    [CONTEXT_KEY.HAS_PAYMENT_PENDING]: params.awaitsPayment === true,
     [CONTEXT_KEY.HAS_SECURITY_DEPOSIT]: isDepositWaiting,
     // The action renders the deposit text with this amount.
     securityDepositAmount: isDepositWaiting ? formatMoney(depositCents) : '',

@@ -214,6 +214,7 @@ export const CONTEXT_KEY = {
   HAS_PAYMENT_PIX: 'hasPaymentPix',
   HAS_PAYMENT_CARD: 'hasPaymentCard',
   HAS_SECURITY_DEPOSIT: 'hasSecurityDeposit',
+  HAS_PAYMENT_PENDING: 'hasPaymentPending',
   // The way the guest picked to pay the paid pre-reservation (pix | card | boleto), and whether boleto fits this stay.
   PAYMENT_METHOD_CHOICE: 'paymentMethodChoice',
   HAS_BOLETO_OPTION: 'hasBoletoOption',
@@ -234,6 +235,7 @@ export const NAV_OPTION = {
   MENU: ['menu', '📋 Ver menu'],
   HUMAN: ['human', '🙋 Chamar a equipe'],
   FAQ: ['faq', '❓ Outras dúvidas'],
+  SEE_OTHER_OPTIONS: ['other_options', '🔁 Ver outras opções'],
   THANKS: ['thanks', '👋 Não, obrigado'],
   CONFIRM: ['confirm', '✅ Confirmar'],
   FIX: ['fix', '✏️ Corrigir'],

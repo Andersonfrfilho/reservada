@@ -279,7 +279,7 @@ describe('A4 reservation request', () => {
     expect(summary[0]?.body).toContain('*🙋 Hóspedes*\n4 adultos\nNome: Maria');
     expect(summary[0]?.body).toMatch(/\*💰 Valor\*\n((Diária a partir de|A partir de) \*R\$ [\d.,]+\*\n_Valor final confirmado pela equipe_|Valor sob consulta)/);
     expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
-    expect(optionIds(summary.at(-1))).toEqual(['confirm', 'fix', 'human', 'cancel']);
+    expect(optionIds(summary.at(-1))).toEqual(['confirm', 'fix', 'other_options', 'cancel']);
     const logLines: string[] = [];
     setLogSink((line) => logLines.push(line));
     const done = await chat.tap('confirm');

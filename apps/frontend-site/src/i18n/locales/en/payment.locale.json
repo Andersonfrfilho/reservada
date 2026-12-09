@@ -135,11 +135,14 @@
     "installmentsHint": "No interest for you. The total is the same in every option.",
     "cardsMoved": "For your security, we need you to enter your card details again.",
     "postalCodeFound": "Address found: {street}, {district}, {city}/{state}. Enter the number.",
-    "postalCodeNotFound": "Postal code not found. Check the digits.",
+    "postalCodeNotFound": "Postal code not found. Check the digits; if they are right you can continue, the bank checks the postal code and the number.",
     "submitCash": "Pay {amount} in full",
     "submitInstallments": "Pay {count}x of {amount}, interest-free",
     "chargedTo": "Charged to the card ending {last4}",
-    "loading": "Loading the payment…"
+    "loading": "Loading the payment…",
+    "addressWrongHint": "Different address? Fix the postal code above: the bank checks the postal code and the number.",
+    "noNumberHint": "No number? Type S/N.",
+    "noPostalCodeHint": "No postal code? Use the one for your street or city: the bank only accepts a billing address with a postal code."
   },
   "stripe": {
     "title": "Pay with card, Apple Pay or Google Pay",
@@ -184,6 +187,7 @@
   },
   "wallet": {
     "title": "Or pay with Apple Pay or Google Pay",
-    "sent": "Payment sent. Waiting for confirmation."
+    "sent": "Payment sent. Waiting for confirmation.",
+    "loading": "Checking Apple Pay and Google Pay…"
   }
 }

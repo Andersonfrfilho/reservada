@@ -292,6 +292,7 @@ export function CardPaymentForm({ payer, amountCents, purpose, installmentOption
             <input {...fieldProps('addressNumber')} value={addressNumber} disabled={isBusy} maxLength={10} onChange={(event) => setAddressNumber(event.target.value)} />
             {errorOf('addressNumber')}
           </div>
+          <p className="field-hint card-pay-wide">{t('payment.card.addressWrongHint')} {t('payment.card.noNumberHint')} {t('payment.card.noPostalCodeHint')}</p>
           {isEmailAsked ? (
             <div className="form-field card-pay-wide">
               <label htmlFor={`${formId}-email`}>{t('payment.card.email')}</label>

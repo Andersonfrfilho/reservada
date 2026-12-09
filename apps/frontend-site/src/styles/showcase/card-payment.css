@@ -133,7 +133,15 @@
 @keyframes card-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes card-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .showcase .card-pay-form { animation: card-fade-in .2s ease; }
-.showcase .wallet-pay:not([hidden]) { animation: card-fade-in .25s ease; }
+.showcase .wallet-pay.is-ready { animation: card-fade-in .25s ease; }
+.showcase .wallet-pay { position: relative; max-height: 140px; overflow: hidden; transition: max-height .3s ease, opacity .3s ease, margin .3s ease, padding .3s ease; }
+.showcase .wallet-pay.is-leaving { max-height: 0; opacity: 0; margin-top: 0; padding-top: 0; border-top-color: transparent; }
+.showcase .wallet-pay.is-checking .wallet-pay-mount { position: absolute; inset: auto 0 0 0; opacity: 0; pointer-events: none; }
+.showcase .wallet-pay-skeleton { display: grid; gap: 10px; justify-items: center; }
+.showcase .wallet-pay-skeleton .skeleton-line { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: card-skeleton 1.2s linear infinite; }
+.showcase .wallet-skeleton-title { width: 60%; height: 18px; }
+.showcase .wallet-skeleton-button { width: 100%; height: 44px; }
 @media (prefers-reduced-motion: reduce) {
-  .showcase .card-pay-skeleton .skeleton-line, .showcase .card-pay-form, .showcase .wallet-pay:not([hidden]) { animation: none; }
+  .showcase .card-pay-skeleton .skeleton-line, .showcase .card-pay-form, .showcase .wallet-pay.is-ready, .showcase .wallet-pay-skeleton .skeleton-line { animation: none; }
+  .showcase .wallet-pay { transition: none; }
 }

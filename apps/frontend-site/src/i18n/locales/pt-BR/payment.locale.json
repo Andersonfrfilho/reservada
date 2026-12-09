@@ -135,11 +135,14 @@
     "installmentsHint": "Sem juros para você. O valor total é o mesmo em qualquer opção.",
     "cardsMoved": "Por segurança, precisamos que você informe os dados do cartão novamente.",
     "postalCodeFound": "Endereço encontrado: {street}, {district}, {city}/{state}. Informe o número.",
-    "postalCodeNotFound": "CEP não encontrado. Confira os números.",
+    "postalCodeNotFound": "CEP não encontrado. Confira os números; se estiverem certos, pode continuar, o banco confere o CEP e o número.",
     "submitCash": "Pagar {amount} à vista",
     "submitInstallments": "Pagar {count}x de {amount} sem juros",
     "chargedTo": "Cobrado no cartão com final {last4}",
-    "loading": "Carregando o pagamento…"
+    "loading": "Carregando o pagamento…",
+    "addressWrongHint": "Endereço diferente? Corrija o CEP acima: o banco confere o CEP e o número.",
+    "noNumberHint": "Sem número? Escreva S/N.",
+    "noPostalCodeHint": "Sem CEP? Use o CEP da sua rua ou cidade: o banco só aceita o endereço de cobrança com CEP."
   },
   "stripe": {
     "title": "Pague com cartão, Apple Pay ou Google Pay",
@@ -184,6 +187,7 @@
   },
   "wallet": {
     "title": "Ou pague com Apple Pay ou Google Pay",
-    "sent": "Pagamento enviado. Aguardando a confirmação."
+    "sent": "Pagamento enviado. Aguardando a confirmação.",
+    "loading": "Verificando Apple Pay e Google Pay…"
   }
 }

@@ -9,10 +9,10 @@
       "name": "@reservada/api",
       "dependencies": {
         "@adatechnology/asaas-payment-provider": "0.3.2",
-        "@adatechnology/beds24-channel-provider": "0.1.0",
+        "@adatechnology/beds24-channel-provider": "0.2.0",
         "@adatechnology/catalog-contracts": "0.4.0",
         "@adatechnology/catalog-module": "0.5.0",
-        "@adatechnology/channel-sync-module": "0.2.0",
+        "@adatechnology/channel-sync-module": "0.2.1",
         "@adatechnology/content-contracts": "0.6.0",
         "@adatechnology/content-module": "0.6.0",
         "@adatechnology/coupon-contracts": "0.2.0",
@@ -42,7 +42,7 @@
         "@adatechnology/push-provider": "0.2.2",
         "@adatechnology/recipe-contracts": "0.1.0",
         "@adatechnology/recipe-module": "0.1.0",
-        "@adatechnology/scheduling-contracts": "0.2.0",
+        "@adatechnology/scheduling-contracts": "0.3.0",
         "@adatechnology/secret-envelope": "0.1.0",
         "@adatechnology/stripe-payment-provider": "0.4.0",
         "@adatechnology/user-contracts": "0.7.0",
@@ -142,13 +142,13 @@
 
     "@adatechnology/auth-keycloak": ["@adatechnology/auth-keycloak@1.0.0", "", { "peerDependencies": { "@adatechnology/logger": "0.1.0" } }, "sha512-KH5DN/ZszN5GRkH4evELNLGF8gT0RrA/qdW5gvzmGNeCDL5KsG0ykFRBc3AMwfX3tCmr2iOq46KG87thJC0LSA=="],
 
-    "@adatechnology/beds24-channel-provider": ["@adatechnology/beds24-channel-provider@0.1.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0", "zod": "^3.24.1" } }, "sha512-dKOIp9zuomQfk1ilzakMeDJXmRPEPEyV1zSDVvc0RTfNjTAX+rr7S21RyZrf4vHIdwT4HC6yaOmm9o6NZm09lA=="],
+    "@adatechnology/beds24-channel-provider": ["@adatechnology/beds24-channel-provider@0.2.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.3.0", "zod": "^3.24.1" } }, "sha512-8Cr0qLL5DixfV1wblBxWTgredDonSb1drxGSkViQC2QPrOaE1J1qndMJdnxbN+TKH/N9BaUIUDFXeCYT4eg3sw=="],
 
     "@adatechnology/catalog-contracts": ["@adatechnology/catalog-contracts@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-oBdzgGZq0oo3C4ZwsjCFq1elu37duIxv+s2FtPKBbfKbPRr6Fq4jIuUeF4ZQWS22LaLGLvk2JTnodot6RSHbPQ=="],
 
     "@adatechnology/catalog-module": ["@adatechnology/catalog-module@0.5.0", "", { "dependencies": { "@adatechnology/catalog-contracts": "0.4.0", "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-fdCNxu2+hA4X4WX3ekmnT7Nh23dwxZANM9+DozDgtjt2mrTfAGteMJtHhC1Si8L2m+cX88WicjFSg3v4lTb1Dw=="],
 
-    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0" } }, "sha512-yzMaDDFGOvpTXaBEhBTKD0AOp01i6s8WL335KE0wvTMV3UKAhL4gkTZ1GbbwTttjyWpu3CWiH0HbzLm63QKGwA=="],
+    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.1", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.3.0" } }, "sha512-vBnOXdP5jArj0c9ExHXubOuSaYJvlQGkp3bVsz809ASlnP266u0Je1As6tbEUNeCOz7yZDBJhHlCs/7xZNH8Rw=="],
 
     "@adatechnology/content-contracts": ["@adatechnology/content-contracts@0.6.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-uRqdaszhH1sUVXH+2AvODERkFSUy9MinFxdevt6ZxtrtkhsGiGBGxs6X0jYLm/+JRZUpSoNQEErBeB7vjtPHWg=="],
 
@@ -242,7 +242,7 @@
 
     "@adatechnology/resource-timeline-ui": ["@adatechnology/resource-timeline-ui@0.1.1", "", { "dependencies": { "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-2TjNclcWzW3lygoziY8kAX+a5+69L7/kzZP9Uirl08XS2+CbW66PHi3bhgeYwjFf+TNbIco24bFFPo2JwPGKAQ=="],
 
-    "@adatechnology/scheduling-contracts": ["@adatechnology/scheduling-contracts@0.2.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-5Nz0cKgU996Z8k7PkLnC1JI8Mdx6O79Yf/6q+QsTzXXZSdJy9JgxhncY2DK3PwL2OfyhVHV+qtUQf/zWi3NVUQ=="],
+    "@adatechnology/scheduling-contracts": ["@adatechnology/scheduling-contracts@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-4RkbQ4+7nY88Gn2EN9ch+q37hE7WIJn1x0W214Afmm2hSwI0sfJUMTwwxaZubeyC85t9llPLbu3zuFu69P78QQ=="],
 
     "@adatechnology/secret-envelope": ["@adatechnology/secret-envelope@0.1.0", "", {}, "sha512-opFaXbrisCrqeIqXDjz+KapafRj4g5SfaOIofyrjiuKhSzynm9644lupH0ZrPALnch8Jjp3cSqnXUMOvPAJm2Q=="],
 

@@ -49,7 +49,7 @@ export function ChannelWebhookSecret({ webhookUrl, onGenerated }: ChannelWebhook
           <ConnectionValue id="channel-webhook-secret" value={freshSecret} />
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy(freshSecret, 'Segredo copiado.')}><Icon name="copy" />Copiar segredo</button>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setFreshSecret(undefined)}><Icon name="check" />Já colei na Beds24</button>
-          <small className="muted">Este segredo aparece só agora. Na Beds24 (Configurações → Webhooks → reserva nova ou alterada), cole o endereço acima e envie o segredo no cabeçalho x-beds24-webhook-secret.</small>
+          <small className="muted">Este segredo aparece só agora. Na Beds24 (Properties → Access → Booking Webhook), cole o endereço acima em URL, escolha a versão "2 - no personal data" e envie o segredo no cabeçalho x-beds24-webhook-secret.</small>
         </div>
       ) : (
         <div className="connection-copy">

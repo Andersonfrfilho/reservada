@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { PermanentJobError } from '@adatechnology/job-queue-contracts';
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { auditEvents, blockedDates, channelConnections, channelPushSignals, channelRoomLinks, reservations, tenants } from '@/infra/database/schema';
+import { auditEvents, blockedDates, channelConnections, contacts, channelPushSignals, channelRoomLinks, reservations, tenants } from '@/infra/database/schema';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { CHANNEL_JOB_REFERENCE_TYPE } from '@/modules/channels/channelConnection.constant';
 import { createChannelConnectionVault } from '@/modules/channels/channelConnectionVault';
@@ -18,7 +18,9 @@ import { createChannelPushScheduler } from '@/modules/channels/channelPushSchedu
 import { createChannelState } from '@/modules/channels/channelState';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { NotifyStaffParams } from '@/modules/notification/staffNotifier';
+import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import { environment } from '@/config/environment';
 
@@ -40,7 +42,12 @@ let counter = 0;
 const notices: NotifyStaffParams[] = [];
 
 function collectingApplier(): ChannelBookingApplier {
-  return new ChannelBookingApplier({ database, packages: new PackagesService(createReservadaCatalogModule(database)), reservationsService: context.application.services.reservationsService, notifyStaff: async (notice) => { notices.push(notice); } });
+  return new ChannelBookingApplier({ database, packages: new PackagesService(createReservadaCatalogModule(database)), reservationsService: context.application.services.reservationsService, contactsRepository: new ContactsRepository(), notifyStaff: async (notice) => { notices.push(notice); } });
+}
+
+async function mailKeysOf(reservationId: string): Promise<string[]> {
+  const rows = await database.execute<{ dedupe_key: string }>(sql`SELECT dedupe_key FROM notification.notifications WHERE company_id = ${tenantId} AND dedupe_key LIKE ${`%${reservationId}%`}`);
+  return rows.map((row) => row.dedupe_key);
 }
 
 async function jobsOfTenant(): Promise<JobRecord[]> {
@@ -259,7 +266,7 @@ describe('push', () => {
 });
 
 describe('portal bookings', () => {
-  test('a booking enters the agenda once, as an ota reservation, with no guest data', async () => {
+  test('a booking enters the agenda once, as an ota reservation; with no guest data it gets the placeholder', async () => {
     const applier = collectingApplier();
     const booking = portalBooking({ externalBookingId: 'P-1', checkIn: '2037-03-04', checkOut: '2037-03-07' });
     expect(await applier.apply({ tenantId, bookings: [booking] })).toMatchObject({ created: 1 });
@@ -306,6 +313,49 @@ describe('portal bookings', () => {
     ] });
     expect(result).toMatchObject({ unlinkedRooms: 1, ignored: 2, created: 0 });
     expect(notices.some((notice) => notice.title.includes('sem unidade'))).toBe(true);
+  });
+
+  test('the guest the portal sends becomes the reservation guest, a contact, and gets the same e-mails as a site booking (with the invite)', async () => {
+    const applier = collectingApplier();
+    const guest = { name: ' Ana   Souza ', email: 'Ana.123@Guest.Booking.com', phone: '+44 7700 900123' };
+    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-1', checkIn: '2037-08-04', checkOut: '2037-08-07', guest })] })).toMatchObject({ created: 1 });
+    const [row] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-1'));
+    expect(row).toMatchObject({ guestName: 'Ana Souza', guestEmail: 'ana.123@guest.booking.com', guestPhone: '447700900123' });
+    const [contact] = await database.select().from(contacts).where(eq(contacts.id, row?.contactId ?? randomUUID()));
+    expect(contact).toMatchObject({ tenantId, phone: '447700900123' });
+    const keys = await mailKeysOf(row?.id ?? '');
+    expect(keys).toContain(`mail:${MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED}:${row?.id}:created`);
+    // The portal already told the team in the panel bell: no second "new booking to check" e-mail.
+    expect(keys).not.toContain(`mail:staff-new:${row?.id}`);
+  });
+
+  test('invalid guest data stays as the placeholder; no contact, no guest e-mail', async () => {
+    const applier = collectingApplier();
+    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-2', checkIn: '2037-08-10', checkOut: '2037-08-12', guest: { name: '  ', email: 'não é e-mail', phone: '123' } })] });
+    const [row] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-2'));
+    expect(row).toMatchObject({ guestName: 'Reserva Booking.com', guestPhone: '', guestEmail: null, contactId: null });
+    expect(await mailKeysOf(row?.id ?? '')).toHaveLength(0);
+  });
+
+  test('a later update fills only the placeholders: what the team typed in the panel stays', async () => {
+    const applier = collectingApplier();
+    const base = { checkIn: '2037-08-20', checkOut: '2037-08-22' } as const;
+    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base }), portalBooking({ externalBookingId: 'G-4', checkIn: '2037-08-24', checkOut: '2037-08-26' })] });
+    await database.update(reservations).set({ guestName: 'Nome digitado pela equipe' }).where(eq(reservations.externalReference, 'G-4'));
+    const guest = { name: 'Bruno Lima', email: 'bruno@example.com', phone: '(11) 98888-7777' };
+    // Same dates (the portal only added the guest) and a date change: both fill the guest.
+    const result = await applier.apply({ tenantId, bookings: [
+      portalBooking({ externalBookingId: 'G-3', ...base, guest }), portalBooking({ externalBookingId: 'G-4', checkIn: '2037-08-24', checkOut: '2037-08-27', guest }),
+    ] });
+    expect(result).toMatchObject({ updated: 2 });
+    const [filled] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-3'));
+    expect(filled).toMatchObject({ guestName: 'Bruno Lima', guestEmail: 'bruno@example.com', guestPhone: '5511988887777' });
+    expect(filled?.contactId).not.toBeNull();
+    expect(await mailKeysOf(filled?.id ?? '')).toContain(`mail:${MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED}:${filled?.id}:created`);
+    const [edited] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-4'));
+    expect(edited).toMatchObject({ guestName: 'Nome digitado pela equipe', guestEmail: 'bruno@example.com', checkOut: '2037-08-27' });
+    // Nothing new: nothing changes the second time.
+    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base, guest: { ...guest, name: 'Outro Nome' } })] })).toMatchObject({ updated: 0, ignored: 1 });
   });
 
   test('the pull asks from the last pull minus the overlap and applies what it finds; the worker tick runs it', async () => {

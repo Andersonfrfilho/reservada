@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { BOOKING_SYNC_IGNORE_REASON } from '@adatechnology/channel-sync-module';
 import { BOOKING_CHANNEL, type ChannelBooking } from '@adatechnology/scheduling-contracts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { channelRoomLinks, reservations } from '@/infra/database/schema';
 import type { PackagesService, PackageView } from '@/modules/catalog/packages.service';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { CHANGE_ORIGIN, diffReservationRows } from '@/modules/reservations/reservationChanges';
 import { guardOverlap } from '@/modules/reservations/guardOverlap';
 import { RESERVATION_CODE_PREFIX, type ReservationsService } from '@/modules/reservations/reservations.service';
@@ -17,6 +19,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { insertWithUniqueCode, isUniqueViolationOf } from '@/shared/text/publicCode';
 
 import { CHANNEL_GUEST_NAME_PREFIX, CHANNEL_PLACEHOLDER_PHONE, CHANNEL_PORTAL_LABEL, CHANNEL_PROVIDER } from './channelConnection.constant';
+import { guestFieldsToFill, hasGuestContact, readChannelGuest } from './channelGuest';
 import { planBookingSync, type BookingSyncAction, type KnownChannelBooking } from '@adatechnology/channel-sync-module';
 
 const logger = createLogger('channel-bookings');
@@ -29,7 +32,8 @@ export type ApplyBookingsResult = { readonly created: number; readonly updated: 
 type Dependencies = {
   readonly database: Database;
   readonly packages: Pick<PackagesService, 'list'>;
-  readonly reservationsService: Pick<ReservationsService, 'setStatusBySystem' | 'publish'>;
+  readonly reservationsService: Pick<ReservationsService, 'setStatusBySystem' | 'publish' | 'announceCreated' | 'toView'>;
+  readonly contactsRepository: Pick<ContactsRepository, 'upsert'>;
   readonly notifyStaff: NotifyStaff;
 };
 
@@ -46,7 +50,7 @@ const describePeriod = (booking: ChannelBooking): string => `${formatDay(booking
 const portalOf = (booking: ChannelBooking): string => CHANNEL_PORTAL_LABEL[booking.channel] ?? CHANNEL_PORTAL_LABEL[BOOKING_CHANNEL.OTHER] ?? 'portal';
 
 // The portal booking enters the agenda as a reservation of the channel `ota`, through the same table and the same date constraint as any other: a collision is never a silent drop.
-// The channel manager sends no guest data (LGPD), so the guest is "Reserva <portal>" and the team renames it if it wants.
+// The guest's name, phone and e-mail come only when the channel manager sends them; without them the guest is "Reserva <portal>" and the team fills it in the panel.
 export class ChannelBookingApplier {
   constructor(private readonly dependencies: Dependencies) {}
 
@@ -68,7 +72,7 @@ export class ChannelBookingApplier {
 
   private async applyAction(params: { readonly tenantId: string; readonly action: BookingSyncAction; readonly links: ReadonlyMap<string, string>; readonly items: readonly PackageView[]; readonly existing: typeof reservations.$inferSelect | undefined }): Promise<keyof ApplyBookingsResult> {
     const { action } = params;
-    if (action.kind === 'ignore') return 'ignored';
+    if (action.kind === 'ignore') return action.reason === BOOKING_SYNC_IGNORE_REASON.UNCHANGED ? this.fillGuest({ tenantId: params.tenantId, booking: action.booking, reservation: params.existing }) : 'ignored';
     if (action.kind === 'cancel') return this.cancel({ tenantId: params.tenantId, reservation: params.existing });
     const packageId = params.links.get(action.booking.externalRoomId);
     const item = params.items.find((candidate) => candidate.id === packageId);
@@ -123,13 +127,15 @@ export class ChannelBookingApplier {
   private insertReservation(params: { readonly tenantId: string; readonly booking: ChannelBooking; readonly item: PackageView; readonly status: 'confirmed' | 'pending'; readonly statusNote?: string }) {
     const { tenantId, booking, item } = params;
     const adults = Math.max(booking.adults + booking.children, 1);
+    const guest = readChannelGuest(booking);
     return guardOverlap(async () => {
+      const contact = guest.phone ? await this.dependencies.contactsRepository.upsert({ executor: this.dependencies.database, tenantId, phone: guest.phone, isInternationalDigits: true, name: guest.name }) : undefined;
       const row = await insertWithUniqueCode({
         prefix: RESERVATION_CODE_PREFIX,
         insert: async (code) => {
           const [inserted] = await this.dependencies.database.insert(reservations).values({
             tenantId, code, channel: 'ota', kind: item.category, requestType: 'reservation', packageId: item.id, packageName: item.name,
-            guestName: `${CHANNEL_GUEST_NAME_PREFIX} ${portalOf(booking)}`, guestPhone: CHANNEL_PLACEHOLDER_PHONE, checkIn: booking.checkIn, checkOut: booking.checkOut,
+            guestName: guest.name ?? `${CHANNEL_GUEST_NAME_PREFIX} ${portalOf(booking)}`, guestPhone: contact?.phone ?? CHANNEL_PLACEHOLDER_PHONE, guestEmail: guest.email ?? null, contactId: contact?.id ?? null, checkIn: booking.checkIn, checkOut: booking.checkOut,
             guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [], status: params.status, statusNote: params.statusNote ?? '',
             notes: describeNotes(booking), estimatedPriceCents: booking.totalCents ?? null, externalSource: CHANNEL_PROVIDER.BEDS24, externalReference: booking.externalBookingId, externalChannel: booking.channel,
           }).returning();
@@ -147,7 +153,7 @@ export class ChannelBookingApplier {
       executor: this.dependencies.database, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_CREATED, targetKind: 'reservation', targetId: row.id,
       metadata: { channel: 'ota', provider: CHANNEL_PROVIDER.BEDS24, portal: booking.channel },
     });
-    this.dependencies.reservationsService.publish({ tenantId, reservationId: row.id });
+    await this.announce({ tenantId, row, isContactNew: true });
     await this.dependencies.notifyStaff(buildChannelBookingNotice({ tenantId, kind: CHANNEL_BOOKING_NOTICE_KIND.NEW, dedupeId: row.id, portal: portalOf(booking), period: describePeriod(booking), portalCode: row.code, packageName: item.name }));
   }
 
@@ -156,8 +162,9 @@ export class ChannelBookingApplier {
     if (!reservation) return 'ignored';
     const adults = Math.max(booking.adults + booking.children, 1);
     try {
+      const guestFields = await this.guestFields({ tenantId, booking, reservation });
       const [row] = await guardOverlap(() => this.dependencies.database.update(reservations).set({
-        packageId: item.id, packageName: item.name, checkIn: booking.checkIn, checkOut: booking.checkOut, guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [],
+        ...guestFields, packageId: item.id, packageName: item.name, checkIn: booking.checkIn, checkOut: booking.checkOut, guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [],
         estimatedPriceCents: booking.totalCents ?? reservation.estimatedPriceCents, notes: describeNotes(booking), externalChannel: booking.channel, updatedAt: new Date(),
       }).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservation.id))).returning());
       if (!row) return 'ignored';
@@ -165,7 +172,7 @@ export class ChannelBookingApplier {
         executor: this.dependencies.database, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
         metadata: { origin: CHANGE_ORIGIN.CHANNEL, changes: diffReservationRows({ before: reservation, after: row }) },
       });
-      this.dependencies.reservationsService.publish({ tenantId, reservationId: row.id });
+      await this.announce({ tenantId, row, isContactNew: !hasGuestContact(reservation) });
       return 'updated';
     } catch (error) {
       if (!(error instanceof ReservationDatesUnavailableError)) throw error;
@@ -173,6 +180,42 @@ export class ChannelBookingApplier {
       await this.alertConflict({ tenantId, booking, item, portalCode: reservation.code, otherCodes });
       return 'conflicts';
     }
+  }
+
+  // Same booking, same dates: only the guest may have arrived (the portal sent it later, or the booking predates reading it). Fills just the placeholders.
+  private async fillGuest(params: { readonly tenantId: string; readonly booking: ChannelBooking; readonly reservation: typeof reservations.$inferSelect | undefined }): Promise<keyof ApplyBookingsResult> {
+    const { tenantId, booking, reservation } = params;
+    if (!reservation) return 'ignored';
+    const guestFields = await this.guestFields({ tenantId, booking, reservation });
+    if (Object.keys(guestFields).length === 0) return 'ignored';
+    const [row] = await this.dependencies.database.update(reservations).set({ ...guestFields, updatedAt: new Date() })
+      .where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservation.id))).returning();
+    if (!row) return 'ignored';
+    await recordAudit({
+      executor: this.dependencies.database, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
+      metadata: { origin: CHANGE_ORIGIN.CHANNEL, changes: diffReservationRows({ before: reservation, after: row }) },
+    });
+    await this.announce({ tenantId, row, isContactNew: !hasGuestContact(reservation) });
+    return 'updated';
+  }
+
+  // The guest fields still on the placeholder that the portal now fills; a new phone also enters the contacts (and, through them, the customer registry).
+  private async guestFields(params: { readonly tenantId: string; readonly booking: ChannelBooking; readonly reservation: typeof reservations.$inferSelect }): Promise<Partial<typeof reservations.$inferInsert>> {
+    const fields = guestFieldsToFill({ current: params.reservation, guest: readChannelGuest(params.booking) });
+    if (!fields.guestPhone) return fields;
+    const contact = await this.dependencies.contactsRepository.upsert({ executor: this.dependencies.database, tenantId: params.tenantId, phone: fields.guestPhone, isInternationalDigits: true, name: fields.guestName ?? params.reservation.guestName });
+    return { ...fields, guestPhone: contact.phone, contactId: contact.id };
+  }
+
+  // A confirmed booking whose guest contact just arrived goes through the same path as a site booking: the guest e-mails (with the invite to the guest area) and the account link. Otherwise only the agenda is refreshed.
+  private async announce(params: { readonly tenantId: string; readonly row: typeof reservations.$inferSelect; readonly isContactNew: boolean }): Promise<void> {
+    const { tenantId, row } = params;
+    if (!params.isContactNew || row.status !== 'confirmed' || !hasGuestContact(row)) {
+      this.dependencies.reservationsService.publish({ tenantId, reservationId: row.id });
+      return;
+    }
+    const view = await this.dependencies.reservationsService.toView({ tenantId, row, executor: this.dependencies.database });
+    await this.dependencies.reservationsService.announceCreated({ tenantId, view });
   }
 
   private async cancel(params: { readonly tenantId: string; readonly reservation: typeof reservations.$inferSelect | undefined }): Promise<keyof ApplyBookingsResult> {

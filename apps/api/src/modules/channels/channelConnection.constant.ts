@@ -31,7 +31,7 @@ export const CHANNEL_PUSH_MAX_ATTEMPTS = 6;
 
 export const CHANNEL_JOB_REFERENCE_TYPE = 'channel_connection';
 
-// What a portal booking is called until the team renames it: the channel manager sends no guest data (LGPD), only the portal.
+// What a portal booking is called while the channel manager sends no guest (no permission, or empty fields); a later update replaces only these placeholders.
 export const CHANNEL_GUEST_NAME_PREFIX = 'Reserva';
 export const CHANNEL_PLACEHOLDER_PHONE = '';
 export const CHANNEL_PORTAL_LABEL: Readonly<Record<string, string>> = {

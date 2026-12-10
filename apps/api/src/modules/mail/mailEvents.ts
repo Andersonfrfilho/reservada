@@ -49,8 +49,8 @@ export function registerMailEvents(params: RegisterParams): void {
     await linkReservationToExistingAccount({ executor: params.database, tenantId, reservationId: view.id }).catch((error: unknown) => logger.warn('account link failed', { error: describeError(error) }));
     // Every channel (site, robot, panel): the guest e-mail only goes when the booking has an address, and its button invites to the guest area.
     await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'invite' });
-    // The team that typed it in the panel does not need to be told about it.
-    if (view.channel === 'panel') return;
+    // The team that typed it in the panel does not need to be told about it; a portal booking already told the team in the panel bell, with the portal and its code.
+    if (view.channel === 'panel' || view.channel === 'ota') return;
     await mail.sendStaffMail({
       tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
       variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view), ...staffBookingStatus(view) },

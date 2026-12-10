@@ -20,7 +20,10 @@ export function reservationPhoneOf(whatsappNumber: string): string {
   return canonicalPhone(normalizePhone(`+${whatsappNumber}`) ?? whatsappNumber);
 }
 
+export const EMPTY_PHONE_LABEL = '—';
+
 export function formatPhone(e164Digits: string): string {
+  if (e164Digits === '') return EMPTY_PHONE_LABEL;
   const match = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(e164Digits);
   if (!match) return `+${e164Digits}`;
   return `(${match[1]}) ${match[2]}-${match[3]}`;

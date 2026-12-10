@@ -5,6 +5,13 @@ const MODE_QUERY_PARAMETER = 'modo';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAXIMUM_EMAIL_LENGTH = 200;
 
+// The "create password" button of the payment screen: a guest who just booked has an account without a password, so the account page opens the password-setup form instead of login.
+export const PASSWORD_SETUP_QUERY = 'modo=senha';
+
+export function isPasswordSetupRequested(search: string): boolean {
+  return new URLSearchParams(search).get(MODE_QUERY_PARAMETER) === 'senha';
+}
+
 export type AccountMode = 'login' | 'register';
 export type AccountHint = { readonly email: string | undefined; readonly mode: AccountMode | undefined };
 

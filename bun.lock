@@ -9,10 +9,10 @@
       "name": "@reservada/api",
       "dependencies": {
         "@adatechnology/asaas-payment-provider": "0.3.2",
-        "@adatechnology/beds24-channel-provider": "0.1.0",
+        "@adatechnology/beds24-channel-provider": "0.2.0",
         "@adatechnology/catalog-contracts": "0.4.0",
         "@adatechnology/catalog-module": "0.5.0",
-        "@adatechnology/channel-sync-module": "0.2.0",
+        "@adatechnology/channel-sync-module": "0.2.1",
         "@adatechnology/content-contracts": "0.6.0",
         "@adatechnology/content-module": "0.6.0",
         "@adatechnology/coupon-contracts": "0.2.0",
@@ -32,8 +32,8 @@
         "@adatechnology/link-hub-contracts": "0.1.0",
         "@adatechnology/link-hub-module": "0.1.0",
         "@adatechnology/login-lockout": "0.2.0",
-        "@adatechnology/meta-whatsapp-contracts": "0.14.0",
-        "@adatechnology/meta-whatsapp-module": "0.17.0",
+        "@adatechnology/meta-whatsapp-contracts": "0.15.0",
+        "@adatechnology/meta-whatsapp-module": "0.18.1",
         "@adatechnology/module-http": "0.5.0",
         "@adatechnology/notification-contracts": "0.8.0",
         "@adatechnology/notification-module": "0.10.0",
@@ -42,7 +42,7 @@
         "@adatechnology/push-provider": "0.2.2",
         "@adatechnology/recipe-contracts": "0.1.0",
         "@adatechnology/recipe-module": "0.1.0",
-        "@adatechnology/scheduling-contracts": "0.2.0",
+        "@adatechnology/scheduling-contracts": "0.3.0",
         "@adatechnology/secret-envelope": "0.1.0",
         "@adatechnology/stripe-payment-provider": "0.4.0",
         "@adatechnology/user-contracts": "0.7.0",
@@ -142,13 +142,13 @@
 
     "@adatechnology/auth-keycloak": ["@adatechnology/auth-keycloak@1.0.0", "", { "peerDependencies": { "@adatechnology/logger": "0.1.0" } }, "sha512-KH5DN/ZszN5GRkH4evELNLGF8gT0RrA/qdW5gvzmGNeCDL5KsG0ykFRBc3AMwfX3tCmr2iOq46KG87thJC0LSA=="],
 
-    "@adatechnology/beds24-channel-provider": ["@adatechnology/beds24-channel-provider@0.1.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0", "zod": "^3.24.1" } }, "sha512-dKOIp9zuomQfk1ilzakMeDJXmRPEPEyV1zSDVvc0RTfNjTAX+rr7S21RyZrf4vHIdwT4HC6yaOmm9o6NZm09lA=="],
+    "@adatechnology/beds24-channel-provider": ["@adatechnology/beds24-channel-provider@0.2.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.3.0", "zod": "^3.24.1" } }, "sha512-8Cr0qLL5DixfV1wblBxWTgredDonSb1drxGSkViQC2QPrOaE1J1qndMJdnxbN+TKH/N9BaUIUDFXeCYT4eg3sw=="],
 
     "@adatechnology/catalog-contracts": ["@adatechnology/catalog-contracts@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-oBdzgGZq0oo3C4ZwsjCFq1elu37duIxv+s2FtPKBbfKbPRr6Fq4jIuUeF4ZQWS22LaLGLvk2JTnodot6RSHbPQ=="],
 
     "@adatechnology/catalog-module": ["@adatechnology/catalog-module@0.5.0", "", { "dependencies": { "@adatechnology/catalog-contracts": "0.4.0", "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-fdCNxu2+hA4X4WX3ekmnT7Nh23dwxZANM9+DozDgtjt2mrTfAGteMJtHhC1Si8L2m+cX88WicjFSg3v4lTb1Dw=="],
 
-    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0" } }, "sha512-yzMaDDFGOvpTXaBEhBTKD0AOp01i6s8WL335KE0wvTMV3UKAhL4gkTZ1GbbwTttjyWpu3CWiH0HbzLm63QKGwA=="],
+    "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.1", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.3.0" } }, "sha512-vBnOXdP5jArj0c9ExHXubOuSaYJvlQGkp3bVsz809ASlnP266u0Je1As6tbEUNeCOz7yZDBJhHlCs/7xZNH8Rw=="],
 
     "@adatechnology/content-contracts": ["@adatechnology/content-contracts@0.6.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-uRqdaszhH1sUVXH+2AvODERkFSUy9MinFxdevt6ZxtrtkhsGiGBGxs6X0jYLm/+JRZUpSoNQEErBeB7vjtPHWg=="],
 
@@ -208,9 +208,9 @@
 
     "@adatechnology/meta-graph-core": ["@adatechnology/meta-graph-core@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-A9pkmtbeItNN/LjZmu22gGdX5S3mHXWxX5sHT36VTDDAMDNie0YZyyT4sVAIIhDue2JG+jGuLMs/PKIKaTlqRw=="],
 
-    "@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.14.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-KouVz0B9xxAb4x7hUCdX98LduC9xx2VfKrVrhYU/hR0fpqabJQ3Qs+VQZZFT/21u8Vi1He7XtUdheZaSZVuR4A=="],
+    "@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.15.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-f/BL4dgA0+PweHW5S65EPoM5qpMa6xMUzYO231KX6RrZN8MnkDaf6UyhlBSbtm0alMTW5cJnCwToZvCsdMZpjg=="],
 
-    "@adatechnology/meta-whatsapp-module": ["@adatechnology/meta-whatsapp-module@0.17.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/meta-whatsapp-contracts": "0.14.0", "@adatechnology/meta-whatsapp-provider": "0.6.0", "@adatechnology/module-http": "0.4.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-3dSc61T+yu/NkDpxze4b704LEGj6WC4Dl8DSm36kEYPQn7QIIFkUk0mOxzKQC/wgNNb82jAraBz4/nxzamGGZQ=="],
+    "@adatechnology/meta-whatsapp-module": ["@adatechnology/meta-whatsapp-module@0.18.1", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/meta-whatsapp-contracts": "0.15.0", "@adatechnology/meta-whatsapp-provider": "0.6.0", "@adatechnology/module-http": "0.5.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-Rq8+ytWe62O3lLTudB3kzOz2li9eeQKDfKFteOZb745rJgDdXQrySv46pmjc+mzStptq838B3h0Bunmvuy2Aow=="],
 
     "@adatechnology/meta-whatsapp-provider": ["@adatechnology/meta-whatsapp-provider@0.6.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "zod": "^3.24.1" } }, "sha512-tbT0XMhP4Gn5Igrc6QrM9P78BwIdrNP9fST+g2eKA3aJzgnpNE3AmWBJlpbIGBYHHI/hR6DdnxdFtvGOUasgeQ=="],
 
@@ -242,7 +242,7 @@
 
     "@adatechnology/resource-timeline-ui": ["@adatechnology/resource-timeline-ui@0.1.1", "", { "dependencies": { "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-2TjNclcWzW3lygoziY8kAX+a5+69L7/kzZP9Uirl08XS2+CbW66PHi3bhgeYwjFf+TNbIco24bFFPo2JwPGKAQ=="],
 
-    "@adatechnology/scheduling-contracts": ["@adatechnology/scheduling-contracts@0.2.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-5Nz0cKgU996Z8k7PkLnC1JI8Mdx6O79Yf/6q+QsTzXXZSdJy9JgxhncY2DK3PwL2OfyhVHV+qtUQf/zWi3NVUQ=="],
+    "@adatechnology/scheduling-contracts": ["@adatechnology/scheduling-contracts@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-4RkbQ4+7nY88Gn2EN9ch+q37hE7WIJn1x0W214Afmm2hSwI0sfJUMTwwxaZubeyC85t9llPLbu3zuFu69P78QQ=="],
 
     "@adatechnology/secret-envelope": ["@adatechnology/secret-envelope@0.1.0", "", {}, "sha512-opFaXbrisCrqeIqXDjz+KapafRj4g5SfaOIofyrjiuKhSzynm9644lupH0ZrPALnch8Jjp3cSqnXUMOvPAJm2Q=="],
 
@@ -924,6 +924,8 @@
 
     "@adatechnology/conversation-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
+    "@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.14.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-KouVz0B9xxAb4x7hUCdX98LduC9xx2VfKrVrhYU/hR0fpqabJQ3Qs+VQZZFT/21u8Vi1He7XtUdheZaSZVuR4A=="],
+
     "@adatechnology/coupon-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/coupon-module/@adatechnology/module-http": ["@adatechnology/module-http@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-vK79SBhOhrZTLJo2w9Vm4Xg/iZKO+GV2HYxrWpTihJpo0cS3Bjj3+LyNQMI2077Rss/sRG1yNJtJ+lsoCmBNAg=="],
@@ -953,8 +955,6 @@
     "@adatechnology/meta-graph-core/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
-
-    "@adatechnology/meta-whatsapp-module/@adatechnology/module-http": ["@adatechnology/module-http@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-vK79SBhOhrZTLJo2w9Vm4Xg/iZKO+GV2HYxrWpTihJpo0cS3Bjj3+LyNQMI2077Rss/sRG1yNJtJ+lsoCmBNAg=="],
 
     "@adatechnology/meta-whatsapp-provider/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
@@ -1002,6 +1002,8 @@
 
     "@reservada/frontend-panel/@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.25.2", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.15.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-UXR7IdnYd34Gr2zA3BF4fqWFiNQxlK4Z0/QpRfH2wFJ3EYsyZ3muUsWEs4jthvu/junDHDMooTYRKnDqERNWug=="],
 
+    "@reservada/frontend-panel/@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.14.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-KouVz0B9xxAb4x7hUCdX98LduC9xx2VfKrVrhYU/hR0fpqabJQ3Qs+VQZZFT/21u8Vi1He7XtUdheZaSZVuR4A=="],
+
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
     "bun-types/undici-types": ["undici-types@8.13.1", "", {}, "sha512-wEtfquPVc1e9umZh73XVwnPauVuGQp20M/u/4ENuWMRkZ8NZx0ut6q3HLLdMUb9awNlxxHcsaGVhaerZu/2SSw=="],
@@ -1020,7 +1022,7 @@
 
     "vite/esbuild": ["esbuild@0.28.2", "", { "optionalDependencies": { "@esbuild/aix-ppc64": "0.28.2", "@esbuild/android-arm": "0.28.2", "@esbuild/android-arm64": "0.28.2", "@esbuild/android-x64": "0.28.2", "@esbuild/darwin-arm64": "0.28.2", "@esbuild/darwin-x64": "0.28.2", "@esbuild/freebsd-arm64": "0.28.2", "@esbuild/freebsd-x64": "0.28.2", "@esbuild/linux-arm": "0.28.2", "@esbuild/linux-arm64": "0.28.2", "@esbuild/linux-ia32": "0.28.2", "@esbuild/linux-loong64": "0.28.2", "@esbuild/linux-mips64el": "0.28.2", "@esbuild/linux-ppc64": "0.28.2", "@esbuild/linux-riscv64": "0.28.2", "@esbuild/linux-s390x": "0.28.2", "@esbuild/linux-x64": "0.28.2", "@esbuild/netbsd-arm64": "0.28.2", "@esbuild/netbsd-x64": "0.28.2", "@esbuild/openbsd-arm64": "0.28.2", "@esbuild/openbsd-x64": "0.28.2", "@esbuild/openharmony-arm64": "0.28.2", "@esbuild/sunos-x64": "0.28.2", "@esbuild/win32-arm64": "0.28.2", "@esbuild/win32-ia32": "0.28.2", "@esbuild/win32-x64": "0.28.2" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="],
 
-    "@adatechnology/meta-whatsapp-module/@adatechnology/module-http/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+    "@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/notification-client/@adatechnology/notification-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
@@ -1077,6 +1079,8 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
 
     "@reservada/frontend-panel/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.15.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-f/BL4dgA0+PweHW5S65EPoM5qpMa6xMUzYO231KX6RrZN8MnkDaf6UyhlBSbtm0alMTW5cJnCwToZvCsdMZpjg=="],
+
+    "@reservada/frontend-panel/@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "tsx/esbuild/@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.28.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ=="],
 

@@ -645,7 +645,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   channelPushRef.current = createChannelPushHandler({
     push: new ChannelPushService({ database, connections: channelConnections, packages: packagesService, now: channelNow }), state: channelState, scheduler: channelScheduler, notifyStaff: staffNotifier.notifyStaff, now: channelNow,
   });
-  const channelBookings = new ChannelBookingApplier({ database, packages: packagesService, reservationsService, notifyStaff: staffNotifier.notifyStaff });
+  const channelBookings = new ChannelBookingApplier({ database, packages: packagesService, reservationsService, contactsRepository, notifyStaff: staffNotifier.notifyStaff });
   const channelSync = createChannelSyncWorker({
     database, scheduler: channelScheduler, now: channelNow,
     pull: new ChannelPullService({ connections: channelConnections, applier: channelBookings, state: channelState, notifyStaff: staffNotifier.notifyStaff, now: channelNow }),

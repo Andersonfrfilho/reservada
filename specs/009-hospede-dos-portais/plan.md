@@ -1,6 +1,6 @@
 # Plano — Spec 009: hóspede das reservas dos portais
 
-> Pedido do Anderson (2026-12-09). Produto genérico: nada do Sítio aqui.
+> Pedido do Anderson (2026-12-09). Produto genérico: nada de empresa cliente aqui.
 > 🤖 Modelo: desenho `opus` (esta nota); execução `sonnet`.
 
 ## Problema

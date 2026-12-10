@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 // Keys carry only the tenant id and a random id: no filename, phone number or any personal data.
-export function buildObjectKey(params: { readonly tenantId: string; readonly area: 'images' | 'whatsapp' | 'expenses' }): string {
+export function buildObjectKey(params: { readonly tenantId: string; readonly area: 'images' | 'whatsapp' | 'expenses' | 'invoices' }): string {
   return `tenants/${params.tenantId}/${params.area}/${randomUUID()}`;
 }
 

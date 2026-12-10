@@ -68,6 +68,10 @@ import { DeskPaymentsService } from '@/modules/payments/deskPayments.service';
 import { getObjectStorage } from '@/infra/storage/createObjectStorage';
 import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
+import { AsaasInvoiceClient } from '@/modules/fiscal/asaasInvoiceClient';
+import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/fiscal/invoiceJobs.handler';
+import { buildServiceInvoiceRoutes } from '@/modules/fiscal/serviceInvoice.routes';
+import { ServiceInvoiceService } from '@/modules/fiscal/serviceInvoice.service';
 import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { buildSecurityDepositStaffRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
 import { GuestCancellationService } from '@/modules/reservations/guestCancellation.service';
@@ -181,6 +185,7 @@ import { describeChargePurpose, describeDay, describePriceFrom } from '@/modules
 import { describeReceivedPayment } from '@/modules/mail/mailPaymentDetails';
 import { HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_PURPOSE } from '@/modules/payments/reservationCharge.constant';
 import { CHARGE_STATUS } from '@adatechnology/payment-contracts';
+import { createLogger } from '@/shared/logging/logger';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
@@ -442,6 +447,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
   const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
   const postSaleRef: { current: JobHandler | undefined } = { current: undefined };
+  const issueInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
+  const syncInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
@@ -452,9 +459,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
-      // The NFS-e by Asaas was removed (the invoice will come from the city's own issuer): a job queued before that ends without doing anything.
-      [RESERVATION_JOB_KIND.ISSUE_INVOICE]: async () => undefined,
-      [RESERVATION_JOB_KIND.SYNC_INVOICE]: async () => undefined,
+      [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.SYNC_INVOICE]: (execution) => (syncInvoiceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.POST_SALE]: (execution) => (postSaleRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
@@ -563,6 +569,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
     orderPayments: { settlePaid: (charge) => orderPaymentsRef.current?.settlePaid(charge) ?? Promise.resolve(), settleReversed: (charge) => orderPaymentsRef.current?.settleReversed(charge) ?? Promise.resolve() },
+    // The note is requested after the payment is settled; a failure here never undoes the settlement (the team can issue it by the button).
+    onApproved: async (charge) => { await serviceInvoicesRef.current?.requestAutomatically(charge).catch((error: unknown) => createLogger('payment-settlement').warn('automatic invoice not requested', { chargeId: charge.id, error: error instanceof Error ? error.name : 'unknown' })); },
     reconcilePaidStay: ({ tenantId, reservationId, charge }) => reservationChargesRef.current?.reconcileAfterPayment({ tenantId, reservationId, paidCharge: charge }) ?? Promise.resolve(),
     countApprovedStayCharges: async ({ tenantId, reservationId }) => (await chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }))
       .filter((charge) => HOLD_SETTLING_PURPOSES.has(charge.purpose) && charge.status === CHARGE_STATUS.APPROVED).length,
@@ -577,6 +585,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
   const orderPaymentsRef: { current: OrderPaymentService | undefined } = { current: undefined };
   const reservationChargesRef: { current: ReservationChargeService | undefined } = { current: undefined };
+  const serviceInvoicesRef: { current: ServiceInvoiceService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
@@ -627,6 +636,18 @@ export function createApplication(params: CreateApplicationParams): Application 
     charges: chargeModule, verifier: createProviderPaymentVerifier({ asaas: new AsaasPaymentVerifier({ database, connection: paymentConnection }), stripe: new StripePaymentVerifier({ connection: stripeConnection }) }), reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
   });
   processWebhookRef.current = verifiedWebhooks.jobHandler;
+  // NFS-e through the company's own Asaas account: one note per paid stay charge (automatic when the company asks, or by the button).
+  const serviceInvoices = new ServiceInvoiceService({
+    database, storage: getObjectStorage(), tenantsService, scheduler: reservationJobs.scheduler, signingSecret: environment.JWT_SECRET, now: params.now,
+    clientOf: async (tenantId) => {
+      const config = await paymentConnection.loadProviderConfig(tenantId);
+      return config ? new AsaasInvoiceClient({ apiKey: config.apiKey, environment: config.environment, fetch: config.fetch }) : undefined;
+    },
+    listCharges: ({ tenantId, reservationId }) => chargeModule.useCases.listByReference({ tenantKey: tenantId, reference: buildChargeReference(reservationId) }),
+  });
+  serviceInvoicesRef.current = serviceInvoices;
+  issueInvoiceRef.current = createIssueInvoiceHandler({ invoices: serviceInvoices });
+  syncInvoiceRef.current = createSyncInvoiceHandler({ invoices: serviceInvoices });
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
   const paymentSummary = new PaymentSummaryService(database);
   const paymentClosing = new PaymentClosingService({ database, summary: paymentSummary });
@@ -836,7 +857,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       }),
     }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
       deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
-    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
+    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection, onInvoiceNotice: (notice) => serviceInvoices.syncByProviderId(notice) }),
+    ...buildServiceInvoiceRoutes({ invoices: serviceInvoices, database }),
     ...buildStripeWebhookRoutes({ charges: chargeModule.useCases, stripeConnection }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildPaymentSummaryRoutes({ summary: paymentSummary }),

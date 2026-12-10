@@ -105,3 +105,9 @@
   html.is-printing-closing .closing-report .closing-table-wrap { overflow: visible; break-inside: avoid; }
 }
 
+
+/* Service notes (NFS-e) of a reservation */
+.invoice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.invoice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.625rem 0; border-bottom: 1px solid var(--line); }
+.invoice-row:last-child { border-bottom: 0; }
+.invoice-actions { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }

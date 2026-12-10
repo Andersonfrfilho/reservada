@@ -17,10 +17,10 @@
     "demo:clear": "bun --env-file=../../envs/env.dev src/infra/database/demoData/demoClearCli.ts"
   },
   "dependencies": {
-    "@adatechnology/beds24-channel-provider": "0.1.0",
+    "@adatechnology/beds24-channel-provider": "0.2.0",
     "@adatechnology/catalog-contracts": "0.4.0",
     "@adatechnology/catalog-module": "0.5.0",
-    "@adatechnology/channel-sync-module": "0.2.0",
+    "@adatechnology/channel-sync-module": "0.2.1",
     "@adatechnology/content-contracts": "0.6.0",
     "@adatechnology/content-module": "0.6.0",
     "@adatechnology/coupon-contracts": "0.2.0",
@@ -50,7 +50,7 @@
     "@adatechnology/push-provider": "0.2.2",
     "@adatechnology/recipe-contracts": "0.1.0",
     "@adatechnology/recipe-module": "0.1.0",
-    "@adatechnology/scheduling-contracts": "0.2.0",
+    "@adatechnology/scheduling-contracts": "0.3.0",
     "@adatechnology/secret-envelope": "0.1.0",
     "@adatechnology/asaas-payment-provider": "0.3.2",
     "@adatechnology/stripe-payment-provider": "0.4.0",

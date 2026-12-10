@@ -9,6 +9,7 @@ import { channelRoomLinks, companyStripeConnections, reservations, tenants } fro
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 
 import { createFakeChannel, portalBooking, type FakeChannel } from './fakeChannelPort';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -81,7 +82,7 @@ describe('integrations overview', () => {
   test('portals: receiving, no bookings yet and not linked, from the portal each booking came from', async () => {
     expect((await context.request({ method: 'PUT', path: '/v1/channels/connection', token: ownerToken, body: { propertyId: 372_435, refreshToken: REFRESH_TOKEN } })).status).toBe(200);
     expect((await context.request({ method: 'PUT', path: '/v1/channels/links', token: ownerToken, body: { links: [{ packageId: linkedPackage, externalRoomId: '1001' }] } })).status).toBe(200);
-    const applier = new ChannelBookingApplier({ database, packages: new PackagesService(createReservadaCatalogModule(database)), reservationsService: context.application.services.reservationsService, notifyStaff: async () => undefined });
+    const applier = new ChannelBookingApplier({ database, packages: new PackagesService(createReservadaCatalogModule(database)), reservationsService: context.application.services.reservationsService, contactsRepository: new ContactsRepository(), notifyStaff: async () => undefined });
     await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'int-1', externalRoomId: '1001', channel: 'airbnb' })] });
     const result = await overview();
     expect(result.channels).toMatchObject({ isConnected: true, linkedProductCount: 1 });

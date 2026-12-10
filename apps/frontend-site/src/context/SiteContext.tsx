@@ -145,6 +145,30 @@ export function useIsUndecidedPackageAllowed(): boolean {
   return state.status !== 'ready' || state.site.packageChoice?.isUndecidedAllowed !== false;
 }
 
+// The robot chat on the site (and in the guest area) is off unless the company turned it on; with it on, the chat replaces the WhatsApp button.
+export function useIsSiteChatEnabled(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.siteChat?.isEnabled === true;
+}
+
+// The company holds the dates and charges a deposit when a lodging request is sent (paid pre-booking).
+export function useIsPrepaidBooking(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true;
+}
+
+// The guest may pay the dishes of an advance order online (Pix or card): the company charges online and did not turn it off in Empresa > Reservas.
+export function useIsOrderPaymentOnline(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true && state.site.booking.isOrderPaymentEnabled !== false;
+}
+
+// With one payment of the whole total, the summary shows only the total unless the company asked for the "paid now" and deadline lines too.
+export function useIsPaymentDetailInSummary(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPaymentDetailInSummary === true;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

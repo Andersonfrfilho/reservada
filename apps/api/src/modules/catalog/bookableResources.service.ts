@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { bookableResources, packageResources, reservations } from '@/infra/database/schema';
+import { DATE_HOLDING_STATUSES } from '@/modules/reservations/reservation.types';
 import { DomainError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
@@ -120,5 +121,5 @@ export class BookableResourcesService {
 async function resyncConfirmed(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly packageIds: readonly string[] }): Promise<void> {
   if (params.packageIds.length === 0) return;
   await params.executor.update(reservations).set({ status: sql`${reservations.status}` })
-    .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), inArray(reservations.packageId, [...params.packageIds])));
+    .where(and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...DATE_HOLDING_STATUSES]), inArray(reservations.packageId, [...params.packageIds])));
 }

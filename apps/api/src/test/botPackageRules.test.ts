@@ -35,40 +35,36 @@ beforeAll(async () => {
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('package rules in the bot (spec 006)', () => {
-  test('the list only offers the package for a start day it takes, and its card shows times and profile prices', async () => {
-    const thursday = openChat();
-    await thursday.text('oi');
-    await thursday.tap('lodging_packages', 'list');
-    await thursday.text('10/12');
-    await thursday.text('12/12');
-    await thursday.tap('2', 'list');
-    const onThursday = await thursday.tap('0', 'list');
-    expect(optionIdsOf(lastOf(onThursday))).not.toContain(weekendChaletId);
-
+  test('the weekend package is on the Hospedagem list from the start, and its card shows times and profile prices', async () => {
     const friday = openChat();
     await friday.text('oi');
-    await friday.tap('lodging_packages', 'list');
-    await friday.text('11/12');
-    await friday.text('12/12');
-    await friday.tap('2', 'list');
-    const onFriday = await friday.tap('0', 'list');
-    expect(optionIdsOf(lastOf(onFriday))).toContain(weekendChaletId);
+    const list = await friday.tap('lodging_packages', 'list');
+    expect(optionIdsOf(lastOf(list))).toContain(weekendChaletId);
     const card = bodiesOf(await friday.tap(weekendChaletId, 'list'));
     expect(card).toContain('a partir de R$ 2.100,00');
     expect(card).toContain('🕒 Sexta 14h → domingo 11h');
     expect(card).toContain('• Casal com pet: R$ 2.250,00');
   });
 
+  test('a Thursday arrival for the weekend package is refused with the reason once the package is chosen', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('lodging_packages', 'list');
+    await chat.tap(weekendChaletId, 'list');
+    await chat.tap('reserve');
+    expect(bodiesOf(await chat.text('10/12'))).toContain('começa só em: sexta');
+  });
+
   test('reserving asks the profile, snaps the departure to Sunday and records the profile with its estimate', async () => {
     const chat = openChat();
     await chat.text('oi');
     await chat.tap('lodging_packages', 'list');
+    await chat.tap(weekendChaletId, 'list');
+    await chat.tap('reserve');
     await chat.text('11/12');
     await chat.text('12/12');
     await chat.tap('2', 'list');
-    await chat.tap('0', 'list');
-    await chat.tap(weekendChaletId, 'list');
-    const question = await chat.tap('reserve');
+    const question = await chat.tap('0', 'list');
     expect(optionIdsOf(lastOf(question))).toEqual(['casal', 'casal-com-pet']);
     await chat.tap('casal-com-pet', 'list');
     await chat.tap('profile');

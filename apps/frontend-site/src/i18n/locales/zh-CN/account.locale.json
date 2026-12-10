@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "我的账户 — {siteName}",
+    "reserveAgainShort": "返回网站",
     "backToSite": "返回 {siteName} 网站",
     "logout": "退出登录",
     "checkingSession": "正在验证您的登录状态…",
@@ -92,7 +93,10 @@
     "repeat": "再次输入密码",
     "mismatch": "两次输入的密码必须一致。",
     "done": "密码已更改，请使用新密码登录。",
-    "save": "保存新密码"
+    "save": "保存新密码",
+    "createHeading": "创建您的密码",
+    "createSave": "创建密码",
+    "createDone": "密码已创建。请使用邮箱或电话和新密码登录。"
   },
   "activation": {
     "emailSent": "我们已向您的邮箱发送了链接。如未找到，请查看垃圾邮件文件夹。",
@@ -103,7 +107,11 @@
     "title": "激活您的账户",
     "progressLabel": "已完成 {done}/2 步",
     "progress": "{done}/2",
-    "required": "如需更改日期、同行人或点餐，请先完成这两步确认。"
+    "required": "如需更改日期、同行人或点餐，请先完成这两步确认。",
+    "missingPhone": "还需确认手机号",
+    "missingEmail": "还需确认邮箱",
+    "finish": "继续",
+    "hide": "收起"
   },
   "changeEmail": {
     "notConfirmed": "未确认",
@@ -140,10 +148,23 @@
     "codeLabel": "收到的验证码",
     "confirmCode": "确认验证码"
   },
+  "profilePhoto": {
+    "title": "您的头像",
+    "hint": "显示在账户页面顶部。支持 PNG、JPEG 或 WebP。",
+    "choose": "选择照片",
+    "change": "更换照片",
+    "remove": "删除照片",
+    "saving": "上传中…",
+    "success": "头像已更新。",
+    "removed": "头像已删除。",
+    "notImage": "请选择 PNG、JPEG 或 WebP 图片。",
+    "unreadable": "无法读取这张图片，请换一张。",
+    "alt": "您的头像"
+  },
   "profileName": {
     "title": "您的姓名",
-    "success": "姓名已更新。",
-    "submit": "保存姓名"
+    "hint": "如需更正姓名或 CPF，请联系我们的团队。",
+    "contact": "联系团队"
   },
   "countdown": {
     "days": "还有 {days} 天",
@@ -168,6 +189,59 @@
     "blockedLimit": "此预订的更改次数已用完，请联系我们的团队。",
     "blockedTooLateWithDate": "更改期限已过（截止至 {date}），请联系我们的团队。",
     "blockedTooLate": "更改期限已过，请联系我们的团队。",
-    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。"
+    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。",
+    "blockedPriceFixed": "此预订的价格已经确定，更改日期会影响价格。如需更改日期，请联系我们的团队。"
+  },
+  "postSaleOptOut": {
+    "docTitle": "停止接收消息 — {siteName}",
+    "heading": "不再接收消息",
+    "intro": "确认后，此号码将不再收到入住前后的自动消息（提醒、欢迎、评价邀请和优惠）。有关您预订的通知以及与团队的对话将继续。",
+    "confirm": "确认",
+    "working": "正在保存…",
+    "done": "已完成。您将不再收到这些消息。",
+    "invalidLink": "此链接已失效。如需停止接收这些消息，请联系团队。",
+    "backToSite": "返回网站"
+  },
+  "newLink": {
+    "title": "获取新链接",
+    "lead": "此链接已失效：链接会过期且只能使用一次。请输入您的邮箱或电话，我们会将新链接发送到您账户的邮箱。",
+    "identifier": "邮箱或电话",
+    "submit": "获取新链接",
+    "sent": "如果存在使用这些信息且登记了邮箱的账户，新链接将在几分钟内送达。也请查看垃圾邮件文件夹。",
+    "offer": "想通过邮件获取创建密码的链接吗？",
+    "offerButton": "通过邮件获取链接"
+  },
+  "savedCards": {
+    "title": "已保存的卡",
+    "empty": "没有已保存的卡。用卡支付时勾选“保存此卡”，以后即可再次使用。",
+    "makeDefault": "设为默认",
+    "remove": "删除",
+    "confirmRemove": "删除尾号 {last4} 的卡？",
+    "confirm": "确认删除",
+    "cancel": "取消",
+    "removed": "卡已删除。",
+    "defaultChanged": "默认卡已更新。",
+    "note": "我们只保存卡组织、卡号末四位和发卡机构提供的代码。"
+  },
+  "billing": {
+    "title": "账单 CPF 与地址",
+    "intro": "我们会加密保存您的 CPF 和账单地址，让 boleto 表单自动填好。页面仅显示打码后的 CPF，您可随时删除全部信息。",
+    "cpfKept": "已保存 CPF：{cpf}",
+    "cpfNone": "尚未保存 CPF。",
+    "addressNone": "尚未保存地址。",
+    "addressLine": "{street}，{number} · {city}/{state} · 邮编 {postalCode}",
+    "add": "保存 CPF 和地址",
+    "edit": "修改",
+    "remove": "删除 CPF 和地址",
+    "confirmRemove": "确定删除已保存的 CPF 和地址吗？",
+    "confirm": "是，删除",
+    "cancel": "取消",
+    "cpfOnce": "请填写一次 CPF：必须是您账户上的 CPF。之后不会再询问。",
+    "agree": "我同意在此账户中保存我的 CPF 和账单地址。",
+    "agreeHint": "仅用于填写 boleto。您可随时删除；申请删除账户时我们也会一并删除。详见隐私政策。",
+    "agreeRequired": "请勾选同意保存。",
+    "save": "保存",
+    "saved": "已保存。boleto 将自动填好。",
+    "removed": "CPF 和地址已删除。"
   }
 }

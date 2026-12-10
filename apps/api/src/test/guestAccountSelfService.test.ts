@@ -47,12 +47,16 @@ const guestPost = (guest: Guest, path: string, body?: unknown, cookie = guest.co
 const me = async (guest: Guest) => dataOf<{ email: string; emailVerified: boolean; phoneVerified: boolean; phone: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie } })).body);
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
-describe('nome', () => {
-  test('edita o nome da própria conta', async () => {
+describe('dados de identidade', () => {
+  test('nome e CPF não mudam pelo hóspede: PATCH recusado e nada gravado', async () => {
     const guest = await newGuest();
-    const response = await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie }, body: { name: 'maria da silva' } });
-    expect(response.status).toBe(200);
-    expect(dataOf<{ name: string }>(response.body).name).toBe('Maria da Silva');
+    const before = await dataOf<{ name: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie } })).body);
+    for (const body of [{ name: 'Maria da Silva' }, { cpf: '52998224725' }, { name: 'Outro', cpf: '52998224725' }]) {
+      const response = await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie }, body });
+      expect(response.status).toBe(403);
+    }
+    const after = await dataOf<{ name: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie } })).body);
+    expect(after.name).toBe(before.name);
     expect((await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, body: { name: 'Fulano' } })).status).toBe(401);
   });
 });
@@ -434,7 +438,6 @@ describe('ativação da conta (e-mail e celular confirmados)', () => {
         expect(response.body['error']).toMatchObject({ code: 'GUEST_ACTIVATION_REQUIRED' });
       }
       expect((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie: guest.cookie } })).status).toBe(200);
-      expect((await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie }, body: { name: 'Nome Novo' } })).status).toBe(200);
       await database.update(guestAccounts).set({ emailVerifiedAt: new Date(), phoneVerifiedAt: new Date() }).where(eq(guestAccounts.id, guest.id));
       const after = await context.request({ method: 'PUT', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/companions`, headers: { cookie: guest.cookie }, body: { companions: [] } });
       expect(after.status).not.toBe(403);

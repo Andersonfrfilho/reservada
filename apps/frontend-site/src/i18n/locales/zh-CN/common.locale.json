@@ -23,7 +23,9 @@
     "NETWORK_ERROR": "无法连接到服务器，请检查您的网络。",
     "tooManyAttempts": "尝试次数过多，请稍等片刻后重试。",
     "INVALID_CREDENTIALS": "邮箱、电话或密码不正确。",
+    "GUEST_IDENTITY_CONFLICT": "无法使用这些信息完成。如果您已有账户，请用电话和证件号码登录住客专区；如果没有，请核对电话并使用其他邮箱。",
     "GUEST_PASSWORD_SETUP_REQUIRED": "请先创建密码后继续，我们只需确认一次您的 CPF。",
+    "GUEST_PASSWORD_LINK_SENT": "我们已向您账户的电子邮箱发送了创建密码的链接，有效期 72 小时。",
     "GUEST_EMAIL_ALREADY_USED": "该邮箱已注册。请使用密码登录，或点击“忘记密码”。",
     "INVALID_OR_EXPIRED_LINK": "此链接已失效，请重新申请。",
     "CURRENT_PASSWORD_INVALID": "当前密码不正确。",
@@ -31,7 +33,10 @@
     "PHONE_INVALID": "请填写带区号的手机号码，例如：(11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "此验证码已失效，请重新获取。",
     "GUEST_ACTIVATION_REQUIRED": "请先确认您的邮箱和手机号后再进行此操作，相关步骤位于账户页面顶部。",
-    "COUPON_ALREADY_USED_BY_PERSON": "您已在另一笔预订中使用过此折扣。"
+    "COUPON_ALREADY_USED_BY_PERSON": "您已在另一笔预订中使用过此折扣。",
+    "CARD_PAYMENT_REFUSED": "付款未通过。请检查卡片信息或使用其他卡。",
+    "CARD_PAYMENT_UNAVAILABLE": "暂时无法连接发卡机构。请稍后重试；如果已扣款，不会重复收费。",
+    "CARD_PAYMENT_IN_PROGRESS": "此预订的付款正在处理中，请稍候。"
   },
   "priceOnRequest": "价格请咨询",
   "timeRange": "{opensAt} 至 {closesAt}",
@@ -47,6 +52,7 @@
     "extraFooter": "额外配菜：每份{price}，仅限搭配主菜点选。",
     "extraFooterNoPrice": "额外配菜另行收费，仅限搭配主菜点选。",
     "included": "含在主菜内",
+    "serves": "{count, plural, other {可供 # 人食用}}",
     "extraPrice": "额外 {price}"
   }
 }

@@ -46,6 +46,8 @@ const CATEGORY_BY_SECTION: Readonly<Record<string, PackageCategory>> = { [PACKAG
 // attributes = capacity, includes, notes, the price note and amenities (comma-separated tags). Edited in the panel by products-ui.
 export class PackagesService {
   private readonly directory: CatalogDirectory;
+  // Plugged by the application: a package's price or rules changed (the portals must hear of it).
+  onChanged?: (tenantId: string) => Promise<void>;
 
   constructor(private readonly catalog: CatalogModule) {
     this.directory = new CatalogDirectory(catalog);
@@ -97,6 +99,7 @@ export class PackagesService {
       ...(changes.photoUrl === undefined ? {} : { imageUrl: changes.photoUrl }),
       attributes: { capacity: next.capacity, includes: next.includes, notes: next.notes, priceNote: next.priceNote, amenities: next.amenities, details: next.details },
     });
+    await this.onChanged?.(tenantId);
   }
 }
 

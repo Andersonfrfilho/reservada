@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useQuoteForm } from '../../hooks/useQuoteForm';
 import { initialPartyOf } from '../../lib/party';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { CouponField } from '../../campaign/CouponField';
-import { useBookedDays } from '../hooks/useBookedDays';
+import { useBookedDaysState } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
@@ -27,7 +28,8 @@ import { WhatsAppAlt } from './WhatsAppAlt';
 type QuoteRequestDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
 // The prototype's "Pedir orçamento" (quote-request.js): its own short form, an answer by the contact left, no dates held.
-export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps): ReactNode {
+export function QuoteRequestDialog({ request, onClose: onCloseNow }: QuoteRequestDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const form = useQuoteForm({
@@ -39,7 +41,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   const offer = offers.find((candidate) => candidate.id === values.packageId);
   const limits = { minimum: offer?.details?.booking.allowsSmallerParty === true ? undefined : offer?.details?.booking.minGuests ?? undefined, maximum: offer?.details?.booking.maxGuests ?? (offer !== undefined && offer.capacity > 0 ? offer.capacity : undefined) };
   form.setPartyLimits(limits);
-  const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const { days: blockedDays, isLoading: isLoadingDays } = useBookedDaysState(values.packageId === '' ? undefined : values.packageId);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
@@ -55,7 +57,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.quote.title')}</h2>
@@ -84,13 +86,13 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
                   <DraftRestoredNote draft={form.draft} />
                   <div className="form-field">
-                    <DateRangePicker id="quoteDates" label={t(values.kind === 'event' ? 'reservation.quote.eventDates' : 'reservation.common.dates')} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isCompact
+                    <DateRangePicker id="quoteDates" label={t(values.kind === 'event' ? 'reservation.quote.eventDates' : 'reservation.common.dates')} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isLoadingDays={isLoadingDays} isCompact
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" role="alert">{errors.checkIn ?? errors.checkOut ?? ''}</span>
                   </div>
                   <PartyFields idPrefix="quote" party={form.partyState.party} errors={form.partyState.partyErrors} limits={limits} onChange={form.partyState.setParty} />
                   <CompanionsAccordion idPrefix="quote" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
-                  <AddonFields idPrefix="quote" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
+                  <AddonFields idPrefix="quote" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={false} />
                   <WelcomeFields idPrefix="quote" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="quote-guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />
@@ -101,8 +103,8 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   <PortalField id="quote-guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="quote-guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
-                  <CouponField id="quote-couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={() => undefined} error={errors.couponCode}
-                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'quote-guestPhone', emailFieldId: 'quote-guestEmail' }} />
+                  <CouponField id="quote-couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={() => undefined} isPriceShown={false} error={errors.couponCode}
+                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'quote-guestPhone', emailFieldId: 'quote-guestEmail', onMissing: (missing) => form.flagFields({ guestPhone: missing.phone, guestEmail: missing.email }) }} />
                   <PortalField id="quote-notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>
                     <textarea id="quote-notes" rows={3} maxLength={400} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>

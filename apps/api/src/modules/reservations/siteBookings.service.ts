@@ -7,6 +7,7 @@ import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.servi
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
+import { isOrderPaymentEnabled } from '@/modules/tenants/companySwitches';
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { resolveBirthDate, type Gender } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
@@ -14,7 +15,7 @@ import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
-import type { ReservationView } from './reservation.types';
+import { LIVE_RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
 
@@ -43,6 +44,8 @@ export type StayOrderParams = {
   readonly order: {
     readonly reservationCode: string; readonly date: string; readonly time: string;
     readonly people: number; readonly notes: string; readonly items: readonly SiteOrderLine[];
+    // `online`: the guest goes on to pay the order through the gateway; the default is paying at the restaurant.
+    readonly paymentMode?: 'on_site' | 'online' | undefined;
     // Asked inline when an item has a minimum age and none is on file; kept on the stay.
     readonly birthDate?: string | null | undefined;
   };
@@ -57,6 +60,8 @@ const NO_ITEMS_MESSAGE = 'Escolha ao menos um prato';
 
 // Table bookings and guest-area orders from the site: same validation the WhatsApp bot applies to its orders
 // (date from today on, time inside the restaurant hours, dishes served that day and hour).
+const GUEST_ORDERS_LIMIT = 50;
+
 export class SiteBookingsService {
   constructor(
     private readonly database: Database,
@@ -65,6 +70,11 @@ export class SiteBookingsService {
     private readonly menuItemsService: MenuItemsService,
     private readonly contactsRepository: ContactsRepository,
   ) {}
+
+  // The guest area's list: the latest 50 orders of the guest's own reservations.
+  ordersOfGuest(params: { readonly tenantId: string; readonly guestAccountId: string }) {
+    return this.advanceOrdersService.list({ tenantId: params.tenantId, guestAccountId: params.guestAccountId, perPage: GUEST_ORDERS_LIMIT, page: 1 });
+  }
 
   async createTableBooking(params: TableBookingParams): Promise<SiteBookingCreated> {
     const { tenant, booking } = params;
@@ -101,7 +111,7 @@ export class SiteBookingsService {
   async createStayOrder(params: StayOrderParams): Promise<SiteBookingCreated> {
     const { tenant, order } = params;
     const stay = (await this.reservationsService.listForGuest({ tenantId: tenant.id, guestAccountId: params.guestAccountId }))
-      .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || row.status === 'confirmed'));
+      .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || LIVE_RESERVATION_STATUSES.some((status) => status === row.status)));
     if (!stay) throw new NotFoundError('Reserva');
     if (order.date < stay.checkIn || order.date > (stay.checkOut ?? stay.checkIn)) throw new ValidationError('Escolha um dia da sua estadia', { field: 'date' });
     assertTableSlot({ tenant, date: order.date, time: order.time });
@@ -112,7 +122,7 @@ export class SiteBookingsService {
       if (birthDate) await transaction.update(reservations).set({ bookerBirthDate: birthDate }).where(and(eq(reservations.id, stay.id), isNull(reservations.bookerBirthDate)));
       return this.advanceOrdersService.create({
         executor: transaction, tenantId: tenant.id, contactId: contact.id, channel: 'site', reservationId: stay.id,
-        customerName: params.guest.name, guestEmail: params.guest.email ?? stay.guestEmail, locale: params.locale, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines,
+        customerName: params.guest.name, guestEmail: params.guest.email ?? stay.guestEmail, locale: params.locale, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines, paymentMode: order.paymentMode === 'online' && isOrderPaymentEnabled(tenant.siteSettings) ? 'online' : 'on_site',
       });
     });
     await this.advanceOrdersService.announceCreated({ tenantId: tenant.id, orderId: created.id });

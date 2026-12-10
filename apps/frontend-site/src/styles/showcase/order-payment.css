@@ -1,0 +1,22 @@
+/* Online payment of a dish order: one block that keeps its place while it loads and while a new charge is made (the skeleton holds the height), and fades in whatever replaces it. */
+.showcase .order-payment { display: grid; gap: 12px; width: 100%; align-content: start; }
+.showcase .order-payment.is-paid { justify-items: center; text-align: center; padding: 8px 0; }
+.showcase .order-payment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.showcase .order-payment-actions .btn[aria-busy='true'] { opacity: 0.7; }
+.showcase .order-payment-actions .btn { min-height: 44px; }
+
+/* The choice made on the order form: two cards, side by side on a wide screen, stacked on a phone. Both always rendered: only the selection changes. */
+.showcase .order-pay-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.showcase .order-pay-choice legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.showcase .order-pay-option { position: relative; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; min-height: 64px; align-content: center; }
+.showcase .order-pay-option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.showcase .order-pay-option:has(input:checked) { border-color: var(--teal-dark); box-shadow: 0 0 0 1px var(--teal-dark); }
+.showcase .order-pay-option:has(input:focus-visible) { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+.showcase .order-pay-option strong { display: flex; align-items: center; gap: 8px; }
+.showcase .order-pay-option small { color: var(--ink-soft); }
+@media (max-width: 520px) { .showcase .order-pay-choice { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .showcase .order-pay-option { transition: border-color var(--motion-fast, 150ms) ease, box-shadow var(--motion-fast, 150ms) ease; }
+}
+.showcase .stay-order-pay { display: grid; gap: 8px; margin-top: 8px; }
+.showcase .order-pay-chip.is-paid { color: var(--teal-dark); }

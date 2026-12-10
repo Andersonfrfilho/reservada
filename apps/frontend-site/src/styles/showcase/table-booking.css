@@ -91,17 +91,16 @@
   .showcase .dish-list.is-grid .dish-row { grid-template-columns: 96px minmax(0, 1fr); }
 }
 .showcase .dish-toolbar { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 6px 20px 10px; background: var(--surface, #fff); }
-.showcase .dish-toolbar .day-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-@media (min-width: 900px) {
-  .showcase .dish-toolbar .day-chips { flex-wrap: wrap; overflow-x: visible; }
-}
+.showcase .dish-toolbar .day-chips { flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
 @media (max-width: 899px) {
   .showcase .order-footer.is-dishes .order-total, .showcase .order-footer.is-review .order-total { display: none; }
 }
 @media (min-width: 900px) {
   .showcase .dish-toolbar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .showcase .dish-toolbar .day-chips { flex-wrap: nowrap; overflow-x: auto; }
 }
 .showcase .time-periods { display: grid; gap: 12px; }
 .showcase .time-period { display: grid; gap: 6px; }
 .showcase .time-period-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* Dish list placeholder while the menu loads (same height as a dish row). */
+.showcase .skeleton-dish { display: block; min-height: 72px; border-radius: 12px; }

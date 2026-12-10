@@ -21,7 +21,9 @@ type BookingContextValue = { readonly openBooking: (request: BookingRequest) => 
 
 const BookingContext = createContext<BookingContextValue>({ openBooking: () => undefined, openQuote: () => undefined, openTable: () => undefined, openVisit: () => undefined });
 
-// Pacote A: "Reservar" opens the pre-reservation dialog and "Pedir orçamento" the quote dialog (no payment, no held dates).
+// "Reservar" opens the pre-reservation dialog (online payment, coupon). "Pedir orçamento" opens the quote dialog (no payment,
+// no held dates) and is offered only when there is no price: an event without one, dates the package does not sell, or
+// whole-house dates outside its rules.
 export function BookingProvider({ children }: { children: ReactNode }): ReactNode {
   const [request, setRequest] = useState<{ readonly mode: 'booking' | 'quote' | 'table' | 'visit'; readonly booking?: BookingRequest } | undefined>(undefined);
   const openBooking = useCallback((next: BookingRequest) => setRequest({ mode: 'booking', booking: next }), []);

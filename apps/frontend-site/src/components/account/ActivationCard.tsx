@@ -5,6 +5,7 @@ import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe, PhoneVerificationStart } from '../../api/types';
 import { t } from '../../i18n/messages';
+import { formatPhoneDisplay } from '../../lib/phoneMask';
 import { maskEmail } from '../../lib/accountSelfService';
 import { Icon } from '../../showcase/components/Icon';
 import { StatusPill } from './AccountSection';
@@ -51,7 +52,7 @@ function PhoneStep({ guest, verification }: { readonly guest: GuestMe; readonly 
         <h3><Icon name="phone" />{t('account.activation.mobile')}</h3>
         <StatusPill isOk={guest.phoneVerified} okText={t('common.confirmed')} pendingText={t('common.pending')} />
       </div>
-      {guest.phoneVerified ? <p className="activation-detail">{guest.phone}</p> : <PhoneVerificationCard guest={guest} initial={verification} />}
+      {guest.phoneVerified ? <p className="activation-detail">{formatPhoneDisplay(guest.phone)}</p> : <PhoneVerificationCard guest={guest} initial={verification} />}
     </li>
   );
 }
@@ -61,6 +62,8 @@ export function ActivationCard({ guest, verification }: { readonly guest: GuestM
   const wasPending = useRef(!guest.isActivated);
   const [isSuccessVisible, setIsSuccessVisible] = useState(false);
   const doneCount = Number(guest.emailVerified) + Number(guest.phoneVerified);
+  // With one step already done the card starts folded to a summary line; the guest opens it to finish.
+  const [isOpen, setIsOpen] = useState(doneCount === 0);
 
   useEffect(() => {
     if (!guest.isActivated || !wasPending.current) return undefined;
@@ -79,11 +82,21 @@ export function ActivationCard({ guest, verification }: { readonly guest: GuestM
         <span className="activation-progress" aria-label={t('account.activation.progressLabel', { done: doneCount })}>{t('account.activation.progress', { done: doneCount })}</span>
       </div>
       <div className="activation-bar" aria-hidden="true"><i style={{ width: `${(doneCount / 2) * 100}%` }} /></div>
-      {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />{t('account.activation.required')}</p>}
-      <ol className="activation-steps">
-        <EmailStep guest={guest} />
-        <PhoneStep guest={guest} verification={verification} />
-      </ol>
+      {doneCount > 0 && (
+        <button type="button" className="activation-toggle" aria-expanded={isOpen} aria-controls="activationSteps" onClick={() => setIsOpen((open) => !open)}>
+          <span>{guest.emailVerified ? t('account.activation.missingPhone') : t('account.activation.missingEmail')}</span>
+          <span className="activation-toggle-action">{isOpen ? t('account.activation.hide') : t('account.activation.finish')}<Icon name={isOpen ? 'chevron-down' : 'chevron-right'} /></span>
+        </button>
+      )}
+      {isOpen && (
+        <>
+          {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />{t('account.activation.required')}</p>}
+          <ol className="activation-steps" id="activationSteps">
+            <EmailStep guest={guest} />
+            <PhoneStep guest={guest} verification={verification} />
+          </ol>
+        </>
+      )}
     </section>
   );
 }

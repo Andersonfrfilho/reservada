@@ -97,7 +97,7 @@ export function VisitsPage(): ReactNode {
         <FilterField id="v-status" label="Status"><MultiSelectMenu id="v-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
       </FilterBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando visitas…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando visitas…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhum pedido de visita" hint="Quando alguém pedir para conhecer o espaço pelo site, o pedido aparece aqui." /> : null}
       {rows.length > 0 ? (

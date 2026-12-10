@@ -41,19 +41,28 @@
 /* The last visible pill leaves room for "+N" on its own line, so the counter never opens a third line. */
 .showcase .pill-list.has-more li:nth-last-child(2) { max-width: calc(100% - 52px); }
 
-.showcase .offer-foot { display: grid; gap: 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
-.showcase .offer-price { display: grid; margin: 0; line-height: 1.25; color: var(--teal-deep); }
+.showcase .offer-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.showcase .offer-price { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; margin: 0; line-height: 1.25; color: var(--teal-deep); }
 .showcase .offer-price small { font-size: 0.76rem; color: var(--ink-soft); }
 .showcase .offer-price strong { font-size: 1.3rem; letter-spacing: -0.03em; }
 .showcase .offer-price span { font-size: 0.78rem; color: var(--ink-soft); }
-.showcase .offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.showcase .offer-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; white-space: nowrap; }
+.showcase .offer-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+/* One row at every width: the two buttons share what the round WhatsApp button leaves (basis 0, so the icon never wraps alone under them). */
+.showcase .offer-actions .btn { flex: 1 1 0; min-width: 0; overflow: hidden; justify-content: center; min-height: 44px; white-space: nowrap; }
+/* O botão principal nunca é cortado: mantém a largura do texto; "Detalhes" é quem encolhe (reticências, e sem ícone quando a tela é estreita). */
+.showcase .offer-actions .btn-primary { flex: 0 0 auto; overflow: visible; }
+.showcase .offer-actions .btn-ghost { flex: 1 1 0; min-width: 0; }
+.showcase .offer-actions .btn > span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .showcase .offer-actions .btn > .icon, .showcase .offer-actions .btn > svg { display: none; } .showcase .offer-actions .btn { padding-inline: 10px; } }
+@media (max-width: 400px) { .showcase .offer-actions { gap: 6px; } .showcase .offer-actions .btn { padding-inline: 8px; gap: 5px; font-size: 0.9rem; } .showcase .offer-actions .btn-primary > span { overflow: visible; text-overflow: clip; } }
+.showcase .offer-actions .wa-alt { flex: 0 0 auto; }
 
 .showcase .offer-card-feature { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 24px; box-shadow: var(--shadow); }
 .showcase .offer-card-feature .card-carousel { aspect-ratio: auto; min-height: 340px; height: 100%; }
 .showcase .offer-card-feature .offer-body { padding: 24px; gap: 12px; }
 .showcase .offer-card-feature .offer-body { min-width: 0; }
 .showcase .offer-card-feature .offer-actions .btn { flex: 0 1 auto; padding-inline: 22px; }
+.showcase .offer-card-feature .offer-actions .btn-primary { flex: 0 0 auto; }
 .showcase .offer-card-feature h3 { font-size: 1.7rem; }
 
 .showcase .results-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
@@ -87,11 +96,11 @@
 .showcase .addon-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
 .showcase .addon-price { color: var(--teal-dark); font-weight: 600; }
 .showcase .addon-prose { margin: 4px 0; color: var(--ink-soft); }
-.showcase .addon-fields { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.showcase .addon-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
 .showcase .addon-fields-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; color: var(--teal-deep); }
 .showcase .addon-fields-title em { margin-left: auto; font-size: 0.8rem; font-style: normal; color: var(--ink-soft); }
 .showcase .addon-group-name { margin: 4px 0; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
-.showcase .addon-offer { display: grid; gap: 4px; margin-bottom: 8px; }
+.showcase .addon-offer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 8px; }
 .showcase .addon-list .booking-hint, .showcase .addon-fields .booking-hint { display: flex; align-items: flex-start; gap: 6px; }
 
 .showcase .season-highlight { margin-top: 12px; }

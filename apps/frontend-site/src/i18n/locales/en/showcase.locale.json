@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, home",
     "sections": "Sections",
     "account": "My account",
+    "accountSignedIn": "My account ({name}, signed in)",
     "book": "Book",
     "openMenu": "Open menu",
     "shortcuts": "Sections (shortcuts)",
@@ -30,21 +31,122 @@
     "platform": "Reservada platform — a solution by [[link]]"
   },
   "stays": {
+    "reserveAgain": "Book again",
     "kind": {
       "lodging": "Lodging request",
       "event": "Event request",
       "restaurant": "Restaurant table"
     },
+    "status": {
+      "pending": "Reservation",
+      "awaiting_payment": "Awaiting payment",
+      "payment_confirming": "Being confirmed",
+      "confirmed": "Confirmed",
+      "expired": "Expired",
+      "refused": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "statusHint": {
+      "pending": "The team still has to confirm this request.",
+      "awaiting_payment": "The dates are held until the payment deadline.",
+      "payment_confirming": "The payment was approved and is waiting to clear. The dates stay held.",
+      "confirmed": "Reservation confirmed.",
+      "expired": "The payment deadline passed and the dates were released.",
+      "refused": "The team could not take this request.",
+      "cancelled": "Reservation cancelled."
+    },
+    "category": {
+      "groupLabel": "Categories",
+      "all": "All",
+      "lodging": "Stays",
+      "restaurant": "Restaurant tables",
+      "event": "Events",
+      "orders": "Dishes and orders"
+    },
     "rangeAtTime": "{range} at {time}",
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",
     "orderDishes": "Order dishes",
+    "payNow": "Pay now",
+    "payNowBusy": "Preparing the payment…",
+    "cancelStay": "Cancel reservation",
+    "cancelStayConfirm": "Cancel this reservation? The dates become available again and nothing will be charged.",
+    "cancelStayYes": "Yes, cancel",
+    "cancelStayKeep": "Keep reservation",
+    "cancelStayBusy": "Cancelling…",
+    "paidTitle": "Cancel a paid reservation",
+    "paidLoading": "Loading the rules…",
+    "paidRefund": "Under the cancellation rules, {amount} ({percent}% of what was paid) comes back, with {days} days of notice.",
+    "paidNoRefund": "With {days} days of notice, the cancellation rules give nothing back.",
+    "paidDeadline": "You can ask to cancel until {date} ({minDays} days before check-in).",
+    "paidWindowClosed": "The deadline to cancel here ended on {date} ({minDays} days before check-in). Please talk to our team.",
+    "paidNotAvailable": "This reservation cannot be cancelled here. Please talk to our team.",
+    "paidAlternativesTitle": "Prefer to just change the date? No cost, same price:",
+    "paidAlternativePick": "Move to {from} to {to}",
+    "paidAlternativeBusy": "Changing…",
+    "paidBlockWarning": "Note: you can cancel up to {limit} paid reservations a year. You have cancelled {count}; at the limit, new reservations depend on our team.",
+    "paidReasonLabel": "Reason (optional)",
+    "paidSubmit": "Request cancellation",
+    "paidConfirm": "Request the cancellation? Our team reviews it and, if approved, the reservation is cancelled and the refund follows the rule above. Until then, the reservation stays valid.",
+    "paidSent": "Request sent. Our team will reply soon; until then the reservation stays valid.",
+    "paidStatusRequested": "Cancellation request sent: waiting for our team.",
+    "paidStatusApproved": "Cancellation approved. The refund of {amount} goes back through the same payment method.",
+    "paidStatusDeclined": "The cancellation request was declined: {note}",
+    "paidClose": "Close",
     "reschedule": "Change date",
     "directions": "Get directions",
     "loading": "Loading your bookings…",
     "empty": "You don't have any booking requests yet.",
     "upcoming": "Upcoming stays",
-    "history": "History"
+    "history": "History",
+    "payment": {
+      "pay": "Payment",
+      "payTitle": "Reservation payment",
+      "nothingDue": "Nothing to pay right now.",
+      "paid": "Payment of {amount} received. Thank you!",
+      "paymentMissing": "There is no active payment for this reservation yet. Choose below how you want to pay; the dates stay reserved until the deadline.",
+      "refresh": "Refresh"
+    },
+    "orders": {
+      "title": "Orders for this stay",
+      "for": "For {date} at {time} · {people, plural, one {# person} other {# people}}",
+      "total": "Total",
+      "status": {
+        "pending": "Received",
+        "confirmed": "Confirmed",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      },
+      "payment": {
+        "paid": "Paid online",
+        "awaiting": "Awaiting payment",
+        "onSite": "Paid at the restaurant",
+        "pay": "Pay now",
+        "payOnline": "Pay online now"
+      }
+    },
+    "live": {
+      "reservation": "Reservation {code}: {status}",
+      "order": "Order {code}: {status}",
+      "dismiss": "Close notice",
+      "notifyOn": "Notify me in the browser",
+      "notifyOff": "Browser notices on",
+      "notifyBlocked": "The browser blocked notices",
+      "updated": "Updated just now"
+    },
+    "filter": {
+      "groupLabel": "Filter bookings",
+      "searchLabel": "Search your bookings",
+      "placeholder": "Search by code, package, date or status",
+      "clear": "Clear search",
+      "all": "All",
+      "upcoming": "Upcoming",
+      "awaiting": "Awaiting",
+      "history": "History",
+      "noResults": "No bookings found. Try another code, package or date.",
+      "results": "{count, plural, one {# booking found} other {# bookings found}}",
+      "showMore": "Show more ({count})"
+    }
   },
   "calendar": {
     "add": "Add to calendar",
@@ -58,7 +160,7 @@
     "seeDates": "See dates and book",
     "otherDates": "Other dates: request a quote",
     "requestQuote": "Request a quote",
-    "eventContractNote": "The date is confirmed once the deposit is paid and the contract is signed: the team will arrange the contract with you.",
+    "eventContractNote": "The date is confirmed once the payment is made and the contract is signed: the team will arrange the contract with you.",
     "hint": "Book here in a few steps: the team confirms the date and price, and the status shows up in your Guest area."
   },
   "carousel": {

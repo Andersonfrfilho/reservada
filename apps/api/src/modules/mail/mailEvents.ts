@@ -14,10 +14,13 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { describeParty } from '@/shared/booking/partyAges';
+import { and, eq, isNotNull } from 'drizzle-orm';
+import { cancellationRequests } from '@/infra/database/schema';
 import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
 import { BOOKING_STAFF_ROLES, describeReservationDates, type MailService } from './mail.service';
+import { describeStaffHold } from './mailPaymentDetails';
 import { mailTextsOf, type MailCancelledStatus } from './mailText';
 
 const logger = createLogger('mail-events');
@@ -32,6 +35,8 @@ type RegisterParams = {
   readonly realtimeHub: RealtimeHub;
   readonly database: Database;
   readonly loadReservation: (reservationId: string) => Promise<ReservationRow | undefined>;
+  // Beside the confirmation e-mail: the WhatsApp with the link to create the password (queued once per reservation; the queue applies the 24-hour rule).
+  readonly onConfirmed?: ((row: ReservationRow) => Promise<unknown>) | undefined;
 };
 
 // Every key carries the reservation (and, for dates, the change counter), so a repeated event or a restart never sends the same e-mail twice.
@@ -48,7 +53,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (view.channel === 'panel') return;
     await mail.sendStaffMail({
       tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
-      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view) },
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view), ...staffBookingStatus(view) },
     });
   };
   const previousOnOrderCreated = params.advanceOrdersService.onCreated;
@@ -87,17 +92,46 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   if (!row || row.tenantId !== params.tenantId || row.requestType === 'quote') return;
   if (row.status === 'confirmed') {
     await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, dedupeSuffix: 'confirmed', buttons: 'location' });
+    await params.onConfirmed?.(row).catch((error: unknown) => logger.warn('account link WhatsApp not queued', { error: describeError(error) }));
+    return;
+  }
+  if (row.status === 'payment_confirming') {
+    await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_CONFIRMING, dedupeSuffix: 'payment-confirming', buttons: 'account' });
     return;
   }
   if (row.status === 'cancelled' || row.status === 'refused') {
+    // A cancellation the team approved after the guest asked: the same e-mail also says how much goes back (recorded before the status changes).
+    const [approved] = row.status === 'cancelled'
+      ? await params.database.select({ refundCents: cancellationRequests.approvedRefundCents }).from(cancellationRequests).where(and(eq(cancellationRequests.reservationId, row.id), isNotNull(cancellationRequests.approvedRefundCents))).limit(1)
+      : [];
+    const refundCents = approved?.refundCents ?? 0;
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
-      extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
+      extra: (locale) => {
+        const texts = mailTextsOf(locale);
+        const status = texts.cancelled[row.status as MailCancelledStatus];
+        const refundLine = refundCents > 0 ? ` ${texts.cancelledRefund.replace('{amount}', formatMoney(refundCents))}` : '';
+        return { statusLabel: status.label, statusTitle: status.title, statusText: `${status.text}${refundLine}` };
+      },
     });
   }
 }
 
-const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' } as const;
+// A paid booking confirms by itself when the payment clears; only a request without payment (`pending`) waits for the team to confirm or refuse.
+export function staffBookingStatus(view: ReservationView): Record<string, string> {
+  if (view.status === 'awaiting_payment' && view.hold) {
+    return {
+      staffHeading: 'Nova reserva aguardando pagamento',
+      staffIntro: `${view.guestName} fez uma reserva. As datas ficam seguras até o prazo e ela se confirma sozinha quando o pagamento cair. Não precisa fazer nada agora.`,
+      statusLabel: 'Aguardando pagamento',
+      estimateText: '',
+      ...describeStaffHold({ hold: view.hold }),
+    };
+  }
+  return { staffHeading: 'Nova reserva para conferir', staffIntro: `${view.guestName} pediu uma reserva. Confirme ou recuse no painel.`, statusLabel: 'Aguardando confirmação' };
+}
+
+const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' } as const;
 
 // What the team needs to call the guest back and check the request at a glance (only in the staff e-mail).
 export function staffGuestDetails(view: ReservationView): Record<string, string> {

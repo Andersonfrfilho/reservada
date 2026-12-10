@@ -24,6 +24,65 @@ export type LegalText = {
   readonly menuTitle: (siteName: string) => string;
   readonly menuDescription: (siteName: string) => string;
   readonly linksDescription: (siteName: string) => string;
+  // The paragraph about cancelling a PAID reservation (deadline, refund bands, yearly limit), written from the company's own booking rules.
+  readonly cancellationRules: (params: CancellationRulesParams) => string;
+};
+
+export type CancellationRulesParams = {
+  readonly minDays: number; readonly limitPerYear: number; readonly bands: readonly { readonly minDaysBeforeCheckIn: number; readonly refundPercent: number }[]; readonly contact: string;
+};
+
+type CancellationWords = {
+  readonly intro: (minDays: number) => string; readonly band: (params: { readonly days: number; readonly percent: number }) => string; readonly lastBand: (params: { readonly belowDays: number; readonly percent: number }) => string;
+  readonly bandsLead: string; readonly after: string; readonly limit: (params: { readonly limit: number; readonly contact: string }) => string; readonly unpaid: string; readonly separator: string;
+};
+
+function buildCancellationRules(words: CancellationWords, params: CancellationRulesParams): string {
+  const ordered = [...params.bands].sort((a, b) => b.minDaysBeforeCheckIn - a.minDaysBeforeCheckIn);
+  const lines = ordered.map((band, index) => (band.minDaysBeforeCheckIn > 0
+    ? words.band({ days: band.minDaysBeforeCheckIn, percent: band.refundPercent })
+    : words.lastBand({ belowDays: ordered[index - 1]?.minDaysBeforeCheckIn ?? 0, percent: band.refundPercent })));
+  return [words.intro(params.minDays), `${words.bandsLead} ${lines.join(words.separator)}.`, words.after, ...(params.limitPerYear > 0 ? [words.limit({ limit: params.limitPerYear, contact: params.contact })] : []), words.unpaid].join(' ');
+}
+
+const PORTUGUESE_CANCELLATION: CancellationWords = {
+  intro: (minDays) => `**Reserva paga:** você pode pedir o cancelamento pela sua área do hóspede até ${minDays} dias antes da entrada.`,
+  band: ({ days, percent }) => `com ${days} dias ou mais de antecedência, ${percent}% do valor pago`,
+  lastBand: ({ belowDays, percent }) => `com menos de ${belowDays} dias, ${percent}% do valor pago`,
+  bandsLead: 'A devolução segue estas faixas:', separator: '; ',
+  after: 'A equipe analisa o pedido; se aprovar, a reserva é cancelada e o valor volta pela mesma forma de pagamento. Antes de cancelar, mostramos outras datas possíveis pelo mesmo valor.',
+  limit: ({ limit, contact }) => `Cada pessoa pode cancelar até ${limit} reservas pagas por ano; ao chegar nesse limite, novas reservas dependem de liberação da equipe, que você pode pedir ${contact}.`,
+  unpaid: 'Reservas ainda sem pagamento podem ser canceladas a qualquer momento, sem custo.',
+};
+
+const ENGLISH_CANCELLATION: CancellationWords = {
+  intro: (minDays) => `**Paid reservation:** you can ask to cancel from your guest area up to ${minDays} days before check-in.`,
+  band: ({ days, percent }) => `with ${days} days or more of notice, ${percent}% of the amount paid`,
+  lastBand: ({ belowDays, percent }) => `with less than ${belowDays} days, ${percent}% of the amount paid`,
+  bandsLead: 'The refund follows these bands:', separator: '; ',
+  after: 'Our team reviews the request; if approved, the reservation is cancelled and the amount goes back through the same payment method. Before cancelling, we show other possible dates at the same price.',
+  limit: ({ limit, contact }) => `Each person may cancel up to ${limit} paid reservations a year; at that limit, new reservations need to be released by our team, which you can ask ${contact}.`,
+  unpaid: 'Reservations that are still unpaid can be cancelled at any time at no cost.',
+};
+
+const SPANISH_CANCELLATION: CancellationWords = {
+  intro: (minDays) => `**Reserva pagada:** puedes pedir la cancelación desde tu área del huésped hasta ${minDays} días antes de la entrada.`,
+  band: ({ days, percent }) => `con ${days} días o más de antelación, ${percent}% del importe pagado`,
+  lastBand: ({ belowDays, percent }) => `con menos de ${belowDays} días, ${percent}% del importe pagado`,
+  bandsLead: 'La devolución sigue estos tramos:', separator: '; ',
+  after: 'El equipo revisa la solicitud; si la aprueba, la reserva se cancela y el importe vuelve por la misma forma de pago. Antes de cancelar, mostramos otras fechas posibles por el mismo valor.',
+  limit: ({ limit, contact }) => `Cada persona puede cancelar hasta ${limit} reservas pagadas por año; al llegar a ese límite, las nuevas reservas dependen de que el equipo las libere, lo que puedes pedir ${contact}.`,
+  unpaid: 'Las reservas aún sin pago se pueden cancelar en cualquier momento, sin costo.',
+};
+
+const CHINESE_CANCELLATION: CancellationWords = {
+  intro: (minDays) => `**已付款预订：** 您可在入住前 ${minDays} 天之前，通过住客专区申请取消。`,
+  band: ({ days, percent }) => `提前 ${days} 天或以上，退还已付金额的 ${percent}%`,
+  lastBand: ({ belowDays, percent }) => `不足 ${belowDays} 天，退还已付金额的 ${percent}%`,
+  bandsLead: '退款按以下档位：', separator: '；',
+  after: '团队会审核申请；批准后预订即被取消，款项原路退回。取消前，我们会展示价格相同的其他可选日期。',
+  limit: ({ limit, contact }) => `每人每年最多可取消 ${limit} 笔已付款预订；达到上限后，新预订需由团队解除限制，您可${contact}提出。`,
+  unpaid: '尚未付款的预订可随时取消，无需任何费用。',
 };
 
 const withState = ({ city, state }: JurisdictionParams): string => `${city}${state ? `/${state}` : ''}`;
@@ -48,6 +107,7 @@ const PORTUGUESE: LegalText = {
   menuTitle: (siteName) => `Cardápio — ${siteName}`,
   menuDescription: (siteName) => `Cardápio do ${siteName}: veja os pratos e faça seu pedido antecipado.`,
   linksDescription: (siteName) => `Todos os links do ${siteName}: reservas, contato e mais.`,
+  cancellationRules: (params) => buildCancellationRules(PORTUGUESE_CANCELLATION, params),
 };
 
 const ENGLISH: LegalText = {
@@ -69,6 +129,7 @@ const ENGLISH: LegalText = {
   menuTitle: (siteName) => `Menu — ${siteName}`,
   menuDescription: (siteName) => `${siteName} menu: see the dishes and place your advance order.`,
   linksDescription: (siteName) => `All the links of ${siteName}: bookings, contact and more.`,
+  cancellationRules: (params) => buildCancellationRules(ENGLISH_CANCELLATION, params),
 };
 
 const SPANISH: LegalText = {
@@ -90,6 +151,7 @@ const SPANISH: LegalText = {
   menuTitle: (siteName) => `Menú — ${siteName}`,
   menuDescription: (siteName) => `Menú de ${siteName}: mira los platos y haz tu pedido anticipado.`,
   linksDescription: (siteName) => `Todos los enlaces de ${siteName}: reservas, contacto y más.`,
+  cancellationRules: (params) => buildCancellationRules(SPANISH_CANCELLATION, params),
 };
 
 const CHINESE: LegalText = {
@@ -111,6 +173,7 @@ const CHINESE: LegalText = {
   menuTitle: (siteName) => `菜单 — ${siteName}`,
   menuDescription: (siteName) => `${siteName} 菜单：查看菜品并提前下单。`,
   linksDescription: (siteName) => `${siteName} 的所有链接：预订、联系方式等。`,
+  cancellationRules: (params) => buildCancellationRules(CHINESE_CANCELLATION, params),
 };
 
 const TEXTS: Readonly<Record<SiteLocale, LegalText>> = { 'pt-BR': PORTUGUESE, en: ENGLISH, es: SPANISH, 'zh-CN': CHINESE };

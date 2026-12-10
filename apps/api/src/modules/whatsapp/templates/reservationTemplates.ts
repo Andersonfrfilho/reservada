@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { describeIsoDate } from '@/shared/time/dates';
 
 // WhatsApp templates the team may send about a reservation when the 24 h window is closed. Each one must be approved by
@@ -20,6 +22,16 @@ export type ReservationTemplate = {
 };
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+
+export const HOLD_EXPIRED_TEMPLATE = 'reserva_prereserva_expirada';
+
+// The same Meta template name in one language per site locale ({{1}} first name, {{2}} reservation code); docs/whatsapp/templates/reserva_prereserva_expirada.md.
+export const HOLD_EXPIRED_VARIANTS: Readonly<Record<SiteLocale, { readonly languageCode: string; readonly body: string }>> = {
+  'pt-BR': { languageCode: 'pt_BR', body: 'Oi, {{1}}! O prazo da sua reserva *{{2}}* terminou e as datas voltaram a ficar livres. Se ainda quiser, responda esta mensagem que te ajudamos a reservar de novo.' },
+  en: { languageCode: 'en_US', body: 'Hi, {{1}}! The deadline for your reservation *{{2}}* has passed and the dates are available again. If you still want them, reply to this message and we will help you book again.' },
+  es: { languageCode: 'es', body: '¡Hola, {{1}}! Venció el plazo de tu reserva *{{2}}* y las fechas volvieron a quedar libres. Si todavía las quieres, responde este mensaje y te ayudamos a reservar de nuevo.' },
+  'zh-CN': { languageCode: 'zh_CN', body: '您好，{{1}}！您的预订 *{{2}}* 的保留期限已到，日期已重新开放。如果您仍想预订，请回复此消息，我们来帮您重新预订。' },
+};
 
 export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
   {
@@ -57,6 +69,13 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
       ? [firstName(subject.guestName), describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut), subject.code] : undefined),
   },
   {
+    name: HOLD_EXPIRED_TEMPLATE,
+    label: 'Prazo da reserva encerrado',
+    languageCode: HOLD_EXPIRED_VARIANTS['pt-BR'].languageCode,
+    body: HOLD_EXPIRED_VARIANTS['pt-BR'].body,
+    parametersOf: (subject) => (subject.status === 'expired' ? [firstName(subject.guestName), subject.code] : undefined),
+  },
+  {
     name: 'atendimento_pendente',
     label: 'Pedido em aberto (retomar o atendimento)',
     languageCode: 'pt_BR',
@@ -68,7 +87,7 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
     label: 'Lembrete da chegada',
     languageCode: 'pt_BR',
     body: 'Oi, {{1}}! Sua estadia começa em {{2}} 🌿 Se precisar de algo antes da chegada, é só responder esta mensagem.',
-    parametersOf: (subject) => (subject.checkOut && subject.status === 'confirmed' ? [firstName(subject.guestName), describeIsoDate(subject.checkIn)] : undefined),
+    parametersOf: (subject) => (subject.checkOut && LIVE_RESERVATION_STATUSES.some((status) => status === subject.status) ? [firstName(subject.guestName), describeIsoDate(subject.checkIn)] : undefined),
   },
 ];
 

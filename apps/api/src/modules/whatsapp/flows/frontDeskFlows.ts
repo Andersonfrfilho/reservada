@@ -5,7 +5,7 @@ import type { BotFaqEntry, BotMenuOption } from '@/modules/bot/shared/bot.types'
 import { normalizeText } from '@/shared/text/normalizeText';
 import { MENU_OPTION_ACTION, WHATSAPP_CHOICE_LIMIT, type MenuOptionAction } from '@/modules/bot/shared/menuActions.constant';
 
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NO_KEYWORDS, NODE, YES_KEYWORDS } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dynamicChoiceNode, handoffNode, locationNodes, messageNode, setContextNode, type BotFlowGraph, type BotTexts, type ChoiceOption,
 } from './flowNodes';
@@ -137,7 +137,7 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
       anything_else: choiceNode({
         id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.MENU, NAV_OPTION.HUMAN, NAV_OPTION.THANKS],
         byAnswer: { menu: MENU_ENTRY, human: flowTarget(FLOW_KEY.HUMAN_REQUEST), thanks: 'goodbye' },
-        byKeyword: faqEntries.routes, fallback: texts.fallback,
+        byKeyword: { ...Object.fromEntries(NO_KEYWORDS.map((keyword) => [keyword, 'goodbye'])), ...faqEntries.routes }, fallback: texts.fallback,
       }),
     },
   };
@@ -184,10 +184,12 @@ export function buildFaqFlow(texts: BotTexts): BotFlowGraph {
 }
 
 // "Nothing to show here": offer the team or the menu.
-export function emptyChoiceNode(params: { readonly texts: BotTexts; readonly question: string; readonly id?: string }): FlowNodeData {
+export function emptyChoiceNode(params: { readonly texts: BotTexts; readonly question: string; readonly id?: string; readonly answersNo?: string }): FlowNodeData {
   return choiceNode({
     id: params.id ?? 'empty', question: params.question, options: [NAV_OPTION.HUMAN, NAV_OPTION.MENU],
     byAnswer: { human: NODE.HANDOFF, menu: MENU_ENTRY }, fallback: params.texts.fallback,
+    // "Sim" asks for the team; "Não" ends politely instead of "não entendi".
+    byKeyword: params.answersNo ? { ...Object.fromEntries(NO_KEYWORDS.map((keyword) => [keyword, params.answersNo as string])), ...Object.fromEntries(YES_KEYWORDS.map((keyword) => [keyword, NODE.HANDOFF])) } : {},
   });
 }
 

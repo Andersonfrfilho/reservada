@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ChargeDto } from '@adatechnology/payment-contracts';
+
 import { describeAgeList } from '@/shared/booking/party';
 import type { AdvanceOrderView } from '@/modules/catalog/advanceOrders.service';
 import type { MessageHistoryItem } from '@/modules/mail/messageHistory.service';
@@ -96,4 +98,20 @@ export const MESSAGE_COLUMNS: readonly ExportColumn<MessageHistoryItem>[] = [
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.statusLabel },
   { header: 'Motivo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.reason },
   { header: 'Reenvio', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.isResend ? 'Sim' : 'Não') },
+];
+
+const CHARGE_PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total', balance: 'Saldo', security_deposit: 'Caução' };
+const CHARGE_METHOD_LABEL: Readonly<Record<string, string>> = { pix: 'Pix', payment_link: 'Cartão (link)', boleto: 'Boleto', debit: 'Débito (balcão)', cash: 'Dinheiro', transfer: 'Transferência' };
+const CHARGE_STATUS_LABEL: Readonly<Record<string, string>> = { pending: 'Pendente', authorized: 'Pré-autorizada', approved: 'Paga', refunded: 'Estornada', chargeback: 'Contestada', failed: 'Falhou' };
+
+// The payer's name only (the e-mail stays out): the same columns the charges table shows.
+export const CHARGE_COLUMNS: readonly ExportColumn<ChargeDto>[] = [
+  { header: 'Criada em', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => (row as ChargeDto & { readonly createdAt?: string }).createdAt ?? null },
+  { header: 'Finalidade', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => CHARGE_PURPOSE_LABEL[row.purpose] ?? row.purpose },
+  { header: 'Forma', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => CHARGE_METHOD_LABEL[row.manualMethod ?? row.kind] ?? row.kind },
+  { header: 'Pagador', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.payer.name },
+  { header: 'Valor (R$)', kind: EXPORT_CELL_KIND.MONEY, width: NARROW_WIDTH, value: (row) => row.amountCents },
+  { header: 'Estornado (R$)', kind: EXPORT_CELL_KIND.MONEY, width: NARROW_WIDTH, value: (row) => row.refundedCents },
+  { header: 'Situação', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => CHARGE_STATUS_LABEL[row.status] ?? row.status },
+  { header: 'Vencimento', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => row.dueAt },
 ];

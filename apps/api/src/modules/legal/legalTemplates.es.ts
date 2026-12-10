@@ -15,6 +15,7 @@ Contáctanos sobre cualquier asunto de esta política {{contactSentence}}.
 - **Quién viene y qué necesita el alojamiento:** cuántos adultos y niños, la edad de cada niño (en meses para los bebés) y si necesita cuna, para preparar el alojamiento.
 - **Sorpresa de bienvenida y ofertas (todo opcional):** género, fecha de nacimiento (tuya y de los acompañantes), ocasión especial (cumpleaños, luna de miel, celebración), su fecha y algo que te encanta, como un vino o un chocolate. Usamos estos datos para **preparar sorpresas** de bienvenida, para comprobar la edad mínima de algunos artículos y, **solo si marcas la casilla aparte "Quiero recibir ofertas personalizadas"**, para mostrarte sugerencias y ofertas acordes con tu perfil (por ejemplo, un extra o un cupón). Solo el equipo ve estos datos, y no aparecen en informes exportados ni en los registros de funcionamiento del sistema. El equipo puede usar la fecha de cumpleaños para recordarla y sugerir un detalle (por ejemplo, según el signo zodiacal); tú no ves esa sugerencia. Si no los indicas, nada cambia en tu reserva.
 - **Cuenta en el área del huésped:** nombre, teléfono, correo electrónico y CPF. El CPF no se guarda en forma legible: guardamos solo una huella irreversible y los últimos dígitos, para que puedas identificarte y para evitar cuentas duplicadas. La contraseña se guarda de forma protegida (nunca en texto abierto).
+- **CPF y dirección de cobro (opcional, con tu consentimiento):** para que no tengas que escribirlos de nuevo al generar un boleto, guardamos tu CPF y tu dirección de cobro, cifrados campo por campo (nunca legibles, nunca en registros ni en mensajes de WhatsApp); la pantalla muestra el CPF solo enmascarado. La base legal es tu consentimiento (LGPD, art. 7, I). Puedes cambiar la dirección, o borrar el CPF y la dirección, en cualquier momento en Mi cuenta > Perfil > CPF y dirección de cobro, y también se borran cuando pides eliminar la cuenta. Si otra persona o una empresa paga el boleto, su CPF o CNPJ y su dirección se usan solo en ese cobro y no se guardan. El CPF de tu propia cuenta, que indicaste al registrarte para identificarte, se guarda cifrado cuando lo escribes al generar un boleto, para no pedirlo otra vez; la dirección solo se guarda si marcas la opción.
 - **Conversaciones por WhatsApp:** el número de teléfono, el nombre de perfil, los mensajes intercambiados con nuestra atención (robot y equipo) y los archivos, fotos o audios que envíes.
 - **Cupones y campañas:** nombre, correo electrónico o teléfono que indicas para recibir un cupón.
 - **Datos técnicos:** dirección IP y registros de acceso, usados para la seguridad y para evitar abusos. Las cookies de medición y publicidad solo se activan después de que las aceptes en el aviso de cookies.
@@ -101,9 +102,9 @@ const TERMS = `Estos términos explican cómo usar la web y la atención por Wha
 
 La web presenta la empresa y permite enviar solicitudes de reserva, presupuesto, reserva de mesa y pedidos anticipados. La atención por WhatsApp responde dudas y recoge las mismas solicitudes, con la ayuda de un robot y, cuando es necesario, de una persona del equipo.
 
-## 3. Las reservas son prerreservas
+## 3. Cómo funciona la solicitud de reserva
 
-- La solicitud hecha por la web o por WhatsApp es una **prerreserva**: solo queda garantizada después de que nuestro equipo la **confirme** por correo electrónico, WhatsApp o en tu área del huésped.
+- La solicitud hecha por la web o por WhatsApp es una **solicitud de reserva**: solo queda garantizada después de que nuestro equipo la **confirme** por correo electrónico, WhatsApp o en tu área del huésped.
 - Hasta la confirmación, la fecha puede ser rechazada o ajustada, por ejemplo si ya está ocupada.
 - Eres responsable de la veracidad de los datos indicados (nombre, teléfono, CPF, número de personas y fechas).
 
@@ -113,7 +114,11 @@ Los precios y las condiciones mostrados en la web y en WhatsApp son informativos
 
 ## 5. Cancelación y cambio de fecha
 
-La cancelación, el cambio de fecha y los eventuales reembolsos siguen las reglas de la empresa para el paquete o servicio elegido, informadas en la confirmación de la reserva y en las preguntas frecuentes de la atención. Cuando esté permitido, puedes pedir el cambio de fecha desde tu [área del huésped]({{accountUrl}}) o hablando con el equipo {{contactSentence}}. Nada de lo aquí dispuesto afecta los derechos que te garantiza el Código de Defensa del Consumidor de Brasil, incluido el derecho de desistimiento en compras a distancia, cuando sea aplicable.
+La cancelación, el cambio de fecha y los eventuales reembolsos siguen las reglas de la empresa para el paquete o servicio elegido, informadas en la confirmación de la reserva y en las preguntas frecuentes de la atención. Cuando esté permitido, puedes pedir el cambio de fecha desde tu [área del huésped]({{accountUrl}}) o hablando con el equipo {{contactSentence}}.
+
+{{cancellationRules}}
+
+Nada de lo aquí dispuesto afecta los derechos que te garantiza el Código de Defensa del Consumidor de Brasil, incluido el derecho de desistimiento en compras a distancia, cuando sea aplicable.
 
 ## 6. Tu cuenta
 

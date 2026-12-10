@@ -49,6 +49,12 @@ export const advanceOrders = pgTable(
     reservationId: uuid('reservation_id').references(() => reservations.id),
     attributionId: uuid('attribution_id'),
     totalCents: integer('total_cents').notNull(),
+    // `on_site` (paid at the restaurant, the default) or `online` (charged through the payment gateway). An online order is "awaiting payment" until `paid_at` is set.
+    paymentMode: varchar('payment_mode', { length: 10 }).notNull().default('on_site'),
+    // What the guest chose to pay an online order with (pix | card); null while the order is paid on site.
+    paymentMethod: varchar('payment_method', { length: 10 }),
+    // When the gateway confirmed the payment of an online order.
+    paidAt: timestamp('paid_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -56,6 +62,8 @@ export const advanceOrders = pgTable(
     index('advance_orders_tenant_date_idx').on(table.tenantId, table.scheduledFor),
     check('advance_orders_status_check', sql`${table.status} IN ('pending', 'confirmed', 'cancelled', 'delivered')`),
     check('advance_orders_channel_check', sql`${table.channel} IN ('whatsapp', 'site')`),
+    check('advance_orders_payment_mode_check', sql`${table.paymentMode} IN ('on_site', 'online')`),
+    check('advance_orders_payment_method_check', sql`${table.paymentMethod} IS NULL OR ${table.paymentMethod} IN ('pix', 'card')`),
     index('advance_orders_reservation_idx').on(table.reservationId),
   ],
 );

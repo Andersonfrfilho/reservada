@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Database } from '@/infra/database/connection';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { actorOf } from '@/modules/staff/staff.routes';
+import { RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { csvEnumList, sortFields } from '@/shared/http/listQuery';
@@ -53,7 +54,7 @@ export function buildCustomerRecordRoutes(dependencies: CustomerRecordDependenci
     }),
     defineRoute({
       ...route, method: 'GET', path: `${RECORD_PATH}/reservations`, permission: PERMISSION.CUSTOMERS_READ, summary: 'Reservas do cliente (pelo telefone), filtráveis e paginadas',
-      querySchema: withDateRange({ status: csvEnumList(['pending', 'confirmed', 'refused', 'cancelled']), kind: csvEnumList(['lodging', 'event', 'restaurant']), ...sortFields(['code', 'kind', 'checkIn', 'guests', 'status']), ...paging }),
+      querySchema: withDateRange({ status: csvEnumList(RESERVATION_STATUSES), kind: csvEnumList(['lodging', 'event', 'restaurant']), ...sortFields(['code', 'kind', 'checkIn', 'guests', 'status']), ...paging }),
       handler: async (context) => {
         const { scope, isEmpty } = await scopeOf(context);
         if (isEmpty) return empty;

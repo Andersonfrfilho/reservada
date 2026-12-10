@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, GuestSuggestion } from '../../api/types';
+import { RevealHeight } from '../../components/RevealHeight';
 import { t } from '../../i18n/messages';
 import { toWelcomeBody, welcomeFromBody } from '../../lib/welcome';
 import { SuggestionCards } from './SuggestionCards';
@@ -42,9 +43,9 @@ export function StaySuggestions({ stay, onChanged }: StaySuggestionsProps): Reac
 
   if (!stay.hasOffersConsent || suggestions.length === 0) return null;
   return (
-    <>
+    <RevealHeight>
       <SuggestionCards title={t('offers.suggestions.title')} suggestions={suggestions} chosenAddonIds={[]} onAddAddon={(addonId) => void handleAdd(addonId)} isBusy={isBusy} />
       {error !== undefined && <p className="portal-note" role="alert">{error}</p>}
-    </>
+    </RevealHeight>
   );
 }

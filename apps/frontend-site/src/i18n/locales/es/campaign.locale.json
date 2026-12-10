@@ -1,5 +1,5 @@
 {
-  "offerLine": "de [[from]] a [[to]]",
+  "offerLine": "de [[from]] por [[to]]",
   "offer": {
     "periodRange": "del {from} al {to}",
     "periodUntil": "hasta el {date}",
@@ -19,16 +19,24 @@
     "checking": "Comprobando…",
     "apply": "Aplicar",
     "applied": "Cupón aplicado: {percent}% de descuento. El equipo confirma el valor final.",
+    "remove": "Quitar cupón",
+    "notApplied": "El descuento no se aplica a esta reserva. Sigue con el valor completo que se muestra abajo.",
     "launchOption": "Aplicar el {percent}% de inauguración",
     "launchHint": "Usamos el WhatsApp, el e-mail y el nombre que ya completaste arriba.",
     "launchMissing": "Completa tu WhatsApp y e-mail arriba para aplicar el descuento.",
+    "launchMissingPhone": "Completa tu WhatsApp arriba para aplicar el descuento.",
+    "launchMissingEmail": "Completa tu e-mail arriba para aplicar el descuento: el código se envía allí.",
+    "phoneForDiscount": "Ingresa tu WhatsApp con código de área para obtener el {percent}% de descuento.",
+    "emailForDiscount": "Ingresa tu e-mail para obtener el {percent}% de descuento.",
     "launchApply": "Aplicar descuento",
     "launchApplying": "Aplicando…",
     "launchApplied": "Descuento de inauguración aplicado: {percent}%. El equipo confirma el valor final.",
     "launchRemove": "Quitar descuento",
     "launchAlreadyRegistered": "Ya pediste este descuento: escribe el código enviado a tu e-mail en el campo de arriba.",
     "launchAutomatic": "El descuento de inauguración del {percent}% ya está aplicado, sin cupón.",
-    "alreadyUsed": "Ya usaste este descuento en otra reserva."
+    "launchAutomaticByTeam": "El descuento de inauguración del {percent}% lo tendrá en cuenta el equipo en el valor que confirme, sin cupón.",
+    "alreadyUsed": "Ya usaste este descuento en otra reserva.",
+    "launchChecking": "Comprobando tu descuento…"
   },
   "dialog": {
     "percentBadge": "-{percent}%",

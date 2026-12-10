@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}, início",
     "sections": "Seções",
     "account": "Minha conta",
+    "accountSignedIn": "Minha conta ({name}, conectado)",
     "book": "Reservar",
     "openMenu": "Abrir menu",
     "shortcuts": "Seções (atalhos)",
@@ -30,21 +31,122 @@
     "platform": "Plataforma Reservada — uma solução [[link]]"
   },
   "stays": {
+    "reserveAgain": "Reservar de novo",
     "kind": {
       "lodging": "Pedido de hospedagem",
       "event": "Pedido de evento",
       "restaurant": "Mesa no restaurante"
     },
+    "status": {
+      "pending": "Reserva",
+      "awaiting_payment": "Aguardando pagamento",
+      "payment_confirming": "Em confirmação",
+      "confirmed": "Confirmada",
+      "expired": "Expirada",
+      "refused": "Recusada",
+      "cancelled": "Cancelada"
+    },
+    "statusHint": {
+      "pending": "A equipe ainda vai confirmar este pedido.",
+      "awaiting_payment": "As datas estão reservadas até o prazo para pagar.",
+      "payment_confirming": "O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.",
+      "confirmed": "Reserva confirmada.",
+      "expired": "O prazo para pagar terminou e as datas foram liberadas.",
+      "refused": "A equipe não pôde atender este pedido.",
+      "cancelled": "Reserva cancelada."
+    },
+    "category": {
+      "groupLabel": "Categorias",
+      "all": "Tudo",
+      "lodging": "Hospedagem",
+      "restaurant": "Mesas no restaurante",
+      "event": "Eventos",
+      "orders": "Pratos e pedidos"
+    },
     "rangeAtTime": "{range} às {time}",
     "onBehalf": "Em nome de {company}",
     "companions": "Acompanhantes",
     "orderDishes": "Pedir pratos",
+    "payNow": "Pagar",
+    "payNowBusy": "Gerando o pagamento…",
+    "cancelStay": "Cancelar reserva",
+    "cancelStayConfirm": "Cancelar esta reserva? As datas voltam a ficar livres e nada será cobrado.",
+    "cancelStayYes": "Sim, cancelar",
+    "cancelStayKeep": "Manter reserva",
+    "cancelStayBusy": "Cancelando…",
+    "paidTitle": "Cancelar reserva paga",
+    "paidLoading": "Carregando as regras…",
+    "paidRefund": "Pela regra de cancelamento, voltam {amount} ({percent}% do que foi pago), com {days} dias de antecedência.",
+    "paidNoRefund": "Com {days} dias de antecedência, pela regra de cancelamento nada é devolvido.",
+    "paidDeadline": "Dá para pedir o cancelamento até {date} ({minDays} dias antes da entrada).",
+    "paidWindowClosed": "O prazo para cancelar por aqui terminou em {date} ({minDays} dias antes da entrada). Fale com a equipe.",
+    "paidNotAvailable": "Esta reserva não pode ser cancelada por aqui. Fale com a equipe.",
+    "paidAlternativesTitle": "Prefere só mudar a data? Sem custo, no mesmo valor:",
+    "paidAlternativePick": "Trocar para {from} a {to}",
+    "paidAlternativeBusy": "Trocando…",
+    "paidBlockWarning": "Atenção: dá para cancelar até {limit} reservas pagas por ano. Você já cancelou {count}; ao chegar no limite, novas reservas dependem da equipe.",
+    "paidReasonLabel": "Motivo (opcional)",
+    "paidSubmit": "Pedir cancelamento",
+    "paidConfirm": "Pedir o cancelamento? A equipe analisa e, se aprovar, a reserva é cancelada e a devolução segue a regra acima. Até lá, a reserva continua valendo.",
+    "paidSent": "Pedido enviado. A equipe responde em breve; até lá a reserva continua valendo.",
+    "paidStatusRequested": "Pedido de cancelamento enviado: aguardando a equipe.",
+    "paidStatusApproved": "Cancelamento aprovado. A devolução de {amount} sai pela mesma forma de pagamento.",
+    "paidStatusDeclined": "O pedido de cancelamento foi recusado: {note}",
+    "paidClose": "Fechar",
     "reschedule": "Trocar data",
     "directions": "Como chegar",
     "loading": "Carregando suas reservas…",
     "empty": "Você ainda não tem pedidos de reserva.",
     "upcoming": "Próximas estadias",
-    "history": "Histórico"
+    "history": "Histórico",
+    "payment": {
+      "pay": "Pagamento",
+      "payTitle": "Pagamento da reserva",
+      "nothingDue": "Nada a pagar agora.",
+      "paid": "Pagamento de {amount} recebido. Obrigado!",
+      "paymentMissing": "Ainda não há um pagamento ativo para esta reserva. Escolha abaixo como quer pagar; as datas seguem reservadas até o prazo.",
+      "refresh": "Atualizar"
+    },
+    "orders": {
+      "title": "Pedidos desta estadia",
+      "for": "Para {date} às {time} · {people, plural, one {# pessoa} other {# pessoas}}",
+      "total": "Total",
+      "status": {
+        "pending": "Recebido",
+        "confirmed": "Confirmado",
+        "delivered": "Entregue",
+        "cancelled": "Cancelado"
+      },
+      "payment": {
+        "paid": "Pago online",
+        "awaiting": "Aguardando pagamento",
+        "onSite": "Pago no restaurante",
+        "pay": "Pagar agora",
+        "payOnline": "Pagar agora online"
+      }
+    },
+    "live": {
+      "reservation": "Reserva {code}: {status}",
+      "order": "Pedido {code}: {status}",
+      "dismiss": "Fechar aviso",
+      "notifyOn": "Avisar no navegador",
+      "notifyOff": "Avisos no navegador ligados",
+      "notifyBlocked": "O navegador bloqueou os avisos",
+      "updated": "Atualizado agora"
+    },
+    "filter": {
+      "groupLabel": "Filtrar reservas",
+      "searchLabel": "Buscar nas suas reservas",
+      "placeholder": "Buscar por código, pacote, data ou situação",
+      "clear": "Limpar busca",
+      "all": "Todas",
+      "upcoming": "Próximas",
+      "awaiting": "Aguardando",
+      "history": "Histórico",
+      "noResults": "Nenhuma reserva encontrada. Tente outro código, pacote ou data.",
+      "results": "{count, plural, one {# reserva encontrada} other {# reservas encontradas}}",
+      "showMore": "Mostrar mais ({count})"
+    }
   },
   "calendar": {
     "add": "Adicionar à agenda",
@@ -58,7 +160,7 @@
     "seeDates": "Ver datas e reservar",
     "otherDates": "Outras datas: pedir orçamento",
     "requestQuote": "Pedir orçamento",
-    "eventContractNote": "A data fica confirmada com o sinal pago e o contrato assinado: a equipe combina o contrato com você.",
+    "eventContractNote": "A data fica confirmada com o pagamento feito e o contrato assinado: a equipe combina o contrato com você.",
     "hint": "Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede."
   },
   "carousel": {

@@ -4,7 +4,43 @@
   },
   "packageSummary": {
     "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
-    "estimateWithDiscount": "Estimación [[total]]{option}, con {percent}% de descuento [[discounted]], el equipo confirma el valor"
+    "estimateWithDiscount": "Estimación{option}: de [[total]] por [[discounted]] ({label}), el equipo confirma el valor",
+    "priceFirm": "Valor{option}: [[discounted]]. Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "priceFirmWithDiscountPerPerson": "Valor{option}: de [[total]] por [[discounted]] ({label}, sujeto a un uso por persona; se confirma en la siguiente pantalla, tras el envío). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "byOffer": "oferta {name}",
+    "byCoupon": "cupón {code}",
+    "table": {
+      "period": "Período",
+      "guests": "Huéspedes",
+      "adults": "{n, plural, one {# adulto} other {# adultos}}",
+      "children": "{n, plural, one {# niño} other {# niños}}",
+      "discount": "Descuento ({label})",
+      "total": "Total",
+      "deposit": "Seña ahora",
+      "balance": "Saldo restante",
+      "noteHeld": "Fechas reservadas hasta el plazo de pago.",
+      "noteCoupon": "Descuento confirmado en la siguiente pantalla, tras el envío (un uso por persona).",
+      "noteEstimate": "El equipo confirma el valor final.",
+      "payChoiceLegend": "¿Cómo quieres pagar ahora?",
+      "payDeposit": "Pagar la seña ({amount})",
+      "payFull": "Pagar todo ({amount})",
+      "balanceDue": "Saldo restante · vence el {date}",
+      "payBy": "Plazo para pagar",
+      "noteFull": "Pagando todo ahora, no queda saldo.",
+      "paidNow": "Total a pagar ahora",
+      "methodLegend": "Forma de pago",
+      "method": {
+        "pix": "Pix",
+        "card": "Tarjeta de crédito",
+        "boleto": "Boleto"
+      },
+      "pixDiscountBadge": "{percent}% de descuento",
+      "pixDiscountNote": "Pagando con Pix pagas {amount} ({percent}% de descuento, ahorras {saving}).",
+      "pixDiscountLine": "Cupón Pix ({percent}%) · válido solo pagando con Pix",
+      "payablePix": "Total a pagar con Pix",
+      "payableCard": "Total a pagar con tarjeta"
+    },
+    "noPaymentReason": "Este paquete no tiene un valor calculado para estas fechas, por lo que no hay pago en línea: el equipo envía el valor y el enlace de pago después de tu solicitud."
   },
   "common": {
     "close": "Cerrar",
@@ -12,6 +48,7 @@
     "code": "Código",
     "trackInAccount": "Seguir en Mi cuenta",
     "done": "Terminar",
+    "payLater": "Pagar después",
     "dates": "Fechas",
     "name": "Nombre",
     "phone": "Teléfono",
@@ -20,11 +57,15 @@
     "optional": "opcional",
     "consent": "Acepto que mis datos se usen solo para tramitar este pedido (LGPD, ley brasileña de protección de datos)",
     "sending": "Enviando…",
-    "sendRequest": "Enviar pedido"
+    "sendRequest": "Enviar pedido",
+    "viewInAccount": "Ver en mi cuenta",
+    "createPassword": "Crear una contraseña"
   },
   "preReservation": {
-    "sent": "Prerreserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
-    "sentFor": "Prerreserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "sent": "Reserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "sentFor": "Reserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "held": "Fechas reservadas para ti hasta {deadline}. Seña de {deposit} (valor total: {total}). Cuando se pague la seña, la reserva queda garantizada; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
+    "discountNotApplied": "El descuento no se aplicó a esta reserva.",
     "notSure": "Aún no lo sé",
     "choosePackage": "Elige un paquete",
     "groupLodging": "Alojamiento",
@@ -32,12 +73,18 @@
     "title": "Reservar",
     "titleEvent": "Reservar la fecha del evento",
     "fallbackTitle": "Solicitud de reserva",
-    "intro": "Es una solicitud de prerreserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "intro": "Es una solicitud de reserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "introPrepaid": "Es una solicitud de reserva: con el valor definido, las fechas quedan reservadas para ti hasta el plazo de pago. El estado aparece en tu Área del huésped.",
+    "introUndecided": "El valor y la forma de reserva aparecen en cuanto elijas las fechas. El estado aparece en tu Área del huésped.",
     "package": "Paquete",
     "eventDate": "Fecha del evento",
     "option": "Opción",
     "bringingPet": "Llevaré mascota",
-    "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)"
+    "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)",
+    "payerCpfHint": "para generar el pago; no se guarda",
+    "reserveAndPay": "Reservar y pagar",
+    "heldFull": "Fechas reservadas para ti hasta {deadline}. Pago total de {total}. Cuando se pague, la reserva queda garantizada y sin saldo; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
+    "generatingPayment": "Generando tu pago…"
   },
   "quote": {
     "title": "Pedir presupuesto",
@@ -89,6 +136,24 @@
     "fewerPeople": "Menos personas",
     "morePeople": "Más personas",
     "minimumAge": "Uno de los platos es solo para mayores de {age} años: necesitamos comprobar la edad.",
-    "total": "Total"
+    "total": "Total",
+    "introChoice": "Adelanta los platos de un día de tu estadía ({code}). Tú eliges si pagas ahora, en línea, o en el restaurante.",
+    "linkedOnline": "Vinculado a tu estadía {code}. Solo falta el pago en línea, justo abajo.",
+    "howToPay": "Cómo quieres pagar los platos",
+    "payOnSite": "Pagar en el restaurante",
+    "payOnSiteHint": "Pagas allí, en el restaurante.",
+    "payNow": "Pagar ahora",
+    "payNowHint": "Pix o tarjeta, aquí mismo, de forma segura.",
+    "paidOnline": "pagado en línea ahora",
+    "sendAndPay": "Enviar y pagar"
+  },
+  "paymentWatch": {
+    "paidTitle": "¡Pago confirmado!",
+    "paidText": "Recibimos el pago de la seña y tu reserva está confirmada. Enviamos los detalles por e-mail y puedes seguir todo en Mi cuenta.",
+    "expiredText": "El plazo de esta reserva terminó o fue cerrada. Si aún quieres las fechas, haz una nueva reserva.",
+    "paidTextFull": "Recibimos el pago y tu reserva está confirmada, sin saldo pendiente. Enviamos los detalles por correo y puedes seguirlo todo en Mi cuenta.",
+    "clearingText": "Recibimos el aviso de tu pago y estamos confirmando la reserva. Puedes seguirla en Mi cuenta.",
+    "paidBalance": "Saldo restante: {balance}.",
+    "paidBalanceDue": "Saldo restante de {balance}, con vencimiento el {date}."
   }
 }

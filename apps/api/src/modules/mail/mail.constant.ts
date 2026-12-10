@@ -8,6 +8,12 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_RESERVATION_CONFIRMED: 'mail.guest.reservation-confirmed',
   GUEST_RESERVATION_RESCHEDULED: 'mail.guest.reservation-rescheduled',
   GUEST_RESERVATION_CANCELLED: 'mail.guest.reservation-cancelled',
+  GUEST_HOLD_EXPIRED: 'mail.guest.hold-expired',
+  GUEST_PAYMENT_CONFIRMING: 'mail.guest.payment-confirming',
+  GUEST_PAYMENT_RECEIVED: 'mail.guest.payment-received',
+  GUEST_PAYMENT_REFUNDED: 'mail.guest.payment-refunded',
+  GUEST_BALANCE_DUE: 'mail.guest.balance-due',
+  GUEST_PAYMENT_PENDING: 'mail.guest.payment-pending',
   GUEST_REMINDER: 'mail.guest.reminder',
   GUEST_REVIEW_REQUEST: 'mail.guest.review-request',
   GUEST_COMMUNITY_POST_APPROVED: 'mail.guest.community-post-approved',
@@ -41,11 +47,15 @@ export const LOGO_CONTENT_ID = 'logo';
 export const LOGO_ATTACHMENT_VARIABLE = 'logoAttachment';
 export const CALENDAR_ATTACHMENT_VARIABLE = 'calendarAttachment';
 
-export const AUTH_TOKEN_KIND = { GUEST_EMAIL_CONFIRMATION: 'guest_email_confirmation', GUEST_PASSWORD_RESET: 'guest_password_reset' } as const;
+// The password setup links of a confirmed reservation (one per channel, so the WhatsApp link does not cancel the e-mail one); both are consumed like a reset link.
+export const AUTH_TOKEN_KIND = { GUEST_EMAIL_CONFIRMATION: 'guest_email_confirmation', GUEST_PASSWORD_RESET: 'guest_password_reset', GUEST_PASSWORD_SETUP: 'guest_password_setup', GUEST_PASSWORD_SETUP_WHATSAPP: 'guest_password_setup_wa' } as const;
+export const PASSWORD_LINK_KINDS: readonly AuthTokenKind[] = [AUTH_TOKEN_KIND.GUEST_PASSWORD_RESET, AUTH_TOKEN_KIND.GUEST_PASSWORD_SETUP, AUTH_TOKEN_KIND.GUEST_PASSWORD_SETUP_WHATSAPP];
 export type AuthTokenKind = (typeof AUTH_TOKEN_KIND)[keyof typeof AUTH_TOKEN_KIND];
 
 export const EMAIL_CONFIRMATION_TTL_SECONDS = 24 * 60 * 60;
 export const PASSWORD_RESET_TTL_SECONDS = 60 * 60;
+// The link to create the password sent with the reservation confirmation: single use, 72 hours; after that the guest asks for a new one on the login screen.
+export const PASSWORD_SETUP_TTL_SECONDS = 72 * 60 * 60;
 export const REMINDER_DAYS_BEFORE = 2;
 export const REVIEW_DAYS_AFTER_CHECKOUT = 1;
 export const DAILY_SUMMARY_HOUR = 7;

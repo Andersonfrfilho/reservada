@@ -4,10 +4,12 @@ import { useCallback, useMemo, useRef, useState, type FormEvent, type MouseEvent
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, SiteBookingResult } from '../../api/types';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
 import { describeOpenIntervals, isClosedOn, listTimeSlots } from '../../lib/tableHours';
+import { useIsOrderPaymentOnline } from '../../context/SiteContext';
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -21,6 +23,7 @@ import { trackOrderSent } from '../../lib/tracking';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
+import { OrderPaymentPanel } from './OrderPaymentPanel';
 import { Price } from './Price';
 
 const MAXIMUM_LISTED_DAYS = 31;
@@ -34,7 +37,8 @@ function listStayDays(start: Date | undefined, end: Date | undefined): readonly 
 }
 
 // Advance order of a guest with a lodging reservation: a day of the stay, a time inside the restaurant hours, dishes.
-export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactNode {
+export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const hours = useBusinessHours();
   const stayDays = useMemo(() => listStayDays(parseIso(stay.checkIn), parseIso(stay.checkOut ?? stay.checkIn)), [stay.checkIn, stay.checkOut]);
@@ -50,6 +54,10 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   const menu = useDishMenu({ date: isoDate, time });
   const slots = useMemo(() => (date === undefined ? [] : listTimeSlots({ hours, date, now: new Date() })), [hours, date]);
   const [birthDate, setBirthDate] = useState('');
+  // Paying the dishes online (Pix or card) is offered where the company charges online; paying at the restaurant stays the default.
+  const isOnlineAvailable = useIsOrderPaymentOnline();
+  const [paymentMode, setPaymentMode] = useState<'on_site' | 'online'>('on_site');
+  const isPayingOnline = isOnlineAvailable && paymentMode === 'online';
   const minimumAge = menu.status === 'ready' ? chosenMinimumAge({ draft, menu: menu.menu }) : undefined;
   const total = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
   const formDraft = useFormDraft({
@@ -92,7 +100,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
     setError(undefined);
     try {
       const marketing = await beginConversion();
-      const placed = await publicApi.submitStayOrder({ ...marketing.body, reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) });
+      const placed = await publicApi.submitStayOrder({ ...marketing.body, reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(isPayingOnline ? { paymentMode: 'online' as const } : {}), ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) });
       trackOrderSent(marketing.eventId);
       setResult(placed);
       formDraft.clear();
@@ -104,7 +112,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('reservation.stayOrder.title')}</h2>
@@ -121,13 +129,14 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
                 </svg>
                 <h3 tabIndex={-1}>{t('reservation.stayOrder.sent')}</h3>
                 <p className="success-code"><Icon name="receipt" /><span>{t('reservation.stayOrder.order')} <strong>{result.orderCode}</strong></span></p>
-                <p className="portal-note"><Icon name="utensils" /><span>{[date === undefined ? '' : t('reservation.stayOrder.when', { date: formatFullDate(date), time }), t('reservation.stayOrder.linked', { code: stay.code })].filter((part) => part !== '').join(' ')}</span></p>
+                <p className="portal-note"><Icon name="utensils" /><span>{[date === undefined ? '' : t('reservation.stayOrder.when', { date: formatFullDate(date), time }), t(isPayingOnline ? 'reservation.stayOrder.linkedOnline' : 'reservation.stayOrder.linked', { code: stay.code })].filter((part) => part !== '').join(' ')}</span></p>
+                {isPayingOnline && result.orderCode !== null && <OrderPaymentPanel code={result.orderCode} />}
                 <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button></div>
               </div>
             ) : (
               <>
                 <DraftRestoredNote draft={formDraft} />
-                <p className="portal-note"><Icon name="utensils" /><span>{t('reservation.stayOrder.intro', { code: stay.code })}</span></p>
+                <p className="portal-note"><Icon name="utensils" /><span>{t(isOnlineAvailable ? 'reservation.stayOrder.introChoice' : 'reservation.stayOrder.intro', { code: stay.code })}</span></p>
                 <div className="guest-form order-fields">
                   <div className="form-field order-day">
                     <span className="field-label" id="orderDayLabel"><Icon name="calendar" />{t('table.tableStep.day')}</span>
@@ -169,9 +178,16 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
         {result === undefined && (
           <footer className="order-footer">
             {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
+            {isOnlineAvailable && (
+              <fieldset className="order-pay-choice">
+                <legend className="sr-only">{t('reservation.stayOrder.howToPay')}</legend>
+                <label className="order-pay-option"><input type="radio" name="orderPaymentMode" value="on_site" checked={paymentMode === 'on_site'} onChange={() => setPaymentMode('on_site')} /><strong><Icon name="utensils" />{t('reservation.stayOrder.payOnSite')}</strong><small>{t('reservation.stayOrder.payOnSiteHint')}</small></label>
+                <label className="order-pay-option"><input type="radio" name="orderPaymentMode" value="online" checked={paymentMode === 'online'} onChange={() => setPaymentMode('online')} /><strong><Icon name="credit-card" />{t('reservation.stayOrder.payNow')}</strong><small>{t('reservation.stayOrder.payNowHint')}</small></label>
+              </fieldset>
+            )}
             <div className="order-footer-row">
-              <p className="order-total"><Icon name="receipt" /><span>{t('reservation.stayOrder.total')} <strong><Price cents={total} /></strong><small>{t('table.footer.paidOnSite')}</small></span></p>
-              <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting}><Icon name="check" /><span>{t(isSubmitting ? 'reservation.common.sending' : 'reservation.common.sendRequest')}</span></button>
+              <p className="order-total"><Icon name="receipt" /><span>{t('reservation.stayOrder.total')} <strong><Price cents={total} /></strong><small>{t(isPayingOnline ? 'reservation.stayOrder.paidOnline' : 'table.footer.paidOnSite')}</small></span></p>
+              <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting}><Icon name="check" /><span>{t(isSubmitting ? 'reservation.common.sending' : isPayingOnline ? 'reservation.stayOrder.sendAndPay' : 'reservation.common.sendRequest')}</span></button>
             </div>
           </footer>
         )}

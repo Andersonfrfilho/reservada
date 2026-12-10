@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type ReactNode } from 'react';
 
-import { useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
+import { useIsPrepaidBooking, useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
 import { t } from '../../i18n/messages';
 import { addonNoticeMessage, describeSiteAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
@@ -17,13 +17,16 @@ type AddonFieldsProps = {
   // Where the booking is (lodging | event), its package and arrival day; tables never offer add-ons.
   readonly category: string;
   readonly packageId: string;
+  // False when this booking is known not to be paid up front (the quote says so, or the site is not prepaid); true while undecided.
+  readonly isPrepaidQuote: boolean;
   readonly checkIn: string;
 };
 
 // The company's optional extras for this booking: the ones offered whatever the occasion, plus those tied to the occasion chosen below.
-export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn }: AddonFieldsProps): ReactNode {
+export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn, isPrepaidQuote }: AddonFieldsProps): ReactNode {
   const all = useAddons();
   const isWelcomeSurpriseEnabled = useIsWelcomeSurpriseEnabled();
+  const isPrepaid = useIsPrepaidBooking() && category === 'lodging' && isPrepaidQuote;
   const target = { category, packageId: packageId === '' ? null : packageId, occasionKind: welcome.occasionKind === '' ? null : welcome.occasionKind };
   const offered = all.filter((addon) => isAddonApplicable(addon, target));
   const isOccasionHintShown = isWelcomeSurpriseEnabled && welcome.occasionKind === '' && all.some((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, target));
@@ -56,7 +59,7 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
         </div>
       ))}
       {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionHint')}</p>}
-      <p className="booking-hint">{t('booking.addons.priceNote')}</p>
+      <p className="booking-hint">{t(isPrepaid ? 'booking.addons.priceNotePrepaid' : 'booking.addons.priceNote')}</p>
     </section>
   );
 }

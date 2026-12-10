@@ -4,6 +4,8 @@ import { PERMISSION, type Permission } from '@/modules/staff/shared/permissions.
 export const STAFF_NOTICE_TEMPLATE_KEY = 'staff.notice';
 export const STAFF_NOTICE_CHANNEL = 'inbox';
 export const STAFF_NOTICE_PUSH_CHANNEL = 'push';
+// The guest's phone or browser (guest area "Avisar no navegador"): push only, no inbox.
+export const GUEST_NOTICE_TEMPLATE_KEY = 'guest.notice';
 
 export const STAFF_NOTIFICATION_CATEGORY = {
   RESERVATION: 'reservation',
@@ -18,6 +20,7 @@ export const STAFF_NOTIFICATION_CATEGORY = {
   PRIVACY: 'privacy',
   DELIVERY: 'delivery',
   CONTINGENCY: 'contingency',
+  RESERVATION_JOB: 'reservation_job',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -35,6 +38,7 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
   privacy: PERMISSION.CUSTOMERS_WRITE,
   delivery: PERMISSION.BOT_MANAGE,
   contingency: PERMISSION.CONVERSATIONS_MANAGE,
+  reservation_job: PERMISSION.RESERVATIONS_MANAGE,
 };
 
 export const PANEL_LINK = {
@@ -47,6 +51,8 @@ export const PANEL_LINK = {
   DATA_DELETION: '/privacidade',
   CUSTOMERS: '/clientes',
   DELIVERY_HISTORY: '/notificacoes',
+  RESERVATIONS: '/reservas',
+  CHANNELS: '/empresa#portais',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

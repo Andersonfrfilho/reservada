@@ -7,7 +7,8 @@ import { hasAutomaticProfiles, quoteProfile } from '../../../api/src/shared/book
 import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
-import type { ReservationKind } from '../api/types';
+import type { GuestPayment, ReservationHold, ReservationKind } from '../api/types';
+import { readCaptchaToken, spendCaptchaToken } from '../captcha/captchaToken';
 import { useGuest } from '../context/GuestContext';
 import { useIsUndecidedPackageAllowed } from '../context/SiteContext';
 import { t } from '../i18n/messages';
@@ -20,6 +21,7 @@ import { beginConversion } from '../lib/marketingContext';
 import { trackReservationRequest } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
 import { EMPTY_WELCOME } from '../lib/welcome';
+import { effectivePaymentMethod, type PayMethod } from '../lib/paymentMethods';
 import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 import { useCompanyLookup, type CompanyLookupState } from '../showcase/hooks/useCompanyLookup';
 
@@ -40,11 +42,22 @@ const EMPTY_VALUES: ReservationFormValues = {
   priceOptionKey: '',
   hasPet: false,
   couponCode: '',
+  securityDepositTermVersion: '',
+  payInFull: false,
+  paymentMethod: '',
 };
 
 // Server paths of the company fields and the field each one belongs to.
 const SERVER_FIELD_ALIASES: Readonly<Record<string, keyof ReservationFormValues>> = { 'billing.cnpj': 'cnpj', 'billing.legalName': 'legalName' };
 const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
+
+// Refusals on choices the form has no field message for (the way to pay, paying in full, the price option, the pet, the captcha):
+// shown as the form's message next to the send button, never stored as an invisible field error.
+const SUMMARY_SERVER_FIELDS = ['paymentMethod', 'payInFull', 'priceOptionKey', 'hasPet', 'captchaToken', 'kind'] as const;
+
+function paymentMethodBody(method: PayMethod | undefined): { readonly paymentMethod?: PayMethod } {
+  return method === undefined ? {} : { paymentMethod: method };
+}
 
 export type SubmitOutcome = 'sent' | 'details' | 'failed';
 
@@ -59,19 +72,31 @@ const PREFER_CURRENT: readonly (keyof ReservationFormValues)[] = ['guestName', '
 export type ReservationFormState = {
   // Kept per mode and package; restored when the same form opens again.
   readonly draft: FormDraft;
+  // A signed-in guest who kept no CPF on the account types it for the charge (the provider needs the payer document).
+  readonly needsPayerCpf: boolean;
   readonly values: ReservationFormValues;
   readonly errors: FieldErrors;
   readonly isSubmitting: boolean;
   readonly submitError: string | undefined;
   readonly confirmationCode: string | undefined;
+  readonly confirmationHold: ReservationHold | undefined;
+  readonly confirmationPayment: GuestPayment | undefined;
+  readonly confirmationStatusToken: string | undefined;
   readonly lookup: CompanyLookupState;
   readonly partyState: PartyCompanionsState;
   // What the chosen package takes (minimum and maximum of people); set by the dialog on every render.
   readonly setPartyLimits: (limits: PartyLimits) => void;
   // The pricing of the chosen package, set by the dialog on every render: profiles that follow the party pick the option and refuse a party none takes.
   readonly setPricing: (pricing: PackagePricing | undefined) => void;
+  // The ways to pay the latest quote offers: only one of them is ever sent.
+  readonly setOfferedPaymentMethods: (methods: readonly PayMethod[]) => void;
+  // The coupon to send: only one the guest applied and the latest quote did not refuse. A code merely sitting in the field (restored, half typed) is never sent.
+  readonly setAppliedCouponCode: (code: string) => void;
+  readonly setSecurityDepositTermRequired: (isRequired: boolean) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
+  // Shows messages on fields another part of the form checked (the launch discount needs the WhatsApp and the e-mail).
+  readonly flagFields: (found: FieldErrors) => void;
   // Checks the whole form (focusing the first problem).
   readonly validateDetails: () => boolean;
   readonly submit: () => Promise<SubmitOutcome>;
@@ -80,16 +105,31 @@ export type ReservationFormState = {
 
 export function useReservationForm(initial: InitialValues = {}, draftKey = 'booking'): ReservationFormState {
   const { guest, refresh } = useGuest();
+  // A signed-in guest's account keeps only a hash of the CPF; the payment provider needs the payer's document, so it is asked here unless the guest kept it on the account.
+  const [needsPayerCpf, setNeedsPayerCpf] = useState(false);
+  useEffect(() => {
+    if (guest === undefined) { setNeedsPayerCpf(false); return undefined; }
+    let isActive = true;
+    publicApi.fetchBillingProfile().then((profile) => { if (isActive) setNeedsPayerCpf(!profile.hasCpf); }).catch(() => { if (isActive) setNeedsPayerCpf(true); });
+    return () => { isActive = false; };
+  }, [guest]);
   const isUndecidedAllowed = useIsUndecidedPackageAllowed();
   const { party: initialParty, ...initialValues } = initial;
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
   const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
   const limitsRef = useRef<PartyLimits>({});
   const pricingRef = useRef<PackagePricing | undefined>(undefined);
+  const offeredMethodsRef = useRef<readonly PayMethod[]>([]);
+  const appliedCouponRef = useRef('');
+  // The quote says the stay falls inside the cancellation deadline: the deposit term must be ticked before sending.
+  const isTermRequiredRef = useRef(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
+  const [confirmationHold, setConfirmationHold] = useState<ReservationHold | undefined>(undefined);
+  const [confirmationPayment, setConfirmationPayment] = useState<GuestPayment | undefined>(undefined);
+  const [confirmationStatusToken, setConfirmationStatusToken] = useState<string | undefined>(undefined);
   const lookup = useCompanyLookup(values.isCompany ? values.cnpj : '');
   const isLegalNameRequired = lookup.status === 'done' && lookup.lookup.status === 'unavailable';
 
@@ -102,7 +142,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     extract: (state) => {
       const { safe, documents } = stripCompanionDocuments(state.party.typed);
       const blanked = blankGuestOwnData({ values: state.values, guest });
-      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
+      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false, securityDepositTermVersion: '' }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
     },
     merge: ({ safe, secret }) => ({
       values: { ...safe.values, guestCpf: secret?.guestCpf ?? '', cnpj: secret?.cnpj ?? '' },
@@ -128,13 +168,17 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setErrors((current) => ({ ...current, [key]: undefined }));
   }
 
+  function flagFields(found: FieldErrors): void {
+    setErrors((current) => ({ ...current, ...found }));
+  }
+
   function setKind(kind: ReservationKind): void {
     setValues((current) => ({ ...current, kind, packageId: '', checkOut: kind === current.kind ? current.checkOut : '' }));
     setErrors({});
   }
 
   function validateDetails(): boolean {
-    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed }) };
+    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined || needsPayerCpf, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed, isSecurityDepositTermRequired: isTermRequiredRef.current }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
     const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);
@@ -170,14 +214,17 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       guestName: values.guestName.trim(),
       guestPhone: values.guestPhone,
       guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
-      ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
+      ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : needsPayerCpf ? { payerCpf: values.guestCpf.replace(/\D/g, '') } : {}),
       checkIn: values.checkIn,
       checkOut: values.checkOut === '' ? null : values.checkOut,
       ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(),
       notes: values.notes.trim(),
       ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
       ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
-      ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
+      ...(appliedCouponRef.current === '' ? {} : { couponCode: appliedCouponRef.current }),
+      ...(values.payInFull ? { payInFull: true } : {}),
+      ...paymentMethodBody(effectivePaymentMethod({ chosen: values.paymentMethod, offered: offeredMethodsRef.current })),
+      ...(values.securityDepositTermVersion === '' ? {} : { securityDepositTermVersion: values.securityDepositTermVersion }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
       ...(partyState.toBodies(values.isCompany).length > 0 ? { companions: partyState.toBodies(values.isCompany) } : {}),
@@ -186,6 +233,11 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
 
   // Server refusals come keyed by path: the company fields belong to the first step, `companions.N.*` to the second.
   function applyServerErrors(fieldErrors: Readonly<Record<string, string>>): SubmitOutcome | undefined {
+    const summaryMessage = SUMMARY_SERVER_FIELDS.map((field) => fieldErrors[field]).find((message) => message !== undefined);
+    if (summaryMessage !== undefined) {
+      setSubmitError(summaryMessage);
+      return 'failed';
+    }
     const companionIssues: Record<number, CompanionDraftErrors> = {};
     let hasCompanionIssue = false;
     for (const [path, message] of Object.entries(fieldErrors)) {
@@ -219,9 +271,13 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setSubmitError(undefined);
     try {
       const marketing = await beginConversion();
-      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body });
+      const captchaToken = readCaptchaToken();
+      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body, ...(captchaToken === undefined ? {} : { captchaToken }) });
       trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
+      setConfirmationHold(result.hold ?? undefined);
+      setConfirmationPayment(result.payment ?? undefined);
+      setConfirmationStatusToken(result.statusToken);
       draft.clear();
       await refresh().catch(() => undefined);
       return 'sent';
@@ -231,6 +287,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       setSubmitError(describeError(error));
       return 'failed';
     } finally {
+      spendCaptchaToken();
       setIsSubmitting(false);
     }
   }
@@ -239,9 +296,12 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setValues((current) => ({ ...EMPTY_VALUES, guestName: current.guestName, guestEmail: current.guestEmail, guestCpf: current.guestCpf, guestPhone: current.guestPhone }));
     partyState.reset();
     setConfirmationCode(undefined);
+    setConfirmationHold(undefined);
+    setConfirmationPayment(undefined);
+    setConfirmationStatusToken(undefined);
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
+    draft, needsPayerCpf, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setOfferedPaymentMethods: (methods) => { offeredMethodsRef.current = methods; }, setAppliedCouponCode: (code) => { appliedCouponRef.current = code; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

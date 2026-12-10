@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "Minha conta — {siteName}",
+    "reserveAgainShort": "Voltar ao site",
     "backToSite": "Voltar ao site de {siteName}",
     "logout": "Sair",
     "checkingSession": "Verificando sua sessão…",
@@ -92,7 +93,10 @@
     "repeat": "Repita a senha",
     "mismatch": "As duas senhas precisam ser iguais.",
     "done": "Senha alterada. Entre com a nova senha.",
-    "save": "Salvar nova senha"
+    "save": "Salvar nova senha",
+    "createHeading": "Crie sua senha",
+    "createSave": "Criar senha",
+    "createDone": "Senha criada. Entre com seu e-mail ou telefone e a nova senha."
   },
   "activation": {
     "emailSent": "Enviamos um link para o seu e-mail. Se não achar, olhe também o spam.",
@@ -103,7 +107,11 @@
     "title": "Ative sua conta",
     "progressLabel": "{done} de 2 etapas concluídas",
     "progress": "{done} de 2",
-    "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas."
+    "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas.",
+    "missingPhone": "Falta confirmar o celular",
+    "missingEmail": "Falta confirmar o e-mail",
+    "finish": "Continuar",
+    "hide": "Recolher"
   },
   "changeEmail": {
     "notConfirmed": "Não confirmado",
@@ -140,10 +148,23 @@
     "codeLabel": "Código recebido",
     "confirmCode": "Confirmar código"
   },
+  "profilePhoto": {
+    "title": "Sua foto",
+    "hint": "Aparece no topo da sua conta. PNG, JPEG ou WebP.",
+    "choose": "Escolher foto",
+    "change": "Trocar foto",
+    "remove": "Remover foto",
+    "saving": "Enviando…",
+    "success": "Foto atualizada.",
+    "removed": "Foto removida.",
+    "notImage": "Escolha uma imagem PNG, JPEG ou WebP.",
+    "unreadable": "Não consegui ler essa imagem. Tente outra.",
+    "alt": "Sua foto de perfil"
+  },
   "profileName": {
     "title": "Seu nome",
-    "success": "Nome atualizado.",
-    "submit": "Salvar nome"
+    "hint": "Para corrigir o nome ou o CPF, fale com a equipe.",
+    "contact": "Falar com a equipe"
   },
   "countdown": {
     "days": "Faltam {days} dias",
@@ -168,6 +189,59 @@
     "blockedLimit": "Você já usou as trocas desta reserva. Fale com a equipe.",
     "blockedTooLateWithDate": "O prazo para trocar terminou (era até {date}). Fale com a equipe.",
     "blockedTooLate": "O prazo para trocar terminou. Fale com a equipe.",
-    "blockedNotAllowed": "Esta reserva não aceita troca de data por aqui. Fale com a equipe."
+    "blockedNotAllowed": "Esta reserva não aceita troca de data por aqui. Fale com a equipe.",
+    "blockedPriceFixed": "O valor desta reserva já está combinado e muda junto com as datas. Para trocar a data, fale com a equipe."
+  },
+  "postSaleOptOut": {
+    "docTitle": "Não receber mensagens — {siteName}",
+    "heading": "Não receber mais mensagens",
+    "intro": "Ao confirmar, este número deixa de receber as mensagens automáticas antes e depois da estadia (lembretes, boas-vindas, pedido de avaliação e ofertas). Avisos da sua reserva e conversas com a equipe continuam.",
+    "confirm": "Confirmar",
+    "working": "Salvando…",
+    "done": "Pronto. Você não vai mais receber essas mensagens.",
+    "invalidLink": "Este link não vale mais. Fale com a equipe se quiser parar de receber as mensagens.",
+    "backToSite": "Voltar ao site"
+  },
+  "newLink": {
+    "title": "Receber um novo link",
+    "lead": "Este link não vale mais: ele expira e só pode ser usado uma vez. Informe seu e-mail ou telefone e mandamos um novo para o e-mail da sua conta.",
+    "identifier": "E-mail ou telefone",
+    "submit": "Receber novo link",
+    "sent": "Se houver uma conta com esses dados e um e-mail cadastrado, o novo link chega em alguns minutos. Confira também a caixa de spam.",
+    "offer": "Prefere receber um link no e-mail para criar a senha?",
+    "offerButton": "Receber link por e-mail"
+  },
+  "savedCards": {
+    "title": "Cartões salvos",
+    "empty": "Nenhum cartão salvo. Ao pagar com cartão, marque \"Salvar este cartão\" para usar de novo depois.",
+    "makeDefault": "Usar por padrão",
+    "remove": "Remover",
+    "confirmRemove": "Remover o cartão final {last4}?",
+    "confirm": "Sim, remover",
+    "cancel": "Cancelar",
+    "removed": "Cartão removido.",
+    "defaultChanged": "Cartão padrão atualizado.",
+    "note": "Guardamos só a bandeira, o final e um código da operadora."
+  },
+  "billing": {
+    "title": "Endereço e CPF de cobrança",
+    "intro": "Guardamos o seu CPF e o endereço de cobrança, cifrados, para o formulário do boleto já vir preenchido. A tela mostra o CPF só mascarado, e você apaga tudo quando quiser.",
+    "cpfKept": "CPF guardado: {cpf}",
+    "cpfNone": "CPF ainda não guardado.",
+    "addressNone": "Endereço ainda não guardado.",
+    "addressLine": "{street}, {number} · {city}/{state} · CEP {postalCode}",
+    "add": "Guardar CPF e endereço",
+    "edit": "Alterar",
+    "remove": "Apagar CPF e endereço",
+    "confirmRemove": "Apagar o CPF e o endereço guardados?",
+    "confirm": "Sim, apagar",
+    "cancel": "Cancelar",
+    "cpfOnce": "Informe o seu CPF uma única vez: ele precisa ser o da sua conta. Depois não pedimos de novo.",
+    "agree": "Autorizo guardar o meu CPF e o endereço de cobrança nesta conta.",
+    "agreeHint": "Usamos só para preencher o boleto. Você pode apagar a qualquer momento, e também apagamos se você pedir a exclusão da conta. Veja a Política de Privacidade.",
+    "agreeRequired": "Marque a autorização para guardar.",
+    "save": "Salvar",
+    "saved": "Salvo. O boleto já virá preenchido.",
+    "removed": "CPF e endereço apagados."
   }
 }

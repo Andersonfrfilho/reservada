@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
+import { useGuest } from '../../context/GuestContext';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { t } from '../../i18n/messages';
 import { useHasNews, useNewsLabel } from '../../news/useNewsLabel';
@@ -28,6 +29,8 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   const siteName = useSiteName();
   const presentation = useSitePresentation();
   const { pathname } = useLocation();
+  const { guest } = useGuest();
+  const guestInitial = guest === undefined ? undefined : Array.from(guest.name.trim())[0]?.toLocaleUpperCase();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const newsLabel = useNewsLabel();
   const hasNews = useHasNews();
@@ -63,7 +66,9 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <nav aria-label={t('showcase.nav.sections')}>{links.map((link) => renderLink(link))}</nav>
         <LanguageSwitcher id="nav-language" />
         <ColorModeToggle />
-        <Link className="icon-button account-link" to="/conta" aria-label={t('showcase.nav.account')} title={t('showcase.nav.account')}><Icon name="user" /></Link>
+        {guestInitial === undefined
+          ? <Link className="icon-button account-link" to="/conta" aria-label={t('showcase.nav.account')} title={t('showcase.nav.account')}><Icon name="user" /></Link>
+          : <Link className="icon-button account-link is-signed-in" to="/conta" aria-label={t('showcase.nav.accountSignedIn', { name: guest?.name ?? '' })} title={t('showcase.nav.accountSignedIn', { name: guest?.name ?? '' })}><span aria-hidden="true">{guestInitial}</span></Link>}
         {isLanding && (
           <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>{t('showcase.nav.book')}</span></Link>
         )}

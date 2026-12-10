@@ -9,7 +9,7 @@ import { monthAbbreviations, summaryText } from '@/modules/bot/shared/botSummary
 
 import type { BotFlowServices } from './botFlow.types';
 
-const ACTIVE_STATUSES = ['pending', 'confirmed'];
+const ACTIVE_STATUSES = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
 
 export function reservationKindLabel(kind: string): string {
   if (kind === 'lodging') return summaryText('lodging');
@@ -18,7 +18,9 @@ export function reservationKindLabel(kind: string): string {
 }
 
 export function statusWord(status: string): string {
+  if (status === 'awaiting_payment') return summaryText('statusAwaitingPayment');
   if (status === 'pending') return summaryText('statusPending');
+  if (status === 'payment_confirming') return summaryText('statusPaymentConfirming');
   return status === 'confirmed' ? summaryText('statusConfirmed') : status;
 }
 

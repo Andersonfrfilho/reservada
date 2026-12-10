@@ -57,11 +57,7 @@ describe('link buttons and native location', () => {
     await setLocation({ latitude: -23.55, longitude: -46.63, routeUrl: 'https://www.google.com/maps/dir/?api=1&destination=-23.55,-46.63' });
     const chat = openChat();
     await chat.text('oi');
-    await chat.tap('lodging_packages', 'list');
-    await chat.text('12/12');
-    await chat.text('14/12');
-    await chat.tap('2', 'list');
-    const list = await chat.tap('0', 'list');
+    const list = await chat.tap('lodging_packages', 'list');
     const packageId = list.at(-1)?.options[0]?.id ?? '';
     const details = await chat.tap(packageId, 'list');
     expect(details.find((message) => message.kind === 'cta_url')?.link?.url).toContain(`/detalhe?id=${packageId}`);

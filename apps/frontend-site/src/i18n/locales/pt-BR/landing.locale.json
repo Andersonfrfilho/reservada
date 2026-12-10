@@ -19,7 +19,8 @@
     "missed": "{title} está ocupado ou não comporta o grupo. Veja as alternativas.",
     "bookNow": "Reservar agora",
     "requestQuote": "Pedir orçamento",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "otherDates": "Escolher outras datas"
   },
   "availability": {
     "title": "Conheça nossa hospedagem – reserve sua data aqui",
@@ -27,7 +28,7 @@
     "guests": "Hóspedes",
     "viewOptions": "Ver opções",
     "hintSteps": "Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.",
-    "hintNoPayment": "Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.",
+    "hintNoPayment": "Reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.",
     "terms": "Condições"
   },
   "events": {

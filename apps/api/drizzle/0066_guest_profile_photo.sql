@@ -1,0 +1,1 @@
+ALTER TABLE "guest_accounts" ADD COLUMN "photo_media_id" uuid;

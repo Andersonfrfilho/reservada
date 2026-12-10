@@ -4,8 +4,9 @@ import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { GuestPrincipal } from '@/infra/http/http.types';
+import type { GuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
-import { RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
+import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
@@ -13,12 +14,15 @@ import { SECURITY_AUDIT_ACTION, recordSecurityEvent } from '@/modules/security/s
 import { maskPhone } from '@/shared/logging/redact';
 import { NotFoundError, RateLimitedError, ValidationError } from '@/shared/errors/AppError';
 import { maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
-import { isUniqueViolation } from '@/shared/text/publicCode';
+import { isUniqueViolationOf } from '@/shared/text/publicCode';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { GuestCredentialsError, GuestIdentityConflictError } from './guests.errors';
+import { toGuestReservationView, type GuestReservationView } from './guestReservationView';
 import { canonicalGuestPhone, hashGuestCpf, hashGuestPerson, isSameDigest, lastCpfDigits } from './guestIdentity';
 
+export const GUEST_EMAIL_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_email_unique';
+export const GUEST_PHONE_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_phone_cpf_unique';
 export const GUEST_SESSION_COOKIE = 'reservada_guest';
 export const GUEST_SESSION_COOKIE_PATH = '/v1/public';
 export const GUEST_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -36,30 +40,8 @@ export type GuestMe = {
   readonly cpfMasked: string | null;
   // Agreed to personalised offers (a separate consent from the privacy one); revocable in the profile.
   readonly offersConsent: boolean;
-};
-
-export type GuestReservationView = {
-  readonly code: string;
-  readonly kind: string;
-  readonly packageId: string | null;
-  readonly packageName: string | null;
-  readonly checkIn: string;
-  readonly checkOut: string | null;
-  readonly guests: number;
-  readonly adults: number;
-  readonly children: number;
-  readonly childrenAges: readonly number[];
-  readonly childrenMonths: readonly (number | null)[];
-  readonly cribsNeeded: number;
-  readonly reservedTime: string | null;
-  readonly status: ReservationStatus;
-  readonly statusLabel: string;
-  // Company bookings ask a document (and a mobile phone for adults) of every companion.
-  readonly billingKind: 'person' | 'company';
-  readonly companyTradeName: string | null;
-  // The guest opted in to personalised offers on this booking (the guest area then lists the suggestions the owner allowed).
-  readonly hasOffersConsent: boolean;
-  readonly createdAt: string;
+  // Id of the profile photo (only a cache-buster: the file is read from the guest-only photo route); null = no photo.
+  readonly photoVersion: string | null;
 };
 
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
@@ -71,6 +53,8 @@ export type ResolvedIdentity = { readonly phone: string | undefined; readonly cp
 export class GuestsService {
   // Set by the composition root so a new site account also becomes a customer.
   onAccountCreated: ((account: GuestRow) => void) | undefined;
+  // Set by the composition root: reads the charges of the guest's own reservations in one query (without it the list simply carries no outcome).
+  paymentOutcomesOf: ((rows: readonly ReservationRow[]) => Promise<GuestPaymentOutcomes>) | undefined;
 
   // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
   readonly lockout: LoginLockoutService;
@@ -100,7 +84,9 @@ export class GuestsService {
       this.onAccountCreated?.(row);
       return { guest: toGuestMe(row), isNew: true };
     } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
+      // The e-mail is unique per company: it answers like the phone/CPF conflict so the reply does not tell the two apart.
+      if (isUniqueViolationOf(error, GUEST_EMAIL_UNIQUE_CONSTRAINT)) throw new GuestIdentityConflictError();
+      if (!isUniqueViolationOf(error, GUEST_PHONE_UNIQUE_CONSTRAINT)) throw error;
       const raced = await this.findByPhone(params.tenantId, identity.phone);
       if (!raced) throw error;
       await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
@@ -130,14 +116,8 @@ export class GuestsService {
 
   async listReservations(principal: GuestPrincipal): Promise<GuestReservationView[]> {
     const rows = await this.reservationsService.listForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
-    return rows.map((row) => {
-      const status = row.status as ReservationStatus;
-      return {
-        code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
-        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
-        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, createdAt: row.createdAt.toISOString(),
-      };
-    });
+    const outcomes = (await this.paymentOutcomesOf?.(rows)) ?? new Map();
+    return rows.map((row) => toGuestReservationView({ row, paymentOutcome: outcomes.get(row.id) ?? null }));
   }
 
   // Opting in stamps the account and every booking of it that has none; revoking clears all of them (the guest never sees offers again until opting in).
@@ -217,5 +197,5 @@ export class GuestsService {
 }
 
 export function toGuestMe(row: GuestRow): GuestMe {
-  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null, offersConsent: row.offersConsentAt !== null };
+  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null, offersConsent: row.offersConsentAt !== null, photoVersion: row.photoMediaId };
 }

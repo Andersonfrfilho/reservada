@@ -78,6 +78,8 @@ export type WhatsAppModule = {
   readonly isSimulator: boolean;
   // Present only where the staff test simulator is mounted (never in production); in meta mode it is a second module with its own per-boot secret.
   readonly simulator: SimulatorIngress | undefined;
+  // The way in of the site chat and the guest-area chat (every environment): a receive-only module with its own per-boot secret, like the simulator.
+  readonly siteChat: SimulatorIngress;
   // Conversation files (inbound media, simulator uploads): bytes in Postgres, downloads by short-lived signed link.
   readonly mediaStorage: PostgresMediaStorage;
   // Signs simulator deliveries; random per boot in simulator mode, so nothing outside this process can forge one.
@@ -125,7 +127,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: CATALOG_PATH })}`;
   const siteLink = (path: string): string => `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path })}`;
   const orderTimeValidator = createOrderTimeValidator(params.services);
-  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts, database: params.database });
+  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, reservationsService: params.services.reservationsService, botTexts: params.botTexts, database: params.database });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.
   const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
   return {
@@ -202,8 +204,9 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     providers: { inboundQueue: createPostgresInboundQueue(database), objectStorage: mediaStorage, realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }) },
     features: {
       flowRunner: buildFlowRunner(params),
-      // Test numbers (leading 0) are answered by the preview channel and never reach Meta; real numbers still go to Meta.
-      previewContacts: isSimulatorMounted,
+      // Numbers with a leading 0 (staff simulator, site chat and guest-area chat) are answered by the preview channel and never reach Meta;
+      // no real WhatsApp id starts with 0. On in every environment because the site chat exists in production too.
+      previewContacts: true,
       // The test customer can "send" a file (stored here, never downloaded from Meta); off in production.
       previewMedia: isSimulatorMounted,
     },
@@ -246,7 +249,8 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   const watchdog = new UnansweredWatchdog({ database, contingency });
   const idleFlowCloser = new IdleFlowCloser({ database, getModule: () => createdModule, renderClosing: ({ companyId }) => params.botTexts.renderBotText({ tenantId: companyId, key: 'flow_timeout_closing' }) });
   const outbound = new StaffOutboundQueue({ database, getModule: () => createdModule, notifyStaff: params.notifyStaff });
-  return { module, worker, contingency, watchdog, idleFlowCloser, outbound, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
+  return { module, worker, contingency, watchdog, idleFlowCloser, outbound, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }),
+    siteChat: buildSiteChatIngress({ params, moduleParts, mainModule: module, config }), mediaStorage, appSecret: config.appSecret };
 }
 
 // Meta mode keeps its own secret; the simulator signs with a separate module that only receives (the worker of the main module processes the queue).
@@ -261,4 +265,10 @@ function buildSimulatorIngress(input: {
   if (input.params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return { module: input.mainModule, appSecret: input.config.appSecret };
   const simulatorConfig = buildSimulatorConfig(input.params);
   return { module: createMetaWhatsAppModule({ ...input.moduleParts, config: simulatorConfig }), appSecret: simulatorConfig.appSecret };
+}
+
+function buildSiteChatIngress(input: Omit<Parameters<typeof buildSimulatorIngress>[0], 'isSimulatorMounted'>): SimulatorIngress {
+  if (input.params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return { module: input.mainModule, appSecret: input.config.appSecret };
+  const siteChatConfig = buildSimulatorConfig(input.params);
+  return { module: createMetaWhatsAppModule({ ...input.moduleParts, config: siteChatConfig }), appSecret: siteChatConfig.appSecret };
 }

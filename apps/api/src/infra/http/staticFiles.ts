@@ -15,9 +15,10 @@ import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
 import { withPrerenderedBody } from './sitePrerender';
 import { readSitePageQuery, resolveSitePage, type SitePageQuery } from './siteSeo';
 import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
-import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexMeta } from './searchIndexing';
+import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexFollowMeta, withNoindexMeta } from './searchIndexing';
+import { isAccountPath, isKnownSitePath } from './siteRoutes';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
-import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
+import { buildPanelContentSecurityPolicy, buildSiteContentSecurityPolicy, PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS } from './securityHeaders.constant';
 
 type StaticMount = {
   readonly prefix: string;
@@ -52,6 +53,10 @@ export type StaticHandlerParams = {
   readonly loadSitePost?: (reference: string) => Promise<PublicPost | undefined>;
   // Absolute base for canonical and hreflang links (PUBLIC_BASE_URL); without it they are root-relative.
   readonly publicBaseUrl?: string;
+  // The panel's own host (PANEL_ORIGIN), the only other page allowed to frame the site (live preview).
+  readonly panelOrigin?: string;
+  // Origins the panel may frame (the site on its own host, for the live preview); none = only its own origin.
+  readonly loadPanelFrameOrigins?: () => Promise<readonly string[]>;
 };
 
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
@@ -61,7 +66,7 @@ export function createStaticHandler(params: StaticHandlerParams): (request: Requ
   const isSiteAtRoot = siteBasePath === DEFAULT_SITE_BASE_PATH;
   const panelMount: StaticMount = { prefix: PANEL_PREFIX, root: panelRoot, contentSecurityPolicy: PANEL_CONTENT_SECURITY_POLICY };
   // At the root the prefix is empty, so every path the other mounts and the API did not claim belongs to the site's SPA.
-  const siteMount: StaticMount = { prefix: isSiteAtRoot ? '' : siteBasePath, root: siteRoot, contentSecurityPolicy: SITE_CONTENT_SECURITY_POLICY, siteBasePath };
+  const siteMount: StaticMount = { prefix: isSiteAtRoot ? '' : siteBasePath, root: siteRoot, contentSecurityPolicy: buildSiteContentSecurityPolicy({ panelOrigin: params.panelOrigin }), siteBasePath };
 
   return async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
@@ -74,7 +79,11 @@ export function createStaticHandler(params: StaticHandlerParams): (request: Requ
     if (legacyRedirect) return legacyRedirect;
     if (pathname === '/' && !isSiteAtRoot) return Response.redirect(`${siteBasePath}/`, 302);
     if (pathname === '/aviso.js') return serveFile({ path: resolve(siteRoot, 'aviso.js'), cacheControl: SHORT_CACHE, csp: undefined, isCrossOrigin: true });
-    if (isUnder(pathname, PANEL_PREFIX)) return serveFromMount({ mount: panelMount, pathname, request, ...params });
+    if (isUnder(pathname, PANEL_PREFIX)) {
+      const frameOrigins = (await params.loadPanelFrameOrigins?.()) ?? [];
+      const mount = frameOrigins.length === 0 ? panelMount : { ...panelMount, contentSecurityPolicy: buildPanelContentSecurityPolicy({ frameOrigins }) };
+      return serveFromMount({ mount, pathname, request, ...params });
+    }
     if (isReservedForApi(pathname) || !isUnder(pathname, siteMount.prefix)) return undefined;
     return serveFromMount({ mount: siteMount, pathname, request, ...params });
   };
@@ -179,12 +188,22 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });
   const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBodySafely({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
-  const html = params.isNoindex ? withNoindexMeta(withBody) : withBody;
+  const isMissing = isMissingSitePage({ ...params, seoPage });
+  // A missing page answers 404 (the SPA still draws its shell for the visitor) and stays out of the index; the guest area is never indexed.
+  const html = params.isNoindex || isMissing ? withNoindexMeta(withBody) : isAccountPath(params.pagePath) ? withNoindexFollowMeta(withBody) : withBody;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
   headers.set('content-security-policy', params.csp);
-  return new Response(html, { headers });
+  return new Response(html, { status: isMissing ? 404 : 200, headers });
+}
+
+// Unknown path or unknown offer in /detalhe. News posts are not judged here: a lookup that fails looks the same as a post that is gone. Only judged when the data to judge it was loaded,
+// so a failure to load the bootstrap or the post never turns a good page into a 404.
+function isMissingSitePage(params: ServeSiteIndexParams & { readonly seoPage: ReturnType<typeof resolveSitePage> | undefined }): boolean {
+  if (!isKnownSitePath(params.pagePath)) return true;
+  if (params.pagePath === '/detalhe') return params.seoPage !== undefined && params.seoPage.kind === 'other';
+  return false;
 }
 
 async function serveThemeCss(params: StaticHandlerParams & { readonly request: Request; readonly csp: string }): Promise<Response> {

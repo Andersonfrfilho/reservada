@@ -11,7 +11,7 @@ catálogo) é dado no banco, editável no painel; em desenvolvimento a empresa d
 - Robô no WhatsApp (API oficial da Meta) faz o primeiro atendimento, qualifica o contato e
   entrega ao atendente humano quando precisa.
 - Agenda única de unidades (casa, chalés, espaço de eventos) que impede reserva duplicada no banco.
-- Pré-reserva com sinal por Pix; a reserva só confirma com o pagamento conferido.
+- Reserva com sinal por Pix; a reserva só confirma com o pagamento conferido.
 - Painel para o dono ver agenda, reservas e conversas, e assumir o atendimento.
 
 Fora da fase 1: Booking/Airbnb, nota fiscal, Instagram, site. Ver `specs/001-atendimento-e-reservas/spec.md`.

@@ -1,0 +1,45 @@
+{
+  "label": "Avance de la reserva",
+  "stepOf": "Paso {current} de {total}: {label}",
+  "ended": "Cerrada: {label}",
+  "state": {
+    "done": "completado",
+    "current": "paso actual",
+    "upcoming": "próximo paso"
+  },
+  "step": {
+    "request": "Solicitud",
+    "held": "Reserva hecha",
+    "payment": "Pago",
+    "clearing": "En confirmación",
+    "confirmed": "Confirmada",
+    "expired": "Vencida",
+    "cancelled": "Cancelada",
+    "refused": "Rechazada",
+    "refunded": "Pago devuelto"
+  },
+  "hint": {
+    "request": "Recibimos tu solicitud. El equipo la confirma por WhatsApp y la reserva pasa a Confirmada.",
+    "held": "Tus fechas quedan reservadas hasta el plazo de pago.",
+    "payment": "Haz el pago para asegurar la reserva. En cuanto se apruebe el pago, pasamos a la confirmación.",
+    "clearing": "El pago fue aprobado y espera la acreditación. Las fechas siguen reservadas y no tienes que hacer nada.",
+    "confirmed": "Todo listo: tu reserva está asegurada.",
+    "expired": "El plazo para pagar terminó y las fechas fueron liberadas. Para reservar de nuevo, haz una nueva solicitud o habla con el equipo.",
+    "cancelled": "La reserva fue cancelada. Si fue un error, habla con el equipo por WhatsApp.",
+    "refused": "El equipo no pudo atender esta solicitud. Habla con el equipo para ver otra fecha u otra opción.",
+    "refunded": "El pago fue devuelto o disputado y la reserva no avanza sola. El equipo se pondrá en contacto contigo; si prefieres, habla con él por WhatsApp."
+  },
+  "method": {
+    "payment": {
+      "pix": "Pix: se confirma al instante, en cuanto el banco avisa.",
+      "card": "Tarjeta: una vez aprobado, el valor espera la liberación de la operadora.",
+      "boleto": "Boleto: la acreditación tarda de 1 a 3 días hábiles después del pago."
+    },
+    "clearing": {
+      "pix": "Pix: suele confirmarse en cuanto se recibe el valor.",
+      "card": "Tarjeta: espera la liberación de la operadora.",
+      "boleto": "Boleto: la acreditación tarda de 1 a 3 días hábiles."
+    }
+  },
+  "deadline": "Plazo para pagar: {deadline}."
+}

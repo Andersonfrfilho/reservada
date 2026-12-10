@@ -8,10 +8,15 @@ import { validateCouponLead } from '../lib/couponLeadValidation';
 import { trackCouponRequest } from '../lib/tracking';
 import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
+import { findLaunchMissing, type LaunchMissingFields } from './launchMissing';
 import { PrivacyPolicyNote } from '../legal/PrivacyPolicyNote';
 
 // The visitor's contact as the booking form already has it, and where to send the focus when one of them is missing.
-export type LaunchContact = { readonly name: string; readonly phone: string; readonly email: string; readonly phoneFieldId: string; readonly emailFieldId: string };
+export type LaunchContact = {
+  readonly name: string; readonly phone: string; readonly email: string; readonly phoneFieldId: string; readonly emailFieldId: string;
+  // Marks the form's own field: the e-mail reads "optional" there, so without this the visitor sees no reason the discount was refused.
+  readonly onMissing?: (missing: LaunchMissingFields) => void;
+};
 
 type LaunchDiscountOptionProps = {
   readonly campaign: PublicCampaign;
@@ -46,12 +51,15 @@ export function LaunchDiscountOption({ campaign, contact, isApplied, onGranted, 
   }
 
   async function handleApply(): Promise<void> {
-    const found = validateCouponLead({ name: contact.name, phone: contact.phone, email: contact.email, acceptsPrivacy: hasConsent });
-    if (found.phone !== undefined || found.email !== undefined) {
-      fail(t('campaign.coupon.launchMissing'));
-      document.getElementById(found.phone !== undefined ? contact.phoneFieldId : contact.emailFieldId)?.focus();
+    const leadValues = { name: contact.name, phone: contact.phone, email: contact.email, acceptsPrivacy: hasConsent };
+    const missing = findLaunchMissing({ contact: leadValues, percent });
+    if (missing !== undefined) {
+      fail(missing.message);
+      contact.onMissing?.(missing.fields);
+      document.getElementById(missing.fields.phone !== undefined ? contact.phoneFieldId : contact.emailFieldId)?.focus();
       return;
     }
+    const found = validateCouponLead(leadValues);
     if (found.acceptsPrivacy !== undefined || found.name !== undefined) {
       fail(found.acceptsPrivacy ?? found.name ?? '');
       document.getElementById('launch-acceptsPrivacy')?.focus();

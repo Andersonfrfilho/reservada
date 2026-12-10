@@ -4,7 +4,43 @@
   },
   "packageSummary": {
     "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
-    "estimateWithDiscount": "Estimate [[total]]{option}, with {percent}% off [[discounted]], our team confirms the final amount"
+    "estimateWithDiscount": "Estimate{option}: was [[total]], now [[discounted]] ({label}), our team confirms the final amount",
+    "priceFirm": "Price{option}: [[discounted]]. Deposit of [[deposit]] now; the dates are held until the payment deadline.",
+    "priceFirmWithDiscountPerPerson": "Price{option}: was [[total]], now [[discounted]] ({label}, subject to one use per person; confirmed on the next screen, after sending). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
+    "byOffer": "offer {name}",
+    "byCoupon": "coupon {code}",
+    "table": {
+      "period": "Period",
+      "guests": "Guests",
+      "adults": "{n, plural, one {# adult} other {# adults}}",
+      "children": "{n, plural, one {# child} other {# children}}",
+      "discount": "Discount ({label})",
+      "total": "Total",
+      "deposit": "Deposit now",
+      "balance": "Remaining balance",
+      "noteHeld": "Dates are held until the payment deadline.",
+      "noteCoupon": "Discount confirmed on the next screen, after sending (one use per person).",
+      "noteEstimate": "Our team confirms the final amount.",
+      "payChoiceLegend": "How would you like to pay now?",
+      "payDeposit": "Pay the deposit ({amount})",
+      "payFull": "Pay in full ({amount})",
+      "balanceDue": "Remaining balance · due {date}",
+      "payBy": "Pay by",
+      "noteFull": "Paying in full now, there is no balance left.",
+      "paidNow": "Total paid now",
+      "methodLegend": "Payment method",
+      "method": {
+        "pix": "Pix",
+        "card": "Credit card",
+        "boleto": "Bank slip (boleto)"
+      },
+      "pixDiscountBadge": "{percent}% off",
+      "pixDiscountNote": "Paying by Pix you pay {amount} ({percent}% off, you save {saving}).",
+      "pixDiscountLine": "Pix coupon ({percent}%) · valid only when paying by Pix",
+      "payablePix": "Total to pay by Pix",
+      "payableCard": "Total to pay by card"
+    },
+    "noPaymentReason": "This package has no calculated price for these dates, so there is no online payment: the team sends the price and the payment link after your request."
   },
   "common": {
     "close": "Close",
@@ -12,6 +48,7 @@
     "code": "Code",
     "trackInAccount": "Follow in My account",
     "done": "Done",
+    "payLater": "Pay later",
     "dates": "Dates",
     "name": "Name",
     "phone": "Phone",
@@ -20,11 +57,15 @@
     "optional": "optional",
     "consent": "I agree that my data is used only to handle this request (LGPD, Brazilian data protection law)",
     "sending": "Sending…",
-    "sendRequest": "Send request"
+    "sendRequest": "Send request",
+    "viewInAccount": "View in my account",
+    "createPassword": "Create a password"
   },
   "preReservation": {
-    "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
-    "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "sent": "Booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "sentFor": "Booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "held": "Dates held for you until {deadline}. Deposit of {deposit} (total: {total}). Once the deposit is paid the booking is guaranteed; without payment by the deadline, the dates become available again.",
+    "discountNotApplied": "The discount was not applied to this booking.",
     "notSure": "I don't know yet",
     "choosePackage": "Choose a package",
     "groupLodging": "Lodging",
@@ -32,12 +73,18 @@
     "title": "Book",
     "titleEvent": "Book the event date",
     "fallbackTitle": "Booking request",
-    "intro": "This is a pre-booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
+    "intro": "This is a booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
+    "introPrepaid": "This is a booking request: once the price is set, the dates are held for you until the payment deadline. The status appears in your Guest area.",
+    "introUndecided": "The price and how the booking works appear as soon as you choose your dates. The status appears in your Guest area.",
     "package": "Package",
     "eventDate": "Event date",
     "option": "Option",
     "bringingPet": "I'm bringing a pet",
-    "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)"
+    "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)",
+    "payerCpfHint": "to issue the payment; it is not stored",
+    "reserveAndPay": "Reserve and pay",
+    "heldFull": "Dates held for you until {deadline}. Full payment of {total}. Once paid the booking is guaranteed with no balance left; without payment by the deadline, the dates become available again.",
+    "generatingPayment": "Creating your payment…"
   },
   "quote": {
     "title": "Request a quote",
@@ -89,6 +136,24 @@
     "fewerPeople": "Fewer people",
     "morePeople": "More people",
     "minimumAge": "One of the dishes is only for guests over {age}: we need to check your age.",
-    "total": "Total"
+    "total": "Total",
+    "introChoice": "Order ahead the dishes for a day of your stay ({code}). You choose to pay now, online, or at the restaurant.",
+    "linkedOnline": "Linked to your stay {code}. Only the online payment is left, just below.",
+    "howToPay": "How would you like to pay for the dishes",
+    "payOnSite": "Pay at the restaurant",
+    "payOnSiteHint": "You settle up there, at the restaurant.",
+    "payNow": "Pay now",
+    "payNowHint": "Pix or card, right here, securely.",
+    "paidOnline": "paid online now",
+    "sendAndPay": "Send and pay"
+  },
+  "paymentWatch": {
+    "paidTitle": "Payment confirmed!",
+    "paidText": "We received your deposit and your reservation is confirmed. We sent the details by e-mail, and you can follow everything in My account.",
+    "expiredText": "This reservation has expired or was closed. If you still want the dates, make a new reservation.",
+    "paidTextFull": "We received your payment and your reservation is confirmed, with nothing left to pay. Details were sent by e-mail; follow everything in My account.",
+    "clearingText": "We received notice of your payment and are confirming the reservation. Follow it in My account.",
+    "paidBalance": "Remaining balance: {balance}.",
+    "paidBalanceDue": "Remaining balance of {balance}, due on {date}."
   }
 }

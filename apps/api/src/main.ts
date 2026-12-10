@@ -5,6 +5,7 @@ import { environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database, sqlClient } from '@/infra/database/connection';
 import { createPostgresEventRelay } from '@/infra/realtime/postgresEventRelay';
 import { runMigrations } from '@/infra/database/migrate';
+import { pauseStagingMenuOptions } from '@/infra/database/stagingMenuAdjustments';
 import { ContentError, type PublicPost } from '@adatechnology/content-contracts';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
@@ -47,6 +48,14 @@ const application = createApplication({
   ...(PROCESS_ROLE === 'all' ? {} : { eventRelay: createPostgresEventRelay({ sql: sqlClient }) }),
 });
 if (PROCESS_ROLE === 'cron') await runDailyJobsAndExit();
+// Staging only: the first menu of the robot without the restaurant, the advance order and the team call (see the module). Before `initialize`, which seeds the menu flows from these options.
+if (isServingHttp && resolveAppEnvironment(environment) === 'staging') {
+  const stagingTenant = await application.services.tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  if (stagingTenant) {
+    const pausedCount = await pauseStagingMenuOptions({ database, tenantId: stagingTenant.id });
+    if (pausedCount > 0) logger.info('staging menu options paused', { count: pausedCount });
+  }
+}
 if (isServingHttp) await application.initialize();
 if (PROCESS_ROLE === 'all') {
   application.services.certificateExpiryCheck.start();
@@ -55,7 +64,9 @@ if (PROCESS_ROLE === 'all') {
 
 // The daily jobs as a Railway cron service: each run does its work once and the process leaves.
 async function runDailyJobsAndExit(): Promise<never> {
-  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
+  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce(), application.services.stalePendingExpiry.runOnce(), application.services.overdueHoldSweep.runOnce(), application.reservationJobs.worker.purgeFinished(),
+    // Fixed accounts to pay: keeps the next months of due dates of every company (idempotent).
+    application.services.expenses.expenses.generateOccurrences()]);
   for (const result of results) {
     if (result.status !== 'rejected') continue;
     logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });
@@ -102,7 +113,7 @@ async function loadSitePost(reference: string): Promise<PublicPost | undefined> 
 const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadSitePost, loadTenantFavicon: () => faviconCache.get() });
 const isServingFrontends = environment.SERVE_FRONTENDS === 'true';
 const isEnvironmentMarked = isMarkedEnvironment(resolveAppEnvironment(environment));
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, panelOrigin: environment.PANEL_ORIGIN, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
 
 async function handleHttp(request: Request, ip: string): Promise<Response> {
   const contextResponse = await serveFrontendContext(request);
@@ -149,6 +160,9 @@ if (isRunningBackground) {
   application.marketingConversions.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
+  application.reservationJobs.worker.start();
+  application.paymentWebhookRecovery.start();
+  application.channelSync.start();
 }
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
 const stopContentScheduler = isRunningBackground ? startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') }) : () => undefined;
@@ -164,6 +178,9 @@ async function shutdown(signal: string): Promise<void> {
   application.mailJobs.stop();
   application.marketingConversions.stop();
   await application.notificationRuntime.stop();
+  application.paymentWebhookRecovery.stop();
+  application.channelSync.stop();
+  await application.reservationJobs.worker.stop();
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();
   application.whatsapp.watchdog.stop();

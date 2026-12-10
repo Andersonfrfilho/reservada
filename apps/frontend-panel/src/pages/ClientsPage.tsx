@@ -74,7 +74,7 @@ const HAS_OPTIONS = [
 ];
 const RESERVATION_OPTIONS = [
   { id: 'any', label: 'Com reserva' },
-  { id: 'pending', label: 'Pré-reserva pendente' },
+  { id: 'pending', label: 'Reserva pendente' },
   { id: 'upcoming', label: 'Confirmada (futura)' },
   { id: 'staying_now', label: 'Hospedado agora' },
   { id: 'stayed', label: 'Já se hospedou' },
@@ -163,7 +163,7 @@ function CustomersList(): ReactNode {
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         <button type="button" className="btn btn-primary btn-small" onClick={handleExport}>Exportar CSV</button>
       </BatchActionBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando clientes…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando clientes…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhum cliente encontrado" hint={listQuery.hasActiveFilters ? 'Confira o nome ou o número; só os dígitos do telefone contam.' : 'Os clientes aparecem quando alguém fala com você ou faz uma reserva.'} /> : null}
       {rows.length > 0 ? (

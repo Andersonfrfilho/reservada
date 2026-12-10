@@ -1,12 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { escapeHtml } from '@/shared/text/escapeHtml';
 
 // Small markdown subset (headings, lists, bold, links) rendered on the server so crawlers read the page without running scripts.
 // Everything is escaped first; only http(s), mailto and site-relative links survive.
 const LINK_PATTERN = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:|\/)[^\s)]*)\)/g;
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 
 function renderInline(raw: string): string {
   const escaped = escapeHtml(raw);

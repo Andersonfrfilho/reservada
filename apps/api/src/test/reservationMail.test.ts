@@ -69,18 +69,18 @@ describe('mails around a reservation', () => {
     const receipt = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Recebemos seu pedido de reserva ${code}`));
     expect(receipt.html).toContain(code);
     expect(receipt.html).not.toContain('<b>souza');
-    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === markedSubject(`Nova pré-reserva ${code}`));
+    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === markedSubject(`Nova reserva para conferir · ${code}`));
     expect(notice.html).toContain('&lt;b&gt;souza');
     expect(receipt.textBody).toContain(code);
     expect(receipt.textBody).not.toContain('<');
   });
 
-  test('the new pre-booking notice also reaches the front desk', async () => {
+  test('the new booking notice also reaches the front desk', async () => {
     const frontDeskEmail = 'recepcao-aviso@exemplo.test';
     const created = await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção Exemplo', email: frontDeskEmail, role: 'front_desk', password: 'recepcao-aviso-2026' } });
     expect(created.status).toBe(201);
     const { code } = await requestReservation();
-    const notice = await waitForMail((mail) => mail.toAddress === frontDeskEmail && mail.subject === markedSubject(`Nova pré-reserva ${code}`));
+    const notice = await waitForMail((mail) => mail.toAddress === frontDeskEmail && mail.subject === markedSubject(`Nova reserva para conferir · ${code}`));
     expect(notice.html).toContain(code);
   });
 
@@ -91,6 +91,9 @@ describe('mails around a reservation', () => {
     const confirmed = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Reserva ${code} confirmada`));
     const attachment = (confirmed.attachments as { filename: string; url: string; contentType: string }[]).find((candidate) => candidate.filename === 'reserva.ics');
     expect(attachment).toMatchObject({ filename: 'reserva.ics', contentType: 'text/calendar' });
+    expect(confirmed.html).toContain('calendar.google.com/calendar/render?action=TEMPLATE');
+    expect(confirmed.html).toContain('outlook.live.com/calendar/0/deeplink/compose');
+    expect(confirmed.html).not.toContain(guest.guestEmail);
     const path = (attachment?.url ?? '').replace(/^https?:\/\/[^/]+/, '');
     const ics = await context.application.router.handle(new Request(`http://localhost${path}`), 'ics-ip');
     expect(ics?.status).toBe(200);
@@ -132,18 +135,21 @@ describe('scheduled mails are idempotent', () => {
     const booked = await createDirect({ checkIn: inDays(2) });
     const notBooked = await createDirect({ checkIn: inDays(3) });
     const pending = await createDirect({ checkIn: inDays(2), status: 'pending' });
+    const clearing = await createDirect({ checkIn: inDays(2), status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
     await waitForMail((mail) => mail.toAddress === booked.guestEmail && mail.subject === markedSubject(`Sua reserva ${booked.code} é em breve`));
+    await waitForMail((mail) => mail.toAddress === clearing.guestEmail && mail.subject === markedSubject(`Sua reserva ${clearing.code} é em breve`));
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === booked.guestEmail && subject.includes('é em breve'))).toBe(1);
+    expect(await countOf((subject, to) => to === clearing.guestEmail && subject.includes('é em breve'))).toBe(1);
     // A panel booking with an address now gets its receipt; the reminder is what must not go to these two.
     expect(await countOf((subject, to) => subject.includes('é em breve') && (to === notBooked.guestEmail || to === pending.guestEmail))).toBe(0);
   });
 
   test('the review request needs the link set by the company and goes once, one day after the check-out', async () => {
-    const stay = await createDirect({ checkIn: inDays(-3), checkOut: inDays(-1), kind: 'lodging' });
+    const stay = await createDirect({ checkIn: inDays(-3), checkOut: inDays(-1), kind: 'lodging', status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith(markedSubject('Como foi sua estadia')))).toBe(0);
@@ -160,11 +166,15 @@ describe('scheduled mails are idempotent', () => {
   test('the daily summary lists arrivals and departures once a day for owners and managers', async () => {
     const arrival = await createDirect({ checkIn: TODAY });
     const departure = await createDirect({ checkIn: inDays(-2), checkOut: TODAY, kind: 'lodging' });
+    const clearingArrival = await createDirect({ checkIn: TODAY, status: 'payment_confirming' });
+    const clearingDeparture = await createDirect({ checkIn: inDays(-2), checkOut: TODAY, kind: 'lodging', status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
     const summary = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject.startsWith(markedSubject('Hoje no ')));
     expect(summary.html).toContain(arrival.code);
     expect(summary.html).toContain(departure.code);
+    expect(summary.html).toContain(clearingArrival.code);
+    expect(summary.html).toContain(clearingDeparture.code);
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === OWNER && subject.startsWith(markedSubject('Hoje no ')))).toBe(1);

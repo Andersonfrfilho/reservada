@@ -38,7 +38,7 @@ function NewsList({ page, tag, origin }: NewsListProps): ReactNode {
           ))}
         </nav>
       )}
-      {posts.isLoading && !posts.data && <p className="news-state" role="status">{messages.loading}</p>}
+      {posts.isLoading && !posts.data && <div className="offer-grid news-grid" role="status" aria-busy="true"><span className="sr-only">{messages.loading}</span>{[0, 1, 2].map((index) => <i key={index} className="skeleton skeleton-news-card" aria-hidden="true" />)}</div>}
       {posts.error !== undefined && !posts.data && (
         <div className="news-state" role="alert"><p>{messages.loadError}</p><button type="button" className="btn btn-primary" onClick={posts.reload}>{messages.retry}</button></div>
       )}

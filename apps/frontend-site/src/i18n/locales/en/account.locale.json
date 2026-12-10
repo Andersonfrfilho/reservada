@@ -48,6 +48,7 @@
   },
   "page": {
     "title": "My account — {siteName}",
+    "reserveAgainShort": "Back to website",
     "backToSite": "Back to the {siteName} website",
     "logout": "Sign out",
     "checkingSession": "Checking your session…",
@@ -92,7 +93,10 @@
     "repeat": "Repeat the password",
     "mismatch": "The two passwords must match.",
     "done": "Password changed. Sign in with your new password.",
-    "save": "Save new password"
+    "save": "Save new password",
+    "createHeading": "Create your password",
+    "createSave": "Create password",
+    "createDone": "Password created. Sign in with your e-mail or phone and the new password."
   },
   "activation": {
     "emailSent": "We sent a link to your email. If you cannot find it, check your spam folder too.",
@@ -103,7 +107,11 @@
     "title": "Activate your account",
     "progressLabel": "{done} of 2 steps completed",
     "progress": "{done} of 2",
-    "required": "To change dates, companions or order dishes, complete both steps."
+    "required": "To change dates, companions or order dishes, complete both steps.",
+    "missingPhone": "Mobile still to confirm",
+    "missingEmail": "Email still to confirm",
+    "finish": "Continue",
+    "hide": "Collapse"
   },
   "changeEmail": {
     "notConfirmed": "Not confirmed",
@@ -140,10 +148,23 @@
     "codeLabel": "Code received",
     "confirmCode": "Confirm code"
   },
+  "profilePhoto": {
+    "title": "Your photo",
+    "hint": "Shown at the top of your account. PNG, JPEG or WebP.",
+    "choose": "Choose photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "saving": "Uploading…",
+    "success": "Photo updated.",
+    "removed": "Photo removed.",
+    "notImage": "Choose a PNG, JPEG or WebP image.",
+    "unreadable": "I couldn't read that image. Try another one.",
+    "alt": "Your profile photo"
+  },
   "profileName": {
     "title": "Your name",
-    "success": "Name updated.",
-    "submit": "Save name"
+    "hint": "To correct your name or CPF, please contact our team.",
+    "contact": "Contact the team"
   },
   "countdown": {
     "days": "{days} days to go",
@@ -168,6 +189,59 @@
     "blockedLimit": "You have used all the changes for this reservation. Please talk to our team.",
     "blockedTooLateWithDate": "The deadline to change has passed (it was until {date}). Please talk to our team.",
     "blockedTooLate": "The deadline to change has passed. Please talk to our team.",
-    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team."
+    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team.",
+    "blockedPriceFixed": "The price of this reservation is already agreed and changes with the dates. To change the dates, please talk to our team."
+  },
+  "postSaleOptOut": {
+    "docTitle": "Stop messages — {siteName}",
+    "heading": "Stop receiving messages",
+    "intro": "Once you confirm, this number will no longer receive the automatic messages before and after your stay (reminders, welcome, review request and offers). Notices about your booking and chats with the team continue.",
+    "confirm": "Confirm",
+    "working": "Saving…",
+    "done": "Done. You will no longer receive these messages.",
+    "invalidLink": "This link is no longer valid. Contact the team if you want to stop receiving these messages.",
+    "backToSite": "Back to the website"
+  },
+  "newLink": {
+    "title": "Get a new link",
+    "lead": "This link no longer works: it expires and can be used only once. Enter your e-mail or phone and we will send a new one to your account e-mail.",
+    "identifier": "E-mail or phone",
+    "submit": "Get a new link",
+    "sent": "If there is an account with these details and an e-mail on it, the new link arrives in a few minutes. Check your spam folder too.",
+    "offer": "Would you rather get a link by e-mail to create your password?",
+    "offerButton": "Get a link by e-mail"
+  },
+  "savedCards": {
+    "title": "Saved cards",
+    "empty": "No saved cards. When paying by card, tick \"Save this card\" to use it again later.",
+    "makeDefault": "Make default",
+    "remove": "Remove",
+    "confirmRemove": "Remove the card ending {last4}?",
+    "confirm": "Yes, remove",
+    "cancel": "Cancel",
+    "removed": "Card removed.",
+    "defaultChanged": "Default card updated.",
+    "note": "We keep only the brand, the last digits and a code from the card company."
+  },
+  "billing": {
+    "title": "Billing CPF and address",
+    "intro": "We keep your CPF and billing address, encrypted, so the boleto form comes filled in. The screen shows the CPF only masked, and you can erase everything any time.",
+    "cpfKept": "CPF kept: {cpf}",
+    "cpfNone": "No CPF kept yet.",
+    "addressNone": "No address kept yet.",
+    "addressLine": "{street}, {number} · {city}/{state} · ZIP {postalCode}",
+    "add": "Keep CPF and address",
+    "edit": "Change",
+    "remove": "Erase CPF and address",
+    "confirmRemove": "Erase the kept CPF and address?",
+    "confirm": "Yes, erase",
+    "cancel": "Cancel",
+    "cpfOnce": "Enter your CPF once: it must be the one on your account. We will not ask again.",
+    "agree": "I allow my CPF and billing address to be kept on this account.",
+    "agreeHint": "Used only to fill in the boleto. You can erase them any time, and we also erase them if you ask for your account to be deleted. See the Privacy Policy.",
+    "agreeRequired": "Tick the permission to keep them.",
+    "save": "Save",
+    "saved": "Saved. The boleto will come filled in.",
+    "removed": "CPF and address erased."
   }
 }

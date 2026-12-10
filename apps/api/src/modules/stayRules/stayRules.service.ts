@@ -4,6 +4,7 @@ import { and, desc, eq, gte, inArray, isNotNull, lte, ne, or } from 'drizzle-orm
 
 import type { Database } from '@/infra/database/connection';
 import { auditEvents, blockedDates, bookingSeasons, reservations, staffDaysOff } from '@/infra/database/schema';
+import { DATE_HOLDING_STATUSES } from '@/modules/reservations/reservation.types';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -88,7 +89,7 @@ export class StayRulesService {
     const today = this.now().toISOString().slice(0, 10);
     const [rows, items] = await Promise.all([
       this.database.select().from(reservations).where(and(
-        eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), isNotNull(reservations.packageId), ne(reservations.kind, 'restaurant'),
+        eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...DATE_HOLDING_STATUSES]), isNotNull(reservations.packageId), ne(reservations.kind, 'restaurant'),
         or(gte(reservations.checkIn, today), gte(reservations.checkOut, today)),
       )),
       this.packages.list({ tenantId: params.tenantId }),
@@ -121,7 +122,7 @@ export class StayRulesService {
     const rows = await this.database.select({
       id: reservations.id, code: reservations.code, kind: reservations.kind, packageId: reservations.packageId, packageName: reservations.packageName, checkIn: reservations.checkIn, checkOut: reservations.checkOut,
     }).from(reservations).where(and(
-      eq(reservations.tenantId, params.tenantId), inArray(reservations.status, ['confirmed']), lte(reservations.checkIn, to), or(gte(reservations.checkIn, from), gte(reservations.checkOut, from)),
+      eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...DATE_HOLDING_STATUSES]), lte(reservations.checkIn, to), or(gte(reservations.checkIn, from), gte(reservations.checkOut, from)),
     )).orderBy(reservations.checkIn);
     return rows;
   }

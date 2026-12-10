@@ -32,8 +32,13 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+  // Post-sale lines on the company's own Evolution API server (T5.1); without both, the panel says the server is not set.
+  EVOLUTION_BASE_URL: z.string().url().optional(),
+  EVOLUTION_GLOBAL_API_KEY: z.string().min(16).optional(),
     // WhatsApp Business Account: with it the panel offers only the templates Meta approved; without it, every template of the catalog.
     META_WABA_ID: z.string().regex(/^\d{5,20}$/).optional(),
+    // The Meta app id: needed only to upload the WhatsApp profile photo (resumable upload is on the app).
+    META_APP_ID: z.string().regex(/^\d{5,20}$/).optional(),
     // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.
     META_CONVERSIONS_API_TOKEN: z.string().min(1).optional(),
     META_CONVERSIONS_TEST_EVENT_CODE: z.string().min(1).optional(),
@@ -60,6 +65,9 @@ const environmentSchema = z
     SENTRY_DSN: z.string().url().optional(),
     SENTRY_ENVIRONMENT: z.string().min(1).optional(),
     SENTRY_BROWSER_DSN: z.string().url().optional(),
+    // Cloudflare Turnstile on the site's booking form (optional; both or neither). The site key reaches the site through site-config.
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     RAILWAY_GIT_COMMIT_SHA: z.string().min(1).optional(),
     // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
     // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
@@ -85,6 +93,8 @@ const environmentSchema = z
     TRANSLATION_PROVIDER: z.enum(TRANSLATION_PROVIDER_NAMES).default('none'),
     // Converted prices on the site: bcb (Banco Central PTAX, Frankfurter fallback), fake (tests/demos only, never in production) or none (feature off).
     EXCHANGE_RATES_PROVIDER: z.enum(EXCHANGE_RATES_PROVIDER_NAMES).default('bcb'),
+    // Stripe API version sent as `Stripe-Version` (for example 2026-11-18.endive); empty keeps the version pinned by the provider package.
+    STRIPE_API_VERSION: z.string().regex(/^\d{4}-\d{2}-\d{2}(\.[a-z]+)?$/).optional(),
   })
   .superRefine((value, context) => {
     if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
@@ -110,6 +120,9 @@ const environmentSchema = z
       for (const key of BUCKET_KEYS) {
         if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when NODE_ENV=production (files live in the private bucket, never in the database)' });
       }
+    }
+    if (Boolean(value.TURNSTILE_SITE_KEY) !== Boolean(value.TURNSTILE_SECRET_KEY)) {
+      context.addIssue({ code: 'custom', path: ['TURNSTILE_SITE_KEY'], message: 'TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY go together' });
     }
     const vapidKeys = [value.VAPID_PUBLIC_KEY, value.VAPID_PRIVATE_KEY, value.VAPID_SUBJECT];
     if (vapidKeys.some(Boolean) && !vapidKeys.every(Boolean)) {

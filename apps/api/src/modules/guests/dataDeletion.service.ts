@@ -8,6 +8,8 @@ import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/
 import type { NotifyStaff } from '@/modules/notification/staffNotifier';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 import { addDaysToIso } from '@/shared/time/dates';
 
 export const DELETION_STATUS = { PENDING: 'pending', COMPLETED: 'completed', DECLINED: 'declined' } as const;
@@ -27,10 +29,14 @@ export type DeletionRequestItem = {
 };
 
 // What the team is told when a request arrives (best effort: a failed notice never loses the request).
+const logger = createLogger('data-deletion');
+
 export type DeletionRequestedEvent = { readonly tenantId: string; readonly requestId: string; readonly requestedAt: Date; readonly deadlineOn: string };
 
 export class DataDeletionService {
   onRequested: ((event: DeletionRequestedEvent) => Promise<void>) | undefined;
+  // Erased at once, without waiting for the team: data the guest can lose right away and nobody else needs (saved cards).
+  eraseOnRequest: ((params: { readonly tenantId: string; readonly guestAccountId: string }) => Promise<void>) | undefined;
 
   constructor(private readonly database: Database, private readonly notifyStaff: NotifyStaff) {}
 
@@ -51,6 +57,9 @@ export class DataDeletionService {
       });
       return { row: created, isNew: true };
     });
+    // Best effort: the request is already recorded and the team erases the rest by hand.
+    await this.eraseOnRequest?.({ tenantId: params.tenantId, guestAccountId: params.guestAccountId })
+      .catch((error: unknown) => logger.warn('erase on request failed', { requestId: outcome.row.id, error: describeError(error) }));
     const state = toGuestState(outcome.row);
     if (outcome.isNew) await this.announce({ tenantId: params.tenantId, requestId: outcome.row.id, requestedAt: outcome.row.requestedAt, deadlineOn: state.deadlineOn ?? '' });
     return { ...state, isNew: outcome.isNew };

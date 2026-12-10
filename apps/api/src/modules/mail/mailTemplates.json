@@ -2,7 +2,7 @@
  {
   "key": "mail.guest.prebooking-received",
   "file": "guest-prebooking-received.html",
-  "label": "E-mail: pré-reserva recebida",
+  "label": "E-mail: reserva recebida",
   "description": "Enviado ao hóspede assim que o pedido chega, em qualquer canal (site, WhatsApp ou painel), com o botão para criar a conta ou acessar a área do hóspede.",
   "subject": "Recebemos seu pedido de reserva {{reservationCode}}",
   "variables": [
@@ -157,6 +157,11 @@
     "name": "guestAreaUrl",
     "description": "Link da Área do hóspede no site",
     "example": "https://reservada.exemplo.com.br/conta"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Linha sob os botões: convite para criar a senha (link de 72 horas, uso único) ou a conta, ou o acesso à área do hóspede",
+    "example": "Crie sua senha para acessar a reserva RES-2031 na sua área do hóspede."
    }
   ],
   "calendar": true,
@@ -265,6 +270,297 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.hold-expired",
+  "file": "guest-hold-expired.html",
+  "label": "E-mail: prazo da reserva encerrado",
+  "description": "Enviado ao hóspede quando o prazo para pagar a reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
+  "subject": "O prazo da sua reserva {{reservationCode}} terminou",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-confirming",
+  "file": "guest-payment-confirming.html",
+  "label": "E-mail: pagamento aprovado, aguardando compensação",
+  "description": "Enviado ao hóspede quando o pagamento foi aprovado mas o dinheiro ainda não compensou (reservas antigas): as datas seguem reservadas e a reserva fica em confirmação até a compensação.",
+  "subject": "Pagamento aprovado da reserva {{reservationCode}}: aguardando compensação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a senha da conta (link de uso único, 72 h) ou entrar; vem no idioma do hóspede",
+    "example": "Crie sua senha para acessar a reserva RES-2031 na sua área do hóspede. O link vale por 72 horas e só pode ser usado uma vez; depois, peça um novo na tela de entrar."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-received",
+  "file": "guest-payment-received.html",
+  "label": "E-mail: pagamento recebido",
+  "description": "Enviado ao hóspede quando o pagamento da reserva (sinal, total ou saldo) é confirmado pela Stripe: mostra o valor pago, o saldo que falta e o vencimento.",
+  "subject": "Pagamento recebido da reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "paidAmount",
+    "description": "Valor pago agora",
+    "example": "R$ 1.050,00"
+   },
+   {
+    "name": "balanceAmount",
+    "description": "Saldo que falta pagar (vazio quando a reserva está paga)",
+    "example": "R$ 1.050,00"
+   },
+   {
+    "name": "balanceDueDate",
+    "description": "Vencimento do saldo",
+    "example": "qui, 07/01/2027"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-refunded",
+  "file": "guest-payment-refunded.html",
+  "label": "E-mail: pagamento estornado",
+  "description": "Enviado ao hóspede quando a Stripe avisa que o pagamento da reserva foi estornado (o valor volta pela mesma forma de pagamento). Não é enviado em contestação (chargeback).",
+  "subject": "O pagamento da reserva {{reservationCode}} foi estornado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.balance-due",
+  "file": "guest-balance-due.html",
+  "label": "E-mail: saldo da reserva a pagar",
+  "description": "Enviado ao hóspede antes do vencimento do saldo (os dias vêm de Empresa > Reservas > Lembrete do saldo), com o valor, a data e o botão para pagar na área do hóspede.",
+  "subject": "Saldo da reserva {{reservationCode}}: {{balanceAmount}} até {{balanceDueDate}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "balanceAmount",
+    "description": "Valor do saldo",
+    "example": "R$ 1.400,00"
+   },
+   {
+    "name": "balanceDueDate",
+    "description": "Data de vencimento do saldo",
+    "example": "sex, 11/12/2026"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-pending",
+  "file": "guest-payment-pending.html",
+  "label": "E-mail: pagamento pendente (reenvio)",
+  "description": "Enviado ao hóspede quando a equipe usa \"Reenviar\" numa cobrança em aberto (sinal, total, saldo ou caução), com o valor, o vencimento e o botão para pagar na área do hóspede.",
+  "subject": "Reserva {{reservationCode}}: {{chargeLabel}} de {{chargeAmount}} a pagar",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "chargeLabel",
+    "description": "O que se paga (sinal, valor total, saldo ou caução)",
+    "example": "o sinal"
+   },
+   {
+    "name": "chargeAmount",
+    "description": "Valor da cobrança",
+    "example": "R$ 700,00"
+   },
+   {
+    "name": "chargeDueDate",
+    "description": "Vencimento da cobrança",
+    "example": "sex, 11/12/2026"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",
@@ -354,9 +650,9 @@
  {
   "key": "mail.staff.new-prebooking",
   "file": "staff-new-prebooking.html",
-  "label": "E-mail: nova pré-reserva (equipe)",
-  "description": "Enviado à equipe quando chega uma pré-reserva.",
-  "subject": "Nova pré-reserva {{reservationCode}}",
+  "label": "E-mail: nova reserva (equipe)",
+  "description": "Enviado à equipe quando chega uma reserva.",
+  "subject": "{{staffHeading}} · {{reservationCode}}",
   "variables": [
    {
     "name": "tenantName",
@@ -422,6 +718,36 @@
     "name": "guestNotes",
     "description": "Observação que o hóspede escreveu",
     "example": "Chegamos depois das 18h"
+   },
+   {
+    "name": "staffHeading",
+    "description": "Título: reserva aguardando pagamento ou reserva para conferir",
+    "example": "Nova reserva aguardando pagamento"
+   },
+   {
+    "name": "staffIntro",
+    "description": "Frase de abertura: diz se a reserva se confirma pelo pagamento ou se a equipe precisa confirmar",
+    "example": "Maria fez uma reserva. Ela se confirma sozinha quando o pagamento cair."
+   },
+   {
+    "name": "statusLabel",
+    "description": "Situação da reserva (etiqueta do resumo)",
+    "example": "Aguardando pagamento"
+   },
+   {
+    "name": "holdTotalText",
+    "description": "Valor total da reserva com pagamento (vazio sem pagamento)",
+    "example": "R$ 4.500,00"
+   },
+   {
+    "name": "paymentMethodText",
+    "description": "Forma de pagamento escolhida (vazio sem pagamento)",
+    "example": "Pix"
+   },
+   {
+    "name": "payUntilText",
+    "description": "Prazo para pagar (vazio sem pagamento)",
+    "example": "sex, 04/12 às 18:00"
    }
   ],
   "calendar": false,

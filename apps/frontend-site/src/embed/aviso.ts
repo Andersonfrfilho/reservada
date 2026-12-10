@@ -124,13 +124,13 @@ function showAnnouncement(params: { readonly announcement: EmbeddedAnnouncement;
   return close;
 }
 
-type DeploymentConfig = { readonly tenantSlug: string; readonly basePath: string };
+type DeploymentConfig = { readonly tenantSlug: string; readonly basePath: string; readonly panelOrigin?: string | undefined };
 
 async function fetchDeploymentConfig(origin: string): Promise<DeploymentConfig> {
   const response = await fetch(`${origin}/v1/public/site-config`);
   if (!response.ok) return { tenantSlug: '', basePath: '/' };
-  const envelope = (await response.json()) as { data?: { tenantSlug?: string; basePath?: string } };
-  return { tenantSlug: envelope.data?.tenantSlug ?? '', basePath: envelope.data?.basePath ?? '/' };
+  const envelope = (await response.json()) as { data?: { tenantSlug?: string; basePath?: string; panelOrigin?: string | null } };
+  return { tenantSlug: envelope.data?.tenantSlug ?? '', basePath: envelope.data?.basePath ?? '/', panelOrigin: envelope.data?.panelOrigin ?? undefined };
 }
 
 function isPreviewAnnouncement(value: unknown): value is EmbeddedAnnouncement {
@@ -139,17 +139,20 @@ function isPreviewAnnouncement(value: unknown): value is EmbeddedAnnouncement {
   return ['title', 'message', 'discountText', 'conditions', 'buttonLabel', 'buttonUrl', 'startsOn'].every((key) => typeof record[key] === 'string');
 }
 
-function listenForPreview(logoUrl: string): void {
+// The panel lives on its own host: it and the site's own origin are the only ones that may send a draft.
+function listenForPreview(params: { readonly logoUrl: string; readonly panelOrigin: string | undefined }): void {
+  const { logoUrl } = params;
+  const hostOrigins = [window.origin, ...(params.panelOrigin === undefined ? [] : [params.panelOrigin])];
   let closeCurrent: (() => void) | undefined;
   window.addEventListener('message', (event) => {
     const data: unknown = event.data;
-    if (event.source !== window.parent || event.origin !== window.origin || typeof data !== 'object' || data === null) return;
+    if (event.source !== window.parent || !hostOrigins.includes(event.origin) || typeof data !== 'object' || data === null) return;
     const message = data as { source?: unknown; announcement?: unknown };
     if (message.source !== AVISO_PREVIEW_MESSAGE_SOURCE) return;
     closeCurrent?.();
     closeCurrent = isPreviewAnnouncement(message.announcement) ? showAnnouncement({ announcement: message.announcement, logoUrl, isPreview: true }) : undefined;
   });
-  window.parent.postMessage({ source: AVISO_PREVIEW_READY_SOURCE }, window.origin);
+  for (const origin of hostOrigins) window.parent.postMessage({ source: AVISO_PREVIEW_READY_SOURCE }, origin);
 }
 
 async function run(): Promise<void> {
@@ -164,7 +167,7 @@ async function run(): Promise<void> {
   const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null; brand?: { logoUrl?: string | null } } };
   const logoUrl = `${origin}${envelope.data?.brand?.logoUrl ?? `${config.basePath === '/' ? '' : config.basePath}/${DEFAULT_LOGO_FILE}`}`;
   if (script.dataset.preview !== undefined) {
-    listenForPreview(logoUrl);
+    listenForPreview({ logoUrl, panelOrigin: config.panelOrigin });
     return;
   }
   const announcement = envelope.data?.announcement;

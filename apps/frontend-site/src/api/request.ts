@@ -41,7 +41,9 @@ export async function request<TResponse>(path: string, init: { method?: string; 
   let response: Response;
   try {
     const options: RequestInit = { method: init.method ?? 'GET', credentials: 'include' };
-    if (init.body !== undefined) {
+    if (init.body instanceof FormData) {
+      options.body = init.body;
+    } else if (init.body !== undefined) {
       options.headers = { 'Content-Type': 'application/json' };
       options.body = JSON.stringify(init.body);
     }

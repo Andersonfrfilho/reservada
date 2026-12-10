@@ -14,6 +14,7 @@ import { partyOfContext } from './partyActions';
 import { loadOccasions } from './dateActions';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadTenantPlace } from './locationActions';
+import { contactPhoneOf } from './contactPhoneActions';
 import { buildTableSummaryText } from './summaryBuilders';
 
 const MAXIMUM_OFFERED_DAYS = 9;
@@ -121,7 +122,7 @@ export function createTableActions(services: BotFlowServices): FlowActions {
       if (!date || !time || !people || !guestName) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const reservation = await reservationsService.create({
         tenantId: session.companyId, channel: 'whatsapp', locale: currentBotLocale(),
-        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${session.whatsappNumber}`, guestEmail: readGuestEmail(context), checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '', ...partyOfContext({ context, keys: PARTY_CONTEXT.TABLE }) },
+        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${contactPhoneOf({ whatsappNumber: session.whatsappNumber, context })}`, guestEmail: readGuestEmail(context), checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '', ...partyOfContext({ context, keys: PARTY_CONTEXT.TABLE }) },
       });
       const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));

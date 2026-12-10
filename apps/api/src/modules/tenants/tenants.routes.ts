@@ -12,9 +12,10 @@ import { buildAmbientAudioUrl } from '@/modules/media/ambientAudio';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
-import { isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from './companySwitches';
+import { isOrderPaymentEnabled, isSiteChatEnabled, isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from './companySwitches';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { DEFAULT_SEASON_NOTICE_DAYS } from '@/shared/booking/seasonHighlights';
 import { ValidationError } from '@/shared/errors/AppError';
 import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/dates';
@@ -218,6 +219,8 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
     welcomeSurprise: { isEnabled: isWelcomeSurpriseEnabled(settings) },
     packageChoice: { isUndecidedAllowed: isUndecidedPackageAllowed(settings) },
+    siteChat: { isEnabled: isSiteChatEnabled(settings) },
+    booking: { isPrepaidEnabled: resolveBookingRules(settings.bookingRules).isPrepaidBookingEnabled, isPaymentDetailInSummary: resolveBookingRules(settings.bookingRules).isPaymentDetailInSummary, isOrderPaymentEnabled: isOrderPaymentEnabled(settings) },
     assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }
@@ -245,6 +248,9 @@ export type TenantsRoutesDependencies = {
   readonly siteBasePath: string;
   readonly publicBaseUrl: string;
   readonly sentryBrowserDsn?: string | undefined;
+  readonly captchaSiteKey?: string | undefined;
+  // Origin of the panel (PANEL_ORIGIN): the site lets only it drive the live preview inside its frame.
+  readonly panelOrigin?: string | undefined;
   readonly translations?: TranslationSource | undefined;
 };
 
@@ -255,8 +261,8 @@ export function toPublicEnvironment(appEnvironment: AppEnvironment): PublicEnvir
 }
 
 // Single source of GET /v1/public/site-config; the static handler writes the same object into the site's first byte.
-export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: string; readonly appEnvironment: AppEnvironment; readonly siteBasePath: string; readonly publicBaseUrl: string; readonly sentryBrowserDsn?: string | undefined }) {
-  return { tenantSlug: params.defaultTenantSlug, environment: toPublicEnvironment(params.appEnvironment), basePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl.replace(/\/$/, ''), sentryDsn: params.sentryBrowserDsn ?? null };
+export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: string; readonly appEnvironment: AppEnvironment; readonly siteBasePath: string; readonly publicBaseUrl: string; readonly sentryBrowserDsn?: string | undefined; readonly panelOrigin?: string | undefined; readonly captchaSiteKey?: string | undefined }) {
+  return { tenantSlug: params.defaultTenantSlug, environment: toPublicEnvironment(params.appEnvironment), basePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl.replace(/\/$/, ''), sentryDsn: params.sentryBrowserDsn ?? null, panelOrigin: params.panelOrigin === undefined ? null : new URL(params.panelOrigin).origin, captchaSiteKey: params.captchaSiteKey ?? null };
 }
 
 // Single source of GET /v1/public/:slug/site; the static handler writes the same object into the site's first byte.
@@ -273,7 +279,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   const hasPosts = params.hasPublishedPosts === undefined ? true : await params.hasPublishedPosts(tenant.id);
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return lookup.translate({ entityType: 'site', entityKey: 'site', entity: {
-    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId, googleAdsId, googleAdsConversionLabels,
+    name: tenant.name, timeZone: tenant.timezone, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId, googleAdsId, googleAdsConversionLabels,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
     location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
@@ -283,13 +289,13 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   } });
 }
 
-export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, translations }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, panelOrigin, captchaSiteKey, translations }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = toPublicEnvironment(appEnvironment);
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/site-config', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Qual empresa este deploy atende e em que ambiente',
-      handler: async () => ({ response: new Response(JSON.stringify({ data: buildSiteConfigPayload({ defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn }) }), { headers: {
+      handler: async () => ({ response: new Response(JSON.stringify({ data: buildSiteConfigPayload({ defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, panelOrigin, captchaSiteKey }) }), { headers: {
         'content-type': 'application/json; charset=utf-8',
         'access-control-allow-origin': '*',
         'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,

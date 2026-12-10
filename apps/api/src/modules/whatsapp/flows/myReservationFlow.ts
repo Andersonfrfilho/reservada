@@ -10,6 +10,7 @@ import { timeNodes } from './tableFlow';
 const OPTION = {
   RESCHEDULE: ['reschedule', '📅 Trocar data'],
   COMPANIONS: ['companions', '👥 Acompanhantes'],
+  CANCEL: ['cancel', '❌ Cancelar reserva'],
   ORDERS: ['orders', '🍽️ Pedir pratos'],
   DIRECTIONS: ['directions', '📍 Como chegar'],
   HUMAN: ['human', '🙋 Falar com a equipe'],
@@ -18,15 +19,15 @@ const OPTION = {
 } as const satisfies Record<string, ChoiceOption>;
 
 const OPTION_TARGET: Readonly<Record<string, string>> = {
-  reschedule: 'reschedule_start', companions: 'companions_prepare', orders: 'order_prepare', directions: 'directions_check',
+  reschedule: 'reschedule_start', companions: 'companions_prepare', cancel: 'cancel_prepare', orders: 'order_prepare', directions: 'directions_check',
   human: NODE.HANDOFF, new: flowTarget(FLOW_KEY.MENU), back: 'back_route',
 };
 
 // Which options a reservation offers: the guest rules allow a new date for a stay and a table; the dishes only make sense in a stay; a table has no companions.
 const OPTIONS_BY_KIND = {
-  lodging: [OPTION.RESCHEDULE, OPTION.COMPANIONS, OPTION.ORDERS, OPTION.DIRECTIONS, OPTION.HUMAN, OPTION.NEW, OPTION.BACK],
+  lodging: [OPTION.RESCHEDULE, OPTION.COMPANIONS, OPTION.CANCEL, OPTION.ORDERS, OPTION.DIRECTIONS, OPTION.HUMAN, OPTION.NEW, OPTION.BACK],
   restaurant: [OPTION.RESCHEDULE, OPTION.DIRECTIONS, OPTION.HUMAN, OPTION.NEW, OPTION.BACK],
-  event: [OPTION.COMPANIONS, OPTION.DIRECTIONS, OPTION.HUMAN, OPTION.NEW, OPTION.BACK],
+  event: [OPTION.COMPANIONS, OPTION.CANCEL, OPTION.DIRECTIONS, OPTION.HUMAN, OPTION.NEW, OPTION.BACK],
 } as const satisfies Record<string, readonly ChoiceOption[]>;
 
 const variable = (key: string): string => `{{${key}}}`;
@@ -112,6 +113,12 @@ export function buildMyReservationFlow(texts: BotTexts): BotFlowGraph {
       companions_ok: checkNode({ id: 'companions_ok', whenPassed: 'companions_link', whenFailed: 'none' }),
       companions_link: ctaUrlNode({
         id: 'companions_link', body: texts.my_reservation_companions, displayText: LINK_BUTTON.MY_ACCOUNT, url: variable(CONTEXT_KEY.MY_RESERVATION_ACCOUNT_URL), next: ANYTHING_ELSE,
+      }),
+      // Cancelling a reservation with money on it is never done in the chat: the link takes the guest to the signed-in guest area, where the account proves who is asking.
+      cancel_prepare: actionNode({ id: 'cancel_prepare', kind: FLOW_ACTION.PREPARE_MY_COMPANIONS_LINK, next: 'cancel_ok' }),
+      cancel_ok: checkNode({ id: 'cancel_ok', whenPassed: 'cancel_link', whenFailed: 'none' }),
+      cancel_link: ctaUrlNode({
+        id: 'cancel_link', body: texts.my_reservation_cancel, displayText: LINK_BUTTON.MY_ACCOUNT, url: variable(CONTEXT_KEY.MY_RESERVATION_ACCOUNT_URL), next: ANYTHING_ELSE,
       }),
       // The restaurant order flow, with the days of the stay, the name and the people already filled in.
       order_prepare: actionNode({ id: 'order_prepare', kind: FLOW_ACTION.PREPARE_STAY_ORDER, next: 'order_ok' }),

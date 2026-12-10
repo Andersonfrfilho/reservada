@@ -5,8 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import type { ReservationStatus } from '@/api/types';
 import { useListQuery } from '@/hooks/useListQuery';
 import { formatCents, formatIsoDate } from '@/lib/format';
-import { KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
+import { ReservationStatusChip } from '@/ui/ReservationStatusChip';
 import type { DataTableColumn } from '@/ui/DataTable';
 import { FilterField } from '@/ui/FilterBar';
 import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
@@ -36,7 +37,8 @@ function describeValue(row: RecordReservation): ReactNode {
 }
 
 function StatusChip({ status }: { readonly status: string }): ReactNode {
-  return <Chip tone={RESERVATION_STATUS_TONE[status as ReservationStatus] ?? 'gray'}>{RESERVATION_STATUS_LABEL[status as ReservationStatus] ?? status}</Chip>;
+  if (!(status in RESERVATION_STATUS_LABEL)) return <Chip tone="gray">{status}</Chip>;
+  return <ReservationStatusChip status={status as ReservationStatus} />;
 }
 
 const COLUMNS: readonly DataTableColumn<RecordReservation>[] = [

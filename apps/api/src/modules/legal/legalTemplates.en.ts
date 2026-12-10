@@ -15,6 +15,7 @@ Contact us about anything in this policy {{contactSentence}}.
 - **Who is coming and what the accommodation needs:** how many adults and children, the age of each child (in months for babies) and whether a crib is needed, so we can prepare your stay.
 - **Welcome surprise and offers (all optional):** gender, date of birth (yours and your companions'), a special occasion (birthday, honeymoon, celebration), its date and something you love, such as a wine or a chocolate. We use this data to **prepare welcome surprises**, to check the minimum age for some items and, **only if you tick the separate box "I want to receive personalized offers"**, to show you suggestions and offers that match your profile (for example an extra or a coupon). Only the team sees this data, and it does not appear in exported reports or in the system's operational logs. The team may use the birthday to remember the date and suggest a treat (for example, by zodiac sign); you do not see this suggestion. If you do not provide it, nothing changes in your reservation.
 - **Guest area account:** name, phone, e-mail and CPF. The CPF is not stored in readable form: we keep only an irreversible fingerprint of it and its last digits, so you can identify yourself and to prevent duplicate accounts. The password is stored in protected form (never in plain text).
+- **Billing CPF and address (optional, with your consent):** so you do not have to type them again when you generate a boleto, we keep your CPF and billing address, encrypted field by field (never readable, never in logs or WhatsApp messages); the screen shows the CPF only masked. The legal basis is your consent (LGPD, art. 7, I). You can change the address, or delete the CPF and the address, at any time in My account > Profile > Billing CPF and address, and they are also erased when you ask for your account to be deleted. If someone else or a company pays the boleto, their CPF or CNPJ and address are used for that charge only and are not kept. The CPF of your own account, which you gave at sign-up to identify you, is kept encrypted when you type it to issue a boleto, so we do not ask again; the address is kept only if you tick the option.
 - **WhatsApp conversations:** your phone number, profile name, the messages exchanged with our service (bot and team) and the files, photos or audio you send.
 - **Coupons and campaigns:** the name, e-mail or phone you provide to receive a coupon.
 - **Technical data:** IP address and access logs, used for security and to prevent abuse. Measurement and advertising cookies are only activated after you accept them in the cookie notice.
@@ -101,9 +102,9 @@ const TERMS = `These terms explain how to use the website and the WhatsApp servi
 
 The site presents the company and lets you send reservation requests, quote requests, table reservations and advance orders. The WhatsApp service answers questions and collects the same requests, with the help of a bot and, when necessary, a member of the team.
 
-## 3. Reservations are pre-reservations
+## 3. How a reservation request works
 
-- A request made on the site or on WhatsApp is a **pre-reservation**: it is only guaranteed after our team **confirms** it by e-mail, WhatsApp or in your guest area.
+- A request made on the site or on WhatsApp is a **reservation request**: it is only guaranteed after our team **confirms** it by e-mail, WhatsApp or in your guest area.
 - Until it is confirmed, the date may be refused or adjusted, for example if it is already taken.
 - You are responsible for the accuracy of the data you provide (name, phone, CPF, number of people and dates).
 
@@ -113,7 +114,11 @@ The prices and conditions shown on the site and on WhatsApp are for information 
 
 ## 5. Cancellation and date changes
 
-Cancellation, date changes and any refunds follow the company's rules for the chosen package or service, stated in the reservation confirmation and in the service's frequently asked questions. Where allowed, you can ask to change the date in your [guest area]({{accountUrl}}) or by contacting the team {{contactSentence}}. Nothing here removes the rights granted to you by the Brazilian Consumer Protection Code, including the right of withdrawal in distance purchases, where applicable.
+Cancellation, date changes and any refunds follow the company's rules for the chosen package or service, stated in the reservation confirmation and in the service's frequently asked questions. Where allowed, you can ask to change the date in your [guest area]({{accountUrl}}) or by contacting the team {{contactSentence}}.
+
+{{cancellationRules}}
+
+Nothing here removes the rights granted to you by the Brazilian Consumer Protection Code, including the right of withdrawal in distance purchases, where applicable.
 
 ## 6. Your account
 

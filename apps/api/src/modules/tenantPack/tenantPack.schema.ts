@@ -161,6 +161,8 @@ export const menuItemFileSchema = z.array(z.object({
   accompaniments: z.string().trim().max(300).default(''),
   // Side dishes the dish includes (the customer picks them), and whether this item is a side only sold with such a dish.
   includedSides: z.number().int().min(0).max(20).default(0), isSoldWithDish: z.boolean().default(false),
+  // How many people the dish serves, shown on the menu ("Serve 4 pessoas"); 0 = not informed.
+  serves: z.number().int().min(0).max(50).default(0),
   // The dish in other languages, and its section's name (the section is the Portuguese `category`; every dish of it may carry the same text, conflicts are refused).
   translations: packTranslationsSchema.optional(), categoryTranslations: packLocaleTextsSchema.optional(),
 }));

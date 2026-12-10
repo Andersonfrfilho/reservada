@@ -12,14 +12,15 @@ type CompanyBookingFieldsProps = { readonly form: ReservationFormState };
 
 function LookupNote({ form }: CompanyBookingFieldsProps): ReactNode {
   const { lookup } = form;
-  if (lookup.status === 'loading') return <p className="portal-note" role="status"><Icon name="clock" /><span>{t('booking.company.checking')}</span></p>;
+  // Same footprint as the answer card, so the form does not jump when the lookup arrives.
+  if (lookup.status === 'loading') return <div className="company-found is-loading" role="status" aria-busy="true"><span className="sr-only">{t('booking.company.checking')}</span><i className="skeleton skeleton-company" aria-hidden="true" /></div>;
   if (lookup.status !== 'done') return null;
   if (lookup.lookup.status === 'found' && !lookup.lookup.isActive) {
     return <p className="portal-note is-refused" role="alert"><Icon name="x-circle" /><span>{tNodes('booking.company.inactive', { status: <strong>{lookup.lookup.registrationStatus}</strong> })}</span></p>;
   }
   if (lookup.lookup.status === 'found') {
     return (
-      <div className="company-found" role="status">
+      <div className="company-found reveal-in" role="status">
         <Icon name="check-circle" />
         <div><strong>{lookup.lookup.tradeName}</strong><small>{t('booking.company.foundDetail', { legalName: lookup.lookup.legalName, status: lookup.lookup.registrationStatus })}</small></div>
       </div>

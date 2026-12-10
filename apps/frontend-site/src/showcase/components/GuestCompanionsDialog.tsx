@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { ApiError, describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation } from '../../api/types';
+import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFormDraft, type DraftSplit } from '../../hooks/useFormDraft';
 import { restoreCompanionDocuments, stripCompanionDocuments, type CompanionDocuments } from '../../lib/formDraftSecrets';
@@ -31,7 +32,8 @@ type GuestDraftState = { readonly typed: readonly CompanionDraft[]; readonly wel
 const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
 
 // "Acompanhantes" in the guest area: the same editor of the booking, over the guest route (the list replaces what is saved).
-export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanionsDialogProps): ReactNode {
+export function GuestCompanionsDialog({ stay, onClose: onCloseNow, onSaved }: GuestCompanionsDialogProps): ReactNode {
+  const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const isCompany = stay.billingKind === 'company';
   const party = partyFromReservation(stay);
@@ -127,7 +129,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   }
 
   return (
-    <div className="checkout-scrim" onClick={handleScrimClick}>
+    <div className={`checkout-scrim${isClosing ? ' is-closing' : ''}`} onClick={handleScrimClick}>
       <div className="checkout portal-dialog companions-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{t('booking.guestDialog.title')}</h2>
@@ -141,7 +143,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
               <DraftRestoredNote draft={draft} />
               <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} onPickHistory={handlePickHistory} />
-              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
+              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} isPrepaidQuote />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
               <OffersOptIn idPrefix="guest" isChecked={offersConsent} onChange={setOffersConsent} draft={undefined} />
               {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t('booking.guestDialog.saved')}</span></p>}

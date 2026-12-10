@@ -49,5 +49,10 @@
     "childAge": "Informe a idade da criança, de 0 a 17 anos.",
     "document": "Informe o documento (CPF ou RG).",
     "mobile": "Informe um celular com DDD."
+  },
+  "country": {
+    "label": "País",
+    "search": "Buscar país",
+    "empty": "Nenhum país encontrado"
   }
 }

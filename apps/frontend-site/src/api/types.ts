@@ -7,7 +7,7 @@ import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
 export type GuestReservationKind = ReservationKind | 'restaurant';
-export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
+export type ReservationStatus = 'pending' | 'awaiting_payment' | 'payment_confirming' | 'confirmed' | 'expired' | 'refused' | 'cancelled';
 
 export type Announcement = {
   readonly title: string;
@@ -95,6 +95,9 @@ export type SitePresentation = {
   readonly welcomeSurprise?: { readonly isEnabled: boolean };
   // `isUndecidedAllowed` false removes "Ainda não sei" from every package choice; absent means on.
   readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
+  // The robot's chat on the site and in the guest area; absent means off (older payloads).
+  readonly siteChat?: { readonly isEnabled: boolean };
+  readonly booking?: { readonly isPrepaidEnabled: boolean; readonly isOrderPaymentEnabled?: boolean; readonly isPaymentDetailInSummary?: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };
@@ -106,7 +109,7 @@ export type PublicBusinessHours = {
 
 export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
 
-export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantFigureUrl?: string | null };
+export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantAvatarUrl?: string | null; readonly assistantFigureUrl?: string | null };
 
 // The robot's persona on the public site: its name and whether its figure peeks from the WhatsApp button.
 export type SiteAssistant = { readonly name: string; readonly isFabPeekEnabled: boolean };
@@ -115,6 +118,8 @@ export type ThemePresetOption = { readonly id: string; readonly label: string; r
 
 export type SiteData = SitePresentation & {
   readonly name: string;
+  // The company's IANA time zone (deadlines and clocks shown to the guest); absent on older payloads.
+  readonly timeZone?: string;
   readonly brand: SiteBrand;
   readonly assistant?: SiteAssistant;
   readonly theme?: RuntimeTheme;
@@ -151,7 +156,12 @@ export type GuestMe = {
   readonly cpfMasked: string | null;
   // Agreed to personalised offers (separate from the privacy consent); revocable in the profile.
   readonly offersConsent: boolean;
+  // Id of the profile photo (cache-buster for the guest-only photo URL); null = no photo; absent on an older API.
+  readonly photoVersion?: string | null;
 };
+
+// `unknown`: the server could not read the charges; the diagram then never claims a payment or its absence.
+export type GuestPaymentOutcome = 'received' | 'issue' | 'unknown';
 
 export type GuestReservation = {
   readonly code: string;
@@ -173,6 +183,13 @@ export type GuestReservation = {
   readonly companyTradeName: string | null;
   // Opted in to personalised offers on this booking: the guest area then lists the suggestions the owner allowed.
   readonly hasOffersConsent: boolean;
+  // Set for a prepaid hold (how the guest chose to pay); null on the request path.
+  readonly paymentMethod: 'pix' | 'card' | 'boleto' | null;
+  readonly holdExpiresAt: string | null;
+  // The money of a prepaid hold that waits or is confirmed: `received`, or `issue` (refunded or contested, none standing); null when nothing was paid.
+  readonly paymentOutcome: GuestPaymentOutcome | null;
+  // The security deposit this reservation owes (booked inside the cancellation deadline); null when none.
+  readonly securityDepositCents?: number | null;
   readonly createdAt: string;
 };
 
@@ -213,7 +230,7 @@ export type CompanyLookup =
   | { readonly status: 'unavailable'; readonly cnpj: string; readonly cnpjFormatted: string }
   | { readonly status: 'found'; readonly cnpj: string; readonly cnpjFormatted: string; readonly legalName: string; readonly tradeName: string; readonly registrationStatus: string; readonly isActive: boolean };
 
-export type RescheduleBlockReason = 'status' | 'kind' | 'limit' | 'too_late';
+export type RescheduleBlockReason = 'status' | 'price_fixed' | 'kind' | 'limit' | 'too_late';
 
 export type RescheduleState = {
   readonly isAllowed: boolean;
@@ -226,6 +243,14 @@ export type RescheduleState = {
 
 export type RescheduleOptions = { readonly state: RescheduleState; readonly occupiedRanges: readonly BookedRange[] };
 
+export type CancellationOptions = {
+  readonly code: string; readonly canCancel: boolean; readonly reason: 'window_closed' | 'not_paid' | 'not_confirmed' | 'already_requested' | null;
+  readonly deadlineDays: number; readonly lastDay: string; readonly daysBefore: number; readonly paidCents: number;
+  readonly suggestion: { readonly percent: number; readonly refundCents: number; readonly retainedCents: number };
+  readonly alternatives: readonly { readonly checkIn: string; readonly checkOut: string }[];
+  readonly block: { readonly cancelledThisYear: number; readonly limit: number; readonly isBlocked: boolean };
+};
+export type CancellationRequest = { readonly id: string; readonly status: 'requested' | 'approved' | 'declined'; readonly approvedRefundCents: number | null; readonly decisionNote: string | null };
 export type RescheduleBody = { readonly checkIn: string; readonly checkOut: string | null; readonly time: string | null };
 
 export type RescheduleResult = {
@@ -262,9 +287,16 @@ export type ReservationRequestBody = {
   readonly cribsNeeded: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  // Cloudflare Turnstile token, only when the deploy turned the captcha on.
+  readonly captchaToken?: string;
   // Separate opt-in, unticked by default; absent = no.
   readonly offersConsent?: boolean;
   readonly couponCode?: string;
+  // The security deposit term the guest read and ticked: required by a stay inside the cancellation deadline.
+  readonly securityDepositTermVersion?: string;
+  // Pay the whole total now instead of the deposit.
+  readonly payInFull?: boolean;
+  readonly paymentMethod?: 'pix' | 'card' | 'boleto';
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
 } & Partial<WelcomeBody> & MarketingFields;
@@ -287,8 +319,29 @@ export type PublicCampaign = {
   // False for an automatic campaign: the discount needs no coupon, so there is no contact to ask for.
   readonly capturesLeads: boolean;
 };
+export type CouponEligibility = { readonly isEligible: boolean };
+export type CouponEligibilityBody = { readonly phone?: string; readonly email?: string; readonly captchaToken?: string };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
 export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
+// What the site reads of `POST /quotes`: the price of a stay, computed by the server (the site never prices a stay itself).
+export type StayQuoteBody = {
+  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly adults: number; readonly childrenAges: readonly number[];
+  readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined; readonly couponCode?: string | undefined;
+  // What the form already holds: lets the quote apply the one-use-per-person rule the reservation applies.
+  readonly contact?: { readonly phone?: string | undefined; readonly email?: string | undefined } | undefined;
+};
+// `listPriceCents` is the price before any discount and `totalCents` what is paid; the offer carries only its name and discount.
+export type StayQuoteView =
+  | {
+    readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
+    readonly isPrepaidBookingEnabled: boolean; readonly willHold: boolean; readonly depositCents: number; readonly balanceCents?: number; readonly balanceDueOn?: string | null; readonly holdExpiresAt?: string | null;
+    readonly paymentMethods?: readonly ('pix' | 'card' | 'boleto')[]; readonly pixDiscountPercent?: number; readonly pixDiscountCents?: number; readonly boletoHoldExpiresAt?: string | null;
+    readonly securityDeposit?: SecurityDepositRequirement | null;
+    readonly offer: { readonly name: string; readonly discountCents: number } | null;
+    readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;
+  }
+  | { readonly status: 'on_request' };
+
 export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
 
 export type VisitOccasion = 'wedding' | 'birthday' | 'party' | 'corporate' | 'other';
@@ -298,7 +351,42 @@ export type VisitRequestBody = {
 };
 export type VisitRequestResult = { readonly code: string; readonly status: 'pending' };
 
-export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
+export type ReservationHold = {
+  readonly expiresAt: string | null; readonly paymentMethod: 'pix' | 'card' | 'boleto';
+  readonly totalCents: number; readonly depositCents: number; readonly balanceCents: number; readonly balanceDueOn: string | null;
+};
+// What the guest needs to pay one charge: no provider ids. A paid charge carries no codes.
+export type GuestCharge = {
+  readonly purpose: string; readonly kind: 'pix' | 'payment_link' | 'boleto' | 'embedded'; readonly status: string; readonly amountCents: number; readonly currency: string; readonly dueAt: string | null;
+  readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
+  readonly paymentUrl: string | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null; readonly barCode?: string | null } | null;
+  // Paid in the page (Stripe Payment Element: card, Apple Pay, Google Pay). The client secret only confirms this one payment.
+  readonly embedded?: { readonly provider: 'stripe'; readonly publishableKey: string; readonly clientSecret: string } | null;
+  // The gateway holding the charge; a card of `asaas` is typed on our own form and may be split (`installmentOptions`, 1x up to the company's maximum).
+  readonly provider?: string;
+  readonly installmentOptions?: readonly { readonly count: number; readonly installmentCents: number; readonly totalCents: number }[] | null;
+  // What the company's Pix discount took off this charge (`amountCents` is already net); 0 or absent when none.
+  readonly pixDiscountCents?: number;
+  // On a card charge: what the same payment costs by Pix (a coupon only Pix can use); absent when there is no discount.
+  readonly pixOffer?: { readonly amountCents: number; readonly discountCents: number; readonly percent: number } | null;
+};
+// Only present when the company charges its pre-reservations (a tested Stripe connection): `charge_pending` is a charge still being made (the team is told if it fails).
+export type GuestPayment = {
+  readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[];
+  // The Stripe charge behind the Apple Pay / Google Pay buttons, shown next to the card paid on Asaas.
+  readonly wallet?: GuestCharge | null;
+  // The security deposit's own charge, apart from the stay's.
+  readonly securityDeposit?: GuestCharge | null;
+};
+// A stay booked inside the cancellation deadline owes a security deposit and its term (T3.5).
+export type SecurityDepositRequirement = { readonly amountCents: number; readonly cancellationDeadlineDays: number };
+export type SecurityDepositTerm = { readonly version: string; readonly text: string; readonly amountCents: number; readonly cancellationDeadlineDays: number };
+export type GuestSecurityDeposit = { readonly isRequired: boolean; readonly amountCents: number; readonly acceptedAt: string | null; readonly term: { readonly version: string; readonly text: string } | null };
+// `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
+// What the payment page opened by the e-mail / chat link needs: the reservation's identity and what is owed, never the guest's own data.
+export type PaymentLinkView = { readonly code: string; readonly status: string; readonly packageName: string | null; readonly checkIn: string; readonly checkOut: string | null; readonly hold: ReservationHold | null; readonly payment: GuestPayment };
+export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null; readonly statusToken?: string };
 
 export type PackageCategory = 'lodging' | 'event';
 
@@ -335,6 +423,7 @@ export type ShowcaseMenuItem = {
   // How many sides the dish includes, and whether the item is a side only sold with such a dish; absent on an older API.
   readonly includedSides?: number;
   readonly isSoldWithDish?: boolean;
+  readonly serves?: number;
 };
 
 // An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.
@@ -372,6 +461,8 @@ export type StayOrderBody = {
   readonly people: number;
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
+  // `online`: the guest goes on to pay it right after sending; the default is paying at the restaurant.
+  readonly paymentMode?: 'on_site' | 'online';
   // Asked inline when a chosen dish has a minimum age; the server keeps it on the stay.
   readonly birthDate?: string;
 } & MarketingFields;
@@ -419,3 +510,23 @@ export type SuggestionPreviewBody = {
   readonly booker: { readonly birthDate: string | null; readonly gender: string | null };
   readonly companions: readonly { readonly birthDate: string | null; readonly gender: string | null }[];
 };
+
+// `GET /guests/me/orders`: the guest's own orders (meals for the stay, table orders), newest first.
+export type GuestOrderStatus = 'pending' | 'confirmed' | 'cancelled' | 'delivered';
+export type GuestOrder = {
+  readonly code: string; readonly reservationCode: string | null; readonly scheduledFor: string; readonly scheduledTime: string; readonly people: number; readonly status: GuestOrderStatus;
+  readonly totalCents: number; readonly createdAt: string;
+  // Where the money stands: paid at the restaurant, an online payment still to make, or paid online.
+  readonly payment: { readonly mode: 'on_site' | 'online'; readonly status: OrderPaymentStatus; readonly method: OrderPayMethod | null; readonly paidAt: string | null };
+  readonly items: readonly { readonly name: string; readonly quantity: number; readonly unitPriceCents: number; readonly note: string }[];
+};
+
+export type OrderPaymentStatus = 'on_site' | 'awaiting_payment' | 'paid';
+export type OrderPayMethod = 'pix' | 'card';
+// `GET|POST /guests/me/orders/:code/payment`: the same charge shapes the stay's payment screen draws, with the order's own state.
+export type OrderPayment = {
+  readonly code: string; readonly mode: 'on_site' | 'online'; readonly method: OrderPayMethod | null; readonly status: OrderPaymentStatus; readonly totalCents: number;
+  readonly isOnlineAvailable: boolean; readonly pixDiscountPercent: number; readonly pixDiscountCents: number; readonly payment: GuestPayment | null;
+};
+
+// An NFS-e already issued for the guest's own stay; the file links last a few minutes.

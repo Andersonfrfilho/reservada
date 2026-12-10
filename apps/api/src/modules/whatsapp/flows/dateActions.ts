@@ -63,7 +63,8 @@ export function createDateActions(services: BotFlowServices): FlowActions {
       if (!isoDate) return { context: { [CONTEXT_KEY.DATE_CONFIRMATION]: '' } };
       const tenantId = session.companyId;
       const [row] = await database.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, tenantId));
-      const occasion = occasionOf({ isoDate, commemorativeDates: parseCommemorativeDates((row?.siteSettings as { commemorativeDates?: unknown } | undefined)?.commemorativeDates) });
+      const calendar = await services.holidayCalendars.calendarForRange({ tenantId, from: isoDate, to: isoDate });
+      const occasion = occasionOf({ isoDate, calendar, commemorativeDates: parseCommemorativeDates((row?.siteSettings as { commemorativeDates?: unknown } | undefined)?.commemorativeDates) });
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
       const nights = role === DATE_ROLE.CHECK_OUT && checkIn ? daysBetweenIso({ from: checkIn, to: isoDate }) : 0;
       const pickedPackage = readText(context, CONTEXT_KEY.PACKAGE_ID);
@@ -85,8 +86,14 @@ export function createDateActions(services: BotFlowServices): FlowActions {
 }
 
 // Holidays and commemorative dates of the given days (the tenant's own dates included), for the summaries.
-export async function loadOccasions(params: { readonly services: Pick<BotFlowServices, 'database'>; readonly tenantId: string; readonly isoDates: readonly string[] }): Promise<Record<string, DateOccasion>> {
-  const [row] = await params.services.database.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId));
+export async function loadOccasions(params: { readonly services: Pick<BotFlowServices, 'database' | 'holidayCalendars'>; readonly tenantId: string; readonly isoDates: readonly string[] }): Promise<Record<string, DateOccasion>> {
+  const sorted = [...params.isoDates].sort();
+  const [first, last] = [sorted[0], sorted[sorted.length - 1]];
+  if (first === undefined || last === undefined) return {};
+  const [[row], calendar] = await Promise.all([
+    params.services.database.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)),
+    params.services.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: first, to: last }),
+  ]);
   const commemorativeDates = parseCommemorativeDates((row?.siteSettings as { commemorativeDates?: unknown } | undefined)?.commemorativeDates);
-  return Object.fromEntries(params.isoDates.map((isoDate) => [isoDate, occasionOf({ isoDate, commemorativeDates })]));
+  return Object.fromEntries(params.isoDates.map((isoDate) => [isoDate, occasionOf({ isoDate, calendar, commemorativeDates })]));
 }

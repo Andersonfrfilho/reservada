@@ -59,5 +59,20 @@
   "whatsapp": {
     "greeting": "¡Hola!",
     "codeSuffix": "(cód. {code})"
+  },
+  "chat": {
+    "open": "Habla con nosotros",
+    "subtitle": "Respondemos al instante",
+    "shortcuts": "Atajos",
+    "map": {
+      "open": "Abrir en Maps",
+      "title": "Mapa del lugar"
+    },
+    "dates": {
+      "title": "Elegir las fechas",
+      "hint": "Elige la entrada y la salida en el calendario.",
+      "send": "Enviar fechas",
+      "close": "Cerrar"
+    }
   }
 }

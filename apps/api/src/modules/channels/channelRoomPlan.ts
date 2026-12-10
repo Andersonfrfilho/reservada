@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ChannelRoom } from '@adatechnology/scheduling-contracts';
+
+import { ROOM_NAME_MAXIMUM_LENGTH } from './beds24RoomCreator';
+import type { ChannelConnectionSummary, ChannelRoomLinkView } from './channelConnection.types';
+
+export type ChannelRoomCreationOutcome = {
+  // Rooms created in Beds24 and linked now.
+  readonly createdCount: number;
+  // Units linked to a free Beds24 room that already had their name (nothing created for them).
+  readonly linkedExistingCount: number;
+  readonly alreadyLinkedCount: number;
+  // Created but not found afterwards by name (rare: Beds24 renamed it); the owner links them by hand.
+  readonly unmatchedPackageIds: readonly string[];
+  readonly summary: ChannelConnectionSummary;
+};
+
+function nameKey(name: string): string {
+  return name.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
+// Pure: which units get a free room of the same name, which need a new room. A room or unit already linked is never touched.
+export function planRoomCreation<TUnit extends { readonly id: string; readonly name: string }>(params: {
+  readonly units: readonly TUnit[]; readonly rooms: readonly ChannelRoom[]; readonly links: readonly ChannelRoomLinkView[];
+}): { readonly toLink: ChannelRoomLinkView[]; readonly toCreate: TUnit[]; readonly alreadyLinkedCount: number } {
+  const linkedUnits = new Set(params.links.map((link) => link.packageId));
+  const takenRooms = new Set(params.links.map((link) => link.externalRoomId));
+  const freeRooms = params.rooms.filter((room) => !takenRooms.has(room.externalRoomId));
+  const toLink: ChannelRoomLinkView[] = [];
+  const toCreate: TUnit[] = [];
+  let alreadyLinkedCount = 0;
+  for (const unit of params.units) {
+    if (linkedUnits.has(unit.id)) { alreadyLinkedCount += 1; continue; }
+    const index = freeRooms.findIndex((room) => nameKey(room.name) === nameKey(unit.name.slice(0, ROOM_NAME_MAXIMUM_LENGTH)) || nameKey(room.name) === nameKey(unit.name));
+    if (index >= 0) {
+      const [room] = freeRooms.splice(index, 1);
+      if (room) toLink.push({ packageId: unit.id, externalRoomId: room.externalRoomId });
+    } else {
+      toCreate.push(unit);
+    }
+  }
+  return { toLink, toCreate, alreadyLinkedCount };
+}

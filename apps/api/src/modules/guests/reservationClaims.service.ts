@@ -5,6 +5,7 @@ import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations } from '@/infra/database/schema';
+import { buildPaymentLinkToken } from '@/modules/payments/paymentStatusToken';
 import { joinSitePath } from '@/modules/site/sitePath';
 import { hashToken } from '@/modules/staff/shared/tokens';
 import { NotFoundError, ReservationAlreadyLinkedError } from '@/shared/errors/AppError';
@@ -12,6 +13,7 @@ import { NotFoundError, ReservationAlreadyLinkedError } from '@/shared/errors/Ap
 export const CLAIM_TOKEN_TTL_DAYS = 30;
 const CLAIM_TOKEN_BYTES = 32;
 export const CLAIM_PAGE_PATH = '/conta';
+export const PAYMENT_PAGE_PATH = '/pagar';
 export const CLAIM_CHANNEL = { WHATSAPP: 'whatsapp', EMAIL: 'email' } as const;
 export type ClaimChannel = (typeof CLAIM_CHANNEL)[keyof typeof CLAIM_CHANNEL];
 export type AccountLinkMode = 'create' | 'enter';
@@ -23,7 +25,18 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // The token proves the holder received the WhatsApp message; a phone typed at sign-up proves nothing.
 export class ReservationClaimsService {
-  constructor(private readonly database: Database, private readonly publicBaseUrl: string, private readonly siteBasePath: string) {}
+  // `paymentLinkSecret` signs the pay links (the app's JWT secret); without it no pay link is made and callers fall back to the guest area.
+  constructor(private readonly database: Database, private readonly publicBaseUrl: string, private readonly siteBasePath: string, private readonly paymentLinkSecret = '') {}
+
+  // The link that opens the payment screen of one reservation with no login and no sign-up: a signed token for that reservation only, valid until its deadline to pay.
+  // undefined when there is nothing to pay (no deadline, already past) or no secret.
+  buildPaymentLink(params: { readonly reservationId: string; readonly code: string; readonly holdExpiresAt: Date | null | undefined; readonly now?: Date }): string | undefined {
+    if (this.paymentLinkSecret === '' || !params.holdExpiresAt) return undefined;
+    const token = buildPaymentLinkToken({ secret: this.paymentLinkSecret, reservationId: params.reservationId, holdExpiresAt: params.holdExpiresAt, ...(params.now ? { now: params.now } : {}) });
+    if (token === undefined) return undefined;
+    const query = new URLSearchParams({ reserva: params.code, t: token });
+    return `${this.publicBaseUrl.replace(/\/$/, '')}${joinSitePath({ basePath: this.siteBasePath, path: PAYMENT_PAGE_PATH })}?${query.toString()}`;
+  }
 
   async issue(params: { readonly tenantId: string; readonly reservationId: string; readonly channel?: ClaimChannel }): Promise<string> {
     const channel = params.channel ?? CLAIM_CHANNEL.WHATSAPP;

@@ -244,10 +244,11 @@ describe('A4 reservations from the site and the guest area', () => {
       method: 'POST', path: `/v1/public/${slug}/reservation-requests`, headers: { cookie: anaCookie }, ip: 'ana-request',
       body: { kind: 'event', guestName: 'Ana', guestPhone: '00999990001', guestEmail: 'ana@teste.local', checkIn: '2030-03-01', checkOut: null, guests: 50, notes: '', acceptsPrivacy: true },
     });
-    const anaList = dataOf<{ statusLabel: string }[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: anaCookie } })).body);
+    const anaList = dataOf<{ statusLabel: string; paymentMethod: string | null; holdExpiresAt: string | null; paymentOutcome: string | null }[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: anaCookie } })).body);
     const beaList = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: beaCookie } })).body);
     expect(anaList).toHaveLength(1);
-    expect(anaList[0]?.statusLabel).toBe('Pré-reserva (aguardando confirmação)');
+    expect(anaList[0]?.statusLabel).toBe('Reserva (aguardando confirmação)');
+    expect(anaList[0]).toMatchObject({ paymentMethod: null, holdExpiresAt: null, paymentOutcome: null });
     expect(beaList).toHaveLength(0);
     expect((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations` })).status).toBe(401);
   });
@@ -449,7 +450,7 @@ describe('A2.1 A7 catalog and site settings', () => {
   test('site-config tells the site which company this deploy serves, and only a coarse environment', async () => {
     const response = await context.request({ method: 'GET', path: '/v1/public/site-config' });
     expect(response.status).toBe(200);
-    expect(dataOf<Record<string, string | null>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, ''), sentryDsn: null });
+    expect(dataOf<Record<string, string | null>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, ''), sentryDsn: null, panelOrigin: new URL(environment.PANEL_ORIGIN).origin, captchaSiteKey: null });
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
   });
 
@@ -464,7 +465,10 @@ describe('A2.1 A7 catalog and site settings', () => {
     );
     expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
     expect(showcase.menu.sections.length).toBeGreaterThan(0);
-    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'includedSides', 'isSoldWithDish', 'minimumAge', 'name', 'photoUrl', 'priceCents']);
+    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'includedSides', 'isSoldWithDish', 'minimumAge', 'name', 'photoUrl', 'priceCents', 'serves']);
+    const dishes = showcase.menu.sections.flatMap((section) => section.items);
+    expect(dishes.find((dish) => dish['name'] === 'Pão de Queijo (porção com 5)')?.['serves']).toBe(2);
+    expect(dishes.find((dish) => dish['name'] === 'Café Coado')?.['serves']).toBe(0);
     expect((await context.request({ method: 'GET', path: '/v1/public/nao-existe/showcase' })).status).toBe(404);
   });
 

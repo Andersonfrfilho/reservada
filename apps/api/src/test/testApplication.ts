@@ -1,14 +1,17 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FetchLike } from '@adatechnology/stripe-payment-provider';
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { sql } from 'drizzle-orm';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
+import type { ChannelProviderFactory, ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
 import type { MetaConversionsClient } from '@/modules/marketing/metaConversions';
+import type { PostalCodeFetch } from '@/modules/guests/postalCodeLookup.service';
 import type { CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
@@ -75,7 +78,7 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
-const TEST_SCHEMAS = ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'customer', 'coupons', 'recipes', 'link_hub', 'exchange_rates', 'drizzle'] as const;
+const TEST_SCHEMAS = ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'customer', 'coupons', 'recipes', 'expense', 'link_hub', 'exchange_rates', 'job_queue', 'payment', 'drizzle'] as const;
 const DEADLOCK_CODE = '40P01';
 const DROP_ATTEMPTS = 5;
 
@@ -148,7 +151,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly postalCodeFetch?: PostalCodeFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -168,10 +171,21 @@ export async function createTestContext(options: { readonly now?: () => Date; re
   const application = createApplication({
     environment: appEnvironment, database, userModule: await createStaffUserModule({ database, environment: appEnvironment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
     // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
+    ...(options.postalCodeFetch ? { postalCodeFetch: options.postalCodeFetch } : {}),
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
+    ...(options.evolutionFetch ? { evolutionFetch: options.evolutionFetch } : {}),
+    ...(options.metaProfileFetch ? { metaProfileFetch: options.metaProfileFetch } : {}),
+    // Post-sale lines pause 30 s between messages in real life; tests do not wait.
+    postSaleSendGapMs: 0,
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
     ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
+    // Never reach Stripe from a test: without a stub every call fails like a network error.
+    paymentProviderFetch: options.paymentProviderFetch ?? (async () => { throw new TypeError('no network in tests'); }),
+    // Never reach Beds24 from a test: without a fake port every call fails like a network error.
+    channelProviderFetch: async () => { throw new TypeError('no network in tests'); },
+    ...(options.channelProviderFactory ? { channelProviderFactory: options.channelProviderFactory } : {}),
+    ...(options.channelRoomCreator ? { channelRoomCreator: options.channelRoomCreator } : {}),
   });
   await application.initialize();
   application.notificationRuntime.start();

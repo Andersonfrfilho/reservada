@@ -38,6 +38,9 @@ export function GuestSwitchesSection(): ReactNode {
       <Toggle label="Enviar resumo do pedido do site pelo WhatsApp (reserva e orçamento)" isChecked={switches.isSiteRequestWhatsAppEnabled} onChange={(isSiteRequestWhatsAppEnabled) => void handleChange({ isSiteRequestWhatsAppEnabled })} />
       <p className="hint">Desligado, o hóspede escolhe um pacote no site e no robô; a oferta de pacotes para quem não decidiu deixa de ser usada.</p>
       <Toggle label="Permitir “Ainda não sei” na escolha do pacote" isChecked={switches.isUndecidedPackageAllowed} onChange={(isUndecidedPackageAllowed) => void handleChange({ isUndecidedPackageAllowed })} />
+      <Toggle label="Chat com o robô no site e na Minha conta" isChecked={switches.isSiteChatEnabled} onChange={(isSiteChatEnabled) => void handleChange({ isSiteChatEnabled })} />
+      <p className="hint">Quando o hóspede pede pratos na Minha conta, ele pode pagar na hora com Pix ou cartão (pelo mesmo gateway das reservas, com o desconto Pix). Desligado, o pedido é sempre pago no restaurante. Só aparece para o hóspede se a cobrança online das reservas estiver ligada e o gateway conectado.</p>
+      <Toggle label="Permitir pagar o pedido de pratos online" isChecked={switches.isOrderPaymentEnabled} onChange={(isOrderPaymentEnabled) => void handleChange({ isOrderPaymentEnabled })} />
       {error ? <p role="alert" className="field-error">{error}</p> : null}
     </section>
   );

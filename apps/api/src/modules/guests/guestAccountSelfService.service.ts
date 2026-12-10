@@ -46,12 +46,6 @@ export class GuestAccountSelfService {
     private readonly passwordAuth: GuestPasswordAuthService,
   ) {}
 
-  async updateName(params: { readonly tenantId: string; readonly guestId: string; readonly name: string }): Promise<GuestMe> {
-    const [row] = await this.database.update(guestAccounts).set({ name: params.name }).where(and(eq(guestAccounts.id, params.guestId), eq(guestAccounts.tenantId, params.tenantId))).returning();
-    if (!row) throw new NotFoundError('Conta');
-    return toGuestMe(row);
-  }
-
   async changePassword(params: { readonly tenantId: string; readonly guestId: string; readonly currentPassword: string; readonly newPassword: string; readonly keepSessionToken?: string | undefined; readonly ip?: string | undefined }): Promise<void> {
     const row = await this.assertCurrentPassword(params);
     const problem = findPasswordProblem({ password: params.newPassword, phone: row.phone, email: row.email ?? undefined });
@@ -112,7 +106,7 @@ export class GuestAccountSelfService {
     if (!updated) throw new NotFoundError('Conta');
     // Reservations stay linked to the account; the WhatsApp lookups read the reservation's phone, so the open ones follow the new number.
     await this.database.update(reservations).set({ guestPhone: phone })
-      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, row.id), inArray(reservations.status, ['pending', 'confirmed'])));
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, row.id), inArray(reservations.status, ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'])));
     this.onPhoneChanged?.(updated);
     const verification = await this.phoneVerification.start({ tenantId: params.tenantId, guestId: row.id, phone, now: new Date() });
     await this.audit({ tenantId: params.tenantId, guestId: row.id, action: AUDIT_ACTION.GUEST_PHONE_CHANGED, ip: params.ip });

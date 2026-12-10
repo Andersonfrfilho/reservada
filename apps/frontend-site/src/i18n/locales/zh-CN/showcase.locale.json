@@ -8,6 +8,7 @@
     "homeLabel": "{siteName}，返回首页",
     "sections": "栏目",
     "account": "我的账户",
+    "accountSignedIn": "我的账户（{name}，已登录）",
     "book": "预订",
     "openMenu": "打开菜单",
     "shortcuts": "栏目（快捷入口）",
@@ -30,21 +31,122 @@
     "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
   },
   "stays": {
+    "reserveAgain": "再次预订",
     "kind": {
       "lodging": "住宿预订申请",
       "event": "活动预订申请",
       "restaurant": "餐厅订位"
     },
+    "status": {
+      "pending": "预订申请",
+      "awaiting_payment": "等待付款",
+      "payment_confirming": "确认中",
+      "confirmed": "已确认",
+      "expired": "已逾期",
+      "refused": "已拒绝",
+      "cancelled": "已取消"
+    },
+    "statusHint": {
+      "pending": "团队仍需确认此申请。",
+      "awaiting_payment": "日期已保留至付款期限。",
+      "payment_confirming": "付款已批准，等待到账。日期仍为您保留。",
+      "confirmed": "预订已确认。",
+      "expired": "付款期限已过，日期已释放。",
+      "refused": "团队无法受理此申请。",
+      "cancelled": "预订已取消。"
+    },
+    "category": {
+      "groupLabel": "类别",
+      "all": "全部",
+      "lodging": "住宿",
+      "restaurant": "餐厅桌位",
+      "event": "活动",
+      "orders": "菜品和订单"
+    },
     "rangeAtTime": "{range} {time}",
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",
     "orderDishes": "点餐",
+    "payNow": "立即支付",
+    "payNowBusy": "正在生成付款…",
+    "cancelStay": "取消预订",
+    "cancelStayConfirm": "要取消此预订吗？日期将重新开放，不会产生任何费用。",
+    "cancelStayYes": "确认取消",
+    "cancelStayKeep": "保留预订",
+    "cancelStayBusy": "正在取消…",
+    "paidTitle": "取消已付款的预订",
+    "paidLoading": "正在加载规则…",
+    "paidRefund": "按取消规则，提前 {days} 天可退还 {amount}（已付金额的 {percent}%）。",
+    "paidNoRefund": "提前 {days} 天取消，按规则不予退款。",
+    "paidDeadline": "可在 {date} 前申请取消（入住前 {minDays} 天）。",
+    "paidWindowClosed": "在此取消的期限已于 {date} 结束（入住前 {minDays} 天）。请联系我们的团队。",
+    "paidNotAvailable": "此预订无法在此取消，请联系我们的团队。",
+    "paidAlternativesTitle": "只想改日期？无需费用，价格不变：",
+    "paidAlternativePick": "改为 {from} 至 {to}",
+    "paidAlternativeBusy": "正在更改…",
+    "paidBlockWarning": "提示：每年最多可取消 {limit} 笔已付款预订。您已取消 {count} 笔；达到上限后，新预订需由团队处理。",
+    "paidReasonLabel": "原因（选填）",
+    "paidSubmit": "申请取消",
+    "paidConfirm": "确认申请取消？团队审核通过后，预订将被取消，并按上述规则退款。在此之前预订仍然有效。",
+    "paidSent": "申请已提交。团队会尽快回复；在此之前预订仍然有效。",
+    "paidStatusRequested": "取消申请已提交：等待团队处理。",
+    "paidStatusApproved": "取消已获批准。{amount} 将原路退回。",
+    "paidStatusDeclined": "取消申请被拒绝：{note}",
+    "paidClose": "关闭",
     "reschedule": "更改日期",
     "directions": "查看路线",
     "loading": "正在加载您的预订…",
     "empty": "您还没有预订申请。",
     "upcoming": "即将到来的行程",
-    "history": "历史记录"
+    "history": "历史记录",
+    "payment": {
+      "pay": "付款",
+      "payTitle": "预订付款",
+      "nothingDue": "目前无需付款。",
+      "paid": "已收到 {amount} 的付款。谢谢！",
+      "paymentMissing": "此预订目前还没有有效的付款。请在下方选择付款方式；日期会保留至截止时间。",
+      "refresh": "刷新"
+    },
+    "orders": {
+      "title": "本次住宿的点单",
+      "for": "{date} {time} · {people} 人",
+      "total": "合计",
+      "status": {
+        "pending": "已收到",
+        "confirmed": "已确认",
+        "delivered": "已送达",
+        "cancelled": "已取消"
+      },
+      "payment": {
+        "paid": "已在线支付",
+        "awaiting": "等待付款",
+        "onSite": "到餐厅支付",
+        "pay": "立即支付",
+        "payOnline": "立即在线支付"
+      }
+    },
+    "live": {
+      "reservation": "预订 {code}：{status}",
+      "order": "点单 {code}：{status}",
+      "dismiss": "关闭提醒",
+      "notifyOn": "在浏览器中提醒我",
+      "notifyOff": "浏览器提醒已开启",
+      "notifyBlocked": "浏览器已阻止提醒",
+      "updated": "刚刚更新"
+    },
+    "filter": {
+      "groupLabel": "筛选预订",
+      "searchLabel": "搜索您的预订",
+      "placeholder": "按编号、套餐、日期或状态搜索",
+      "clear": "清除搜索",
+      "all": "全部",
+      "upcoming": "即将到来",
+      "awaiting": "待处理",
+      "history": "历史",
+      "noResults": "未找到预订。请尝试其他编号、套餐或日期。",
+      "results": "{count, plural, other {找到 # 个预订}}",
+      "showMore": "显示更多（{count}）"
+    }
   },
   "calendar": {
     "add": "添加到日历",
@@ -58,7 +160,7 @@
     "seeDates": "查看日期并预订",
     "otherDates": "其他日期：申请报价",
     "requestQuote": "申请报价",
-    "eventContractNote": "支付定金并签署合同后，日期即确认：团队会与您商定合同事宜。",
+    "eventContractNote": "完成付款并签署合同后，日期即确认：团队会与您商定合同事宜。",
     "hint": "几步即可在此预订：团队会确认日期和价格，状态将显示在您的“住客专区”中。"
   },
   "carousel": {

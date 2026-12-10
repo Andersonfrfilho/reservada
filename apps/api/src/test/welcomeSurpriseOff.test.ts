@@ -126,14 +126,14 @@ describe('welcome surprise switch', () => {
 
   test('the panel switches route reads the defaults, saves both flags and keeps them through a Site form save', async () => {
     await setWelcomeSurprise(undefined);
-    const read = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
-    expect(read).toEqual({ isWelcomeSurpriseEnabled: true, isSiteRequestWhatsAppEnabled: true, isUndecidedPackageAllowed: true });
-    const saved = await context.request({ method: 'PUT', path: '/v1/company/switches', token: ownerToken, body: { isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: true } });
+    const read = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean; isSiteChatEnabled: boolean; isOrderPaymentEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
+    expect(read).toEqual({ isWelcomeSurpriseEnabled: true, isSiteRequestWhatsAppEnabled: true, isUndecidedPackageAllowed: true, isSiteChatEnabled: false, isOrderPaymentEnabled: true });
+    const saved = await context.request({ method: 'PUT', path: '/v1/company/switches', token: ownerToken, body: { isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: true, isSiteChatEnabled: true } });
     expect(dataOf<{ isWelcomeSurpriseEnabled: boolean }>(saved.body).isWelcomeSurpriseEnabled).toBe(false);
     const site = (await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body;
-    const { welcomeSurprise: _a, guestNotifications: _b, packageChoice: _c, ...form } = dataOf<Record<string, unknown>>(site);
+    const { welcomeSurprise: _a, guestNotifications: _b, packageChoice: _c, siteChat: _d, ...form } = dataOf<Record<string, unknown>>(site);
     expect((await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: form })).status).toBe(200);
-    const after = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
-    expect(after).toEqual({ isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: true });
+    const after = dataOf<{ isWelcomeSurpriseEnabled: boolean; isSiteRequestWhatsAppEnabled: boolean; isUndecidedPackageAllowed: boolean; isSiteChatEnabled: boolean; isOrderPaymentEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company/switches', token: ownerToken })).body);
+    expect(after).toEqual({ isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: true, isSiteChatEnabled: true, isOrderPaymentEnabled: true });
   });
 });

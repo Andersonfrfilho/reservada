@@ -27,6 +27,8 @@ export const FLOW_ACTION = {
   CHECK_TEXT_LENGTH: 'check_text_length',
   NORMALIZE_ORDER_TIME: 'normalize_order_time',
   DESCRIBE_PACKAGE: 'describe_package',
+  DESCRIBE_NO_FIT: 'describe_no_fit',
+  DESCRIBE_NO_DATES: 'describe_no_dates',
   SEND_PACKAGE_PHOTO: 'send_package_photo',
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',
@@ -45,6 +47,8 @@ export const FLOW_ACTION = {
   BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   APPLY_FIXED_LENGTH: 'apply_fixed_length',
+  CHECK_WEEKEND_OPTIONS: 'check_weekend_options',
+  APPLY_WEEKEND_PICK: 'apply_weekend_pick',
   APPLY_PENDING_CHECKOUT: 'apply_pending_checkout',
   CHECK_PRICE_OPTIONS: 'check_price_options',
   CHECK_COUPON_OFFER: 'check_coupon_offer',
@@ -64,6 +68,7 @@ export const FLOW_ACTION = {
   LOAD_LOCATION: 'load_location',
   CHECK_TABLE_OFFER: 'check_table_offer',
   CHECK_MEALS_OFFER: 'check_meals_offer',
+  CHECK_PAYMENT_METHODS: 'check_payment_methods',
   START_TABLE_BOOKING: 'start_table_booking',
   CHECK_TABLE_TIME: 'check_table_time',
   BUILD_TABLE_TIMES_HINT: 'build_table_times_hint',
@@ -78,7 +83,10 @@ export const FLOW_ACTION = {
   CHECK_MY_RESCHEDULE_SLOT: 'check_my_reschedule_slot',
   APPLY_MY_RESCHEDULE: 'apply_my_reschedule',
   RESOLVE_GUEST_EMAIL: 'resolve_guest_email',
+  RESOLVE_CONTACT_PHONE: 'resolve_contact_phone',
+  CHECK_CONTACT_PHONE: 'check_contact_phone',
   CHECK_GUEST_EMAIL: 'check_guest_email',
+  REQUIRE_SITE_CHAT_EMAIL: 'require_site_chat_email',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -86,6 +94,7 @@ export const CHOICE_PROVIDER = {
   EVENT_PACKAGES: 'event_packages',
   RESERVATION_PACKAGES: 'reservation_packages',
   PRICE_OPTIONS: 'price_options',
+  RESERVATION_WEEKENDS: 'reservation_weekends',
   MENU_CATEGORIES: 'menu_categories',
   ORDER_CATEGORIES: 'order_categories',
   ORDER_ITEMS: 'order_items',
@@ -102,6 +111,7 @@ export const CHOICE_PROVIDER = {
 export const CONTEXT_KEY = {
   WELCOMED: 'welcomed',
   PACKAGE_ID: 'packageId',
+  WEEKEND_PICK: 'weekendPick',
   PACKAGE_NAME: 'packageName',
   PACKAGE_DETAILS: 'packageDetails',
   RESERVATION_KIND: 'reservationKind',
@@ -195,7 +205,24 @@ export const CONTEXT_KEY = {
   ORDER_STAY_DAYS: 'orderStayDays',
   ORDER_RESERVATION_ID: 'orderReservationId',
   GUEST_EMAIL: 'guestEmail',
+  // The WhatsApp typed in the site chat (digits with 55); in WhatsApp itself the sender's number is the phone.
+  CONTACT_PHONE: 'contactPhone',
   ACCOUNT_LINKED: 'accountLinked',
+  // The paid pre-reservation's charge, read right after the hold: the Pix copy-and-paste or the card link, and the security deposit the guest still has to accept.
+  PAYMENT_PIX_CODE: 'paymentPixCode',
+  PAYMENT_CARD_URL: 'paymentCardUrl',
+  PAYMENT_PAGE_URL: 'paymentPageUrl',
+  HAS_PAYMENT_PIX: 'hasPaymentPix',
+  HAS_PAYMENT_CARD: 'hasPaymentCard',
+  HAS_SECURITY_DEPOSIT: 'hasSecurityDeposit',
+  HAS_PAYMENT_PENDING: 'hasPaymentPending',
+  // The way the guest picked to pay the paid pre-reservation (pix | card | boleto), and whether boleto fits this stay.
+  PAYMENT_METHOD_CHOICE: 'paymentMethodChoice',
+  HAS_BOLETO_OPTION: 'hasBoletoOption',
+  HAS_CARD_OPTION: 'hasCardOption',
+  HAS_PAYMENT_BOLETO: 'hasPaymentBoleto',
+  // The deposit text, rendered by the action with its amount (Robô > Textos, "Pré-reserva: termo de caução").
+  SECURITY_DEPOSIT_TEXT: 'securityDepositText',
   GUEST_EMAIL_ASKED: 'guestEmailAsked',
 } as const;
 
@@ -209,6 +236,7 @@ export const NAV_OPTION = {
   MENU: ['menu', '📋 Ver menu'],
   HUMAN: ['human', '🙋 Chamar a equipe'],
   FAQ: ['faq', '❓ Outras dúvidas'],
+  SEE_OTHER_OPTIONS: ['other_options', '🔁 Ver outras opções'],
   THANKS: ['thanks', '👋 Não, obrigado'],
   CONFIRM: ['confirm', '✅ Confirmar'],
   FIX: ['fix', '✏️ Corrigir'],
@@ -235,7 +263,7 @@ export const PARTY_CONTEXT = {
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp', PAY_CARD: 'Pagar com cartão', PAY_BOLETO: 'Gerar boleto', ACCEPT_TERM: 'Ler e aceitar' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 
@@ -246,6 +274,9 @@ export const HANDOFF_PHRASES = [
   'atendente', 'humano', 'humana', 'falar com uma pessoa', 'falar com pessoa', 'falar com alguem', 'falar com a equipe', 'falar com o pessoal', 'pessoa de verdade', 'ser humano',
   'talk to a person', 'talk to someone', 'speak to a person', 'speak to someone', 'real person', 'talk to the team', 'hablar con una persona', 'hablar con alguien', 'hablar con el equipo', 'persona real', '转人工', '找人工', '联系团队',
 ];
+// Whole-word "no" / "yes" answers to a yes-or-no question asked with buttons ("Não", "nao quero", "no thanks", "好的"): the menu matcher normalises accents and case.
+export const NO_KEYWORDS = ['nao', 'nao quero', 'nao obrigado', 'nao obrigada', 'nao precisa', 'nada', 'no', 'no thanks', 'nope', 'no gracias', '不', '不用', '不要', '不需要'];
+export const YES_KEYWORDS = ['sim', 'quero', 'pode', 'yes', 'yeah', 'si', 'claro', '是', '好', '好的', '要'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes', 'start', 'options', 'home', 'opciones', 'comenzar', '菜单', '开始', '选项'];
 // Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
 export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar', 'cancel', 'exit', 'quit', 'stop', 'salir', '取消', '退出'];
@@ -262,6 +293,7 @@ export const MAXIMUM_INVALID_ANSWERS = 3;
 export const SEND_RETRY = { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 5000 } as const;
 
 // Nodes that ask a stay arrival (a departure typed with it is taken too) and the other date questions of the robot.
-export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['checkin', 'fix_checkin', 'rs_checkin']);
+export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['weekend', 'checkin', 'fix_checkin', 'rs_checkin']);
+export const STAY_DEPARTURE_NODES: ReadonlySet<string> = new Set(['checkout', 'fix_checkout', 'rs_checkout']);
 export const SINGLE_DATE_NODES: ReadonlySet<string> = new Set(['event_date', 'fix_event_date']);
 export const DATE_QUESTION_NODES: ReadonlySet<string> = new Set([...STAY_ARRIVAL_NODES, ...SINGLE_DATE_NODES, 'checkout', 'fix_checkout', 'rs_checkout']);

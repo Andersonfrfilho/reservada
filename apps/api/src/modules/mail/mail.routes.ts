@@ -16,7 +16,8 @@ import { maskEmail } from '@/modules/security/securityAudit';
 
 import { LOGO_CONTENT_ID } from './mail.constant';
 import { findMailAddress } from './mailAddress';
-import { buildMailContact } from './mailLayout';
+import { buildMailContact, safeBrandColor } from './mailLayout';
+import { readableTextOn } from './emailBlocks';
 import { toMailLocale } from './mailText';
 import { joinSitePath } from '@/modules/site/sitePath';
 import { MAIL_ASSET_KIND, buildMailAssetUrl, isValidMailAssetSignature, type MailAssetKind } from './mailAssets';
@@ -42,18 +43,45 @@ export type MailRoutesDependencies = {
   readonly previews?: TemplatePreviewStore;
 };
 
-const EMAIL_LOGO_HEIGHT_PX = 48;
+// Display height of the header drawing; the PNG is drawn at twice that for sharp screens, the width follows the drawing's own proportion.
+export const EMAIL_LOGO_HEIGHT_PX = 88;
 const PNG_MIME = 'image/png';
+const RENDER_SCALE = 2;
 
-export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }) {
+export type EmailLogoImage = { readonly bytes: Buffer; readonly mime: string; readonly width: number; readonly height: number };
+
+// The header shows only the drawing (the symbol), never the logo with its lettering squeezed into a square. A one-colour symbol is painted in the
+// colour that reads on the company colour (white on a dark green), keeping its own transparent gaps; without a symbol, the light version or the logo goes as it is.
+export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }): Promise<EmailLogoImage | undefined> {
   const tenant = await params.tenantsService.findById(params.tenantId);
-  const mediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
-  const media = mediaId ? await params.mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
-  if (!media) return undefined;
-  if (media.mime !== SVG_MIME) return media;
-  // E-mail clients do not draw SVG: the (already vetted) SVG logo goes out as a PNG.
-  const bytes = await sharp(Buffer.from(media.bytes), { density: 300 }).resize({ height: EMAIL_LOGO_HEIGHT_PX * 2 }).png().toBuffer();
-  return { bytes, mime: PNG_MIME };
+  const brand = tenant.siteSettings.brand;
+  const candidates = [brand?.markId, brand?.lightId, brand?.logoId].filter((id): id is string => Boolean(id));
+  for (const mediaId of candidates) {
+    const media = await params.mediaStore.find({ tenantId: tenant.id, mediaId });
+    if (!media) continue;
+    const isMark = mediaId === brand?.markId;
+    const tint = isMark ? readableTextOn(safeBrandColor(tenant.siteSettings.theme?.primaryColor)) : undefined;
+    return renderEmailLogo({ bytes: Buffer.from(media.bytes), isSvg: media.mime === SVG_MIME, tint });
+  }
+  return undefined;
+}
+
+// PNG at a fixed height with the proportion kept (e-mail clients do not draw SVG); `tint` repaints every visible pixel in one colour, by the alpha channel.
+export async function renderEmailLogo(params: { readonly bytes: Buffer; readonly isSvg: boolean; readonly tint?: string | undefined }): Promise<EmailLogoImage> {
+  const resized = sharp(params.bytes, params.isSvg ? { density: 300 } : {}).resize({ height: EMAIL_LOGO_HEIGHT_PX * RENDER_SCALE }).ensureAlpha();
+  const { data, info } = await resized.raw().toBuffer({ resolveWithObject: true });
+  if (params.tint) {
+    const red = Number.parseInt(params.tint.slice(1, 3), 16);
+    const green = Number.parseInt(params.tint.slice(3, 5), 16);
+    const blue = Number.parseInt(params.tint.slice(5, 7), 16);
+    for (let index = 0; index < data.length; index += info.channels) {
+      data[index] = red;
+      data[index + 1] = green;
+      data[index + 2] = blue;
+    }
+  }
+  const bytes = await sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).png().toBuffer();
+  return { bytes, mime: PNG_MIME, width: Math.round(info.width / RENDER_SCALE), height: Math.round(info.height / RENDER_SCALE) };
 }
 
 export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefinition[] {
@@ -132,7 +160,7 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         const logoUrl = logo ? buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.LOGO, id: tenant.id, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS }) : undefined;
         const rendered = await renderTemplatePreview({
           key: context.body.key, locale: toMailLocale(context.body.locale), subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor, contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: mailSiteUrl, address: await findMailAddress({ database, tenantId }) }) },
-          packageName: firstPackage?.name, logoUrl, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`, isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)),
+          packageName: firstPackage?.name, logoUrl, logoSize: logo ? { width: logo.width, height: logo.height } : undefined, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`, isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)),
         });
         const previewId = previews.put(rendered.html);
         const url = buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.TEMPLATE_PREVIEW, id: previewId, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS });

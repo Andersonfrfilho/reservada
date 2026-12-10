@@ -22,6 +22,9 @@ function kindKeywordRoutes(): Record<string, string> {
 
 // Packages priced by profile: manual profiles ask "Qual opção?"; profiles with match rules are chosen from the adults and children
 // (asking about a pet only when a pet profile fits), and a party no profile takes can change the people or call the team.
+// Payment buttons of the paid pre-reservation (WhatsApp button title ≤ 20 characters, emoji included).
+const PAY_OPTION = { PIX: ['pix', '💠 Pix'], CARD: ['card', '💳 Cartão de crédito'], BOLETO: ['boleto', '🧾 Boleto'] } as const;
+
 function priceProfileNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly peopleNode: string; readonly next: string }): BotFlowGraph['nodes'] {
   const { prefix, texts, next } = params;
   const step = (name: string) => `${prefix}price_${name}`;
@@ -75,8 +78,19 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       set_package: actionNode({ id: 'set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'date_by_kind' }),
       date_by_kind: conditionNode({
-        id: 'date_by_kind', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'event_date', whenFalse: 'checkin',
+        id: 'date_by_kind', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'event_date', whenFalse: 'weekend_check',
       }),
+      // Lodging with a known package: offer its next free weekends (and "Outra data") before typing a date.
+      weekend_check: actionNode({ id: 'weekend_check', kind: FLOW_ACTION.CHECK_WEEKEND_OPTIONS, next: 'weekend_has' }),
+      weekend_has: checkNode({ id: 'weekend_has', whenPassed: 'weekend', whenFailed: 'checkin' }),
+      weekend: dynamicChoiceNode({
+        id: 'weekend', provider: CHOICE_PROVIDER.RESERVATION_WEEKENDS, contextKey: CONTEXT_KEY.WEEKEND_PICK, question: texts.reservation_ask_weekend,
+        listButtonLabel: 'Ver datas', fallback: texts.fallback, next: 'weekend_apply',
+        unmatchedChoice: 'default', matchByPosition: false,
+      }),
+      weekend_apply: actionNode({ id: 'weekend_apply', kind: FLOW_ACTION.APPLY_WEEKEND_PICK, next: 'weekend_applied' }),
+      weekend_applied: checkNode({ id: 'weekend_applied', whenPassed: 'checkin_confirm', whenFailed: 'weekend_note' }),
+      weekend_note: messageNode({ id: 'weekend_note', text: `{{${CONTEXT_KEY.PENDING_CHECKOUT_NOTE}}}`, next: 'checkin' }),
       checkin: questionNode({
         id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'checkin_confirm',
@@ -178,8 +192,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_reservation), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
-        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],
-        byAnswer: { confirm: 'create', fix: 'fix', cancel: 'cancelled' }, fallback: texts.fallback,
+        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.SEE_OTHER_OPTIONS, NAV_OPTION.CANCEL],
+        byAnswer: { confirm: 'pay_method_check', fix: 'fix', other_options: 'package', cancel: 'cancelled' }, fallback: texts.fallback,
       }),
       fix: choiceNode({
         id: 'fix', question: texts.summary_fix_question, options: [['dates', '📅 Datas'], ['people', '👥 Pessoas'], ['name', '🙋 Nome'], NAV_OPTION.EMAIL, ['package', '📦 Pacote'], NAV_OPTION.BACK_TO_SUMMARY],
@@ -217,18 +231,53 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'fix_price_check' }),
       ...priceProfileNodes({ prefix: 'fix_', texts, peopleNode: 'fix_guests', next: 'coupon_check' }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
-      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
+      // The way to pay, asked only when the stay becomes a charged pre-reservation and more than one way fits (boleto only with enough notice).
+      pay_method_check: actionNode({ id: 'pay_method_check', kind: FLOW_ACTION.CHECK_PAYMENT_METHODS, next: 'pay_method_check_ok' }),
+      pay_method_check_ok: checkNode({ id: 'pay_method_check_ok', whenPassed: 'pay_method_boleto_gate', whenFailed: 'create' }),
+      pay_method_boleto_gate: conditionNode({ id: 'pay_method_boleto_gate', contextKey: CONTEXT_KEY.HAS_BOLETO_OPTION, value: 'true', whenTrue: 'pay_method_card_gate', whenFalse: 'pay_method_two' }),
+      // Card has its own minimum notice: with boleto but no card (card asked for more days than boleto) only Pix and boleto fit.
+      pay_method_card_gate: conditionNode({ id: 'pay_method_card_gate', contextKey: CONTEXT_KEY.HAS_CARD_OPTION, value: 'true', whenTrue: 'pay_method_three', whenFalse: 'pay_method_pix_boleto' }),
+      pay_method_pix_boleto: choiceNode({
+        id: 'pay_method_pix_boleto', question: texts.reservation_ask_payment_method, options: [PAY_OPTION.PIX, PAY_OPTION.BOLETO, NAV_OPTION.HUMAN], contextKey: CONTEXT_KEY.PAYMENT_METHOD_CHOICE,
+        byAnswer: { pix: 'create', boleto: 'create', human: NODE.HANDOFF }, fallback: texts.fallback,
+      }),
+      pay_method_three: choiceNode({
+        id: 'pay_method_three', question: texts.reservation_ask_payment_method, options: [PAY_OPTION.PIX, PAY_OPTION.CARD, PAY_OPTION.BOLETO, NAV_OPTION.HUMAN], contextKey: CONTEXT_KEY.PAYMENT_METHOD_CHOICE,
+        byAnswer: { pix: 'create', card: 'create', boleto: 'create', human: NODE.HANDOFF }, fallback: texts.fallback,
+      }),
+      pay_method_two: choiceNode({
+        id: 'pay_method_two', question: texts.reservation_ask_payment_method, options: [PAY_OPTION.PIX, PAY_OPTION.CARD, NAV_OPTION.HUMAN], contextKey: CONTEXT_KEY.PAYMENT_METHOD_CHOICE,
+        byAnswer: { pix: 'create', card: 'create', human: NODE.HANDOFF }, fallback: texts.fallback,
+      }),
+      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart', whenBlocked: 'create_blocked' }, next: 'confirmed' }), possibleNext: ['restart', 'create_blocked'] },
+      // Cancelled as many paid reservations as the company allows this year: the booking waits for the team.
+      create_blocked: messageNode({ id: 'create_blocked', text: texts.reservation_cancel_blocked, next: ANYTHING_ELSE }),
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
       // The code goes alone, in monospace, so it is easy to copy.
-      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link_gate' }),
+      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'pay_pix_gate' }),
+      // A paid pre-reservation: how to pay right here (Pix code alone, to copy; or the card link), then the deposit term when the stay is inside the cancellation deadline.
+      pay_pix_gate: conditionNode({ id: 'pay_pix_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_PIX, value: 'true', whenTrue: 'pay_pix', whenFalse: 'pay_card_gate' }),
+      pay_pix: messageNode({ id: 'pay_pix', text: texts.reservation_pay_pix, next: 'pay_pix_code' }),
+      pay_pix_code: messageNode({ id: 'pay_pix_code', text: `{{${CONTEXT_KEY.PAYMENT_PIX_CODE}}}`, next: 'pay_card_gate' }),
+      pay_card_gate: conditionNode({ id: 'pay_card_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_CARD, value: 'true', whenTrue: 'pay_card', whenFalse: 'pay_boleto_gate' }),
+      // Boleto needs the payer's CPF and address, which never go through the chat: the button opens the guest area, where the form issues it.
+      pay_boleto_gate: conditionNode({ id: 'pay_boleto_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_BOLETO, value: 'true', whenTrue: 'pay_boleto', whenFalse: 'deposit_gate' }),
+      pay_boleto: ctaUrlNode({ id: 'pay_boleto', body: texts.reservation_pay_boleto, displayText: LINK_BUTTON.PAY_BOLETO, url: `{{${CONTEXT_KEY.PAYMENT_PAGE_URL}}}`, next: 'deposit_gate' }),
+      pay_card: ctaUrlNode({ id: 'pay_card', body: texts.reservation_pay_card, displayText: LINK_BUTTON.PAY_CARD, url: `{{${CONTEXT_KEY.PAYMENT_CARD_URL}}}`, next: 'deposit_gate' }),
+      deposit_gate: conditionNode({ id: 'deposit_gate', contextKey: CONTEXT_KEY.HAS_SECURITY_DEPOSIT, value: 'true', whenTrue: 'deposit_term', whenFalse: 'confirmed_link_gate' }),
+      // The same one-time link as "Acompanhar reserva": the guest signs in and accepts the term there (with the account, IP and browser as proof).
+      deposit_term: ctaUrlNode({ id: 'deposit_term', body: `{{${CONTEXT_KEY.SECURITY_DEPOSIT_TEXT}}}`, displayText: LINK_BUTTON.ACCEPT_TERM, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'pay_pending_gate' }),
       // Someone with an account has the reservation linked already: the button opens the guest area instead of inviting to sign up.
       confirmed_link_gate: conditionNode({ id: 'confirmed_link_gate', contextKey: CONTEXT_KEY.ACCOUNT_LINKED, value: 'true', whenTrue: 'confirmed_link_account', whenFalse: 'confirmed_link' }),
       confirmed_link_account: ctaUrlNode({
-        id: 'confirmed_link_account', body: texts.reservation_track_account, displayText: LINK_BUTTON.MY_ACCOUNT, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check',
+        id: 'confirmed_link_account', body: texts.reservation_track_account, displayText: LINK_BUTTON.MY_ACCOUNT, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'pay_pending_gate',
       }),
       confirmed_link: ctaUrlNode({
-        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check',
+        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'pay_pending_gate',
       }),
+      // A reservation still waiting for payment ends with a reminder, so a "Não, obrigado" afterwards is never taken for the end of the booking.
+      pay_pending_gate: conditionNode({ id: 'pay_pending_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_PENDING, value: 'true', whenTrue: 'pay_pending_note', whenFalse: 'meals_check' }),
+      pay_pending_note: messageNode({ id: 'pay_pending_note', text: texts.reservation_pay_pending, next: 'meals_check' }),
       // After a lodging request: tells the guest the restaurant serves hosted guests on demand (only when the company has a menu).
       meals_check: actionNode({ id: 'meals_check', kind: FLOW_ACTION.CHECK_MEALS_OFFER, next: 'meals_check_ok' }),
       meals_check_ok: checkNode({ id: 'meals_check_ok', whenPassed: 'meals_offer', whenFailed: 'table_check' }),

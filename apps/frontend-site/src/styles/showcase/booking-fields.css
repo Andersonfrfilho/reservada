@@ -1,11 +1,11 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Ported from the approved prototype, scoped under .showcase. */
-.showcase .field { position: relative; display: grid; gap: 6px; }
+.showcase .field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .showcase .field-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .showcase .field-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--cream); text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .showcase .field-trigger:hover, .showcase .field-trigger[aria-expanded="true"] { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }
 .showcase .field-trigger > .icon:first-child { color: var(--teal-dark); }
-.showcase .field-value { flex: 1; font-weight: 600; color: var(--teal-deep); }
+.showcase .field-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--teal-deep); }
 .showcase .field-value.is-placeholder { color: var(--ink-soft); font-weight: 400; }
 .showcase .field-trigger .icon-chevron { color: var(--ink-soft); transition: transform 0.2s ease; }
 .showcase .field-trigger[aria-expanded="true"] .icon-chevron { transform: rotate(180deg); }
@@ -13,14 +13,13 @@
 .showcase .icon-button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--teal-deep); transition: background-color 0.15s ease, transform 0.15s ease; }
 .showcase .icon-button:hover:not(:disabled) { background: var(--teal-tint); }
 .showcase .icon-button:active:not(:disabled) { transform: scale(0.92); }
-.showcase .icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .showcase .btn-small { min-height: 44px; padding: 8px 18px; }
 
 .showcase .popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; padding: 16px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(8, 40, 40, 0.28); animation: popover-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 .showcase .popover[hidden], .showcase .popover-scrim[hidden] { display: none; }
 @keyframes popover-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 .showcase .popover-scrim { display: none; }
-.showcase .date-popover { width: max-content; max-width: calc(100vw - 32px); }
+.showcase .date-popover { box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); }
 .showcase .portal-dialog .date-popover { width: 100%; max-width: 100%; }
 .showcase .guests-popover { width: min(340px, calc(100vw - 32px)); display: grid; gap: 14px; }
 .showcase .popover-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -30,9 +29,21 @@
 .showcase .range-tab small { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
 .showcase .range-tab strong { font-size: 1rem; color: var(--teal-deep); white-space: nowrap; }
 .showcase .range-tab.is-active { border-color: var(--teal-dark); background: var(--surface, #fff); box-shadow: 0 0 0 4px var(--teal-tint); }
-.showcase .range-tab:disabled { opacity: 0.55; cursor: not-allowed; }
+.showcase .range-tab:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); cursor: not-allowed; }
+.showcase .range-tab:disabled small, .showcase .range-tab:disabled strong { color: var(--disabled-fg); }
 .showcase .month-nav { display: flex; gap: 6px; }
+.showcase .month-bar { display: none; }
+.showcase .legends.is-inline { display: none; }
 .showcase .popover-title { color: var(--teal-deep); }
+.showcase .typed-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0 0 12px; }
+.showcase .typed-date { display: grid; gap: 4px; min-width: 0; }
+.showcase .typed-date span { font-size: 0.74rem; font-weight: 600; color: var(--ink-soft); }
+.showcase .typed-date input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+.showcase .typed-date input:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+.showcase .typed-date input:disabled { opacity: 0.55; }
+.showcase .typed-date input[aria-invalid='true'] { border-color: var(--danger, #b3261e); }
+.showcase .typed-date-error { grid-column: 1 / -1; margin: 0; min-height: 1.1em; font-size: 0.8rem; color: var(--danger, #b3261e); }
+.showcase .typed-dates:has(.typed-date:only-child) { grid-template-columns: 1fr; }
 .showcase .quick-picks { display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
 .showcase .quick-picks::-webkit-scrollbar { display: none; }
 .showcase .quick-pick { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); text-align: left; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease; }
@@ -45,28 +56,26 @@
 .showcase .quick-pick.is-sold-out { opacity: 0.6; cursor: not-allowed; transform: none; }
 .showcase .quick-pick.is-sold-out .pick-badge { color: var(--state-bad-fg); }
 .showcase .quick-pick[aria-pressed="true"] { border-color: var(--teal-dark); background: var(--teal-tint); }
-.showcase .months { display: flex; gap: 28px; }
-.showcase .month { width: 300px; }
+.showcase .months { display: flex; gap: 28px; min-width: 0; }
+.showcase .month { flex: 1 1 0; width: auto; min-width: 280px; box-sizing: border-box; }
 .showcase .month h3 { margin: 0 0 8px; text-align: center; font-size: 1rem; text-transform: capitalize; color: var(--teal-deep); }
-.showcase .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; }
+.showcase .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
 .showcase .day-header { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); padding-bottom: 4px; }
 .showcase .day { position: relative; display: grid; place-items: center; height: 42px; min-width: 0; padding: 0; border: 0; background: transparent; font-weight: 600; color: var(--ink); }
 .showcase .day > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
-.showcase .day:disabled { color: color-mix(in srgb, var(--ink) 35%, var(--surface, #fff)); cursor: not-allowed; }
+.showcase .day:disabled, .showcase .day.is-refused { color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
-/* Entry day while choosing the arrival: a green circle. */
-.showcase .day.is-startable > span { background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 800; color: var(--ink); }
+.showcase .day.is-refused { opacity: 1; color: var(--ink); font-weight: 500; cursor: pointer; }
 /* Not an entry day but inside a stay that some entry day starts (the nights and the departure): part of the package. */
-.showcase .day.is-package-day { color: var(--ink); cursor: default; }
-.showcase .day.is-package-day > span { text-decoration: none; font-weight: 500; background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -3px; }
-.showcase .day.is-refused { color: var(--ink); }
-.showcase .day.is-refused > span { text-decoration: none; font-weight: 500; }
-.showcase .startable-sample, .showcase .package-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; color: var(--ink); }
-.showcase .startable-sample { font-weight: 800; background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); }
-.showcase .package-sample { font-weight: 500; background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -2px; }
+.showcase .day.is-package-day:not(.is-start):not(.is-end):not(.is-in-stay) > span { background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -3px; }
+.showcase .package-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; font-weight: 500; color: var(--ink); background: color-mix(in srgb, var(--teal) 8%, var(--surface, #fff)); outline: 1.5px dashed color-mix(in srgb, var(--teal) 70%, var(--surface, #fff)); outline-offset: -2px; }
+.showcase .day.is-startable > span { background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 800; color: var(--ink); }
+.showcase .day.is-refused > span { text-decoration: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { text-decoration: none; }
-.showcase .quick-pick:disabled { opacity: 0.45; cursor: not-allowed; }
+.showcase .startable-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--ink); background: var(--teal-tint); box-shadow: inset 0 0 0 1.5px var(--teal); }
+.showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
+.showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 .showcase .day.is-weekend::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--amber); }
 .showcase .day.is-holiday > span { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber-text, var(--amber-ink, #8a5a00)); }
@@ -75,8 +84,9 @@
 .showcase .day[data-band~="mid"] .day-band, .showcase .day[data-band="start"] .day-band, .showcase .day[data-band="end"] .day-band { display: block; }
 .showcase .day[data-band="start"] .day-band { left: 50%; }
 .showcase .day[data-band="end"] .day-band { right: 50%; }
-.showcase .day[data-band~="cap-left"] .day-band { left: 2px; border-top-left-radius: 19px; border-bottom-left-radius: 19px; }
-.showcase .day[data-band~="cap-right"] .day-band { right: 2px; border-top-right-radius: 19px; border-bottom-right-radius: 19px; }
+/* A row's first and last band cap round off exactly at the day's circle (19px = half of its 38px), however wide the cell is. */
+.showcase .day[data-band~="cap-left"] .day-band { left: calc(50% - 19px); border-top-left-radius: 19px; border-bottom-left-radius: 19px; }
+.showcase .day[data-band~="cap-right"] .day-band { right: calc(50% - 19px); border-top-right-radius: 19px; border-bottom-right-radius: 19px; }
 .showcase .day.is-preview .day-band { background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
 .showcase .day:focus-visible { outline: none; box-shadow: none; }
 .showcase .day.is-start > span, .showcase .day.is-end > span { background: var(--teal-dark); color: var(--on-primary, #fff); box-shadow: none; }
@@ -95,7 +105,6 @@
 .showcase .weekend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
 .showcase .holiday-ring { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--amber); }
 .showcase .foot-actions { display: flex; gap: 8px; }
-.showcase .foot-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .showcase .stepper-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
 .showcase .stepper-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-dark); }
@@ -109,7 +118,28 @@
   .showcase .popover-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 1190; background: rgba(8, 40, 40, 0.55); animation: fade-scrim 0.25s ease; }
   .showcase .date-popover { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 1200; width: auto; max-width: none; max-height: 88dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 24px; animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
   .showcase .month { width: 100%; }
-  .showcase .popover-foot { position: sticky; bottom: -24px; background: var(--surface, #fff); padding-bottom: 8px; }
+  .showcase .popover-foot { position: sticky; bottom: -24px; z-index: 5; background: var(--surface, #fff); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -12px 16px -14px rgba(8, 40, 40, 0.45); }
+  .showcase .date-popover .months { padding-bottom: 8px; touch-action: pan-y; }
+  /* Phone: the month turns from a bar right above its own grid (arrows, title, swipe), never from beside the date fields. */
+  .showcase .date-popover { display: flex; flex-direction: column; }
+  .showcase .date-popover .popover-head .month-nav { display: none; }
+  .showcase .date-popover .month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
+  .showcase .date-popover .month-bar strong { flex: 1; text-align: center; font-size: 1.05rem; color: var(--teal-deep); }
+  .showcase .date-popover .month-bar strong::first-letter { text-transform: uppercase; }
+  .showcase .date-popover .month-bar .icon-button { flex: none; width: 44px; height: 44px; }
+  .showcase .date-popover .month h3 { display: none; }
+  /* Same height for every month (6 weeks), so the page does not jump and nothing below moves under a finger. */
+  .showcase .date-popover .month-grid { grid-template-rows: auto repeat(6, 42px); }
+  /* The calendar comes first; season notes and shortcuts follow it, the footer closes the sheet. */
+  .showcase .date-popover .season-notes { order: 2; }
+  .showcase .date-popover .quick-picks { order: 3; margin-top: 12px; }
+  .showcase .date-popover .popover-foot { order: 4; }
+  /* The legend lives right under the grid and scrolls with it; the fixed footer keeps only the summary and the buttons. */
+  .showcase .date-popover .legends.is-inline { display: flex; order: 1; margin-top: 10px; font-size: 0.78rem; }
+  .showcase .date-popover .popover-foot .legends { display: none; }
+  .showcase .date-popover .is-end-note { order: 2; margin: 10px 0 0; }
+  .showcase .date-popover .popover-foot { gap: 8px; margin-top: 12px; padding-top: 10px; }
+  .showcase .date-popover .popover-foot > strong:empty { display: none; }
   .showcase .foot-actions { width: 100%; }
   .showcase .foot-actions .btn { flex: 1; }
   .showcase .range-tab strong { font-size: 0.92rem; }
@@ -120,4 +150,49 @@
 }
 .showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--teal-deep); }
 .showcase .profile-choice { display: grid; gap: 10px; }
+
+.showcase .date-note, .showcase .date-refusal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; line-height: 1.35; }
+.showcase .date-note { background: var(--teal-tint); color: var(--ink); }
+.showcase .date-refusal { background: var(--danger-tint); color: var(--danger); font-weight: 500; }
+.showcase .date-refusal .btn { margin-left: auto; }
+
+/* Largura toda do painel: meses, atalhos e notas esticam até a borda (2026-12-05). */
+.showcase .portal-dialog .months { width: 100%; }
+.showcase .portal-dialog .month { min-width: 0; }
+.showcase .portal-dialog .quick-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); width: 100%; min-width: 0; overflow: visible; margin: 0 0 14px; padding: 2px 0 4px; }
+.showcase .portal-dialog .quick-pick { width: 100%; box-sizing: border-box; }
+.showcase .portal-dialog .date-note, .showcase .portal-dialog .date-refusal, .showcase .portal-dialog .season-notes, .showcase .portal-dialog .holiday-notes { max-width: none; width: 100%; box-sizing: border-box; }
+@media (max-width: 859px) {
+  .showcase .months { width: 100%; }
+  .showcase .month { flex: 1 1 100%; min-width: 0; }
+  .showcase .quick-picks { display: grid; grid-template-columns: 1fr; width: 100%; min-width: 0; overflow: visible; margin: 0 0 14px; padding: 2px 0 4px; }
+  .showcase .quick-pick { width: 100%; box-sizing: border-box; }
+}
+
+/* Rótulos acima dos campos digitados, em duas colunas alinhadas, sem quebra. */
+.showcase .typed-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.showcase .typed-dates .typed-date { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
+.showcase .typed-dates .typed-date > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Weekend stay: the nights between the ends are filled circles too, and the start day says so. */
+.showcase .day.is-in-stay > span { background: color-mix(in srgb, var(--teal) 55%, var(--surface, #fff)); color: var(--on-primary, #fff); }
 .showcase .day[data-start-label]::after { content: attr(data-start-label); position: absolute; left: 50%; bottom: -2px; z-index: 2; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: var(--ink); color: var(--surface, #fff); font-size: 0.58rem; font-weight: 800; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+/* A slim, quiet scrollbar for the date sheet and the booking dialog (the default one was heavy next to the calendar). */
+.showcase .date-popover, .showcase .portal-dialog { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent; }
+.showcase .date-popover::-webkit-scrollbar, .showcase .portal-dialog::-webkit-scrollbar { width: 6px; }
+.showcase .date-popover::-webkit-scrollbar-thumb, .showcase .portal-dialog::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 6px; }
+
+/* Entrada/saída: ícone (log-in / log-out do conjunto do site) na etiqueta do dia e nos campos digitados. */
+.showcase .day[data-start-label]::after { padding-left: 17px; background-repeat: no-repeat; background-position: 4px 50%; background-size: 10px 10px; }
+.showcase .day[data-label-kind="in"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'/%3E%3C/svg%3E"); }
+.showcase .day[data-label-kind="out"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E"); }
+.showcase .typed-date > span { display: inline-flex; align-items: center; gap: 6px; }
+.showcase .typed-date > span .icon { width: 14px; height: 14px; flex: none; }
+
+/* Noites das reservas do próprio hóspede logado: tom de tinta, diferente do disponível (verde) e do ocupado (riscado). */
+.showcase .day.is-own-stay:not(.is-start):not(.is-end):not(.is-in-stay) > span { background: color-mix(in srgb, var(--ink) 13%, var(--surface, #fff)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 50%, var(--surface, #fff)); }
+.showcase .own-sample { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--ink) 13%, var(--surface, #fff)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 50%, var(--surface, #fff)); }
+
+/* Days that become unavailable once the booked dates arrive fade into that state instead of switching abruptly (reduced motion zeroes the token). */
+.showcase .day { transition: color var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
+.showcase .day > span { transition: background-color var(--motion-base) var(--motion-ease), color var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease); }

@@ -9,9 +9,10 @@ import { useListQuery } from '@/hooks/useListQuery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatIsoDate } from '@/lib/format';
-import { BILLING_LABEL, CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { BILLING_LABEL, CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL } from '@/lib/labels';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
+import { ReservationStatusChip } from '@/ui/ReservationStatusChip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
@@ -30,7 +31,7 @@ import { ReservationDetail } from './reservations/ReservationDetail';
 import { ReservationForm } from './reservations/ReservationForm';
 
 const SEARCH_DEBOUNCE_MS = 250;
-const ACTIVE_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed'];
+const ACTIVE_STATUSES: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
 const SORTABLE_COLUMNS = ['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status'];
 const BATCH_ACTIONS: { status: ReservationStatus; label: string; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', isDestructive: false },
@@ -49,7 +50,7 @@ const COLUMNS: readonly DataTableColumn<Reservation>[] = [
   { id: 'checkIn', header: 'Datas', isSortable: true, render: describeDates },
   { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => <GuestsCell row={row} /> },
   { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
-  { id: 'status', header: 'Status', isSortable: true, render: (row) => <Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip> },
+  { id: 'status', header: 'Status', isSortable: true, render: (row) => <ReservationStatusChip status={row.status} /> },
 ];
 
 export function ReservationsPage(): ReactNode {
@@ -100,7 +101,7 @@ export function ReservationsPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
+      <PageHeader title="Reservas" subtitle="Reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
       <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, empresa, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<><ExportMenu area="reservations" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} /><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button></>}>
         <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" emptyLabel="Ativas" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
@@ -116,7 +117,7 @@ export function ReservationsPage(): ReactNode {
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label}</button>)}
       </BatchActionBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando reservas…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando reservas…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhuma reserva encontrada" hint="Ajuste os filtros ou crie uma reserva pelo botão Nova reserva." /> : null}
       {rows.length > 0 ? (
@@ -124,7 +125,7 @@ export function ReservationsPage(): ReactNode {
           selectedIds={selectedIds} onSelectedIdsChange={setSelectedIds} onRowOpen={(row) => setOpenId(row.id)}
           renderCard={(row) => (
             <button type="button" className="res-card" onClick={() => setOpenId(row.id)}>
-              <span className="row"><strong>{row.guestName}</strong><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
+              <span className="row"><strong>{row.guestName}</strong><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip><ReservationStatusChip status={row.status} isFocusable={false} /></span>
               <span className="muted">{row.code}{row.requestType === 'quote' ? ' · orçamento' : ''} · {CHANNEL_LABEL[row.channel]}{row.company ? ` · ${row.company.tradeName}` : ''}</span>
               <span>{describeDates(row)} · <GuestsCell row={row} suffix=" pessoas" /></span>
             </button>

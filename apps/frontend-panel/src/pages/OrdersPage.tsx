@@ -10,7 +10,7 @@ import { useListQuery } from '@/hooks/useListQuery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatIsoDate } from '@/lib/format';
-import { ORDER_CHANNEL_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
+import { ORDER_CHANNEL_LABEL, ORDER_PAYMENT_LABEL, ORDER_PAYMENT_METHOD_LABEL, ORDER_PAYMENT_TONE, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
@@ -35,6 +35,12 @@ const BATCH_ACTIONS = ORDER_ACTIONS.filter((action) => action.status !== 'delive
 const SEARCH_DEBOUNCE_MS = 250;
 const SORTABLE_COLUMNS = ['code', 'customerName', 'scheduledFor', 'people', 'totalCents', 'channel', 'status'];
 
+// The payment chip: where the order's money stands, with the way when it was paid online.
+function PaymentChip({ order }: { order: AdvanceOrder }): ReactNode {
+  const { status, method } = order.payment;
+  return <Chip tone={ORDER_PAYMENT_TONE[status]}>{ORDER_PAYMENT_LABEL[status]}{status === 'paid' && method ? ` · ${ORDER_PAYMENT_METHOD_LABEL[method] ?? method}` : ''}</Chip>;
+}
+
 const COLUMNS: readonly DataTableColumn<AdvanceOrder>[] = [
   { id: 'code', header: 'Código', isSortable: true, render: (order) => order.code },
   { id: 'customerName', header: 'Cliente', isSortable: true, render: (order) => <><strong>{order.customerName}</strong><br /><small className="muted">{order.contactPhoneFormatted}</small></> },
@@ -42,6 +48,7 @@ const COLUMNS: readonly DataTableColumn<AdvanceOrder>[] = [
   { id: 'people', header: 'Pessoas', isSortable: true, render: (order) => order.people },
   { id: 'totalCents', header: 'Total', isSortable: true, render: (order) => formatCents(order.totalCents) },
   { id: 'channel', header: 'Canal', isSortable: true, render: (order) => <Chip tone={order.channel === 'site' ? 'teal' : 'peach'}>{ORDER_CHANNEL_LABEL[order.channel]}</Chip> },
+  { id: 'payment', header: 'Pagamento', render: (order) => <PaymentChip order={order} /> },
   { id: 'status', header: 'Status', isSortable: true, render: (order) => <Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip> },
 ];
 
@@ -52,6 +59,7 @@ function OrderDetail({ order, busyId, onAction }: { order: AdvanceOrder; busyId:
         {order.items.map((item) => <li key={item.name}><span>{item.quantity}× {item.name}{item.minimumAge ? <> <Chip tone="red">+{item.minimumAge}</Chip></> : null}{item.note ? <small className="muted"> · {item.note}</small> : null}</span><span>{formatCents(item.unitPriceCents * item.quantity)}</span></li>)}
       </ul>
       <div className="order-total"><span>Total</span><span>{formatCents(order.totalCents)}</span></div>
+      <p className="muted">Pagamento: <PaymentChip order={order} />{order.payment.status === 'awaiting_payment' ? ' O cliente escolheu pagar online e o dinheiro ainda não caiu.' : ''}{order.payment.paidAt ? ` Recebido em ${new Date(order.payment.paidAt).toLocaleString('pt-BR')}.` : ''}</p>
       {order.notes ? <p className="muted">Obs.: {order.notes}</p> : null}
       {order.items.some((item) => item.minimumAge) ? <p className="muted">{order.customerAge === null ? 'Idade de quem pediu: não informada.' : `Idade de quem pediu: ${order.customerAge} anos.`}</p> : null}
       <div className="action-row">
@@ -79,7 +87,7 @@ export function OrdersPage(): ReactNode {
 
   async function handleAction(order: AdvanceOrder, nextStatus: OrderStatus, label: string, isDestructive: boolean): Promise<void> {
     if (isDestructive) {
-      const isConfirmed = await confirm({ title: `${label} o pedido ${order.code}?`, message: `Pedido de ${order.customerName}. Avise o cliente pela conversa, se precisar.`, confirmLabel: label });
+      const isConfirmed = await confirm({ title: `${label} o pedido ${order.code}?`, message: `Pedido de ${order.customerName}.${order.payment.status === 'paid' && nextStatus === 'cancelled' ? ' Este pedido foi pago online: estorne o valor em Pagamentos depois de cancelar.' : ''} Avise o cliente pela conversa, se precisar.`, confirmLabel: label });
       if (!isConfirmed) return;
     }
     setBusyId(order.id);
@@ -110,7 +118,7 @@ export function OrdersPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante, pelo robô no WhatsApp e pelo site. O pagamento é feito no estabelecimento." />
+      <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante, pelo robô no WhatsApp e pelo site. O pagamento é no estabelecimento, ou online (Pix ou cartão) quando o hóspede escolhe pagar pelo site." />
       <FilterBar searchId="o-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<ExportMenu area="orders" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
         <FilterField id="o-status" label="Status"><MultiSelectMenu id="o-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
@@ -122,7 +130,7 @@ export function OrdersPage(): ReactNode {
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label} selecionados</button>)}
       </BatchActionBar>
-      {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
+      {list.isLoading && !list.data ? <LoadingState variant="rows" label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
       {list.data && rows.length === 0 ? <EmptyState title="Nenhum pedido por aqui" hint="Quando alguém pedir antecipado pelo robô, o pedido aparece nesta tela." /> : null}
       {rows.length > 0 ? (
@@ -132,6 +140,7 @@ export function OrdersPage(): ReactNode {
           renderCard={(order) => (
             <>
               <div className="order-head"><div><strong>{order.customerName}</strong><br /><small className="muted">{order.code} · {order.contactPhoneFormatted}</small></div><Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip></div>
+              <p><PaymentChip order={order} /></p>
               <p>Para <strong>{formatIsoDate(order.scheduledFor)}</strong> às <strong>{order.scheduledTime}</strong> · {order.people} {order.people === 1 ? 'pessoa' : 'pessoas'} · {formatCents(order.totalCents)}</p>
               <OrderDetail order={order} busyId={busyId} onAction={(...args) => void handleAction(...args)} />
             </>

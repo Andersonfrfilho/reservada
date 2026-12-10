@@ -28,14 +28,14 @@ Variáveis de ambiente que o Asaas **depende** (já existem para outras partes; 
 
 ## Endereços de produção
 
-- API: `api.sitiodaveinha.com.br` (staging: `api.staging.sitiodaveinha.com.br`).
-- Webhook: `https://api.sitiodaveinha.com.br/v1/webhooks/payments/asaas/<id da empresa em produção>`.
+- API: `api.<zona>` (staging: `api.staging.<zona>`).
+- Webhook: `https://api.<zona>/v1/webhooks/payments/asaas/<id da empresa em produção>`.
 
 ## O que falta em produção
 
 Nada de código novo é necessário para ligar o Asaas. Falta configuração e conferência:
 
-1. **Do Anderson/Douglas (no Asaas):** chave de API de produção (`$aact_prod_…`) gerada em Integrações > Chaves de API.
+1. **Do dono da conta (no Asaas):** chave de API de produção (`$aact_prod_…`) gerada em Integrações > Chaves de API.
    Em Integrações > Segurança, liberar o que a conta bloqueia por padrão e conferir a lista de IPs permitidos, se houver.
 2. **No painel de produção** (Empresa > Pagamento): colar a chave, clicar em testar (precisa dar `valid`, ambiente `production`),
    gerar o token do webhook.

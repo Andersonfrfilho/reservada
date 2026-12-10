@@ -9,6 +9,7 @@ import { BLOCKED_DATE_MODE, DAY_OFF_BLOCK, MAXIMUM_STAY_NIGHTS } from '@/shared/
 import { addDaysToIso } from '@/shared/time/dates';
 
 import type { BuildChannelInventoryParams, ChannelInventoryPlan } from './channelInventory.types';
+import { applyPortalMarkup } from './channelPricing';
 import { resolveArrival } from './channelStays';
 
 function listDates(params: { readonly from: string; readonly until: string }): string[] {
@@ -24,7 +25,9 @@ export function buildChannelInventory(params: BuildChannelInventoryParams): Chan
     until: addDaysToIso({ isoDate: params.untilDate, days: MAXIMUM_STAY_NIGHTS }),
   });
   const outcomes = new Map(arrivals.map((date) => [date, resolveArrival({ ...params, date })]));
-  const stays = [...outcomes.values()].flatMap((outcome) => (outcome.kind === 'stay' ? [outcome.stay] : []));
+  // The markup goes in before the SDK sees the stays, so the nightly price it sends and the mismatch it checks are both the portal price.
+  const markupBasisPoints = params.markupBasisPoints ?? 0;
+  const stays = [...outcomes.values()].flatMap((outcome) => (outcome.kind === 'stay' ? [{ ...outcome.stay, totalCents: applyPortalMarkup({ priceCents: outcome.stay.totalCents, markupBasisPoints }) }] : []));
   const windowDates = listDates({ from: params.fromDate, until: params.untilDate });
   const closedDates = new Set(windowDates.filter((date) => findBlockedDates({ calendar: params.calendar, target: params.target, date })
     .some((blocked) => blocked.mode === BLOCKED_DATE_MODE.CLOSED)));

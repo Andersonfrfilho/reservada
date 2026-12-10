@@ -67,6 +67,13 @@ describe('buildChannelInventory', () => {
     expect(plan.priceMismatches).toEqual([]);
   });
 
+  test('an 18% portal markup grosses every stay up (R$ 2.250 a night becomes R$ 2.743,90) and the price check follows it', () => {
+    const plan = build({ markupBasisPoints: 1800 });
+    expect(day(plan, WEDNESDAY).priceCents).toBe(274_390);
+    expect(plan.stays.map((stay) => [stay.arrival, stay.totalCents])).toEqual([[WEDNESDAY, 1_097_561], [THURSDAY, 823_171], [FRIDAY, 548_780]]);
+    expect(plan.priceMismatches).toEqual([]);
+  });
+
   test('a flat package price that does not scale with nights is reported per arrival', () => {
     const plan = build({ target: targetWith(packageDetails(null)) });
     expect(day(plan, FRIDAY).priceCents).toBe(225_000);

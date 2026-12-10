@@ -14,7 +14,12 @@
 .channel-links { display: grid; gap: 12px; margin: 12px 0 16px; }
 .channel-link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
 .channel-link-unit { font-weight: 600; overflow-wrap: anywhere; }
+.channel-commissions { display: grid; gap: 12px; margin: 12px 0 16px; }
+.channel-commission-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+.channel-commission-note { display: block; margin-top: 2px; font-weight: 400; color: var(--ink-soft); }
+.channel-example { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); font-weight: 600; }
 @media (max-width: 640px) {
+  .channel-commission-row { grid-template-columns: minmax(0, 1fr); }
   .channel-times, .channel-link-row { grid-template-columns: minmax(0, 1fr); }
   .channel-actions .btn { min-height: 44px; }
 }

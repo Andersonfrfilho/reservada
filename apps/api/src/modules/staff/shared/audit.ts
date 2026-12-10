@@ -93,6 +93,7 @@ export const AUDIT_ACTION = {
   CHANNEL_WEBHOOK_SECRET_GENERATED: 'channel_connection.webhook_secret_generated',
   CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
   CHANNEL_ROOMS_CREATED: 'channel_connection.rooms_created',
+  CHANNEL_PORTAL_PRICING_SAVED: 'channel_connection.portal_pricing_saved',
   CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   EVOLUTION_LINE_CREATED: 'evolution_line.created',
   FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',

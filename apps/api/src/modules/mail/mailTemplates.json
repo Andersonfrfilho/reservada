@@ -1321,5 +1321,51 @@
   ],
   "calendar": false,
   "hasButton": true
+ },
+ {
+  "key": "mail.guest.invoice-issued",
+  "file": "guest-invoice-issued.html",
+  "label": "E-mail: nota fiscal emitida",
+  "description": "Enviado ao hóspede quando a NFS-e do pagamento é autorizada: número, valor e a reserva, com o PDF (DANFSe) e o XML anexos.",
+  "subject": "Nota fiscal nº {{invoiceNumber}} da reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "invoiceNumber",
+    "description": "Número da nota fiscal",
+    "example": "123"
+   },
+   {
+    "name": "invoiceAmount",
+    "description": "Valor da nota",
+    "example": "R$ 1.250,00"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
  }
 ]

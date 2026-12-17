@@ -18,9 +18,9 @@ import { BookingRulesSection } from './company/BookingRulesSection';
 import { BrandSection } from './company/BrandSection';
 import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
+import { FiscalSection } from './company/FiscalSection';
 import { ContactSection } from './company/ContactSection';
 import { ChannelConnectionSection } from './company/ChannelConnectionSection';
-import { FiscalSettingsSection } from './company/FiscalSettingsSection';
 import { PaymentConnectionSection } from './company/PaymentConnectionSection';
 import { StripeConnectionSection } from './company/StripeConnectionSection';
 import { IdentificationSection } from './company/IdentificationSection';
@@ -32,7 +32,7 @@ import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
-type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'pagamento' | 'portais' | 'certificado';
+type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'pagamento' | 'portais' | 'certificado' | 'fiscal';
 type CompanyTab = { readonly id: TabId; readonly label: string; readonly isOwnerOnly: boolean };
 
 // The hours tab is open to managers too (the hours API allows them); everything else is the owner's, and the API says so per route.
@@ -45,6 +45,7 @@ const TABS: readonly CompanyTab[] = [
   { id: 'pagamento', label: 'Pagamento', isOwnerOnly: true },
   { id: 'portais', label: 'Portais', isOwnerOnly: true },
   { id: 'certificado', label: 'Certificado', isOwnerOnly: true },
+  { id: 'fiscal', label: 'Fiscal', isOwnerOnly: true },
 ];
 
 export function CompanyPage(): ReactNode {
@@ -116,9 +117,9 @@ export function CompanyPage(): ReactNode {
         {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}
         {isOwner && activeId === 'pagamento' ? <StripeConnectionSection /> : null}
         {isOwner && activeId === 'pagamento' ? <PaymentConnectionSection /> : null}
-        {isOwner && activeId === 'pagamento' ? <FiscalSettingsSection /> : null}
         {isOwner && activeId === 'portais' ? <ChannelConnectionSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
+        {isOwner && activeId === 'fiscal' ? <FiscalSection /> : null}
       </div>
       {resource.data && isProfileTab ? (
         <div className="sticky-save">

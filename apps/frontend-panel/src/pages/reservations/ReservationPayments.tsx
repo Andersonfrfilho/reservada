@@ -19,7 +19,6 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/payments.css';
 
 import { DisputeEvidenceButton } from './DisputeEvidenceButton';
-import { ReservationInvoices } from './ReservationInvoices';
 import { SecurityDepositBlock } from './SecurityDepositBlock';
 import { StripeReferences } from './StripeReferences';
 
@@ -91,7 +90,6 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
             : <ChargeDetail chargeId={openChargeId} onBack={() => setOpenChargeId(undefined)} onChanged={handleChanged} />}
         </PaymentsProvider>
       </div>
-      <ReservationInvoices reservationId={reservationId} reloadKey={reloadKey} />
     </section>
   );
 }

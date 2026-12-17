@@ -25,6 +25,8 @@ export type SettlementOutcome = (typeof SETTLEMENT_OUTCOME)[keyof typeof SETTLEM
 
 // The money cleared and the reservation stands: the guest hears about the payment (a closed or taken reservation is the team's to explain).
 const PAID_OUTCOMES: ReadonlySet<SettlementOutcome> = new Set([SETTLEMENT_OUTCOME.CONFIRMED, SETTLEMENT_OUTCOME.REOPENED, SETTLEMENT_OUTCOME.ALREADY_CONFIRMED]);
+// The stay's money that stays with the company (the NFS-e is issued for it): a paid stay or a paid balance; never dates taken, a closed reservation or a second payment.
+const INVOICEABLE_OUTCOMES: ReadonlySet<SettlementOutcome> = new Set([...PAID_OUTCOMES, SETTLEMENT_OUTCOME.BALANCE_PAID]);
 
 const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNoticeKind>>> = {
   confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, already_confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, confirming: PAYMENT_NOTICE_KIND.CONFIRMING, already_confirming: PAYMENT_NOTICE_KIND.CONFIRMING, reopened_confirming: PAYMENT_NOTICE_KIND.REOPENED_CONFIRMING, reopened: PAYMENT_NOTICE_KIND.REOPENED,
@@ -57,9 +59,13 @@ type Dependencies = {
   readonly reconcilePaidStay?: ((params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredCharge }) => Promise<void>) | undefined;
   // The online payment of an advance dish order (`order:<id>` charges): marks the order paid, or not paid again after a refund. Never touches a reservation.
   readonly orderPayments?: { readonly settlePaid: (charge: StoredCharge) => Promise<void>; readonly settleReversed: (charge: StoredCharge) => Promise<void> } | undefined;
-  // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
+  // Runs after a charge that really paid the stay (or its balance) is settled: the NFS-e requested by itself; idempotent like the rest of the hook.
   readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
+  // Runs after a refund or chargeback of a stay charge: a note already authorized for it is the team's to cancel (never cancelled by itself).
+  readonly onReversed?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
+
+type SettledCharge = { readonly outcome: SettlementOutcome; readonly isDuplicate: boolean };
 
 export function reservationIdOfReference(reference: string): string | undefined {
   return reference.startsWith(RESERVATION_CHARGE_REFERENCE_PREFIX) ? reference.slice(RESERVATION_CHARGE_REFERENCE_PREFIX.length) : undefined;
@@ -73,28 +79,29 @@ export class PaymentSettlementService {
   constructor(private readonly dependencies: Dependencies) {}
 
   async settleApproved(params: ChargeHookParams): Promise<SettlementOutcome> {
-    const outcome = await this.settleApprovedCharge(params);
-    await this.dependencies.onApproved?.(params.charge);
+    const { outcome, isDuplicate } = await this.settleApprovedCharge(params);
+    if (INVOICEABLE_OUTCOMES.has(outcome) && !isDuplicate) await this.dependencies.onApproved?.(params.charge);
     return outcome;
   }
 
-  private async settleApprovedCharge(params: ChargeHookParams): Promise<SettlementOutcome> {
+  private async settleApprovedCharge(params: ChargeHookParams): Promise<SettledCharge> {
     const { charge } = params;
+    const single = (outcome: SettlementOutcome): SettledCharge => ({ outcome, isDuplicate: false });
     if (charge.reference.startsWith(ORDER_CHARGE_REFERENCE_PREFIX)) {
       await this.dependencies.orderPayments?.settlePaid(charge);
-      return SETTLEMENT_OUTCOME.UNRELATED;
+      return single(SETTLEMENT_OUTCOME.UNRELATED);
     }
     const reservationId = reservationIdOfReference(charge.reference);
     if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) {
       await this.tellGuestOfPayment({ tenantId: charge.tenantKey, reservationId, charge });
-      return this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID });
+      return single(await this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID }));
     }
     // The security deposit never confirms the stay (it is not the stay's money): the team is told and the screens refresh.
     if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT) {
       await this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.SECURITY_DEPOSIT_PAID });
-      return SETTLEMENT_OUTCOME.SECURITY_DEPOSIT_PAID;
+      return single(SETTLEMENT_OUTCOME.SECURITY_DEPOSIT_PAID);
     }
-    if (!reservationId || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
+    if (!reservationId || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return single(SETTLEMENT_OUTCOME.UNRELATED);
     const tenantId = charge.tenantKey;
     const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
@@ -103,15 +110,16 @@ export class PaymentSettlementService {
       await this.dependencies.reconcilePaidStay?.({ tenantId, reservationId, charge }).catch((error: unknown) => logger.warn('paid stay not reconciled', { reservationId, error: error instanceof Error ? error.name : 'unknown' }));
     }
     await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
-    await this.warnOfDuplicatePayment({ tenantId, reservationId, chargeId: charge.id, code: row.code });
-    return outcome;
+    const isDuplicate = await this.warnOfDuplicatePayment({ tenantId, reservationId, chargeId: charge.id, code: row.code });
+    return { outcome, isDuplicate };
   }
 
   // Money received twice for the same stay (an old charge paid in the instant it was swapped, or a second boleto): the reservation is already settled, so the team is told to refund the extra one.
-  private async warnOfDuplicatePayment(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string; readonly code: string }): Promise<void> {
+  private async warnOfDuplicatePayment(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string; readonly code: string }): Promise<boolean> {
     const count = await this.dependencies.countApprovedStayCharges?.({ tenantId: params.tenantId, reservationId: params.reservationId });
-    if (count === undefined || count < 2) return;
+    if (count === undefined || count < 2) return false;
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantId, kind: PAYMENT_NOTICE_KIND.DUPLICATE_PAYMENT, reservationCode: params.code, dedupeId: params.chargeId }));
+    return true;
   }
 
   // A refund or a chargeback is already on the charge's status (the module records it): the reservation history keeps it, the team is told so it can look at the reservation,
@@ -129,6 +137,7 @@ export class PaymentSettlementService {
     // Money that was approved but never cleared and is now gone: the reservation keeps its dates (no rule cancels by itself), so the team must be told to act.
     const kind = row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? PAYMENT_NOTICE_KIND.REFUNDED_CONFIRMING : PAYMENT_NOTICE_KIND.REFUNDED;
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));
+    await this.dependencies.onReversed?.(params.charge);
   }
 
   // Best effort: a mail that cannot be queued never holds the settlement (the module would repeat the hook and the team notice).

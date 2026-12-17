@@ -1,0 +1,1 @@
+ALTER TABLE "company_fiscal_settings" ADD COLUMN "is_ibs_cbs_group_sent" boolean DEFAULT true NOT NULL;

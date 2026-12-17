@@ -20,7 +20,7 @@ import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { formatMoney } from '@/shared/text/formatters';
 
 import {
-  CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
+  CALENDAR_ATTACHMENT_VARIABLE, INVOICE_PDF_ATTACHMENT_VARIABLE, INVOICE_XML_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
 } from './mail.constant';
 import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
@@ -57,6 +57,8 @@ export type MailSendParams = {
   readonly buttons?: readonly MailButton[];
   readonly dedupeKey: string;
   readonly withCalendarOfReservation?: string;
+  // The authorized note's files (short-lived signed links, like the .ics): the XML always, the PDF when it was drawn.
+  readonly withInvoiceFiles?: { readonly invoiceId: string; readonly hasPdf: boolean };
   readonly locale?: SiteLocale;
   // Resend of an earlier message: keeps its button and points back to it.
   readonly buttonHtml?: string;
@@ -84,6 +86,7 @@ export type GuestReservationMailParams = {
   readonly buttons?: 'location' | 'account' | 'review' | 'invite' | 'rebook';
   // Sends only while the reservation is still in this status (a reopened hold must not get the "expired" notice).
   readonly onlyIfStatus?: string;
+  readonly withInvoiceFiles?: { readonly invoiceId: string; readonly hasPdf: boolean };
 };
 
 export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }, locale?: SiteLocale): string {
@@ -177,6 +180,7 @@ export class MailService {
         tenantId: mail.tenantId, recipientId: row.id, templateKey: mail.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
         dedupeKey,
         ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
+        ...(mail.withInvoiceFiles ? { withInvoiceFiles: mail.withInvoiceFiles } : {}),
       });
     } catch (error: unknown) {
       if (!isNotificationDedupeConflict(error)) throw error;
@@ -331,6 +335,10 @@ export class MailService {
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
         ...(logoMime ? { [LOGO_ATTACHMENT_VARIABLE]: { filename: LOGO_FILENAME, contentType: logoMime, contentId: LOGO_CONTENT_ID, url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.LOGO, id: tenant.id }) } } : {}),
         ...(params.withCalendarOfReservation ? { [CALENDAR_ATTACHMENT_VARIABLE]: { filename: 'reserva.ics', contentType: 'text/calendar', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.CALENDAR, id: params.withCalendarOfReservation }) } } : {}),
+        ...(params.withInvoiceFiles ? {
+          [INVOICE_XML_ATTACHMENT_VARIABLE]: { filename: 'nfse.xml', contentType: 'application/xml', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.INVOICE_XML, id: params.withInvoiceFiles.invoiceId }) },
+          ...(params.withInvoiceFiles.hasPdf ? { [INVOICE_PDF_ATTACHMENT_VARIABLE]: { filename: 'nfse.pdf', contentType: 'application/pdf', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.INVOICE_PDF, id: params.withInvoiceFiles.invoiceId }) } } : {}),
+        } : {}),
       },
     });
   }

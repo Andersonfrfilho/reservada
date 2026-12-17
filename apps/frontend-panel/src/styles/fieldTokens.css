@@ -19,6 +19,7 @@
 }
 :is(.filter-bar, .sdk-panel [role='search']) .search-input input { padding-inline-start: 42px; }
 .select-menu-root .sort-trigger strong { font-weight: inherit; }
+.field.has-error input:not([type='checkbox'], [type='radio']), .field.has-error select, .field.has-error textarea { border-color: var(--red); }
 .select-menu-root .sort-trigger[aria-expanded='true'], .field input:focus, .sdk-panel input:focus { border-color: var(--teal); }
 .staff-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .staff-name .user-avatar { flex: none; width: 36px; height: 36px; font-size: 0.95rem; font-weight: 700; }

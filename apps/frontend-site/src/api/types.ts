@@ -530,3 +530,13 @@ export type OrderPayment = {
 };
 
 // An NFS-e already issued for the guest's own stay; the file links last a few minutes.
+
+export type GuestInvoice = {
+  readonly id: string;
+  readonly status: 'pending' | 'authorized' | 'rejected' | 'needs_taker_document' | 'failed' | 'cancelled';
+  readonly number: string | null;
+  readonly amountCents: number;
+  readonly authorizedAt: string | null;
+  readonly hasPdf: boolean;
+  readonly hasXml: boolean;
+};

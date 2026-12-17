@@ -18,6 +18,7 @@ import { PaymentStepBoundary } from './PaymentStepBoundary';
 import { paymentStepOf } from '../paymentStep';
 import { ReservationJourney } from './ReservationJourney';
 import { WhatsAppAlt } from './WhatsAppAlt';
+import { PASSWORD_SETUP_QUERY } from '../../lib/claimToken';
 
 type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly statusToken?: string | undefined; readonly isGuestSignedIn?: boolean; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
 
@@ -82,7 +83,7 @@ export function PreReservationSuccess({ code, title, hold, payment, statusToken,
         : isPaid
           // Paid: a single way forward, no payment words left on the screen.
           ? <div className="checkout-actions">
-            <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t(isGuestSignedIn ? 'reservation.common.viewInAccount' : 'reservation.common.createPassword')}</span></Link>
+            <Link className="btn btn-primary" to={isGuestSignedIn ? `/conta?reserva=${encodeURIComponent(code)}` : `/conta?reserva=${encodeURIComponent(code)}&${PASSWORD_SETUP_QUERY}`} onClick={onClose}><Icon name="user" /><span>{t(isGuestSignedIn ? 'reservation.common.viewInAccount' : 'reservation.common.createPassword')}</span></Link>
           </div>
           : <div className="checkout-actions">
             <Link className="btn btn-primary" to={`/conta?reserva=${encodeURIComponent(code)}`} onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>

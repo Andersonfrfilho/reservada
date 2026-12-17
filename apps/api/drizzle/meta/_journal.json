@@ -505,6 +505,34 @@
       "when": 1796782743629,
       "tag": "0071_advance_order_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796853484316,
+      "tag": "0072_portal_markup",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797527213273,
+      "tag": "0073_nfse_nacional",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797527604055,
+      "tag": "0074_guest_fiscal_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797542552584,
+      "tag": "0075_fiscal_ibs_cbs_group",
+      "breakpoints": true
     }
   ]
 }

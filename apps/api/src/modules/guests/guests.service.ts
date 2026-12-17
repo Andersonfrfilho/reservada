@@ -11,6 +11,8 @@ import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/a
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
 import { SECURITY_AUDIT_ACTION, recordSecurityEvent } from '@/modules/security/securityAudit';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
 import { NotFoundError, RateLimitedError, ValidationError } from '@/shared/errors/AppError';
 import { maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
@@ -22,6 +24,8 @@ import { toGuestReservationView, type GuestReservationView } from './guestReserv
 import { canonicalGuestPhone, hashGuestCpf, hashGuestPerson, isSameDigest, lastCpfDigits } from './guestIdentity';
 
 export const GUEST_EMAIL_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_email_unique';
+const logger = createLogger('guests');
+
 export const GUEST_PHONE_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_phone_cpf_unique';
 export const GUEST_SESSION_COOKIE = 'reservada_guest';
 export const GUEST_SESSION_COOKIE_PATH = '/v1/public';
@@ -55,6 +59,8 @@ export class GuestsService {
   onAccountCreated: ((account: GuestRow) => void) | undefined;
   // Set by the composition root: reads the charges of the guest's own reservations in one query (without it the list simply carries no outcome).
   paymentOutcomesOf: ((rows: readonly ReservationRow[]) => Promise<GuestPaymentOutcomes>) | undefined;
+  // Set by the composition root: a CPF that just matched the account's identity hash (reservation or sign-up) goes to the fiscal document. Best effort: never blocks the guest.
+  onCpfVerified: ((params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string }) => Promise<void>) | undefined;
 
   // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
   readonly lockout: LoginLockoutService;
@@ -73,6 +79,7 @@ export class GuestsService {
     const existing = await this.findByPhone(params.tenantId, identity.phone);
     if (existing) {
       await this.assertCpfMatches({ row: existing, identity, ip: params.ip });
+      await this.cpfVerified({ tenantId: params.tenantId, guestAccountId: existing.id, cpfDigits: identity.cpfDigits });
       return { guest: toGuestMe(await this.followSiteLanguage({ row: existing, locale: params.locale })), isNew: false };
     }
     try {
@@ -82,6 +89,7 @@ export class GuestsService {
       }).returning();
       if (!row) throw new NotFoundError('Conta');
       this.onAccountCreated?.(row);
+      await this.cpfVerified({ tenantId: params.tenantId, guestAccountId: row.id, cpfDigits: identity.cpfDigits });
       return { guest: toGuestMe(row), isNew: true };
     } catch (error) {
       // The e-mail is unique per company: it answers like the phone/CPF conflict so the reply does not tell the two apart.
@@ -90,7 +98,17 @@ export class GuestsService {
       const raced = await this.findByPhone(params.tenantId, identity.phone);
       if (!raced) throw error;
       await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
+      await this.cpfVerified({ tenantId: params.tenantId, guestAccountId: raced.id, cpfDigits: identity.cpfDigits });
       return { guest: toGuestMe(await this.followSiteLanguage({ row: raced, locale: params.locale })), isNew: false };
+    }
+  }
+
+  private async cpfVerified(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string }): Promise<void> {
+    try {
+      await this.onCpfVerified?.(params);
+    } catch (error: unknown) {
+      // Never the CPF in the log; the invoice simply waits for the CPF in "Minha conta".
+      logger.warn('fiscal document not kept', { guestAccountId: params.guestAccountId, error: describeError(error) });
     }
   }
 

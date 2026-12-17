@@ -50,7 +50,8 @@ export class ChannelPushService {
     const [items, calendar, booked] = await Promise.all([
       packages.list({ tenantId }), loadStayCalendar({ executor: database, tenantId }), listBookedRangesBySpaces({ database, tenantId, from: fromDate, to: untilDate }),
     ]);
-    const plans = links.flatMap((link) => this.planOf({ link, items, calendar, booked, fromDate, untilDate }));
+    const markupBasisPoints = opened.row.portalMarkupBasisPoints;
+    const plans = links.flatMap((link) => this.planOf({ link, items, calendar, booked, fromDate, untilDate, markupBasisPoints }));
     if (plans.length === 0) return { kind: 'nothing_to_push' };
     const updates: ChannelInventoryUpdate[] = plans.map((plan) => ({ externalRoomId: plan.externalRoomId, days: plan.days }));
     const result = await opened.provider.pushInventory({ updates });
@@ -59,13 +60,13 @@ export class ChannelPushService {
 
   private planOf(params: {
     readonly link: ChannelRoomLinkView; readonly items: readonly PackageView[]; readonly calendar: Awaited<ReturnType<typeof loadStayCalendar>>;
-    readonly booked: readonly BookedRange[]; readonly fromDate: string; readonly untilDate: string;
+    readonly booked: readonly BookedRange[]; readonly fromDate: string; readonly untilDate: string; readonly markupBasisPoints: number;
   }) {
     const item = params.items.find((candidate) => candidate.id === params.link.packageId);
     if (!item) return [];
     const plan = buildChannelInventory({
       target: stayTargetOf(item), calendar: params.calendar, fromDate: params.fromDate, untilDate: params.untilDate,
-      occupiedNights: nightsOf(params.booked.filter((range) => range.packageId === item.id)), basePriceCents: item.priceCents,
+      occupiedNights: nightsOf(params.booked.filter((range) => range.packageId === item.id)), basePriceCents: item.priceCents, markupBasisPoints: params.markupBasisPoints,
     });
     return [{ packageId: item.id, externalRoomId: params.link.externalRoomId, days: plan.days, mismatches: plan.priceMismatches, unpricedArrivals: plan.unpricedArrivals }];
   }

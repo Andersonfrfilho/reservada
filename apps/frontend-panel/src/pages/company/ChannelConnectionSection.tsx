@@ -16,6 +16,7 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/connection.css';
 import '@/styles/channels.css';
 
+import { ChannelPricingBlock } from './ChannelPricingBlock';
 import { ChannelLinksTable } from './ChannelLinksTable';
 import { ChannelStatusCard } from './ChannelStatusCard';
 import { ChannelWebhookSecret } from './ChannelWebhookSecret';
@@ -140,6 +141,7 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
       {rooms.error ? <ErrorState message={rooms.error} onRetry={rooms.reload} /> : null}
       {(packages.isLoading || rooms.isLoading) && !rooms.data ? <LoadingState /> : null}
       {rooms.data && packages.data ? <ChannelLinksTable key={linksKey} units={units} rooms={rooms.data} links={connection.links} onSaved={() => void fetchChannelConnection().then(onChanged)} /> : null}
+      <ChannelPricingBlock key={connection.updatedAt} pricing={connection.pricing} onSaved={onChanged} />
       <ChannelWebhookSecret webhookUrl={connection.webhookUrl} onGenerated={() => undefined} />
     </>
   );

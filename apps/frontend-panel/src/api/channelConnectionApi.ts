@@ -14,6 +14,10 @@ export type ChannelPushSummary = {
   readonly unpricedArrivals: readonly { readonly packageId: string; readonly arrival: string }[];
 };
 
+export type ChannelPortalCommission = { readonly portal: string; readonly label: string; readonly note: string; readonly percentBasisPoints: number | null };
+// Percentages are integer basis points (1800 = 18%).
+export type ChannelPortalPricing = { readonly markupBasisPoints: number; readonly commissions: readonly ChannelPortalCommission[] };
+
 // Metadata only: the server never sends the token or the webhook secret.
 export type ChannelConnection =
   | { readonly isConfigured: false }
@@ -28,6 +32,7 @@ export type ChannelConnection =
     readonly lastErrorAt: string | null;
     readonly lastPushSummary: ChannelPushSummary | null;
     readonly links: readonly ChannelRoomLink[];
+    readonly pricing: ChannelPortalPricing;
     // The address to paste in the Beds24 booking webhook; the secret travels in a header (or ?secret=), never here.
     readonly webhookUrl: string;
     readonly updatedAt: string;
@@ -50,5 +55,7 @@ export type ChannelRoomCreation = {
 };
 export const createChannelRoomsFromUnits = (): Promise<ChannelRoomCreation> => request('/channels/rooms/from-units', { method: 'POST' });
 export const saveChannelLinks = (links: readonly ChannelRoomLink[]): Promise<ChannelConnection> => request('/channels/links', { method: 'PUT', body: { links } });
+// The markup changes every price on the portals (the server asks for a push at once); the commissions are a reference table.
+export const saveChannelPricing = (input: { readonly markupBasisPoints: number; readonly commissions: Readonly<Record<string, number | null>> }): Promise<ChannelConnection> => request('/channels/pricing', { method: 'PUT', body: input });
 // The new secret comes back in this answer only; generating again replaces the old one.
 export const generateChannelWebhookSecret = (): Promise<ChannelConnection & { readonly webhookSecret: string }> => request('/channels/connection/webhook-secret', { method: 'POST' });

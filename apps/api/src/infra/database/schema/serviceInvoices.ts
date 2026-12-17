@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { reservations } from './reservations';
 import { tenants } from './tenants';
@@ -20,7 +20,23 @@ export const companyFiscalSettings = pgTable('company_fiscal_settings', {
   taxSituationCode: varchar('tax_situation_code', { length: 10 }).notNull().default(''),
   taxClassificationCode: varchar('tax_classification_code', { length: 20 }).notNull().default(''),
   operationIndicatorCode: varchar('operation_indicator_code', { length: 20 }).notNull().default(''),
+  // indFinal of the IBS/CBS group: '0', '1' or '' (not filled in yet; the gate blocks the note while the group is sent).
+  finalConsumerIndicator: varchar('final_consumer_indicator', { length: 1 }).notNull().default(''),
+  // Whether the DPS carries the IBS/CBS group where the layout has the reform fields; off = `ibscbs: false` (the company does not use the reform codes).
+  isIbsCbsGroupSent: boolean('is_ibs_cbs_group_sent').notNull().default(true),
   providerSyncedAt: timestamp('provider_synced_at', { withTimezone: true }),
+  // NFS-e Nacional (spec 007): `homologacao` (default) or `producao`; production only issues after the owner confirmed it (`production_confirmed_at`).
+  environment: varchar('environment', { length: 20 }).notNull().default('homologacao'),
+  municipalityIbgeCode: varchar('municipality_ibge_code', { length: 7 }).notNull().default(''),
+  // opSimpNac: 1 not a Simples taxpayer, 2 MEI, 3 ME/EPP; regApTribSN only for 3.
+  simplesOption: varchar('simples_option', { length: 1 }).notNull().default('3'),
+  simplesRegime: varchar('simples_regime', { length: 1 }).notNull().default('1'),
+  nationalTaxCode: varchar('national_tax_code', { length: 6 }).notNull().default(''),
+  dpsSeries: varchar('dps_series', { length: 5 }).notNull().default('1'),
+  // The next DPS number of the company and series; reserved by an atomic UPDATE ... RETURNING, never reused.
+  nextDpsNumber: bigint('next_dps_number', { mode: 'number' }).notNull().default(1),
+  productionConfirmedAt: timestamp('production_confirmed_at', { withTimezone: true }),
+  productionConfirmedBy: uuid('production_confirmed_by'),
   updatedBy: uuid('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -39,6 +55,13 @@ export const serviceInvoices = pgTable('service_invoices', {
   validationCode: varchar('validation_code', { length: 80 }),
   pdfObjectKey: text('pdf_object_key'),
   xmlObjectKey: text('xml_object_key'),
+  // NFS-e Nacional: the access key is text (it can carry letters), the DPS number is reserved once per invoice and reused by every retry.
+  accessKey: varchar('access_key', { length: 60 }),
+  dpsSeries: varchar('dps_series', { length: 5 }),
+  dpsNumber: varchar('dps_number', { length: 15 }),
+  environment: varchar('environment', { length: 20 }),
+  attempts: integer('attempts').notNull().default(0),
+  rejectionCode: varchar('rejection_code', { length: 40 }),
   origin: varchar('origin', { length: 20 }).notNull(),
   requestedBy: uuid('requested_by'),
   authorizedAt: timestamp('authorized_at', { withTimezone: true }),

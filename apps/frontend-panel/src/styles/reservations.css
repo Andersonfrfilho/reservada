@@ -70,3 +70,32 @@
 .birthday-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .birthday-highlight { font-weight: 600; color: var(--green); }
 .zodiac-suggestion { margin: 2px 0 10px; font-size: .92rem; }
+.reservation-invoices { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.invoices-heading { margin: 0; font: inherit; }
+.invoices-trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: 56px; padding: 0 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.invoices-trigger:disabled { cursor: default; }
+.invoices-trigger:focus-visible { outline: 3px solid var(--teal-tint); outline-offset: -3px; }
+.invoices-text { display: grid; flex: 1 1 0; min-width: 0; align-content: center; gap: 2px; }
+.invoices-title { font-size: 1rem; font-weight: 700; line-height: 1.2; }
+.invoices-alert { display: block; height: 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; line-height: 1.1; color: var(--amber-ink); }
+.invoices-alert.skeleton { width: 55%; }
+.invoices-pill { flex: none; display: block; min-width: 168px; max-width: 100%; height: 26px; }
+.invoices-pill .chip { width: 100%; box-sizing: border-box; justify-content: center; gap: 4px; white-space: nowrap; }
+.invoices-trigger > .icon:last-child { flex: none; transition: transform var(--motion-fast, 160ms) ease-out; }
+.reservation-invoices.is-open .invoices-trigger > .icon:last-child { transform: rotate(180deg); }
+.invoices-trigger:disabled > .icon:last-child { visibility: hidden; }
+.invoices-panel { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+.reservation-invoices .invoices-panel .plain-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.invoice-row { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.invoice-row .payment-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.invoice-row .payment-state .chip { margin: 0; }
+.invoice-row .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 480px) {
+  .invoices-trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text icon" "pill pill"; align-items: center; row-gap: 6px; height: auto; min-height: 56px; padding: 10px 14px; }
+  .invoices-text { grid-area: text; }
+  .invoices-pill { grid-area: pill; justify-self: start; min-width: 0; }
+  .invoices-trigger > .icon:last-child { grid-area: icon; }
+  .invoices-alert { height: auto; min-height: 2.2em; overflow: visible; white-space: normal; text-overflow: clip; }
+}
+@media (prefers-reduced-motion: reduce) { .invoices-trigger > .icon:last-child { transition: none; } }
+.invoice-cancel-confirm .invoice-cancel-reason { margin-top: 10px; overflow-wrap: anywhere; }

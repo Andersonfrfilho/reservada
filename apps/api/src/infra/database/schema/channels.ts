@@ -27,6 +27,10 @@ export const channelConnections = pgTable('channel_connections', {
   lastError: text('last_error'),
   lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
   lastPushSummary: jsonb('last_push_summary').$type<ChannelPushSummary>(),
+  // Markup on every nightly price sent to the portals, in basis points (1800 = 18%): the portal keeps its commission, the company still nets the site price. 0 = the site price as is.
+  portalMarkupBasisPoints: integer('portal_markup_basis_points').notNull().default(0),
+  // What each portal charges, per portal key, in basis points; null = the company has not filled it in (the defaults of `channelPricing.constant.ts` apply). Informational and the source of the suggested markup.
+  portalCommissions: jsonb('portal_commissions').$type<Record<string, number | null>>(),
   // Leases: an instance claims a due pull or full push by moving the date forward, so only one runs it (and a crash is retried later).
   nextPullAt: timestamp('next_pull_at', { withTimezone: true }).notNull().defaultNow(),
   nextFullPushAt: timestamp('next_full_push_at', { withTimezone: true }).notNull().defaultNow(),

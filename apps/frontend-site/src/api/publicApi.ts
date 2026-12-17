@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
+import { downloadInvoiceFile } from './invoiceDownload';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, PaymentLinkView, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { GuestInvoice, CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, PaymentLinkView, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -184,6 +185,16 @@ export const publicApi = {
   // The guest gives up a reservation that has no payment yet; with money on it the server refuses (409) and the guest talks to the team.
   cancelUnpaidReservation: (code: string): Promise<{ readonly code: string; readonly status: string }> =>
     basePath().then((base) => request<{ readonly code: string; readonly status: string }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: {} })),
+  // The notes of the guest's own reservation (BOLA on the server) and the CPF the guest gives so the waiting ones go out.
+  fetchReservationInvoices: (code: string): Promise<readonly GuestInvoice[]> =>
+    basePath().then((base) => request<readonly GuestInvoice[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/invoices`)),
+  downloadInvoiceFile: (params: { readonly code: string; readonly invoiceId: string; readonly kind: 'pdf' | 'xml'; readonly number: string | null }): Promise<void> =>
+    basePath().then((base) => downloadInvoiceFile({
+      url: `${base}/guests/me/reservations/${encodeURIComponent(params.code)}/invoices/${encodeURIComponent(params.invoiceId)}/${params.kind}`,
+      fileName: `nfse-${params.number ?? params.invoiceId}.${params.kind}`,
+    })),
+  giveFiscalDocument: (cpf: string): Promise<{ readonly resumed: number }> =>
+    basePath().then((base) => request<{ readonly resumed: number }>(`${base}/guests/me/fiscal-document`, { method: 'POST', body: { cpf } })),
   // A paid reservation: the options (deadline, refund by the company's rules, other dates) and the request itself; the team decides.
   fetchCancellationOptions: (code: string): Promise<{ readonly options: CancellationOptions; readonly request: CancellationRequest | null }> =>
     basePath().then((base) => request<{ readonly options: CancellationOptions; readonly request: CancellationRequest | null }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/cancellation`)),

@@ -26,6 +26,7 @@ import { WelcomeBlock } from './WelcomeBlock';
 import { CompanionsDialog } from './CompanionsDialog';
 import { CompanionsSection } from './CompanionsSection';
 import { loadPaymentFacts } from './loadPaymentFacts';
+import { ReservationInvoices } from './ReservationInvoices';
 import { ReservationPayments } from './ReservationPayments';
 import { StayRecordsBlock } from './StayRecordsBlock';
 import { ReplyPanel } from './ReplyPanel';
@@ -158,6 +159,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
           </section>
           <SuggestionsBlock reservationId={reservation.id} chosenAddonIds={reservation.addons.map((addon) => addon.productId)} onChanged={() => { resource.reload(); onChanged(); }} />
           {reservation.status === 'confirmed' && reservation.kind !== 'restaurant' ? <StayRecordsBlock reservationId={reservation.id} onChanged={() => { resource.reload(); onChanged(); }} /> : null}
+          <ReservationInvoices reservationId={reservation.id} />
           {reservation.hold === null ? null : <ReservationPayments reservationId={reservation.id} reservationCode={reservation.code} onChanged={() => { resource.reload(); onChanged(); }} />}
           <section className="detail-section"><h3>Responder o hóspede</h3><ReplyPanel reservationId={reservation.id} onSent={resource.reload} /></section>
           <section className="detail-section">

@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import { EMAIL_MODE, resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
-import { emailOutbox, reservations } from '@/infra/database/schema';
+import { emailOutbox, reservations, serviceInvoices } from '@/infra/database/schema';
+import { getObjectStorage } from '@/infra/storage/createObjectStorage';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -52,18 +53,25 @@ export type EmailLogoImage = { readonly bytes: Buffer; readonly mime: string; re
 
 // The header shows only the drawing (the symbol), never the logo with its lettering squeezed into a square. A one-colour symbol is painted in the
 // colour that reads on the company colour (white on a dark green), keeping its own transparent gaps; without a symbol, the light version or the logo goes as it is.
-export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }): Promise<EmailLogoImage | undefined> {
+export type BrandMedia = { readonly media: { readonly bytes: Buffer; readonly mime: string }; readonly isMark: boolean; readonly primaryColor: string | undefined };
+
+// Same order everywhere the company's picture is drawn: symbol, light version, logo.
+export async function findBrandMedia(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }): Promise<BrandMedia | undefined> {
   const tenant = await params.tenantsService.findById(params.tenantId);
   const brand = tenant.siteSettings.brand;
   const candidates = [brand?.markId, brand?.lightId, brand?.logoId].filter((id): id is string => Boolean(id));
   for (const mediaId of candidates) {
     const media = await params.mediaStore.find({ tenantId: tenant.id, mediaId });
-    if (!media) continue;
-    const isMark = mediaId === brand?.markId;
-    const tint = isMark ? readableTextOn(safeBrandColor(tenant.siteSettings.theme?.primaryColor)) : undefined;
-    return renderEmailLogo({ bytes: Buffer.from(media.bytes), isSvg: media.mime === SVG_MIME, tint });
+    if (media) return { media, isMark: mediaId === brand?.markId, primaryColor: tenant.siteSettings.theme?.primaryColor };
   }
   return undefined;
+}
+
+export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }): Promise<EmailLogoImage | undefined> {
+  const found = await findBrandMedia(params);
+  if (!found) return undefined;
+  const tint = found.isMark ? readableTextOn(safeBrandColor(found.primaryColor)) : undefined;
+  return renderEmailLogo({ bytes: Buffer.from(found.media.bytes), isSvg: found.media.mime === SVG_MIME, tint });
 }
 
 // PNG at a fixed height with the proportion kept (e-mail clients do not draw SVG); `tint` repaints every visible pixel in one colour, by the alpha channel.
@@ -126,6 +134,21 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         return { response: new Response(calendar, { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${row.code}.ics"` } }) };
       },
     }),
+    ...([
+      { kind: MAIL_ASSET_KIND.INVOICE_PDF, segment: 'invoice-pdf', file: 'pdf', type: 'application/pdf', name: 'nfse.pdf' },
+      { kind: MAIL_ASSET_KIND.INVOICE_XML, segment: 'invoice-xml', file: 'xml', type: 'application/xml', name: 'nfse.xml' },
+    ] as const).map((asset) => defineRoute({
+      method: 'GET', path: `/v1/mail-assets/${asset.segment}/:id`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Arquivo da nota fiscal para o e-mail (link assinado, vida curta)', querySchema: assetQuerySchema,
+      handler: async (context) => {
+        const invoiceId = context.params['id'] ?? '';
+        await signedAsset({ kind: asset.kind, id: invoiceId, query: context.query });
+        const [invoice] = await database.select({ xml: serviceInvoices.xmlObjectKey, pdf: serviceInvoices.pdfObjectKey }).from(serviceInvoices).where(eq(serviceInvoices.id, invoiceId));
+        const key = asset.file === 'pdf' ? invoice?.pdf : invoice?.xml;
+        const bytes = key ? await getObjectStorage().get(key) : undefined;
+        if (!bytes) throw new NotFoundError('Arquivo');
+        return { response: new Response(bytes, { headers: { 'content-type': asset.type, 'content-disposition': `attachment; filename="${asset.name}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } }) };
+      },
+    })),
     defineRoute({
       method: 'GET', path: '/v1/mail-assets/preview/:id', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Prévia de um e-mail capturado (link assinado de poucos minutos, para o quadro da tela)', querySchema: assetQuerySchema,
       handler: async (context) => {

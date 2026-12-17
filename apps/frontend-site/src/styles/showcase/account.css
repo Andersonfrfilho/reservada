@@ -296,3 +296,40 @@
 .showcase .skeleton-title { height: 30px; width: min(360px, 70%); }
 .showcase .skeleton-company { height: 40px; width: 100%; }
 .showcase .company-found.is-loading { padding: 8px 12px; background: transparent; }
+
+/* Notes of a reservation in "Minha conta": one card per note, a pill per status, a skeleton as tall as one note. */
+.showcase .stay-invoices { display: block; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; }
+.showcase .stay-invoices-heading { margin: 0; font: inherit; }
+.showcase .stay-invoices-trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: 56px; padding: 0 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.showcase .stay-invoices-trigger:disabled { cursor: default; }
+.showcase .stay-invoices-trigger:focus-visible { outline: 3px solid var(--teal-tint); outline-offset: -3px; }
+.showcase .stay-invoices-text { display: grid; flex: 1 1 0; min-width: 0; align-content: center; gap: 2px; }
+.showcase .stay-invoices-title { font-size: 0.95rem; font-weight: 700; color: var(--teal-deep); line-height: 1.2; }
+.showcase .stay-invoices-alert { display: block; height: 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; line-height: 1.1; color: var(--amber-ink); }
+.showcase .stay-invoices-alert.skeleton { width: 55%; }
+.showcase .stay-invoices-pill { flex: none; box-sizing: border-box; min-width: 132px; max-width: 100%; height: 26px; justify-content: center; white-space: nowrap; border-radius: 999px; }
+.showcase .stay-invoices-pill.skeleton { width: 132px; }
+.showcase .stay-invoices-pill.skeleton { display: block; }
+.showcase .stay-invoices-trigger > .icon:last-child { flex: none; transition: transform 160ms ease-out; }
+.showcase .stay-invoices.is-open .stay-invoices-trigger > .icon:last-child { transform: rotate(180deg); }
+.showcase .stay-invoices-trigger:disabled > .icon:last-child { visibility: hidden; }
+.showcase .stay-invoices-panel { padding: 0 14px 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+/* Narrow cards: stack title, alert (up to two free lines, space always reserved) and pill, so nothing is cut and nothing moves after load. */
+@media (max-width: 1180px) {
+  .showcase .stay-invoices-trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text icon" "pill pill"; align-items: center; row-gap: 6px; height: auto; min-height: 56px; padding: 10px 14px; }
+  .showcase .stay-invoices-text { grid-area: text; }
+  .showcase .stay-invoices-pill { grid-area: pill; justify-self: start; }
+  .showcase .stay-invoices-trigger > .icon:last-child { grid-area: icon; }
+  .showcase .stay-invoices-alert { height: auto; min-height: 2.2em; overflow: visible; white-space: normal; text-overflow: clip; }
+}
+@media (prefers-reduced-motion: reduce) { .showcase .stay-invoices-trigger > .icon:last-child { transition: none; } }
+.showcase .stay-invoice { display: grid; gap: 8px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
+.showcase .stay-invoice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.showcase .stay-invoice .stay-action { white-space: nowrap; }
+.showcase .stay-invoice .stay-actions { margin-top: 0; }
+.showcase .status-pill.is-authorized { background: var(--teal-dark); color: var(--on-primary, #fff); }
+.showcase .status-pill.is-waiting { background: var(--teal-tint); color: var(--teal-dark); }
+.showcase .status-pill.is-rejected { background: var(--danger-tint); color: var(--danger); }
+.showcase .status-pill.is-needs-document { background: var(--amber); color: var(--amber-ink); }
+.showcase .status-pill.is-cancelled { background: var(--line); color: var(--ink); }
+.showcase .stay-invoices-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

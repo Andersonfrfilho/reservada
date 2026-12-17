@@ -11,8 +11,21 @@ import type { ReservationKind } from '@/modules/reservations/reservation.types';
 import { bodiesOf, createChatOpener, optionIdsOf, type BotChat } from './botChatHarness';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type SentMessage, type TestContext } from './testApplication';
 
-// Monday 2026-12-07, 10:00 in São Paulo: the stays below are Friday 11/12 to Sunday 13/12.
-const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
+// The dates below were written for Monday 2026-12-07 (stays Friday 11/12 to Sunday 13/12). The bot also reads the real clock,
+// so everything moves by whole weeks to the first Monday on or after today in São Paulo: weekdays and the relative order stay the same.
+const BASE_MONDAY = Date.UTC(2026, 11, 7);
+const MILLISECONDS_PER_DAY = 86_400_000;
+const todayInSaoPaulo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const [todayYear = 0, todayMonth = 1, todayDay = 1] = todayInSaoPaulo.split('-').map(Number);
+const DAYS_SHIFT = Math.max(0, Math.ceil((Date.UTC(todayYear, todayMonth - 1, todayDay) - BASE_MONDAY) / MILLISECONDS_PER_DAY / 7)) * 7;
+const MONDAY_10_AM_SAO_PAULO = new Date(BASE_MONDAY + DAYS_SHIFT * MILLISECONDS_PER_DAY + 13 * 3_600_000);
+
+const day = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) + DAYS_SHIFT * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
+const brFull = (iso: string): string => day(iso).split('-').reverse().join('/');
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const shortRange = (from: string, to: string): string => `${Number(day(from).slice(8))}–${Number(day(to).slice(8))} ${MONTHS[Number(day(to).slice(5, 7)) - 1]}`;
+const shortDay = (iso: string): string => `${Number(day(iso).slice(8))} ${MONTHS[Number(day(iso).slice(5, 7)) - 1]}`;
+const brDay = (dayAndMonth: string): string => brFull(`2026-${dayAndMonth.split('/').reverse().join('-')}`).slice(0, 5);
 
 setDefaultTimeout(30_000);
 
@@ -66,7 +79,7 @@ async function book(chat: BotChat, booking: Booking): Promise<{ readonly code: s
   return { code: created.code, id: created.id };
 }
 
-const stay = (overrides: Partial<Booking> = {}): Booking => ({ checkIn: '2026-12-11', checkOut: '2026-12-13', ...overrides });
+const stay = (overrides: Partial<Booking> = {}): Booking => ({ checkIn: day('2026-12-11'), checkOut: day('2026-12-13'), ...overrides });
 
 describe('menu entry: "Minha reserva"', () => {
   test('a number without a reservation gets the plain menu, no mention and no "Minha reserva"', async () => {
@@ -81,7 +94,7 @@ describe('menu entry: "Minha reserva"', () => {
     const chat = openChat();
     await book(chat, stay());
     const replies = await chat.text('oi');
-    expect(bodiesOf(replies)).toContain('Vi que você tem uma reserva para 11–13 dez (Casa do Lago)');
+    expect(bodiesOf(replies)).toContain(`Vi que você tem uma reserva para ${shortRange('2026-12-11', '2026-12-13')} (Casa do Lago)`);
     expect(optionIdsOf(lastOf(replies))).toEqual(['my_reservation', 'lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'language']);
     expect(lastOf(replies)?.options[0]?.title).toBe('🧳 Minha reserva');
     expect(optionIdsOf(lastOf(await chat.text('menu')))[0]).toBe('my_reservation');
@@ -90,7 +103,7 @@ describe('menu entry: "Minha reserva"', () => {
   test('several reservations: "Minha reserva" first, no mention', async () => {
     const chat = openChat();
     await book(chat, stay());
-    await book(chat, { checkIn: '2026-12-20', checkOut: '2026-12-22', packageId: await newPackage('Chalé da Serra') });
+    await book(chat, { checkIn: day('2026-12-20'), checkOut: day('2026-12-22'), packageId: await newPackage('Chalé da Serra') });
     const replies = await chat.text('oi');
     expect(bodiesOf(replies)).not.toContain('Vi que você tem uma reserva');
     expect(optionIdsOf(lastOf(replies))[0]).toBe('my_reservation');
@@ -98,13 +111,13 @@ describe('menu entry: "Minha reserva"', () => {
 
   test('past, cancelled and other numbers\' reservations do not count; one ending today still does', async () => {
     const past = openChat();
-    await book(past, { checkIn: '2026-12-01', checkOut: '2026-12-06' });
+    await book(past, { checkIn: day('2026-12-01'), checkOut: day('2026-12-06') });
     const cancelled = openChat();
     const { id } = await book(cancelled, stay());
     await database.update(reservations).set({ status: 'cancelled' }).where(eq(reservations.id, id));
     for (const chat of [past, cancelled]) expect(optionIdsOf(lastOf(await chat.text('oi')))).not.toContain('my_reservation');
     const endsToday = openChat();
-    await book(endsToday, { checkIn: '2026-12-05', checkOut: '2026-12-07' });
+    await book(endsToday, { checkIn: day('2026-12-05'), checkOut: day('2026-12-07') });
     expect(optionIdsOf(lastOf(await endsToday.text('oi')))[0]).toBe('my_reservation');
   });
 
@@ -113,7 +126,7 @@ describe('menu entry: "Minha reserva"', () => {
     const withNinth = `55119${chat.phone.slice(4)}`;
     await context.application.services.reservationsService.create({
       tenantId, channel: 'whatsapp',
-      input: { kind: 'lodging', packageId: await newPackage(), guestName: 'Maria Silva', guestPhone: `+${withNinth}`, guestEmail: null, checkIn: '2026-12-11', checkOut: '2026-12-13', guests: 2, reservedTime: null, notes: '' },
+      input: { kind: 'lodging', packageId: await newPackage(), guestName: 'Maria Silva', guestPhone: `+${withNinth}`, guestEmail: null, checkIn: day('2026-12-11'), checkOut: day('2026-12-13'), guests: 2, reservedTime: null, notes: '' },
     });
     expect(optionIdsOf(lastOf(await chat.text('oi')))[0]).toBe('my_reservation');
   });
@@ -129,8 +142,8 @@ describe('summary of the reservation', () => {
     expect(summary).toContain('*Sua reserva*');
     expect(summary).toContain('🏡 Hospedagem');
     expect(summary).toContain('Casa do Lago');
-    expect(summary).toContain('Entrada: sexta-feira, 11/12/2026');
-    expect(summary).toContain('Saída: domingo, 13/12/2026');
+    expect(summary).toContain(`Entrada: sexta-feira, ${brFull('2026-12-11')}`);
+    expect(summary).toContain(`Saída: domingo, ${brFull('2026-12-13')}`);
     expect(summary).toContain('2 noites');
     expect(summary).toContain('3 adultos');
     expect(summary).toContain('Acompanhantes informados: 0');
@@ -144,13 +157,13 @@ describe('summary of the reservation', () => {
   test('several reservations: a list with code, type and dates; picking one shows it', async () => {
     const chat = openChat();
     const first = await book(chat, stay({ isConfirmed: true }));
-    const second = await book(chat, { checkIn: '2026-12-15', checkOut: null, kind: 'restaurant', time: '12:00' });
+    const second = await book(chat, { checkIn: day('2026-12-15'), checkOut: null, kind: 'restaurant', time: '12:00' });
     await chat.text('oi');
     const list = lastOf(await chat.tap('my_reservation', 'list'));
     expect(optionIdsOf(list)).toEqual([first.code, second.code]);
-    expect(list?.options[0]?.description).toContain('11–13 dez');
+    expect(list?.options[0]?.description).toContain(shortRange('2026-12-11', '2026-12-13'));
     expect(list?.options[0]?.description).toContain('Casa do Lago');
-    expect(list?.options[1]?.description).toContain('15 dez às 12:00');
+    expect(list?.options[1]?.description).toContain(`${shortDay('2026-12-15')} às 12:00`);
     const picked = await chat.tap(second.code, 'list');
     expect(picked[0]?.body).toContain('🍽️ Mesa no restaurante');
     expect(picked[0]?.body).toContain('Horário: 12:00');
@@ -159,7 +172,7 @@ describe('summary of the reservation', () => {
 
   test('an event offers companions but no change of date; "Voltar" returns to the menu', async () => {
     const chat = openChat();
-    await book(chat, { kind: 'event', checkIn: '2026-12-19', checkOut: null, guests: 5 });
+    await book(chat, { kind: 'event', checkIn: day('2026-12-19'), checkOut: null, guests: 5 });
     await chat.text('oi');
     const replies = await chat.tap('my_reservation', 'list');
     expect(optionIdsOf(lastOf(replies))).toEqual(EVENT_OPTIONS);
@@ -170,7 +183,7 @@ describe('summary of the reservation', () => {
   test('"Voltar" with several reservations returns to the list; "Nova reserva" shows the main menu', async () => {
     const chat = openChat();
     await book(chat, stay());
-    await book(chat, { checkIn: '2026-12-20', checkOut: '2026-12-22' });
+    await book(chat, { checkIn: day('2026-12-20'), checkOut: day('2026-12-22') });
     await chat.text('oi');
     const list = await chat.tap('my_reservation', 'list');
     const picked = await chat.tap(lastOf(list)?.options[0]?.id ?? '', 'list');
@@ -192,23 +205,23 @@ describe('Trocar data', () => {
     const chat = openChat();
     const { code, id } = await book(chat, stay({ isConfirmed: true }));
     await openOptions(chat);
-    expect(bodiesOf(await chat.tap('reschedule', 'list'))).toContain('Hoje ela está para 11–13 dez');
-    expect(bodiesOf(await chat.text('18/12'))).toContain('Entrada na sexta-feira, 18/12/2026');
-    const summary = await chat.text('20/12');
+    expect(bodiesOf(await chat.tap('reschedule', 'list'))).toContain(`Hoje ela está para ${shortRange('2026-12-11', '2026-12-13')}`);
+    expect(bodiesOf(await chat.text(brDay('18/12')))).toContain(`Entrada na sexta-feira, ${brFull('2026-12-18')}`);
+    const summary = await chat.text(brDay('20/12'));
     expect(bodiesOf(summary)).toContain('*Troca de data*');
-    expect(bodiesOf(summary)).toContain('Entrada: sexta-feira, 11/12/2026');
-    expect(bodiesOf(summary)).toContain('Entrada: sexta-feira, 18/12/2026');
+    expect(bodiesOf(summary)).toContain(`Entrada: sexta-feira, ${brFull('2026-12-11')}`);
+    expect(bodiesOf(summary)).toContain(`Entrada: sexta-feira, ${brFull('2026-12-18')}`);
     expect(optionIdsOf(lastOf(summary))).toEqual(['confirm', 'fix', 'cancel']);
     const done = await chat.tap('confirm');
     expect(bodiesOf(done)).toContain('troquei a data da sua reserva');
-    expect(bodiesOf(done)).toContain('18–20 dez');
+    expect(bodiesOf(done)).toContain(shortRange('2026-12-18', '2026-12-20'));
     expect(bodiesOf(done)).toContain('continua confirmada');
     expect(bodiesOf(done)).toContain(`\`\`\`${code}\`\`\``);
     const [row] = await database.select().from(reservations).where(eq(reservations.id, id));
-    expect(row).toMatchObject({ checkIn: '2026-12-18', checkOut: '2026-12-20', status: 'confirmed', guestRescheduleCount: 1 });
+    expect(row).toMatchObject({ checkIn: day('2026-12-18'), checkOut: day('2026-12-20'), status: 'confirmed', guestRescheduleCount: 1 });
     const [audit] = await database.select().from(auditEvents).where(eq(auditEvents.targetId, id)).orderBy(desc(auditEvents.createdAt));
     expect(audit?.action).toBe('reservation.rescheduled_by_guest');
-    expect(audit?.metadata).toMatchObject({ origin: 'whatsapp', changes: [{ field: 'checkIn', from: '2026-12-11', to: '2026-12-18' }, { field: 'checkOut', from: '2026-12-13', to: '2026-12-20' }] });
+    expect(audit?.metadata).toMatchObject({ origin: 'whatsapp', changes: [{ field: 'checkIn', from: day('2026-12-11'), to: day('2026-12-18') }, { field: 'checkOut', from: day('2026-12-13'), to: day('2026-12-20') }] });
   });
 
   test('"Corrigir" asks the dates again and "Cancelar" leaves the reservation as it was', async () => {
@@ -216,21 +229,21 @@ describe('Trocar data', () => {
     const { id } = await book(chat, stay());
     await openOptions(chat);
     await chat.tap('reschedule', 'list');
-    await chat.text('18/12');
-    await chat.text('20/12');
+    await chat.text(brDay('18/12'));
+    await chat.text(brDay('20/12'));
     expect(bodiesOf(await chat.tap('fix'))).toContain('data de entrada');
-    await chat.text('21/12');
-    await chat.text('23/12');
+    await chat.text(brDay('21/12'));
+    await chat.text(brDay('23/12'));
     const cancelled = await chat.tap('cancel');
     expect(bodiesOf(cancelled)).toContain('deixei a reserva como estava');
     expect(optionIdsOf(lastOf(cancelled))).toEqual(LODGING_OPTIONS);
     const [row] = await database.select().from(reservations).where(eq(reservations.id, id));
-    expect(row).toMatchObject({ checkIn: '2026-12-11', checkOut: '2026-12-13', guestRescheduleCount: 0 });
+    expect(row).toMatchObject({ checkIn: day('2026-12-11'), checkOut: day('2026-12-13'), guestRescheduleCount: 0 });
   });
 
   test('too late: the deadline text and back to the options, nothing changes', async () => {
     const chat = openChat();
-    await book(chat, { checkIn: '2026-12-08', checkOut: '2026-12-10' });
+    await book(chat, { checkIn: day('2026-12-08'), checkOut: day('2026-12-10') });
     await openOptions(chat);
     const replies = await chat.tap('reschedule', 'list');
     expect(bodiesOf(replies)).toContain('até 2 dias antes da entrada');
@@ -248,52 +261,52 @@ describe('Trocar data', () => {
   test('unavailable dates are refused before the summary and asked again; invalid ones too', async () => {
     const shared = await newPackage();
     const taken = openChat();
-    await book(taken, { checkIn: '2026-12-18', checkOut: '2026-12-20', isConfirmed: true, packageId: shared });
+    await book(taken, { checkIn: day('2026-12-18'), checkOut: day('2026-12-20'), isConfirmed: true, packageId: shared });
     const chat = openChat();
     await book(chat, stay({ packageId: shared }));
     await openOptions(chat);
     await chat.tap('reschedule', 'list');
-    await chat.text('19/12');
-    const refused = await chat.text('21/12');
+    await chat.text(brDay('19/12'));
+    const refused = await chat.text(brDay('21/12'));
     expect(bodiesOf(refused)).toContain('não estão livres');
     expect(bodiesOf(refused)).not.toContain('*Troca de data*');
     expect(bodiesOf(refused)).toContain('data de entrada');
-    await chat.text('11/12');
-    const same = await chat.text('13/12');
+    await chat.text(brDay('11/12'));
+    const same = await chat.text(brDay('13/12'));
     expect(bodiesOf(same)).toContain('Escolha datas diferentes das atuais');
-    await chat.text('25/12');
-    expect(bodiesOf(await chat.text('27/12'))).toContain('*Troca de data*');
+    await chat.text(brDay('25/12'));
+    expect(bodiesOf(await chat.text(brDay('27/12')))).toContain('*Troca de data*');
   });
 
   test('the third refused attempt calls the team', async () => {
     const shared = await newPackage();
     const taken = openChat();
-    await book(taken, { checkIn: '2026-12-18', checkOut: '2026-12-20', isConfirmed: true, packageId: shared });
+    await book(taken, { checkIn: day('2026-12-18'), checkOut: day('2026-12-20'), isConfirmed: true, packageId: shared });
     const chat = openChat();
     await book(chat, stay({ packageId: shared }));
     await openOptions(chat);
     await chat.tap('reschedule', 'list');
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      await chat.text('18/12');
-      expect(bodiesOf(await chat.text('20/12'))).toContain('não estão livres');
+      await chat.text(brDay('18/12'));
+      expect(bodiesOf(await chat.text(brDay('20/12')))).toContain('não estão livres');
     }
-    await chat.text('18/12');
-    expect(bodiesOf(await chat.text('20/12'))).toMatch(/equipe/);
+    await chat.text(brDay('18/12'));
+    expect(bodiesOf(await chat.text(brDay('20/12')))).toMatch(/equipe/);
   });
 
   test('a table moves to another day and hour inside the opening hours', async () => {
     const chat = openChat();
-    const { id } = await book(chat, { kind: 'restaurant', checkIn: '2026-12-15', checkOut: null, time: '12:00', guests: 4 });
+    const { id } = await book(chat, { kind: 'restaurant', checkIn: day('2026-12-15'), checkOut: null, time: '12:00', guests: 4 });
     await openOptions(chat);
     expect(bodiesOf(await chat.tap('reschedule', 'list'))).toContain('Para qual dia você quer a mesa');
-    expect(bodiesOf(await chat.text('16/12'))).toContain('Mesa na quarta-feira, 16/12/2026');
+    expect(bodiesOf(await chat.text(brDay('16/12')))).toContain(`Mesa na quarta-feira, ${brFull('2026-12-16')}`);
     expect(bodiesOf(await chat.text('20:00'))).toContain('não atende');
     const summary = await chat.text('13:00');
     expect(bodiesOf(summary)).toContain('Horário: 12:00');
     expect(bodiesOf(summary)).toContain('Horário: 13:00');
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.id, id));
-    expect(row).toMatchObject({ checkIn: '2026-12-16', reservedTime: '13:00', guestRescheduleCount: 1 });
+    expect(row).toMatchObject({ checkIn: day('2026-12-16'), reservedTime: '13:00', guestRescheduleCount: 1 });
   });
 
   test('the global commands keep working inside the change of date', async () => {
@@ -301,7 +314,7 @@ describe('Trocar data', () => {
     await book(chat, stay());
     await openOptions(chat);
     await chat.tap('reschedule', 'list');
-    await chat.text('18/12');
+    await chat.text(brDay('18/12'));
     const back = await chat.text('voltar');
     expect(bodiesOf(back)).toContain('data de entrada');
     expect(bodiesOf(await chat.text('sair'))).toContain('Cancelei por aqui');
@@ -344,9 +357,9 @@ describe('the other options', () => {
     await chat.text('oi');
     await chat.tap('my_reservation', 'list');
     const days = lastOf(await chat.tap('orders', 'list'));
-    expect(optionIdsOf(days)).toEqual(['2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(optionIdsOf(days)).toEqual([day('2026-12-11'), day('2026-12-12'), day('2026-12-13')]);
     expect(days?.body).toContain('Em qual dia da sua estadia');
-    expect(bodiesOf(await chat.tap('2026-12-11', 'list'))).toContain('Pedido na sexta-feira, 11/12/2026');
+    expect(bodiesOf(await chat.tap(day('2026-12-11'), 'list'))).toContain(`Pedido na sexta-feira, ${brFull('2026-12-11')}`);
     const categories = await chat.text('12:30');
     expect(bodiesOf(categories)).not.toContain('Para quantas pessoas');
     const items = await chat.tap(optionIdsOf(lastOf(categories))[0] ?? '', 'list');
@@ -360,7 +373,7 @@ describe('the other options', () => {
     expect(bodiesOf(summary)).toContain('Maria Silva');
     expect(bodiesOf(await chat.tap('confirm'))).toMatch(/```PED-\w+```/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.reservationId, id));
-    expect(order).toMatchObject({ scheduledFor: '2026-12-11', people: 3, customerName: 'Maria Silva' });
+    expect(order).toMatchObject({ scheduledFor: day('2026-12-11'), people: 3, customerName: 'Maria Silva' });
   });
 
   test('a normal order after a stay order starts clean (not tied to the stay)', async () => {

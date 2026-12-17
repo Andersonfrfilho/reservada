@@ -15,7 +15,7 @@ export function Price({ cents }: PriceProps) {
     <>
       {formatBrl(cents)}
       {' '}
-      <span className="price-approx" data-tip={t('common.price.approxTip', { source, date: tooltip.date, oneUnit: tooltip.oneUnit, rate: tooltip.rate })}>{approximation.text}</span>
+      <span className="price-approx" aria-hidden="true" data-tip={t('common.price.approxTip', { source, date: tooltip.date, oneUnit: tooltip.oneUnit, rate: tooltip.rate })}>{approximation.text}</span>
     </>
   );
 }

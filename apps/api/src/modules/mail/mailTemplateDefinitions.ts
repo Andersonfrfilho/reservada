@@ -5,7 +5,7 @@ import type { NotificationModuleConfig } from '@adatechnology/notification-modul
 
 import { LOCALE_NATIVE_NAMES, TRANSLATED_SITE_LOCALES, type TranslatedSiteLocale } from '@/shared/i18n/siteLocales';
 
-import { CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
+import { CALENDAR_ATTACHMENT_VARIABLE, INVOICE_PDF_ATTACHMENT_VARIABLE, INVOICE_XML_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
 import { MAIL_VARIANT_SUBJECTS } from './mailTemplateVariants';
 import catalog from './mailTemplates.json';
 
@@ -29,6 +29,11 @@ const DAILY_SUMMARY_TABLES: readonly TemplateVariable[] = [
 const LOGO_ATTACHMENT: TemplateVariable = { name: LOGO_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'Logo da empresa, embutida no e-mail' };
 const CALENDAR_ATTACHMENT: TemplateVariable = { name: CALENDAR_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'Convite de calendário (.ics) da reserva' };
 
+const INVOICE_ATTACHMENTS: readonly TemplateVariable[] = [
+  { name: INVOICE_PDF_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'PDF (DANFSe) da nota fiscal' },
+  { name: INVOICE_XML_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'XML da nota fiscal autorizada' },
+];
+
 function readModel(file: string): string {
   return readFileSync(new URL(`./templates/${file}`, import.meta.url), 'utf8');
 }
@@ -38,7 +43,7 @@ function toDefinition(entry: CatalogEntry, variant?: TranslatedSiteLocale): Temp
   return {
     key: entry.key, channel: MAIL_CHANNEL, locale: variant ?? MAIL_LOCALE, label: variant ? `${entry.label} (${LOCALE_NATIVE_NAMES[variant]})` : entry.label, description: entry.description,
     subject: variant ? MAIL_VARIANT_SUBJECTS[entry.key]?.[variant] ?? entry.subject : entry.subject, body: readModel(variant ? `${variant}/${entry.file}` : entry.file),
-    variables: [...textVariables, ...SYSTEM_HTML_DETAILS, ...(entry.key === DAILY_SUMMARY_KEY ? DAILY_SUMMARY_TABLES : []), LOGO_ATTACHMENT, ...(entry.calendar ? [CALENDAR_ATTACHMENT] : [])],
+    variables: [...textVariables, ...SYSTEM_HTML_DETAILS, ...(entry.key === DAILY_SUMMARY_KEY ? DAILY_SUMMARY_TABLES : []), LOGO_ATTACHMENT, ...(entry.calendar ? [CALENDAR_ATTACHMENT] : []), ...(entry.key === MAIL_TEMPLATE_KEY.GUEST_INVOICE_ISSUED ? INVOICE_ATTACHMENTS : [])],
   };
 }
 

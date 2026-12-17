@@ -82,6 +82,13 @@ export const AUDIT_ACTION = {
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  // NFS-e Nacional: metadata carries the environment, the auto-issue flag and the names of the fields that changed, never a document or a value.
+  COMPANY_FISCAL_SETTINGS_CHANGED: 'company.fiscal_settings_changed',
+  COMPANY_FISCAL_CONNECTION_TESTED: 'company.fiscal_connection_tested',
+  // A person asked for a service invoice again, typed the taker's document (the document itself is never recorded) or cancelled it (reason length only).
+  INVOICE_REISSUED: 'invoice.reissued',
+  INVOICE_TAKER_DOCUMENT_TYPED: 'invoice.taker_document_typed',
+  INVOICE_CANCELLED: 'invoice.cancelled',
   // Metadata carries the provider, the environment and which secrets changed, never a key or token.
   PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
   PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
@@ -93,6 +100,7 @@ export const AUDIT_ACTION = {
   CHANNEL_WEBHOOK_SECRET_GENERATED: 'channel_connection.webhook_secret_generated',
   CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
   CHANNEL_ROOMS_CREATED: 'channel_connection.rooms_created',
+  CHANNEL_PORTAL_PRICING_SAVED: 'channel_connection.portal_pricing_saved',
   CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   EVOLUTION_LINE_CREATED: 'evolution_line.created',
   FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',
@@ -127,6 +135,8 @@ export const AUDIT_ACTION = {
   GUEST_OFFERS_CONSENT_CHANGED: 'guest_account.offers_consent_changed',
   // Metadata says only whether the billing profile was saved or removed, never the CPF or the address.
   GUEST_BILLING_PROFILE_CHANGED: 'guest_account.billing_profile_changed',
+  GUEST_FISCAL_DOCUMENT_CHANGED: 'guest_account.fiscal_document_changed',
+  GUEST_FISCAL_DOCUMENT_RETAINED: 'guest_account.fiscal_document_retained',
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',

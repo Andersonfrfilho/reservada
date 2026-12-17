@@ -34,7 +34,7 @@ export function safeHttpUrl(url: string | undefined): string | undefined {
   return url !== undefined && HTTP_URL.test(url.trim()) ? url.trim() : undefined;
 }
 
-function relativeLuminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
     const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;

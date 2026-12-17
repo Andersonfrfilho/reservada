@@ -36,3 +36,4 @@ export * from './rateLimits';
 export * from './expenseAttachments';
 export * from './cancellationRequests';
 export * from './guestBillingProfiles';
+export * from './guestFiscalDocuments';

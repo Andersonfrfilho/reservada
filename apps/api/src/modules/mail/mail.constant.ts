@@ -11,6 +11,7 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_HOLD_EXPIRED: 'mail.guest.hold-expired',
   GUEST_PAYMENT_CONFIRMING: 'mail.guest.payment-confirming',
   GUEST_PAYMENT_RECEIVED: 'mail.guest.payment-received',
+  GUEST_INVOICE_ISSUED: 'mail.guest.invoice-issued',
   GUEST_PAYMENT_REFUNDED: 'mail.guest.payment-refunded',
   GUEST_BALANCE_DUE: 'mail.guest.balance-due',
   GUEST_PAYMENT_PENDING: 'mail.guest.payment-pending',
@@ -46,6 +47,8 @@ export const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml', 's
 export const LOGO_CONTENT_ID = 'logo';
 export const LOGO_ATTACHMENT_VARIABLE = 'logoAttachment';
 export const CALENDAR_ATTACHMENT_VARIABLE = 'calendarAttachment';
+export const INVOICE_PDF_ATTACHMENT_VARIABLE = 'invoicePdfAttachment';
+export const INVOICE_XML_ATTACHMENT_VARIABLE = 'invoiceXmlAttachment';
 
 // The password setup links of a confirmed reservation (one per channel, so the WhatsApp link does not cancel the e-mail one); both are consumed like a reset link.
 export const AUTH_TOKEN_KIND = { GUEST_EMAIL_CONFIRMATION: 'guest_email_confirmation', GUEST_PASSWORD_RESET: 'guest_password_reset', GUEST_PASSWORD_SETUP: 'guest_password_setup', GUEST_PASSWORD_SETUP_WHATSAPP: 'guest_password_setup_wa' } as const;

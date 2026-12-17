@@ -597,7 +597,7 @@ describe('invoices of the earlier issuer (Asaas)', () => {
     const hold = await placeHold();
     const legacy = ['requested', 'scheduled', 'synchronized', 'error', 'processing_cancellation', 'authorized', 'cancelled'];
     const rows = await database.insert(serviceInvoices).values(legacy.map((status, index) => ({ tenantId, reservationId: hold.reservationId, chargeId: crypto.randomUUID(), providerInvoiceId: `inv_legacy_${index}`, status, amountCents: 100, origin: 'auto' }))).returning();
-    const statements = readFileSync(new URL('../../drizzle/0072_nfse_nacional.sql', import.meta.url), 'utf8').split('--> statement-breakpoint').map((part) => part.trim()).filter((part) => part.startsWith('UPDATE "service_invoices"'));
+    const statements = readFileSync(new URL('../../drizzle/0073_nfse_nacional.sql', import.meta.url), 'utf8').split('--> statement-breakpoint').map((part) => part.trim()).filter((part) => part.startsWith('UPDATE "service_invoices"'));
     expect(statements.length).toBeGreaterThan(0);
     // The migration's own SQL text, read from the repository (never input).
     for (const statement of statements) await database.execute(sql.raw(statement));

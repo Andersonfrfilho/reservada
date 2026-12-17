@@ -108,5 +108,5 @@
 .showcase .season-campaign { font-style: normal; font-weight: 700; color: var(--teal-dark); }
 
 /* Conversion to the visitor's currency: discreet, wraps under the amount on narrow cards, never overflows. */
-.price-approx { display: inline-block; font-size: 0.8em; font-weight: 400; opacity: 0.75; white-space: nowrap; cursor: help; }
+.price-approx { display: inline-block; font-size: 0.8em; font-weight: 400; white-space: nowrap; cursor: help; }
 .price-approx[data-tip] { max-width: 100%; }

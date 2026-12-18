@@ -1204,6 +1204,27 @@
   "hasButton": true
  },
  {
+  "key": "mail.account.guest-google-calendar-reconnect",
+  "file": "account-guest-google-calendar-reconnect.html",
+  "label": "E-mail: reconecte o seu Google Agenda",
+  "description": "Enviado uma vez ao e-mail da conta do hóspede quando o Google recusa o acesso à agenda dele (conexão expirada ou revogada).",
+  "subject": "Reconecte o seu Google Agenda",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.account.staff-email-change-confirmation",
   "file": "account-staff-email-change-confirmation.html",
   "label": "E-mail: confirme seu novo e-mail do painel",

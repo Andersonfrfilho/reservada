@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { guestAccounts, guestGoogleConnections, guestGoogleEvents } from '@/infra/database/schema';
-import { GOOGLE_CONNECTION_STATUS, GOOGLE_FAILURE_TEXT } from '@/modules/googleCalendar/googleCalendar.constant';
+import { guestAccounts, guestGoogleConnections, guestGoogleEvents, guestGoogleJobs } from '@/infra/database/schema';
+import { GOOGLE_CONNECTION_STATUS, GOOGLE_FAILED_LIST_LIMIT, GOOGLE_FAILURE_TEXT, GOOGLE_JOB_STATUS, GOOGLE_MAXIMUM_ATTEMPTS, type GoogleFailureCode } from '@/modules/googleCalendar/googleCalendar.constant';
 import type { GoogleCalendarPort } from '@/modules/googleCalendar/googleCalendar.port';
 import { createGuestGoogleState } from '@/modules/googleCalendar/googleCalendarState';
 import { maskEmail } from '@/modules/googleCalendar/googleCalendar.service';
@@ -14,6 +14,8 @@ import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
+import { GUEST_JOB_KIND, GUEST_JOB_LABEL } from './guestGoogleCalendar.constant';
+import { resetFailedGuestJobs, type GuestGoogleCalendarWorker } from './guestGoogleCalendarQueue';
 import type { GuestGoogleVault } from './guestGoogleVault';
 
 const logger = createLogger('guest-google-calendar');
@@ -22,13 +24,19 @@ const CALLBACK_PATH = '/v1/google-calendar/oauth/callback';
 export type GuestGoogleCalendarView = {
   readonly isAvailable: true;
   readonly connection: null | { readonly status: string; readonly accountHint: string | null; readonly hasCalendar: boolean; readonly lastSyncedAt: string | null; readonly problem: string | null };
+  readonly queue: { readonly pending: number; readonly retrying: number; readonly failed: number; readonly nextAttemptAt: string | null };
+  readonly waiting: readonly { readonly id: string; readonly what: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
+  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly reason: string; readonly attempts: number; readonly failedAt: string }[];
 };
+
+const EMPTY_QUEUE = { pending: 0, retrying: 0, failed: 0, nextAttemptAt: null } as const;
 
 type Dependencies = {
   readonly database: Database;
   // Undefined = the integration is off in this environment (no credentials): nothing is offered and nothing leaves.
   readonly port: GoogleCalendarPort | undefined;
   readonly vault: GuestGoogleVault;
+  readonly worker: GuestGoogleCalendarWorker;
   readonly tenants: Pick<TenantsService, 'getSiteSettings'>;
   readonly panelOrigin: string;
   readonly signingSecret: string;
@@ -92,6 +100,9 @@ export class GuestGoogleCalendarService {
         await this.database.delete(guestGoogleEvents).where(eq(guestGoogleEvents.connectionId, connection.id));
         await this.revokeQuietly({ ...params, sealed: previous.sealedRefreshToken });
       }
+      // Reconnecting hands the failed jobs back to the queue; the setup makes the calendar (if missing) and sends every reservation ahead.
+      await resetFailedGuestJobs({ database: this.database, connectionId: connection.id });
+      await this.dependencies.worker.enqueue({ tenantId: params.tenantId, connection, kind: GUEST_JOB_KIND.SETUP });
       await recordAudit({ executor: this.database, tenantId: params.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip, action: AUDIT_ACTION.GUEST_GOOGLE_CALENDAR_CONNECTED, targetKind: 'guest_google_connection', targetId: connection.id, metadata: {} });
       return true;
     } catch (error: unknown) {
@@ -103,14 +114,42 @@ export class GuestGoogleCalendarService {
   async view(scope: Scope): Promise<GuestGoogleCalendarView> {
     await this.requirePort(scope.tenantId);
     const connection = await this.find(scope);
-    if (!connection) return { isAvailable: true, connection: null };
+    if (!connection) return { isAvailable: true, connection: null, queue: EMPTY_QUEUE, waiting: [], failedJobs: [] };
+    const jobs = eq(guestGoogleJobs.connectionId, connection.id);
+    const [counts, waiting, failed] = await Promise.all([
+      this.database.select({
+        pending: sql<number>`count(*) FILTER (WHERE ${guestGoogleJobs.status} IN ('pending', 'sending') AND ${guestGoogleJobs.attempts} = 0)::int`,
+        retrying: sql<number>`count(*) FILTER (WHERE ${guestGoogleJobs.status} = 'pending' AND ${guestGoogleJobs.attempts} > 0)::int`,
+        failed: sql<number>`count(*) FILTER (WHERE ${guestGoogleJobs.status} = 'failed')::int`,
+        next: sql<Date | null>`min(${guestGoogleJobs.nextAttemptAt}) FILTER (WHERE ${guestGoogleJobs.status} = 'pending')`,
+      }).from(guestGoogleJobs).where(jobs),
+      this.database.select().from(guestGoogleJobs).where(and(jobs, eq(guestGoogleJobs.status, GOOGLE_JOB_STATUS.PENDING), sql`${guestGoogleJobs.attempts} > 0`)).orderBy(asc(guestGoogleJobs.nextAttemptAt)).limit(GOOGLE_FAILED_LIST_LIMIT),
+      this.database.select().from(guestGoogleJobs).where(and(jobs, eq(guestGoogleJobs.status, GOOGLE_JOB_STATUS.FAILED))).orderBy(asc(guestGoogleJobs.updatedAt)).limit(GOOGLE_FAILED_LIST_LIMIT),
+    ]);
+    const summary = counts[0];
+    const labelOf = (job: typeof guestGoogleJobs.$inferSelect): string => GUEST_JOB_LABEL[job.kind] ?? 'Envio';
     return {
       isAvailable: true,
       connection: {
         status: connection.status, accountHint: connection.accountHint, hasCalendar: connection.calendarId !== null, lastSyncedAt: connection.lastSyncedAt?.toISOString() ?? null,
         problem: connection.status === GOOGLE_CONNECTION_STATUS.NEEDS_RECONNECT ? GOOGLE_FAILURE_TEXT.auth : null,
       },
+      queue: { pending: summary?.pending ?? 0, retrying: summary?.retrying ?? 0, failed: summary?.failed ?? 0, nextAttemptAt: summary?.next ? new Date(summary.next).toISOString() : null },
+      waiting: waiting.map((job) => ({ id: job.id, what: labelOf(job), attempts: job.attempts, maximumAttempts: GOOGLE_MAXIMUM_ATTEMPTS, nextAttemptAt: job.nextAttemptAt.toISOString() })),
+      failedJobs: failed.map((job) => ({ id: job.id, what: labelOf(job), reason: GOOGLE_FAILURE_TEXT[(job.lastError as GoogleFailureCode | null) ?? 'rejected'] ?? GOOGLE_FAILURE_TEXT.rejected, attempts: job.attempts, failedAt: job.updatedAt.toISOString() })),
     };
+  }
+
+  // The guest's button: failed jobs go back to the queue (all, or one) and a full reconcile runs; audited with ids only, and the derived event ids keep it from duplicating.
+  async reprocess(params: Scope & { readonly jobId?: string | undefined; readonly ip?: string | undefined }): Promise<{ readonly retried: number }> {
+    await this.requirePort(params.tenantId);
+    const connection = await this.find(params);
+    if (!connection) throw new NotFoundError('Conexão com o Google Agenda');
+    const retried = await resetFailedGuestJobs({ database: this.database, connectionId: connection.id, ...(params.jobId ? { jobIds: [params.jobId] } : {}) });
+    if (params.jobId && retried === 0) throw new NotFoundError('Envio');
+    if (!params.jobId) await this.dependencies.worker.enqueue({ tenantId: params.tenantId, connection, kind: GUEST_JOB_KIND.BACKFILL });
+    await recordAudit({ executor: this.database, tenantId: params.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip, action: AUDIT_ACTION.GUEST_GOOGLE_CALENDAR_REPROCESSED, targetKind: 'guest_google_connection', targetId: connection.id, metadata: { retried, scope: params.jobId ? 'item' : 'all' } });
+    return { retried };
   }
 
   // Deletes the calendar the app made, revokes the grant and removes every row (events and jobs go by cascade). A Google that fails to answer never keeps the guest connected: the rows go regardless.
@@ -123,18 +162,15 @@ export class GuestGoogleCalendarService {
   async forget(params: Scope & { readonly ip?: string | undefined }): Promise<void> {
     const connection = await this.find(params);
     if (!connection) return;
-    const port = this.dependencies.port;
-    if (port) {
-      try {
-        const refreshToken = await this.dependencies.vault.open({ tenantId: params.tenantId, guestAccountId: params.guestAccountId, sealed: connection.sealedRefreshToken });
-        if (connection.calendarId) await port.deleteCalendar({ refreshToken, calendarId: connection.calendarId }).catch((error: unknown) => logger.warn('guest google calendar not deleted', { error: describeError(error) }));
-        await port.revoke({ refreshToken }).catch((error: unknown) => logger.warn('guest google grant not revoked', { error: describeError(error) }));
-      } catch (error: unknown) {
-        logger.warn('guest google token could not be opened', { error: describeError(error) });
-      }
-    }
-    await this.database.delete(guestGoogleConnections).where(eq(guestGoogleConnections.id, connection.id));
+    await this.dependencies.worker.forget(connection);
     await recordAudit({ executor: this.database, tenantId: params.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip, action: AUDIT_ACTION.GUEST_GOOGLE_CALENDAR_DISCONNECTED, targetKind: 'guest_google_connection', targetId: connection.id, metadata: { hadCalendar: connection.calendarId !== null } });
+  }
+
+  // The company turned the feature off: every guest connection of it goes (revoked, calendar deleted, rows removed).
+  async forgetAllOfCompany(tenantId: string): Promise<number> {
+    const rows = await this.database.select().from(guestGoogleConnections).where(eq(guestGoogleConnections.tenantId, tenantId));
+    for (const connection of rows) await this.forget({ tenantId, guestAccountId: connection.guestAccountId });
+    return rows.length;
   }
 
   private async revokeQuietly(params: Scope & { readonly sealed: string }): Promise<void> {

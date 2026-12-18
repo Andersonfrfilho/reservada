@@ -8,11 +8,13 @@ import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { isGuestGoogleCalendarEnabled } from '@/modules/tenants/companySwitches';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { NotFoundError } from '@/shared/errors/AppError';
 
 import type { GuestGoogleCalendarService } from './guestGoogleCalendar.service';
 
 const TAG = 'Área do hóspede';
 const PATH = '/v1/public/:slug/guests/me/google-calendar';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 type Dependencies = {
@@ -49,6 +51,19 @@ export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsSer
       },
     }),
     defineRoute({
+      method: 'POST', path: `${PATH}/reprocess`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reenviar o que falhou e conferir todas as minhas reservas no Google Agenda (auditado)',
+      handler: async (context) => ({ data: await guestGoogleCalendar.reprocess({ ...(await scopeOf(context)), ip: context.ip }) }),
+    }),
+    defineRoute({
+      method: 'POST', path: `${PATH}/jobs/:jobId/retry`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reenviar um item que falhou (auditado)',
+      handler: async (context) => {
+        const scope = await scopeOf(context);
+        const jobId = context.params['jobId'] ?? '';
+        if (!UUID_PATTERN.test(jobId)) throw new NotFoundError('Envio');
+        return { data: await guestGoogleCalendar.reprocess({ ...scope, jobId, ip: context.ip }) };
+      },
+    }),
+    defineRoute({
       method: 'GET', path: '/v1/company/guest-google-calendar', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Se o hóspede pode conectar o próprio Google Agenda',
       handler: async (context) => ({ data: await switchView(actorOf(context).tenantId) }),
     }),
@@ -59,6 +74,7 @@ export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsSer
         const actor = actorOf(context);
         await tenantsService.mutateSiteSettings({ ...actor, auditAction: AUDIT_ACTION.COMPANY_GUEST_GOOGLE_CALENDAR_CHANGED, describeChange: ({ after }) => ({ isEnabled: after.guestGoogleCalendar?.isEnabled === true }),
           mutate: async (current) => ({ ...current, guestGoogleCalendar: { isEnabled: context.body.isEnabled } }) });
+        if (!context.body.isEnabled) await guestGoogleCalendar.forgetAllOfCompany(actor.tenantId);
         return { data: await switchView(actor.tenantId) };
       },
     }),

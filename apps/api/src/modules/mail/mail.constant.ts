@@ -37,6 +37,7 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_PHONE_CHANGED: 'mail.account.guest-phone-changed',
   GUEST_PASSWORD_CHANGED: 'mail.account.guest-password-changed',
   GUEST_PHONE_VERIFICATION_DECLINED: 'mail.account.guest-phone-verification-declined',
+  GUEST_GOOGLE_CALENDAR_RECONNECT: 'mail.account.guest-google-calendar-reconnect',
 } as const;
 export type MailTemplateKey = (typeof MAIL_TEMPLATE_KEY)[keyof typeof MAIL_TEMPLATE_KEY];
 

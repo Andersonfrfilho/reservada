@@ -73,7 +73,7 @@ describe('Google Agenda do hóspede (conexão)', () => {
   test('conecta: volta ao site, guarda o token selado e nunca o devolve', async () => {
     expect((await setSwitch(true)).status).toBe(200);
     const guest = await newGuest();
-    expect(await viewOf(guest)).toEqual({ isAvailable: true, connection: null });
+    expect(await viewOf(guest)).toMatchObject({ isAvailable: true, connection: null, waiting: [], failedJobs: [] });
     const state = await startState(guest);
     const location = await comeBack(state, 'ana');
     expect(location).toEndWith('/conta?google=ok');
@@ -142,7 +142,7 @@ describe('Google Agenda do hóspede (conexão)', () => {
     expect(google.revoked).toContain('refresh-rita');
     expect(await rowOf(guest)).toBeUndefined();
     expect(await database.select().from(guestGoogleEvents).where(eq(guestGoogleEvents.connectionId, connection?.id ?? ''))).toHaveLength(0);
-    expect(await viewOf(guest)).toEqual({ isAvailable: true, connection: null });
+    expect(await viewOf(guest)).toMatchObject({ isAvailable: true, connection: null, waiting: [], failedJobs: [] });
     // Again is harmless.
     expect((await call(guest, 'DELETE')).status).toBe(204);
     const audits = JSON.stringify(await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, connection?.id ?? ''))));

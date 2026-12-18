@@ -121,6 +121,7 @@ export const AUDIT_ACTION = {
   // Guest Google Agenda (spec 011): metadata only carries ids and flags, never the token or the Google account.
   GUEST_GOOGLE_CALENDAR_CONNECTED: 'guest_google_calendar.connected',
   GUEST_GOOGLE_CALENDAR_DISCONNECTED: 'guest_google_calendar.disconnected',
+  GUEST_GOOGLE_CALENDAR_REPROCESSED: 'guest_google_calendar.reprocessed',
   COMPANY_GUEST_GOOGLE_CALENDAR_CHANGED: 'company.guest_google_calendar_changed',
   WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.

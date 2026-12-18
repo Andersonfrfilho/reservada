@@ -51,3 +51,7 @@
   Pendência do site (outro agente): `apps/frontend-site/src/lib/downloadStayIcs.ts` deve usar o mesmo UID `<código>@reservada` e `SEQUENCE` não menor (ex.: segundos de `updatedAt`
   se a API expuser, senão 0) para o arquivo baixado na Minha conta atualizar o que o e-mail já salvou. Modelos de e-mail já criados em bancos existentes não ganham o anexo
   sozinhos até `make mail-templates UPDATE=1 CONFIRM=1` (o envio em si leva o anexo no payload).
+- T4.2: política de privacidade nos 4 idiomas (`legalTemplates.ts|en|es|zh`) com 5 pontos novos: dado coletado (e-mail mascarado, token cifrado, o que vai ao evento e o que nunca vai, só a agenda criada pelo app),
+  finalidade e base (consentimento, inciso I, revogável em "Desconectar" ou nas permissões da conta Google), Google como destinatário, retenção (até desconectar ou excluir a conta) e item na lista "O que é apagado".
+  `LEGAL_TEMPLATE_UPDATED_ON` = 2026-12-18. `eraseOnRequest` (`app.ts`) já chamava `guestGoogleCalendar.forget` e o teste "o pedido de exclusão da conta desconecta: revoga, apaga a agenda e as linhas"
+  (`guestGoogleCalendarSync.test.ts`) já o cobre; `legalPages.test.ts` confere o texto novo nos 4 idiomas e a data.

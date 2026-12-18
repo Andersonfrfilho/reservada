@@ -196,12 +196,15 @@ describe('the pages in every site language', () => {
       expect(page.title).toBe(TITLES[locale]);
       expect(page.markdown).not.toContain('{{');
       expect(page.markdown).toContain('Pousada Exemplo Ltda');
+      // Spec 011: the guest's own Google calendar (purpose, consent, data sent, retention and erasure) is in the policy in every language.
+      expect(page.markdown).toMatch(/Google (Agenda|Calendar|日历)/);
+      expect(page.markdown.match(/Google (Agenda|Calendar|日历)/g)!.length).toBeGreaterThanOrEqual(3);
     }
     const english = dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'en')).body);
     expect(english.markdown).toContain('Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018)');
-    expect(english.updatedLabel).toBe('December 17, 2026');
+    expect(english.updatedLabel).toBe('December 18, 2026');
     expect(dataOf<PublicPage>((await fetchPage('terms', SLUG, 'es')).body).markdown).toContain('Estos términos explican');
-    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年12月17日');
+    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年12月18日');
     expect(dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'xx')).body).locale).toBe('pt-BR');
   });
 

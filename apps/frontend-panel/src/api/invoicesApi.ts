@@ -41,7 +41,8 @@ export const getFiscalSettings = (): Promise<FiscalSettings> => request('/compan
 export const saveFiscalSettings = (input: FiscalSettingsInput): Promise<FiscalSettings> => request('/company/fiscal-settings', { method: 'PUT', body: input });
 export const testFiscalConnection = (): Promise<{ ok: boolean; message: string }> => request('/company/fiscal-settings/test', { method: 'POST' });
 export const listReservationInvoices = (reservationId: string): Promise<StaffInvoice[]> => request(`/reservations/${reservationId}/invoices`);
-export const reissueInvoice = (invoiceId: string): Promise<StaffInvoice> => request(`/invoices/${invoiceId}/reissue`, { method: 'POST' });
+export const reissueInvoice = (params: { readonly invoiceId: string; readonly confirmProduction?: boolean }): Promise<StaffInvoice> =>
+  request(`/invoices/${params.invoiceId}/reissue`, { method: 'POST', body: { confirmProduction: params.confirmProduction === true } });
 export const cancelInvoice = (params: { readonly invoiceId: string; readonly reason: string }): Promise<StaffInvoice> =>
   request(`/invoices/${params.invoiceId}/cancel`, { method: 'POST', body: { reason: params.reason } });
 export const issueInvoiceWithDocument = (params: { readonly invoiceId: string; readonly document: string }): Promise<StaffInvoice> =>

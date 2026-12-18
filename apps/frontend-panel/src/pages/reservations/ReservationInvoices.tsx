@@ -10,6 +10,7 @@ import { Chip, type ChipTone } from '@/ui/Chip';
 import { Field } from '@/ui/Field';
 import { Icon, type IconName } from '@/ui/Icon';
 import { CANCEL_REASON_MAXIMUM_LENGTH, CANCEL_REASON_MINIMUM_LENGTH, canCancelInvoice, canConfirmCancel, describeRetry, isCancelReasonValid, summarizeInvoices } from './invoiceSummary';
+import { maskTakerDocument } from './takerDocumentMask';
 import { Modal } from '@/ui/Modal';
 import { useToast } from '@/ui/Toast';
 
@@ -102,9 +103,11 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
   const [document, setDocument] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isConfirmingReal, setIsConfirmingReal] = useState(false);
   const { can } = useAuth();
   const retryNote = describeRetry(invoice, formatClock);
   const view = STATUS_VIEW[invoice.status];
+  const asksRealConfirmation = invoice.isReplacement && invoice.environment === 'homologacao' && can('company:manage');
 
   async function run(action: () => Promise<unknown>, success: string): Promise<void> {
     setIsBusy(true);
@@ -134,7 +137,14 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
         {invoice.hasPdf ? <button type="button" className="btn btn-secondary" onClick={() => void run(() => downloadInvoiceFile({ invoiceId: invoice.id, kind: 'pdf', number: invoice.number }), 'PDF baixado.')}><Icon name="file" />PDF</button> : null}
         {invoice.hasXml ? <button type="button" className="btn btn-secondary" onClick={() => void run(() => downloadInvoiceFile({ invoiceId: invoice.id, kind: 'xml', number: invoice.number }), 'XML baixado.')}><Icon name="file" />XML</button> : null}
         {invoice.canReissue && invoice.status !== 'needs_taker_document' ? (
-          <button type="button" className="btn btn-secondary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => reissueInvoice(invoice.id), invoice.isReplacement ? 'Nova nota pedida.' : 'Emissão pedida de novo.')}><Icon name="check" />{invoice.isReplacement ? 'Emitir nova nota' : 'Emitir de novo'}</button>
+          <button type="button" className="btn btn-secondary" aria-busy={isBusy} disabled={isBusy} onClick={() => (asksRealConfirmation ? setIsConfirmingReal(true) : void run(() => reissueInvoice({ invoiceId: invoice.id }), invoice.isReplacement ? 'Nova nota pedida.' : 'Emissão pedida de novo.'))}><Icon name="check" />{invoice.isReplacement ? 'Emitir nova nota' : 'Emitir de novo'}</button>
+        ) : null}
+        {isConfirmingReal ? (
+          <p className="muted" role="alert">
+            Esta nota nova pode ser <strong>real, com valor fiscal</strong>, se a empresa estiver em produção. Só o dono confirma.{' '}
+            <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => reissueInvoice({ invoiceId: invoice.id, confirmProduction: true }), 'Nova nota pedida.')}>Confirmar nota real</button>{' '}
+            <button type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => setIsConfirmingReal(false)}>Voltar</button>
+          </p>
         ) : null}
         {canCancelInvoice({ status: invoice.status, isOwner: can('company:manage') }) ? (
           <button type="button" className="btn btn-secondary" onClick={() => setIsCancelling(true)}><Icon name="close" />Cancelar nota</button>
@@ -144,7 +154,7 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
       {invoice.status === 'needs_taker_document' ? (
         <>
           <Field label="CPF ou CNPJ de quem pagou" hint="Vai só para a emissão desta nota; não fica guardado.">
-            {(props) => <input {...props} type="text" inputMode="numeric" maxLength={18} value={document} onChange={(event) => setDocument(event.target.value)} />}
+            {(props) => <input {...props} type="text" inputMode="numeric" maxLength={18} value={document} onChange={(event) => setDocument(maskTakerDocument(event.target.value))} />}
           </Field>
           <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy || document.replace(/\D/gu, '').length < 11} onClick={() => void run(() => issueInvoiceWithDocument({ invoiceId: invoice.id, document }), 'Nota enviada para emissão.')}><Icon name="check" />Emitir a nota</button>
         </>

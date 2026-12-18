@@ -14,7 +14,7 @@ import { RESERVATION_CHARGE_REFERENCE_PREFIX } from '@/modules/payments/reservat
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { ForbiddenError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { FiscalSettingsService } from './fiscalSettings.service';
@@ -24,7 +24,7 @@ import {
 } from './invoices.constant';
 import { InvoiceIssuanceBlockedError, InvoiceIssuerUnavailableError, InvoiceNotCancellableError, InvoiceNotReissuableError } from './invoices.errors';
 import { readTakerDocument, resolveTaker, type InvoiceTaker } from './invoiceTaker';
-import { checkIssuedInvoice, ISSUED_INVOICE_CHECK } from './invoiceXmlCheck';
+import { checkIssuedInvoice, ISSUED_INVOICE_CHECK, takerDocumentOf } from './invoiceXmlCheck';
 import type { ConsultInvoiceOutcome, IssuerCompany, ServiceInvoiceIssuerPort } from './serviceInvoiceIssuer.port';
 
 const logger = createLogger('invoice-issuance');
@@ -334,22 +334,46 @@ export class InvoiceIssuanceService {
   }
 
   // "Emitir de novo": a person's own request, audited; a new durable job, the same DPS number.
-  async requestReissue(params: ActorParams & { readonly invoiceId: string }): Promise<InvoiceRow> {
+  async requestReissue(params: ActorParams & { readonly invoiceId: string; readonly isOwner?: boolean; readonly confirmProduction?: boolean }): Promise<InvoiceRow> {
     const invoice = await this.load(params);
     const isReplacement = isReplaceableInvoice(invoice);
     if (!isReplacement && !isReissuableInvoice(invoice)) throw new InvoiceNotReissuableError();
     const readiness = await this.assertReady(params.tenantId);
-    if (isReplacement && readiness.environment !== FISCAL_ENVIRONMENT.HOMOLOGATION) throw new InvoiceNotReissuableError();
-    return this.dependencies.database.transaction(async (transaction) => {
+    if (isReplacement) this.assertReplacementAllowed({ invoice, environment: readiness.environment, isOwner: params.isOwner === true, hasConfirmedProduction: params.confirmProduction === true });
+    // A replacement keeps the taker of the note it replaces: the document is read from that note's own XML and goes straight to the issuer, never stored.
+    const keptDocument = isReplacement ? await this.takerDocumentOfStoredNote(invoice) : undefined;
+    const requested = await this.dependencies.database.transaction(async (transaction) => {
       // A replacement is a brand new note: nothing of the cancelled one stays (the audit keeps its key and number), and the DPS number is reserved again.
-      const cleared = isReplacement ? { number: null, validationCode: null, pdfObjectKey: null, xmlObjectKey: null, accessKey: null, dpsSeries: null, dpsNumber: null, attempts: 0, authorizedAt: null, environment: FISCAL_ENVIRONMENT.HOMOLOGATION } : {};
+      const cleared = isReplacement ? { number: null, validationCode: null, pdfObjectKey: null, xmlObjectKey: null, accessKey: null, dpsSeries: null, dpsNumber: null, attempts: 0, authorizedAt: null, environment: readiness.environment } : {};
       const [pending] = await transaction.update(serviceInvoices).set({ ...cleared, status: INVOICE_STATUS.PENDING, statusDescription: null, rejectionCode: null, origin: INVOICE_ORIGIN.STAFF, requestedBy: params.actorId, updatedAt: this.now() })
         .where(and(eq(serviceInvoices.id, invoice.id), eq(serviceInvoices.status, invoice.status))).returning();
       if (!pending) throw new InvoiceNotReissuableError();
-      await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId}:staff-${this.now().getTime()}` });
+      if (!keptDocument) await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId}:staff-${this.now().getTime()}` });
       await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.INVOICE_REISSUED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { fromStatus: invoice.status, reservationId: invoice.reservationId, ...(isReplacement ? { isReplacement: true, previousNumber: invoice.number, previousAccessKey: invoice.accessKey } : {}) } });
       return pending;
     });
+    if (!keptDocument) return requested;
+    const result = await this.issue({ tenantId: params.tenantId, invoiceId: invoice.id, isLastAttempt: true, takerDocument: keptDocument });
+    await this.deliver(result.invoice);
+    return result.invoice;
+  }
+
+  // A test note becomes a real one only when the owner says so; a real note never goes back to the test environment.
+  private assertReplacementAllowed(params: { readonly invoice: InvoiceRow; readonly environment: string; readonly isOwner: boolean; readonly hasConfirmedProduction: boolean }): void {
+    const { invoice, environment } = params;
+    if (environment === FISCAL_ENVIRONMENT.PRODUCTION && !params.isOwner) throw new ForbiddenError('Só o dono da empresa emite uma nota real.');
+    if (invoice.environment === FISCAL_ENVIRONMENT.PRODUCTION && environment !== FISCAL_ENVIRONMENT.PRODUCTION) throw new InvoiceNotReissuableError();
+    const isTestToReal = invoice.environment !== FISCAL_ENVIRONMENT.PRODUCTION && environment === FISCAL_ENVIRONMENT.PRODUCTION;
+    if (isTestToReal && !params.hasConfirmedProduction) throw new ValidationError('Confirme que a nota nova é real, com valor fiscal', [{ path: 'confirmProduction', message: 'Confirmação obrigatória' }]);
+  }
+
+  private async takerDocumentOfStoredNote(invoice: InvoiceRow): Promise<string | undefined> {
+    try {
+      const xml = invoice.xmlObjectKey ? await this.dependencies.storage.get(invoice.xmlObjectKey) : undefined;
+      return xml ? takerDocumentOf(new TextDecoder().decode(xml)) : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   // The guest gave the CPF in "Minha conta" (already sealed): the notes waiting for it go back to the queue, one durable job each.

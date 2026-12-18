@@ -12,7 +12,7 @@ function centsOf(xml: string): number | undefined {
   return Number(found[1]) * 100 + Number((found[2] ?? '').padEnd(2, '0'));
 }
 
-function takerDocumentOf(xml: string): string | undefined {
+export function takerDocumentOf(xml: string): string | undefined {
   const block = TAKER_BLOCK.exec(xml)?.[1];
   return block ? TAKER_DOCUMENT.exec(block)?.[1] : undefined;
 }

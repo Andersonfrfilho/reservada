@@ -30,10 +30,30 @@ function noticeOfReturn(outcome: GoogleReturn | undefined): Notice | undefined {
   return outcome === 'ok' ? { kind: 'ok', text: t('account.googleCalendar.returnOk') } : { kind: 'error', text: t('account.googleCalendar.returnError') };
 }
 
-function CardSkeleton(): ReactNode {
+// The skeleton is the final card with its text made invisible, so it has the exact size of the state the guest is about to see (known from GET /guests/me) in every language and width.
+function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): ReactNode {
+  const pillState = isConnected ? 'connected' : 'disconnected';
   return (
-    <div className="account-section google-card-skeleton" aria-busy="true" role="status" aria-label={t('account.googleCalendar.loading')}>
-      <span className="skeleton-line is-title" /><span className="skeleton-line" /><span className="skeleton-line is-short" /><span className="skeleton-button" />
+    <div className="google-card-ghost" role="status" aria-busy="true" aria-label={t('account.googleCalendar.loading')}>
+      <div aria-hidden="true"><AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className="status-pill google-pill"><Icon name="check-circle" />{t(`account.googleCalendar.state.${pillState}`)}</span>}>
+        {isConnected ? (
+          <>
+            <p className="stay-line"><Icon name="mail" /><span>{t('account.googleCalendar.account', { account: 'x***@x***.com' })}</span></p>
+            <div className="google-card-status"><p className="stay-line"><Icon name="clock" /><span>{t('account.googleCalendar.neverSent')}</span></p></div>
+            <div className="saved-cards-actions"><span className="btn btn-primary"><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></span><span className="btn btn-danger-outline"><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></span></div>
+          </>
+        ) : (
+          <>
+            <p className="field-hint">{t('account.googleCalendar.intro')}</p>
+            <ul className="google-card-list">
+              <li><Icon name="check" /><span><strong>{t('account.googleCalendar.willSendTitle')}</strong> {t('account.googleCalendar.willSend')}</span></li>
+              <li><Icon name="lock" /><span><strong>{t('account.googleCalendar.wontSendTitle')}</strong> {t('account.googleCalendar.wontSend')}</span></li>
+            </ul>
+            <p className="field-hint">{t('account.googleCalendar.consent')}</p>
+            <div className="saved-cards-actions"><span className="btn btn-primary"><Icon name="calendar" /><span>{t('account.googleCalendar.connect')}</span></span></div>
+          </>
+        )}
+      </AccountSection></div>
     </div>
   );
 }
@@ -48,7 +68,7 @@ function LoadFailure({ message, isBusy, onRetry }: { readonly message: string; r
 }
 
 // Minha conta > Perfil: connect the guest's own Google Calendar. Hidden when the company or the server does not offer it; a skeleton of the final size while that is being decided.
-export function GoogleCalendarCard(): ReactNode {
+export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHint: boolean }): ReactNode {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [isBusy, setIsBusy] = useState(false);
   const [isConfirmingDisconnect, setIsConfirmingDisconnect] = useState(false);
@@ -109,7 +129,7 @@ export function GoogleCalendarCard(): ReactNode {
     }
   }
 
-  if (load.status === 'loading') return <CardSkeleton />;
+  if (load.status === 'loading') return <CardSkeleton isConnected={isConnectedHint} />;
   if (load.status === 'error') return <LoadFailure message={load.message} isBusy={isBusy} onRetry={() => void handleRetryLoad()} />;
   if (view === undefined) return null;
 

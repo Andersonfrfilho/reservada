@@ -1,4 +1,4 @@
-/* Minha conta > Perfil > Google Agenda. The skeleton has the final card's footprint so nothing shifts when the answer arrives. */
+/* Minha conta > Perfil > Google Agenda. The skeleton is the final card with invisible text, so nothing shifts when the answer arrives. */
 .showcase .google-card-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .showcase .google-card-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .showcase .google-card-list .icon { flex: none; width: 16px; height: 16px; }
@@ -10,10 +10,11 @@
 .showcase .google-pill.is-off { background: var(--line); color: var(--ink-soft); }
 .showcase .google-pill.is-bad { background: var(--danger-tint); color: var(--danger); }
 .showcase .account-section .saved-cards-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.showcase .google-card-skeleton { min-height: 280px; align-content: start; }
-.showcase .google-card-skeleton .skeleton-line, .showcase .google-card-skeleton .skeleton-button { display: block; height: 18px; width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: google-skeleton 1.2s linear infinite; }
-.showcase .google-card-skeleton .skeleton-line.is-title { width: 40%; height: 24px; }
-.showcase .google-card-skeleton .skeleton-line.is-short { width: 65%; }
-.showcase .google-card-skeleton .skeleton-button { width: 220px; max-width: 100%; height: 44px; border-radius: 999px; margin-top: 8px; }
+.showcase .google-card-ghost { display: grid; }
+.showcase .google-card-ghost :is(.account-section > :not(h3), .account-section > :not(h3) *, .status-pill) { color: transparent; border-color: transparent; }
+.showcase .google-card-ghost .icon { visibility: hidden; }
+.showcase .google-card-ghost :is(.field-hint, .stay-line > span, .google-card-list li > span, .status-pill, .btn) { background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: google-skeleton 1.2s linear infinite; border-radius: 6px; }
+.showcase .google-card-ghost .btn { border-radius: 999px; }
+.showcase .google-card-ghost .status-pill { border-radius: 999px; }
 @keyframes google-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .showcase .google-card-skeleton .skeleton-line, .showcase .google-card-skeleton .skeleton-button { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .showcase .google-card-ghost :is(.field-hint, .stay-line > span, .google-card-list li > span, .status-pill, .btn) { animation: none; } }

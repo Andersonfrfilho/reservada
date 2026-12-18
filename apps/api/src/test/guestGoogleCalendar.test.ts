@@ -75,6 +75,15 @@ describe('Google Agenda do hóspede (conexão)', () => {
     expect(await meOf()).toBe(false);
   });
 
+  test('GET /guests/me diz se já há conexão, para o site dimensionar o cartão', async () => {
+    const guest = await newGuest();
+    expect((await setSwitch(true)).status).toBe(200);
+    const connectedOf = async () => dataOf<{ googleCalendarConnected: boolean }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, ip: guest.ip, headers: { cookie: guest.cookie } })).body).googleCalendarConnected;
+    expect(await connectedOf()).toBe(false);
+    expect(await connect(guest, 'ana-me')).toEndWith('google=ok');
+    expect(await connectedOf()).toBe(true);
+  });
+
   test('exige a sessão do hóspede', async () => {
     expect((await call(undefined, 'GET')).status).toBe(401);
     expect((await call(undefined, 'POST')).status).toBe(401);

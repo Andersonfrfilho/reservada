@@ -44,7 +44,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
         <SavedCardsSection />
         <BillingProfileSection />
         <OffersConsentSection guest={guest} />
-        {isGoogleCardOffered(guest) && <GoogleCalendarCard />}
+        {isGoogleCardOffered(guest) && <GoogleCalendarCard isConnectedHint={guest.googleCalendarConnected === true} />}
         <DeletionRequestCard />
       </div>
     </div>

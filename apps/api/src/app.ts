@@ -1000,7 +1000,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ isGoogleCalendarAvailable: (tenantId) => guestGoogleCalendar.isAvailable(tenantId), guestExtraRoutes: (guestOf) => [
+    ...buildGuestsRoutes({ isGoogleCalendarAvailable: (tenantId) => guestGoogleCalendar.isAvailable(tenantId), isGoogleCalendarConnected: (scope) => guestGoogleCalendar.isConnected(scope), guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
       ...buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsService, guestOf, assertActivated: (principal) => guestActivation.assertActivated(principal) }),
       ...buildGuestInvoiceRoutes({ invoices: invoiceIssuance, fiscalDocuments, reservationsService, activeGuestOf: guestOf }),

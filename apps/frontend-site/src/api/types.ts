@@ -160,6 +160,8 @@ export type GuestMe = {
   readonly photoVersion?: string | null;
   // Only on GET /guests/me: the deploy has a Google Calendar provider and the company turned the guest calendar on. Absent = not offered.
   readonly googleCalendarAvailable?: boolean;
+  // Only when available: the guest already has a connection, so the card's skeleton can take the connected size. Absent = unknown.
+  readonly googleCalendarConnected?: boolean;
 };
 
 // `unknown`: the server could not read the charges; the diagram then never claims a payment or its absence.

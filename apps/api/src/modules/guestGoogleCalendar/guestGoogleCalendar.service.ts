@@ -66,6 +66,11 @@ export class GuestGoogleCalendarService {
     return this.dependencies.port !== undefined && isGuestGoogleCalendarEnabled(await this.dependencies.tenants.getSiteSettings(tenantId));
   }
 
+  // Lets the site size the card's skeleton for the state it is about to show; never exposes more than a yes/no about the guest's own account.
+  async isConnected(scope: Scope): Promise<boolean> {
+    return (await this.find(scope)) !== undefined;
+  }
+
   // Off = the same generic 404 as any unknown route: nothing tells a guest the feature exists elsewhere.
   private async requirePort(tenantId: string): Promise<GoogleCalendarPort> {
     const port = this.dependencies.port;

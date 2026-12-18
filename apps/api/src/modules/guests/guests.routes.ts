@@ -258,6 +258,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, isPayingInFull: payInFull, guestAccountId, payerDocument: context.body.guestCpf ?? payerCpf, ip: context.ip, locale: readRequestLocale(context.url),
           securityDepositTermVersion, userAgent: context.request.headers.get('user-agent') ?? undefined,
         });
+        if (context.body.guestCpf) await guestsService.rememberOrderCpf({ tenantId: tenant.id, reservationId: reservation.id, cpf: context.body.guestCpf });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
         const statusToken = payment ? buildPaymentStatusToken({ secret: environment.JWT_SECRET, reservationId: reservation.id }) : undefined;
         return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment, statusToken } : {}) }, ...(cookies ? { cookies } : {}) };

@@ -28,6 +28,8 @@ export async function resolveTaker(params: {
     const company = readTakerDocument(row.billingCnpj);
     return company?.kind === 'cnpj' ? { document: company.digits, name: row.billingLegalName, email } : undefined;
   }
+  const typedOnOrder = row.fiscalCpf ? readTakerDocument(row.fiscalCpf) : undefined;
+  if (typedOnOrder?.kind === 'cpf') return { document: typedOnOrder.digits, name: row.guestName, email };
   if (!row.guestAccountId) return undefined;
   const stored = await params.storedCpfOf({ tenantId: row.tenantId, guestAccountId: row.guestAccountId });
   const person = stored ? readTakerDocument(stored) : undefined;

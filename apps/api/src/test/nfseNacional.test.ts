@@ -83,7 +83,7 @@ async function download(params: { readonly path: string; readonly headers?: Reco
 const reissue = async (invoiceId: string) => context.request({ method: 'POST', path: `/v1/invoices/${invoiceId}/reissue`, token: ownerToken });
 const putFiscal = (patch: Record<string, unknown>) => context.request({ method: 'PUT', path: '/v1/company/fiscal-settings', token: ownerToken, body: { ...FISCAL, ...patch } });
 
-async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean; readonly isLoggedIn?: boolean } = {}): Promise<Hold & { readonly cookie: string }> {
+async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean; readonly isLoggedIn?: boolean; readonly typedCpf?: string } = {}): Promise<Hold & { readonly cookie: string }> {
   counter += 1;
   dayCursor += 1;
   const start = new Date(Date.UTC(2034, 0, 1) + dayCursor * 3 * MILLISECONDS_PER_DAY);
@@ -93,14 +93,17 @@ async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?
   if (options.isLoggedIn) await database.delete(guestFiscalDocuments);
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `nfse-site-${counter}`, ...(options.isLoggedIn ? { headers: { cookie } } : {}),
-    body: { kind: 'lodging', packageId, guestName: 'Hóspede Nota Fictício', guestPhone: phone, guestEmail: `nota${counter}@example.invalid`, checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10), guests: 2, notes: '', guestCpf: cpf, acceptsPrivacy: true, paymentMethod: 'pix' },
+    body: { kind: 'lodging', packageId, guestName: 'Hóspede Nota Fictício', guestPhone: phone, guestEmail: `nota${counter}@example.invalid`, checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10), guests: 2, notes: '', guestCpf: options.typedCpf ?? cpf, acceptsPrivacy: true, paymentMethod: 'pix' },
   });
   expect(response.status).toBe(201);
   const code = dataOf<{ code: string }>(response.body).code;
   const reservationId = (await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code)))[0]?.id ?? '';
   const charge = (await database.execute<{ provider_charge_id: string }>(sql`SELECT provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
-  if (options.keepCpf === false) await database.delete(guestFiscalDocuments);
-  return { reservationId, code, paymentId: charge?.provider_charge_id ?? '', phone, cpf, cookie };
+  if (options.keepCpf === false) {
+    await database.delete(guestFiscalDocuments);
+    await database.update(reservations).set({ fiscalCpf: null }).where(eq(reservations.id, reservationId));
+  }
+  return { reservationId, code, paymentId: charge?.provider_charge_id ?? '', phone, cpf: options.typedCpf ?? cpf, cookie };
 }
 
 async function pay(hold: Hold): Promise<void> {
@@ -255,6 +258,14 @@ describe('failures and adoption', () => {
 });
 
 describe('taker document', () => {
+  test('the CPF typed on the order is the one on its note, even when the account has another', async () => {
+    const typedCpf = buildValidCpf(7777);
+    const hold = await placeHold({ signUp: true, isLoggedIn: true, typedCpf });
+    await pay(hold);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+    expect(issued.at(-1)?.taker.document).toBe(typedCpf);
+  });
+
   test('a signed-in guest who types the CPF on the form keeps it for the note', async () => {
     const hold = await placeHold({ signUp: true, isLoggedIn: true });
     expect((await database.select().from(guestFiscalDocuments))).toHaveLength(1);

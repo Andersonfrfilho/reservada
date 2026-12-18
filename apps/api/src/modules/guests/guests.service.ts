@@ -103,6 +103,11 @@ export class GuestsService {
     }
   }
 
+  // A signed-in guest never goes through linkAccount, so the CPF typed on the form is offered to the fiscal document here (kept only when it is the account's own CPF).
+  async offerFiscalCpf(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpf: string }): Promise<void> {
+    await this.cpfVerified({ tenantId: params.tenantId, guestAccountId: params.guestAccountId, cpfDigits: params.cpf });
+  }
+
   private async cpfVerified(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string }): Promise<void> {
     try {
       await this.onCpfVerified?.(params);

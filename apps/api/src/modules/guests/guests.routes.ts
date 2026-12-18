@@ -212,8 +212,11 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
   // Signed-in guest keeps their account; otherwise the phone + CPF on the form link the request to the account (created without a password if new) and sign nobody in.
   async function resolveRequester(params: { readonly context: RequestContext<unknown, unknown>; readonly tenantId: string; readonly isCpfRequired: boolean; readonly fields: { readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null; readonly guestCpf?: string | undefined } }) {
     const principal = await guestsService.authenticate(params.context.cookies[GUEST_SESSION_COOKIE]);
-    if (principal?.tenantId === params.tenantId) return { guestAccountId: principal.guestId, cookies: undefined };
     const { fields } = params;
+    if (principal?.tenantId === params.tenantId) {
+      if (fields.guestCpf) await guestsService.offerFiscalCpf({ tenantId: params.tenantId, guestAccountId: principal.guestId, cpf: fields.guestCpf });
+      return { guestAccountId: principal.guestId, cookies: undefined };
+    }
     if (!fields.guestCpf) {
       if (params.isCpfRequired) throw new ValidationError(CPF_MESSAGE, { field: 'guestCpf' });
       return { guestAccountId: undefined, cookies: undefined };

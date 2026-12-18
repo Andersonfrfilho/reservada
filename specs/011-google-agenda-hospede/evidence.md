@@ -79,3 +79,27 @@
 
 - `GET /v1/public/:slug/guests/me` traz `googleCalendarAvailable` (chave da empresa ligada E provedor configurado, mesma regra `GuestGoogleCalendarService.isAvailable` das rotas do hóspede). O site monta `GoogleCalendarCard` só com `true` (`isGoogleCardOffered`, decidido na primeira renderização; sem o recurso nada é desenhado, sem skeleton que some). Login, cadastro e criação de senha releem `/guests/me` (`withAccountFlags`), porque suas respostas não carregam o campo. Testes: `guestGoogleCalendar.test.ts` (liga/desliga a chave; provedor `none` com a chave ligada), `lib/googleCalendarCard.test.ts`.
 - `.ics` do site igual ao da API: UID `<código>@reservada` (já era), `SEQUENCE` = segundos inteiros de `updatedAt`, `DTSTAMP` = `updatedAt`, e `METHOD:CANCEL` + `STATUS:CANCELLED` para `cancelled|refused|expired`. `GuestReservationView` expõe `updatedAt` (ISO, sem dado pessoal). Teste: `lib/stayCalendar.test.ts`.
+
+## Correções da revisão (2026-12-18)
+
+Método: app local (API com `GOOGLE_CALENDAR_PROVIDER=fake`, Vite do site), medido por JS. A extensão do Chrome perdeu a conexão durante a rodada; as medidas saíram de Playwright headless com viewports reais (1366, 1150, 768, 375). Tema escuro emulado por variáveis CSS (o demo não tem paleta noturna). A API foi reiniciada entre fases para zerar limitadores em memória. CLS contado a partir do aparecimento do skeleton.
+
+| Achado | Commit | Antes | Depois |
+|---|---|---|---|
+| 1 limitador | 65491214 | GET/DELETE sob 10/10 min | GET 120/10 min; POST 10/10 min; DELETE só teto 60/10 min. Teste: 20 GET 200, 11o POST 429, DELETE 204 |
+| 2 borda vermelha | 8160ca38, 07e92f42 | borda transparente, cor ink | borda 2px vermelho escuro, cor `--danger-ink` |
+| 3 erro some | d0ae2157 | cartão some em qualquer erro | só 404 esconde; erro mostra "Indisponível" + "Tentar de novo" (recupera ao clicar) |
+| 4 skeleton | f6b8dd69, 07e92f42 | 280 px fixo, CLS 0,138 | cartão fantasma do estado provável (`googleCalendarConnected` em `/guests/me`): desconectado 456→456 (1366), 667→667 (375); conectado 199→199, 251→251; CLS 0 |
+| 5 rótulos | 63a06565 | 2 linhas, 73 px em 375 | 1 linha nos 4 idiomas e 4 larguras; sem overflow |
+| 6 contraste | a83cadac, 07e92f42 | claro: falha 6,48, Desconectado 5,44; escuro: 1,92 e 2,74 | claro: 9,68 / 10,29; escuro: 4,52 / 9,21; botão ocupado 6,9 (claro) e 9,18 (escuro), opacity 1 |
+| 7 i18n | 395cf41d | pt-BR em en/es/zh | API devolve `whatKey`/`reasonKey`; site traduz nos 4 idiomas, pt-BR segue como fallback |
+| 8 foco | 90b1120e | foco vai a BODY | foco em "Cancelar" ao abrir; "Desconectar" ao cancelar; "Conectar" ao desconectar; pergunta `role=alert` |
+| 9-11 | 7b0c76cc | pílula no h3, "Reconectar", Tentar de novo sem token | pílula fora do h3 (nome "Google Agenda"), "Reconexão necessária", sem retry por item em reconexão |
+| 12 | 7b0c76cc | rótulo repetido | rótulo corrigido |
+
+Largura (altura do cartão ghost→final): 1150 desconectado 499→499; 768 desconectado 425→425, conectado 192→192; overflow 0 em todas; folga mínima entre botões 10 px.
+
+Pendências:
+- Painel: `.toggle` compartilhado (trilho 1,44:1, anel de foco âmbar) não foi alterado (componente global).
+- Estados "falha" e "reconexão" têm altura diferente do fantasma (199→485/490 em 1366), pois o estado da fila é desconhecido antes da leitura; ocorre abaixo da dobra, CLS medido 0.
+- `bun test src/test/guestGoogleCalendar` em um só processo dá 429 cruzado entre arquivos (limitador do callback compartilhado, já existia na base); cada arquivo passa isolado (15 e 12 testes).

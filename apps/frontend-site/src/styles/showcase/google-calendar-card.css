@@ -18,3 +18,6 @@
 .showcase .google-card-ghost .status-pill { border-radius: 999px; }
 @keyframes google-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .showcase .google-card-ghost :is(.field-hint, .stay-line > span, .google-card-list li > span, .status-pill, .btn) { animation: none; } }
+/* Narrow screens: one full-width action per line, label on a single line, so a long translation never wraps inside the button. */
+.showcase .google-card-actions .btn { white-space: nowrap; }
+@media (max-width: 480px) { .showcase .google-card-actions .btn { flex: 1 1 100%; } }

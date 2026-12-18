@@ -40,7 +40,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
           <>
             <p className="stay-line"><Icon name="mail" /><span>{t('account.googleCalendar.account', { account: 'x***@x***.com' })}</span></p>
             <div className="google-card-status"><p className="stay-line"><Icon name="clock" /><span>{t('account.googleCalendar.neverSent')}</span></p></div>
-            <div className="saved-cards-actions"><span className="btn btn-primary"><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></span><span className="btn btn-danger-outline"><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></span></div>
+            <div className="saved-cards-actions google-card-actions"><span className="btn btn-primary"><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></span><span className="btn btn-danger-outline"><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></span></div>
           </>
         ) : (
           <>
@@ -50,7 +50,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
               <li><Icon name="lock" /><span><strong>{t('account.googleCalendar.wontSendTitle')}</strong> {t('account.googleCalendar.wontSend')}</span></li>
             </ul>
             <p className="field-hint">{t('account.googleCalendar.consent')}</p>
-            <div className="saved-cards-actions"><span className="btn btn-primary"><Icon name="calendar" /><span>{t('account.googleCalendar.connect')}</span></span></div>
+            <div className="saved-cards-actions google-card-actions"><span className="btn btn-primary"><Icon name="calendar" /><span>{t('account.googleCalendar.connect')}</span></span></div>
           </>
         )}
       </AccountSection></div>
@@ -62,7 +62,7 @@ function LoadFailure({ message, isBusy, onRetry }: { readonly message: string; r
   return (
     <AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className="status-pill google-pill is-bad"><Icon name="x-circle" />{t('account.googleCalendar.state.error')}</span>}>
       <p className="google-card-alert is-error" role="alert"><Icon name="x-circle" /><span>{t('account.googleCalendar.loadError')} {message}</span></p>
-      <div className="saved-cards-actions"><button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={onRetry}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button></div>
+      <div className="saved-cards-actions google-card-actions"><button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={onRetry}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button></div>
     </AccountSection>
   );
 }
@@ -148,7 +148,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
             <li><Icon name="lock" /><span><strong>{t('account.googleCalendar.wontSendTitle')}</strong> {t('account.googleCalendar.wontSend')}</span></li>
           </ul>
           <p className="field-hint">{t('account.googleCalendar.consent')}</p>
-          <div className="saved-cards-actions">{connectButton}</div>
+          <div className="saved-cards-actions google-card-actions">{connectButton}</div>
         </>
       ) : (
         <>
@@ -176,7 +176,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
               </>
             )}
           </div>
-          <div className="saved-cards-actions">
+          <div className="saved-cards-actions google-card-actions">
             {state === 'reconnect' ? connectButton : <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => publicApi.reprocessGoogleCalendar(), t('account.googleCalendar.checkDone'))}><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></button>}
             {isConfirmingDisconnect ? (
               <>

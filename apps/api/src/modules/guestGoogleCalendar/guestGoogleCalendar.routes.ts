@@ -1,0 +1,66 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
+import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { actorOf } from '@/modules/staff/staff.routes';
+import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
+import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { isGuestGoogleCalendarEnabled } from '@/modules/tenants/companySwitches';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+import type { GuestGoogleCalendarService } from './guestGoogleCalendar.service';
+
+const TAG = 'Área do hóspede';
+const PATH = '/v1/public/:slug/guests/me/google-calendar';
+const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+
+type Dependencies = {
+  readonly guestGoogleCalendar: GuestGoogleCalendarService;
+  readonly tenantsService: TenantsService;
+  readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+  // Applies the company's activation rule (e-mail and phone confirmed) when it is required.
+  readonly assertActivated: (principal: GuestPrincipal) => Promise<void>;
+};
+
+// "Google Agenda" in Minha conta > Perfil. The company and the guest account come from the session, never from the URL or the body: a guest only ever reaches their own connection.
+export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsService, guestOf, assertActivated }: Dependencies): RouteDefinition[] {
+  const scopeOf = async (context: RequestContext<unknown, unknown>) => {
+    const principal = await guestOf(context);
+    await assertActivated(principal);
+    limiter.consume(context.ip);
+    return { tenantId: principal.tenantId, guestAccountId: principal.guestId };
+  };
+  const switchView = async (tenantId: string) => ({ isEnabled: isGuestGoogleCalendarEnabled(await tenantsService.getSiteSettings(tenantId)), isProviderConfigured: guestGoogleCalendar.isProviderConfigured });
+  return [
+    defineRoute({
+      method: 'GET', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Situação da minha conexão com o Google Agenda (404 quando a empresa não oferece)',
+      handler: async (context) => ({ data: await guestGoogleCalendar.view(await scopeOf(context)) }),
+    }),
+    defineRoute({
+      method: 'POST', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Endereço do Google para conectar a minha agenda',
+      handler: async (context) => ({ data: await guestGoogleCalendar.startConnect(await scopeOf(context)) }),
+    }),
+    defineRoute({
+      method: 'DELETE', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Desconectar o Google Agenda: revoga o acesso e apaga a agenda criada',
+      handler: async (context) => {
+        await guestGoogleCalendar.disconnect({ ...(await scopeOf(context)), ip: context.ip });
+        return { status: 204 };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/company/guest-google-calendar', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Se o hóspede pode conectar o próprio Google Agenda',
+      handler: async (context) => ({ data: await switchView(actorOf(context).tenantId) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/guest-google-calendar', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Ligar ou desligar o Google Agenda do hóspede',
+      bodySchema: z.object({ isEnabled: z.boolean() }),
+      handler: async (context) => {
+        const actor = actorOf(context);
+        await tenantsService.mutateSiteSettings({ ...actor, auditAction: AUDIT_ACTION.COMPANY_GUEST_GOOGLE_CALENDAR_CHANGED, describeChange: ({ after }) => ({ isEnabled: after.guestGoogleCalendar?.isEnabled === true }),
+          mutate: async (current) => ({ ...current, guestGoogleCalendar: { isEnabled: context.body.isEnabled } }) });
+        return { data: await switchView(actor.tenantId) };
+      },
+    }),
+  ];
+}

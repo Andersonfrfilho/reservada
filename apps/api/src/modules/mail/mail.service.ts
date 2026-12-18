@@ -95,6 +95,8 @@ export function describeReservationDates(row: { readonly checkIn: string; readon
 }
 
 // Sends through the notification module (template, dedupe, preferences, suppression, delivery history); this class only fills the variables.
+const CALENDAR_TEMPLATES: ReadonlySet<string> = new Set([MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED, MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED]);
+
 export class MailService {
   private readonly ensuredTenants = new Set<string>();
   // Set by the guest password service (it sends through this class): the "create your password" link of a guest account, undefined when it already has one.
@@ -179,7 +181,8 @@ export class MailService {
       await this.send({
         tenantId: mail.tenantId, recipientId: row.id, templateKey: mail.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
         dedupeKey,
-        ...(mail.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
+        // The same .ics (same UID) goes again with the new dates or as a cancellation, so the copy the guest saved by file is updated or removed.
+        ...(CALENDAR_TEMPLATES.has(mail.templateKey) ? { withCalendarOfReservation: row.id } : {}),
         ...(mail.withInvoiceFiles ? { withInvoiceFiles: mail.withInvoiceFiles } : {}),
       });
     } catch (error: unknown) {

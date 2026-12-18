@@ -41,3 +41,13 @@
   Os testes antigos de mail (`mailRenderer`: 35 modelos, 22 com variantes) e da view da Fase 1 foram ajustados para o modelo novo e os campos novos.
 - Limitação conhecida: reservas e hóspedes do teste são criados no banco de teste compartilhado; rodar arquivos juntos no mesmo processo pode estourar o limitador por IP em memória do
   `guestGoogleCalendar.test.ts` (429); cada arquivo passa isolado.
+
+# Evidência — spec 011, Fase 4 (2026-12-18)
+
+- T4.1: o `.ics` do e-mail (`mail/reservationCalendar.ts`, servido por `GET /v1/mail-assets/calendar/:id`) já tinha `UID:<código>@reservada` (estável por reserva);
+  agora leva `SEQUENCE` = segundos inteiros de `reservations.updated_at` (nunca decresce, cabe em 32 bits, sem coluna nova), `DTSTAMP` do mesmo instante e `STATUS`.
+  O arquivo é montado no momento do download pela situação ATUAL da reserva: cancelada/recusada/expirada sai com `METHOD:CANCEL` + `STATUS:CANCELLED`. Os e-mails de troca de
+  data e de cancelamento passaram a anexar o `.ics` (`CALENDAR_TEMPLATES`, `calendar: true` nos dois modelos). Teste puro: `reservationCalendar.test.ts`.
+  Pendência do site (outro agente): `apps/frontend-site/src/lib/downloadStayIcs.ts` deve usar o mesmo UID `<código>@reservada` e `SEQUENCE` não menor (ex.: segundos de `updatedAt`
+  se a API expuser, senão 0) para o arquivo baixado na Minha conta atualizar o que o e-mail já salvou. Modelos de e-mail já criados em bancos existentes não ganham o anexo
+  sozinhos até `make mail-templates UPDATE=1 CONFIRM=1` (o envio em si leva o anexo no payload).

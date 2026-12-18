@@ -7,6 +7,7 @@ import { GoogleCalendarError, type GoogleCalendarPort, type GoogleEventBody } fr
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const API_URL = 'https://www.googleapis.com/calendar/v3';
 const REQUEST_TIMEOUT_MS = 10_000;
 const TOKEN_SAFETY_MS = 60_000;
@@ -25,10 +26,12 @@ export function classifyGoogleFailure(params: { readonly status: number; readonl
   } catch {
     // an HTML or empty body: the status decides
   }
+  // A wrong or rotated client secret is OUR configuration problem, not the person's grant: it retries and never tells staff to reconnect.
+  if (oauthError === 'invalid_client' || oauthError === 'unauthorized_client') return new GoogleCalendarError('temporary', `google client not accepted (${oauthError})`);
   if (oauthError === 'invalid_grant' || params.status === 401) return new GoogleCalendarError('auth', `google ${params.status} ${oauthError || 'unauthorized'}`);
   if (params.status === 429 || params.status >= 500 || RATE_LIMIT_REASONS.has(reason)) return new GoogleCalendarError('temporary', `google ${params.status} ${reason}`.trim());
   if (params.status === 403 && reason !== '') return new GoogleCalendarError('rejected', `google 403 ${reason}`);
-  if (params.status === 403) return new GoogleCalendarError('auth', 'google 403');
+  if (params.status === 403) return new GoogleCalendarError('rejected', 'google 403');
   return new GoogleCalendarError('rejected', `google ${params.status} ${reason}`.trim());
 }
 
@@ -50,11 +53,11 @@ export function createGoogleCalendarAdapter(params: { readonly clientId: string;
     }
   }
 
-  async function tokenRequest(form: Record<string, string>): Promise<{ readonly access_token: string; readonly expires_in: number; readonly refresh_token?: string; readonly id_token?: string }> {
+  async function tokenRequest(form: Record<string, string>): Promise<{ readonly access_token: string; readonly expires_in: number; readonly refresh_token?: string; readonly id_token?: string; readonly scope?: string }> {
     const response = await call(TOKEN_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: params.clientId, client_secret: params.clientSecret, ...form }) });
     const text = await response.text();
     if (!response.ok) throw classifyGoogleFailure({ status: response.status, body: text });
-    return JSON.parse(text) as { access_token: string; expires_in: number; refresh_token?: string; id_token?: string };
+    return JSON.parse(text) as { access_token: string; expires_in: number; refresh_token?: string; id_token?: string; scope?: string };
   }
 
   async function accessTokenOf(refreshToken: string): Promise<string> {
@@ -66,8 +69,21 @@ export function createGoogleCalendarAdapter(params: { readonly clientId: string;
     return fresh.access_token;
   }
 
-  async function api(refreshToken: string, path: string, init: RequestInit & { readonly json?: unknown }): Promise<Response> {
+  async function api(refreshToken: string, path: string, init: RequestInit & { readonly json?: unknown }, isRetry = false): Promise<Response> {
     const token = await accessTokenOf(refreshToken);
+    const response = await send401(refreshToken, path, init, token, isRetry);
+    return response;
+  }
+
+  // A cached access token revoked on Google's side answers 401 once: drop it and try again with a fresh one before calling the grant lost.
+  async function send401(refreshToken: string, path: string, init: RequestInit & { readonly json?: unknown }, token: string, isRetry: boolean): Promise<Response> {
+    const response = await raw(path, init, token);
+    if (response.status !== 401 || isRetry) return response;
+    accessTokens.delete(createHash('sha256').update(refreshToken).digest('hex'));
+    return api(refreshToken, path, init, true);
+  }
+
+  function raw(path: string, init: RequestInit & { readonly json?: unknown }, token: string): Promise<Response> {
     return call(`${API_URL}${path}`, { method: init.method ?? 'GET', headers: { authorization: `Bearer ${token}`, ...(init.json === undefined ? {} : { 'content-type': 'application/json' }) }, ...(init.json === undefined ? {} : { body: JSON.stringify(init.json) }) });
   }
 
@@ -82,6 +98,8 @@ export function createGoogleCalendarAdapter(params: { readonly clientId: string;
     }).toString()}`,
     async exchangeCode({ code, redirectUri }) {
       const granted = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri });
+      // Granular consent lets the person untick the calendar permission: without it nothing can work.
+      if (!(granted.scope ?? '').split(' ').includes(CALENDAR_SCOPE)) throw new GoogleCalendarError('rejected', 'google did not grant the calendar scope');
       if (!granted.refresh_token) throw new GoogleCalendarError('rejected', 'google gave no refresh token');
       // The id token came straight from Google over TLS, so reading its e-mail needs no signature check.
       const payload = granted.id_token?.split('.')[1];
@@ -101,6 +119,7 @@ export function createGoogleCalendarAdapter(params: { readonly clientId: string;
       const created = await api(refreshToken, base, { method: 'POST', json: { id: eventId, ...body } });
       // 409: the id exists as a deleted event; updating it brings it back.
       if (created.status === 409) return void (await ensureOk(await api(refreshToken, `${base}/${eventId}`, { method: 'PUT', json: body })));
+      if (created.status === 404) throw new GoogleCalendarError('calendar_gone', 'google calendar not found');
       await ensureOk(created);
     },
     async deleteEvent({ refreshToken, calendarId, eventId }) {

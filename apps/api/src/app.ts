@@ -285,6 +285,7 @@ import { buildStaffAvatarRoutes } from '@/modules/staff/staffAvatar.routes';
 import { buildStaffAccountRoutes } from '@/modules/staff/staffAccountSelfService.routes';
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
+import { PERMISSION, STAFF_STATUS, hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import { buildPublicSitePayload, buildSiteConfigPayload, buildTenantsRoutes, toPublicEnvironment } from '@/modules/tenants/tenants.routes';
 import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
@@ -766,8 +767,18 @@ export function createApplication(params: CreateApplicationParams): Application 
     ? createGoogleCalendarAdapter({ clientId: environment.GOOGLE_OAUTH_CLIENT_ID, clientSecret: environment.GOOGLE_OAUTH_CLIENT_SECRET })
     : environment.GOOGLE_CALENDAR_PROVIDER === 'fake' ? createFakeGoogleCalendar() : undefined);
   const googleCalendarVault = createGoogleCalendarVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
-  const googleCalendarWorker = new GoogleCalendarWorker({ database, port: googleCalendarPort, vault: googleCalendarVault, loadTenant: (tenantId) => tenantsService.findById(tenantId), notifyStaff: staffNotifier.notifyStaff, panelOrigin: environment.PANEL_ORIGIN, now: params.now });
-  const googleCalendar = new GoogleCalendarService({ database, port: googleCalendarPort, vault: googleCalendarVault, worker: googleCalendarWorker, panelOrigin: environment.PANEL_ORIGIN, signingSecret: environment.JWT_SECRET, now: params.now });
+  // Active staff with the permission that opens reservations (short cache: the worker asks once per job).
+  const eligibleCache = new Map<string, { readonly isEligible: boolean; readonly expiresAt: number }>();
+  const isGoogleEligible = async (who: { readonly tenantId: string; readonly userId: string }): Promise<boolean> => {
+    const key = `${who.tenantId}:${who.userId}`;
+    const cached = eligibleCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.isEligible;
+    const isEligible = (await staffUsersService.list(who.tenantId)).some((member) => member.id === who.userId && member.status === STAFF_STATUS.ACTIVE && hasPermission({ role: member.role, permission: PERMISSION.RESERVATIONS_MANAGE }));
+    eligibleCache.set(key, { isEligible, expiresAt: Date.now() + 30_000 });
+    return isEligible;
+  };
+  const googleCalendarWorker = new GoogleCalendarWorker({ database, port: googleCalendarPort, vault: googleCalendarVault, loadTenant: (tenantId) => tenantsService.findById(tenantId), notifyStaff: staffNotifier.notifyStaff, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, now: params.now });
+  const googleCalendar = new GoogleCalendarService({ database, port: googleCalendarPort, vault: googleCalendarVault, worker: googleCalendarWorker, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, signingSecret: environment.JWT_SECRET, now: params.now });
   const syncGoogleCalendars = (entity: { readonly tenantId: string; readonly entityType: (typeof GOOGLE_ENTITY)[keyof typeof GOOGLE_ENTITY]; readonly entityId: string }): void => {
     if (googleCalendarPort) void googleCalendarWorker.enqueueForTenant(entity).catch(() => undefined);
   };

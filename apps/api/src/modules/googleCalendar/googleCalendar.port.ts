@@ -4,7 +4,8 @@ import type { EventWhen } from './googleCalendarEvents';
 export type GoogleEventBody = { readonly summary: string; readonly description: string; readonly start: EventWhen; readonly end: EventWhen };
 
 // `auth`: the grant is gone (revoked, expired in test mode); `temporary`: network, 429, 5xx; `rejected`: Google refused this request.
-export type GoogleCalendarErrorCode = 'auth' | 'temporary' | 'rejected';
+// `calendar_gone`: the calendar no longer exists for this account (deleted, or another account was connected): the sync makes a new one.
+export type GoogleCalendarErrorCode = 'auth' | 'temporary' | 'rejected' | 'calendar_gone';
 export class GoogleCalendarError extends Error {
   constructor(readonly code: GoogleCalendarErrorCode, message: string) {
     super(message);
@@ -62,7 +63,7 @@ export function createFakeGoogleCalendar(): FakeGoogleCalendar {
       fail();
       calls.push(`upsert:${eventId}`);
       const events = calendars.get(calendarId);
-      if (!events) throw new GoogleCalendarError('rejected', 'no such calendar');
+      if (!events) throw new GoogleCalendarError('calendar_gone', 'no such calendar');
       events.set(eventId, event);
     },
     async deleteEvent({ calendarId, eventId }) {

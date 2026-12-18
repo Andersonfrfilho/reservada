@@ -77,7 +77,7 @@ export function buildReservationEvents(input: ReservationEventInput, options: Ev
   if (input.checkOut) events.push(allDay({ date: input.checkOut, key: 'departure', kind: GOOGLE_CALENDAR_KIND.DEPARTURES, summary: `Saída · ${what}`, code: input.code, options }));
   if (input.occasionKind) {
     const label = OCCASION_LABEL[input.occasionKind] ?? 'Ocasião especial';
-    events.push(allDay({ date: input.checkIn, key: 'surprise', kind: GOOGLE_CALENDAR_KIND.BIRTHDAYS, summary: `Surpresa · ${label} · ${name}`, code: input.code, options, detail: input.occasionNote ? `Ocasião: ${input.occasionNote}` : undefined }));
+    events.push(allDay({ date: input.checkIn, key: 'surprise', kind: GOOGLE_CALENDAR_KIND.BIRTHDAYS, summary: `Surpresa · ${label} · ${name}`, code: input.code, options }));
   }
   const people = [{ key: 'birthday:booker', name: input.guestName, birthDate: input.bookerBirthDate }, ...input.companions.map((companion) => ({ key: `birthday:${companion.id}`, name: companion.name, birthDate: companion.birthDate }))];
   for (const person of people) {

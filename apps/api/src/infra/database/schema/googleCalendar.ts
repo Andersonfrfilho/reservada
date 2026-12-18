@@ -20,6 +20,8 @@ export const googleCalendarConnections = pgTable(
     kinds: jsonb('kinds').$type<string[]>().notNull(),
     lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
     lastError: varchar('last_error', { length: 40 }),
+    // Safety net: a full reconcile once a day, for a change whose job never got written.
+    nextReconcileAt: timestamp('next_reconcile_at', { withTimezone: true }).notNull().default(sql`now() + interval '1 day'`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

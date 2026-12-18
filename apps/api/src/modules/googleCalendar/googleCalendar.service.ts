@@ -2,7 +2,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { googleCalendarConnections, googleCalendarJobs } from '@/infra/database/schema';
+import { googleCalendarConnections, googleCalendarEvents, googleCalendarJobs } from '@/infra/database/schema';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { createMediaToken, readMediaToken } from '@/modules/whatsapp/mediaUrlSigner';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -38,6 +38,7 @@ type Dependencies = {
   readonly port: GoogleCalendarPort | undefined;
   readonly vault: GoogleCalendarVault;
   readonly worker: GoogleCalendarWorker;
+  readonly isEligible: (params: { readonly tenantId: string; readonly userId: string }) => Promise<boolean>;
   readonly panelOrigin: string;
   readonly signingSecret: string;
   readonly now?: (() => Date) | undefined;
@@ -85,13 +86,21 @@ export class GoogleCalendarService {
     const [tenantId, userId] = claims?.key.split(':') ?? [];
     if (!port || !params.code || !tenantId || !userId) return false;
     try {
+      if (!(await this.dependencies.isEligible({ tenantId, userId }))) return false;
       const { refreshToken, accountEmail } = await port.exchangeCode({ code: params.code, redirectUri: this.redirectUri });
       const sealed = await this.dependencies.vault.seal({ tenantId, userId, secret: refreshToken });
-      const [connection] = await this.database.insert(googleCalendarConnections).values({ tenantId, userId, sealedRefreshToken: sealed, accountHint: maskEmail(accountEmail), kinds: [...GOOGLE_CALENDAR_KINDS] })
-        .onConflictDoUpdate({ target: [googleCalendarConnections.tenantId, googleCalendarConnections.userId], set: { sealedRefreshToken: sealed, accountHint: maskEmail(accountEmail), status: GOOGLE_CONNECTION_STATUS.CONNECTED, lastError: null, updatedAt: this.now() } }).returning();
+      const hint = maskEmail(accountEmail);
+      const previous = await this.find({ tenantId, userId });
+      const [connection] = await this.database.insert(googleCalendarConnections).values({ tenantId, userId, sealedRefreshToken: sealed, accountHint: hint, kinds: [...GOOGLE_CALENDAR_KINDS] })
+        .onConflictDoUpdate({ target: [googleCalendarConnections.tenantId, googleCalendarConnections.userId], set: { sealedRefreshToken: sealed, accountHint: hint, status: GOOGLE_CONNECTION_STATUS.CONNECTED, lastError: null, updatedAt: this.now() } }).returning();
       if (!connection) return false;
-      await resetFailedJobs({ database: this.database, connectionId: connection.id });
+      // Another Google account cannot reach the old account's calendar, and what was sent there is not in the new one: start the new account clean.
+      if (previous && previous.accountHint !== hint) {
+        await this.database.update(googleCalendarConnections).set({ calendarId: null }).where(eq(googleCalendarConnections.id, connection.id));
+        await this.database.delete(googleCalendarEvents).where(eq(googleCalendarEvents.connectionId, connection.id));
+      }
       await this.dependencies.worker.enqueue({ tenantId, connectionId: connection.id, kind: GOOGLE_JOB_KIND.SETUP });
+      await resetFailedJobs({ database: this.database, connectionId: connection.id });
       await recordAudit({ executor: this.database, tenantId, actorId: userId, action: AUDIT_ACTION.GOOGLE_CALENDAR_CONNECTED, targetKind: 'google_calendar_connection', targetId: connection.id, metadata: {} });
       return true;
     } catch (error: unknown) {
@@ -151,15 +160,7 @@ export class GoogleCalendarService {
   async disconnect(params: { readonly tenantId: string; readonly userId: string; readonly removeCalendar: boolean; readonly ip: string | undefined }): Promise<void> {
     const connection = await this.find(params);
     if (!connection) return;
-    const { port } = this.dependencies;
-    if (port) {
-      const refreshToken = await this.dependencies.vault.open({ tenantId: connection.tenantId, userId: connection.userId, sealed: connection.sealedRefreshToken }).catch(() => undefined);
-      if (refreshToken) {
-        if (params.removeCalendar && connection.calendarId) await port.deleteCalendar({ refreshToken, calendarId: connection.calendarId }).catch((error: unknown) => logger.warn('google calendar not removed', { error: describeError(error) }));
-        await port.revoke({ refreshToken }).catch((error: unknown) => logger.warn('google token not revoked', { error: describeError(error) }));
-      }
-    }
-    await this.database.delete(googleCalendarConnections).where(eq(googleCalendarConnections.id, connection.id));
+    await this.dependencies.worker.forget({ connection, removeCalendar: params.removeCalendar });
     await recordAudit({ executor: this.database, tenantId: params.tenantId, actorId: params.userId, ip: params.ip, action: AUDIT_ACTION.GOOGLE_CALENDAR_DISCONNECTED, targetKind: 'google_calendar_connection', targetId: connection.id, metadata: { removedCalendar: params.removeCalendar } });
   }
 

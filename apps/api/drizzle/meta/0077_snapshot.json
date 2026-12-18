@@ -1,5 +1,5 @@
 {
-  "id": "f643b11a-7112-4505-897e-d5badac368c9",
+  "id": "00eb7745-cf2c-4504-a964-820e7c72bce5",
   "prevId": "c38b30f9-c69d-4857-bdb7-5e5a5638e7af",
   "version": "7",
   "dialect": "postgresql",
@@ -6921,6 +6921,13 @@
           "type": "varchar(40)",
           "primaryKey": false,
           "notNull": false
+        },
+        "next_reconcile_at": {
+          "name": "next_reconcile_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now() + interval '1 day'"
         },
         "created_at": {
           "name": "created_at",

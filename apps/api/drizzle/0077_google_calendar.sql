@@ -9,6 +9,7 @@ CREATE TABLE "google_calendar_connections" (
 	"kinds" jsonb NOT NULL,
 	"last_synced_at" timestamp with time zone,
 	"last_error" varchar(40),
+	"next_reconcile_at" timestamp with time zone DEFAULT now() + interval '1 day' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );

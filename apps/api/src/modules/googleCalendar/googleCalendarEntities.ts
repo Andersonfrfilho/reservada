@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gte, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, ne, or, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { advanceOrders, reservationCompanions, reservations, visitRequests } from '@/infra/database/schema';
 import { PANEL_LINK } from '@/modules/notification/staffNotification.constant';
 import { addDaysToIso } from '@/shared/time/dates';
+
+import { createLogger } from '@/shared/logging/logger';
 
 import { GOOGLE_ENTITY, type GoogleEntityType } from './googleCalendar.constant';
 import { buildOrderEvents, buildReservationEvents, buildVisitEvents, type CalendarEventDraft, type EventOptions } from './googleCalendarEvents';
@@ -32,6 +34,7 @@ export async function loadDesiredEvents(params: { readonly database: Database; r
   return row ? buildVisitEvents({ code: row.code, status: row.status, guestName: row.guestName, visitDate: row.visitDate, visitTime: row.visitTime }, { timeZone: params.timeZone, link: linkOf(PANEL_LINK.VISIT) }) : [];
 }
 
+const logger = createLogger('google-calendar');
 const BACKFILL_LIMIT = 3000;
 
 // What a full reconcile covers: everything still ahead (a day of margin behind) of the company. Entities that already have events are added by the caller, so a closed one is cleaned.
@@ -39,10 +42,12 @@ export async function listUpcomingEntities(params: { readonly database: Database
   const { database, tenantId } = params;
   const since = addDaysToIso({ isoDate: params.today, days: -1 });
   const [stays, orders, visits] = await Promise.all([
-    database.select({ id: reservations.id }).from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.status, 'confirmed'), eq(reservations.requestType, 'reservation'), gte(sql`coalesce(${reservations.checkOut}, ${reservations.checkIn})`, since))).limit(BACKFILL_LIMIT),
-    database.select({ id: advanceOrders.id }).from(advanceOrders).where(and(eq(advanceOrders.tenantId, tenantId), ne(advanceOrders.status, 'cancelled'), gte(advanceOrders.scheduledFor, since))).limit(BACKFILL_LIMIT),
-    database.select({ id: visitRequests.id }).from(visitRequests).where(and(eq(visitRequests.tenantId, tenantId), ne(visitRequests.status, 'declined'), or(gte(visitRequests.visitDate, since), isNull(visitRequests.visitDate)))).limit(BACKFILL_LIMIT),
+    database.select({ id: reservations.id }).from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.status, 'confirmed'), eq(reservations.requestType, 'reservation'), gte(sql`coalesce(${reservations.checkOut}, ${reservations.checkIn})`, since))).orderBy(asc(reservations.checkIn)).limit(BACKFILL_LIMIT),
+    database.select({ id: advanceOrders.id }).from(advanceOrders).where(and(eq(advanceOrders.tenantId, tenantId), ne(advanceOrders.status, 'cancelled'), gte(advanceOrders.scheduledFor, since))).orderBy(asc(advanceOrders.scheduledFor)).limit(BACKFILL_LIMIT),
+    database.select({ id: visitRequests.id }).from(visitRequests).where(and(eq(visitRequests.tenantId, tenantId), ne(visitRequests.status, 'declined'), or(gte(visitRequests.visitDate, since), isNull(visitRequests.visitDate)))).orderBy(asc(visitRequests.visitDate)).limit(BACKFILL_LIMIT),
   ]);
+  // The nearest dates come first; beyond the limit the daily reconcile keeps moving forward as dates pass.
+  if (Math.max(stays.length, orders.length, visits.length) >= BACKFILL_LIMIT) logger.warn('google calendar backfill hit its limit', { tenantId });
   return [
     ...stays.map((row) => ({ entityType: GOOGLE_ENTITY.RESERVATION, entityId: row.id })),
     ...orders.map((row) => ({ entityType: GOOGLE_ENTITY.ORDER, entityId: row.id })),

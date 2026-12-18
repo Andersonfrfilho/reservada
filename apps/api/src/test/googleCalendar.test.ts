@@ -160,11 +160,44 @@ describe('Google Agenda of the staff', () => {
     expect((await database.select().from(auditEvents).where(eq(auditEvents.action, 'google_calendar.reprocessed'))).length).toBe(1);
   });
 
+  test('a calendar deleted on the Google side is created again and everything is sent again', async () => {
+    google.calendars.clear();
+    await confirmedStay();
+    await until(async () => eventsOf().length > 0);
+    expect(google.calendars.size).toBe(1);
+    expect(eventsOf().length).toBeGreaterThan(0);
+  });
+
+  test('connecting another Google account starts clean and does not break on piled-up failed jobs', async () => {
+    const [connection] = await database.select().from(googleCalendarConnections);
+    const base = { tenantId: connection!.tenantId, connectionId: connection!.id, kind: 'entity', entityType: 'reservation', entityId: '11111111-1111-4111-8111-111111111111', dedupeKey: 'reservation:11111111-1111-4111-8111-111111111111', status: 'failed', lastError: 'rejected' };
+    await database.insert(googleCalendarJobs).values([{ ...base }, { ...base }, { ...base, status: 'pending' }]);
+    expect(await connect('bia')).toEndWith('google=ok');
+    await settleJobs();
+    // The first account's calendar stays on its own account (we cannot touch it); only the new one is ours now.
+    expect(google.calendars.size).toBe(2);
+    const after = await view();
+    expect(after.connection?.accountHint).toContain('@');
+    expect(after.connection?.hasCalendar).toBe(true);
+    const stale = await database.select().from(googleCalendarJobs).where(eq(googleCalendarJobs.status, 'failed'));
+    expect(stale.filter((job) => job.dedupeKey === base.dedupeKey).length).toBeLessThanOrEqual(1);
+  });
+
+  test('the daily safety net reconciles a connection whose time came', async () => {
+    await database.execute(sql`UPDATE google_calendar_connections SET next_reconcile_at = now() - interval '1 minute'`);
+    await worker().enqueueDueReconciles();
+    const [pending] = await database.select({ value: sql<number>`count(*)::int` }).from(googleCalendarJobs).where(eq(googleCalendarJobs.status, 'pending'));
+    expect(pending?.value).toBeGreaterThan(0);
+    const [next] = await database.select({ due: sql<boolean>`next_reconcile_at > now()` }).from(googleCalendarConnections);
+    expect(next?.due).toBe(true);
+    await settleJobs();
+  });
+
   test('disconnecting revokes the token, can remove the calendar and forgets everything', async () => {
     const response = await context.request({ method: 'DELETE', path: '/v1/me/google-calendar?removeCalendar=true', token });
     expect(response.status).toBe(204);
-    expect(google.revoked).toContain('refresh-ana');
-    expect(google.calendars.size).toBe(0);
+    expect(google.revoked.length).toBeGreaterThan(0);
+    expect(google.calendars.size).toBe(1);
     expect(await database.select().from(googleCalendarConnections)).toHaveLength(0);
     expect(await database.select().from(googleCalendarEvents)).toHaveLength(0);
     expect(await database.select().from(googleCalendarJobs)).toHaveLength(0);

@@ -23,6 +23,7 @@ import {
   INVOICE_STATUS_TEXT, INVOICE_STORAGE_FOLDER, INVOICED_CHARGE_PURPOSES, ISSUANCE_BLOCK, ISSUANCE_BLOCK_TEXT, describeIssuanceBlock, isReissuableInvoice, isReplaceableInvoice, type FiscalEnvironment, type InvoiceFileKind, type InvoiceStatus,
 } from './invoices.constant';
 import { InvoiceIssuanceBlockedError, InvoiceIssuerUnavailableError, InvoiceNotCancellableError, InvoiceNotReissuableError } from './invoices.errors';
+import { describeAutomaticService, describeManualItems, totalOfManualItems, type ManualItem } from './invoiceManual';
 import { readTakerDocument, resolveTaker, type InvoiceTaker } from './invoiceTaker';
 import { checkIssuedInvoice, ISSUED_INVOICE_CHECK, takerDocumentOf } from './invoiceXmlCheck';
 import type { ConsultInvoiceOutcome, IssuerCompany, ServiceInvoiceIssuerPort } from './serviceInvoiceIssuer.port';
@@ -175,7 +176,7 @@ export class InvoiceIssuanceService {
       company, dpsNumber: dps.number, taker,
       service: {
         nationalTaxCode: readiness.settings.nationalTaxCode, municipalTaxCode: readiness.settings.municipalServiceCode || undefined, nbsCode: readiness.settings.nbsCode || undefined,
-        description: readiness.settings.serviceDescription, amountCents: invoice.amountCents, issRatePercent: readiness.settings.issRate, isIssRetained: readiness.settings.isIssRetained,
+        description: invoice.serviceDescription ?? describeAutomaticService({ base: readiness.settings.serviceDescription, code: row.code, checkIn: row.checkIn, checkOut: row.checkOut }), amountCents: invoice.amountCents, issRatePercent: readiness.settings.issRate, isIssRetained: readiness.settings.isIssRetained,
         reform: readiness.settings.isIbsCbsGroupSent ? { operationIndicator: readiness.settings.operationIndicatorCode, taxSituation: readiness.settings.taxSituationCode, taxClassification: readiness.settings.taxClassificationCode, finalConsumer: readiness.settings.finalConsumerIndicator } : false,
       },
     });
@@ -188,7 +189,7 @@ export class InvoiceIssuanceService {
   private async stopReasonOf(params: { readonly invoice: InvoiceRow; readonly environment: FiscalEnvironment }): Promise<string | undefined> {
     const { invoice } = params;
     if (invoice.attempts > 0 && invoice.environment !== null && invoice.environment !== params.environment) return INVOICE_STATUS_TEXT.ENVIRONMENT_CHANGED;
-    if (params.environment !== FISCAL_ENVIRONMENT.PRODUCTION) return undefined;
+    if (params.environment !== FISCAL_ENVIRONMENT.PRODUCTION || invoice.chargeId === null) return undefined;
     const isLive = await this.dependencies.isChargeLive({ tenantId: invoice.tenantId, chargeId: invoice.chargeId });
     return isLive ? undefined : ISSUANCE_BLOCK_TEXT[ISSUANCE_BLOCK.PAYMENT_TEST_MODE];
   }
@@ -348,12 +349,59 @@ export class InvoiceIssuanceService {
       const [pending] = await transaction.update(serviceInvoices).set({ ...cleared, status: INVOICE_STATUS.PENDING, statusDescription: null, rejectionCode: null, origin: INVOICE_ORIGIN.STAFF, requestedBy: params.actorId, updatedAt: this.now() })
         .where(and(eq(serviceInvoices.id, invoice.id), eq(serviceInvoices.status, invoice.status))).returning();
       if (!pending) throw new InvoiceNotReissuableError();
-      if (!keptDocument) await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId}:staff-${this.now().getTime()}` });
+      if (!keptDocument) await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId ?? invoice.id}:staff-${this.now().getTime()}` });
       await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.INVOICE_REISSUED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { fromStatus: invoice.status, reservationId: invoice.reservationId, ...(isReplacement ? { isReplacement: true, previousNumber: invoice.number, previousAccessKey: invoice.accessKey } : {}) } });
       return pending;
     });
     if (!keptDocument) return requested;
     const result = await this.issue({ tenantId: params.tenantId, invoiceId: invoice.id, isLastAttempt: true, takerDocument: keptDocument });
+    await this.deliver(result.invoice);
+    return result.invoice;
+  }
+
+  // What the manual-note screen needs: the reservation's value, what is already billed, and whether (and where) a note can go out now.
+  async manualSuggestion(params: { readonly tenantId: string; readonly reservationId: string }): Promise<{ readonly reservationCode: string; readonly reservationValueCents: number; readonly invoicedCents: number; readonly environment: string | null; readonly canIssue: boolean; readonly block: string | null; readonly defaultDescription: string }> {
+    const row = await this.loadReservation(params);
+    const readiness = await this.dependencies.settings.evaluate(params.tenantId);
+    const invoiced = await this.dependencies.database.select({ amountCents: serviceInvoices.amountCents }).from(serviceInvoices)
+      .where(and(eq(serviceInvoices.tenantId, params.tenantId), eq(serviceInvoices.reservationId, params.reservationId), notInArray(serviceInvoices.status, [INVOICE_STATUS.CANCELLED, INVOICE_STATUS.REJECTED, INVOICE_STATUS.FAILED])));
+    return {
+      reservationCode: row.code, reservationValueCents: row.paymentTotalCents ?? row.discountedPriceCents ?? row.estimatedPriceCents ?? 0,
+      invoicedCents: invoiced.reduce((sum, item) => sum + item.amountCents, 0), environment: readiness.isReady ? readiness.company.environment : null,
+      canIssue: readiness.isReady, block: readiness.isReady ? null : describeIssuanceBlock(readiness), defaultDescription: readiness.isReady ? readiness.settings.serviceDescription : 'Hospedagem',
+    };
+  }
+
+  private async loadReservation(params: { readonly tenantId: string; readonly reservationId: string }): Promise<typeof reservations.$inferSelect> {
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
+    if (!row) throw new NotFoundError('Reserva');
+    return row;
+  }
+
+  // A note the owner issues by hand, with no charge behind it (cash, a service outside the booking): the lines typed become the service text. Real notes need the owner's explicit confirmation.
+  async requestManual(params: ActorParams & { readonly reservationId: string; readonly items: readonly ManualItem[]; readonly takerDocument?: string | undefined; readonly isOwner: boolean; readonly confirmProduction?: boolean | undefined }): Promise<InvoiceRow> {
+    if (!params.isOwner) throw new ForbiddenError('Só o dono da empresa emite uma nota manual.');
+    const reservation = await this.loadReservation(params);
+    const readiness = await this.assertReady(params.tenantId);
+    if (readiness.environment === FISCAL_ENVIRONMENT.PRODUCTION && params.confirmProduction !== true) {
+      throw new ValidationError('Confirme que a nota é real, com valor fiscal', [{ path: 'confirmProduction', message: 'Confirmação obrigatória' }]);
+    }
+    const typed = params.takerDocument === undefined ? undefined : readTakerDocument(params.takerDocument);
+    if (params.takerDocument !== undefined && !typed) throw new ValidationError('Informe um CPF ou CNPJ válido', [{ path: 'takerDocument', message: 'CPF ou CNPJ inválido' }]);
+    if (!typed && !(await resolveTaker({ row: reservation, storedCpfOf: this.dependencies.storedCpfOf }))) {
+      throw new ValidationError('Informe o CPF ou CNPJ de quem recebe a nota', [{ path: 'takerDocument', message: 'Documento obrigatório' }]);
+    }
+    const amountCents = totalOfManualItems(params.items);
+    const created = await this.dependencies.database.transaction(async (transaction) => {
+      const [invoice] = await transaction.insert(serviceInvoices).values({
+        tenantId: params.tenantId, reservationId: params.reservationId, chargeId: null, status: INVOICE_STATUS.PENDING, amountCents, origin: INVOICE_ORIGIN.MANUAL, requestedBy: params.actorId,
+        environment: readiness.environment, serviceDescription: describeManualItems(params.items), serviceItems: [...params.items],
+      }).returning();
+      if (!invoice) throw new InvoiceNotReissuableError();
+      await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.INVOICE_MANUAL_REQUESTED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { reservationId: params.reservationId, amountCents, itemCount: params.items.length, environment: readiness.environment } });
+      return invoice;
+    });
+    const result = await this.issue({ tenantId: params.tenantId, invoiceId: created.id, isLastAttempt: true, ...(typed ? { takerDocument: typed.digits } : {}) });
     await this.deliver(result.invoice);
     return result.invoice;
   }
@@ -386,7 +434,7 @@ export class InvoiceIssuanceService {
         const [pending] = await transaction.update(serviceInvoices).set({ status: INVOICE_STATUS.PENDING, statusDescription: null, updatedAt: this.now() })
           .where(and(eq(serviceInvoices.id, invoice.id), eq(serviceInvoices.status, INVOICE_STATUS.NEEDS_TAKER_DOCUMENT))).returning({ id: serviceInvoices.id });
         if (!pending) return;
-        await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId}:guest-${this.now().getTime()}` });
+        await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId ?? invoice.id}:guest-${this.now().getTime()}` });
         await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip, action: AUDIT_ACTION.INVOICE_REISSUED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { origin: 'guest_cpf' } });
       });
     }

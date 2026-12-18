@@ -88,6 +88,7 @@ export const AUDIT_ACTION = {
   // A person asked for a service invoice again, typed the taker's document (the document itself is never recorded) or cancelled it (reason length only).
   INVOICE_REISSUED: 'invoice.reissued',
   INVOICE_TAKER_DOCUMENT_TYPED: 'invoice.taker_document_typed',
+  INVOICE_MANUAL_REQUESTED: 'invoice.manual_requested',
   INVOICE_CANCELLED: 'invoice.cancelled',
   // Metadata carries the provider, the environment and which secrets changed, never a key or token.
   PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',

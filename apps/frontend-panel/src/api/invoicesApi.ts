@@ -35,12 +35,28 @@ export type StaffInvoice = {
   id: string; status: InvoiceStatus; statusDescription: string | null; amountCents: number; number: string | null; environment: string | null; attempts: number;
   hasPdf: boolean; hasXml: boolean; authorizedAt: string | null; createdAt: string; canReissue: boolean; isReplacement: boolean;
   jobAttempts: number | null; maxAttempts: number; nextRunAt: string | null;
+  isManual: boolean; description: string | null; items: readonly ManualInvoiceItem[];
+};
+
+export type ManualInvoiceItem = { readonly description: string; readonly quantity: number; readonly unitCents: number };
+export type ManualInvoiceSuggestion = {
+  reservationCode: string; reservationValueCents: number; invoicedCents: number; environment: FiscalEnvironment | null;
+  canIssue: boolean; block: string | null; defaultDescription: string;
+};
+export type ManualInvoiceInput = {
+  readonly reservationId: string; readonly items: readonly ManualInvoiceItem[]; readonly takerDocument?: string; readonly confirmProduction?: boolean;
 };
 
 export const getFiscalSettings = (): Promise<FiscalSettings> => request('/company/fiscal-settings');
 export const saveFiscalSettings = (input: FiscalSettingsInput): Promise<FiscalSettings> => request('/company/fiscal-settings', { method: 'PUT', body: input });
 export const testFiscalConnection = (): Promise<{ ok: boolean; message: string }> => request('/company/fiscal-settings/test', { method: 'POST' });
 export const listReservationInvoices = (reservationId: string): Promise<StaffInvoice[]> => request(`/reservations/${reservationId}/invoices`);
+export const getManualInvoiceSuggestion = (reservationId: string): Promise<ManualInvoiceSuggestion> => request(`/reservations/${reservationId}/invoice-suggestion`);
+export const issueManualInvoice = (input: ManualInvoiceInput): Promise<StaffInvoice> =>
+  request(`/reservations/${input.reservationId}/invoices/manual`, {
+    method: 'POST',
+    body: { items: input.items, ...(input.takerDocument ? { takerDocument: input.takerDocument } : {}), ...(input.confirmProduction ? { confirmProduction: true } : {}) },
+  });
 export const reissueInvoice = (params: { readonly invoiceId: string; readonly confirmProduction?: boolean }): Promise<StaffInvoice> =>
   request(`/invoices/${params.invoiceId}/reissue`, { method: 'POST', body: { confirmProduction: params.confirmProduction === true } });
 export const cancelInvoice = (params: { readonly invoiceId: string; readonly reason: string }): Promise<StaffInvoice> =>

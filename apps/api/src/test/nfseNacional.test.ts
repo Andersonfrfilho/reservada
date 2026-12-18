@@ -595,6 +595,27 @@ describe('fiscal value only for real money, in the environment the note was born
     expect(await read('pdf')).toBe(CANCELLED_PDF);
     expect(await read('xml')).toBe(xmlBefore);
   });
+
+  test('a cancelled note of the test environment is replaced by a new one (new DPS number); a note that is not cancelled, or a real one, is not', async () => {
+    const hold = await placeHold();
+    await pay(hold);
+    const [first] = await invoicesOf(hold.reservationId);
+    expect((await reissue(first?.id ?? '')).status).toBe(409);
+    expect((await context.request({ method: 'POST', path: `/v1/invoices/${first?.id}/cancel`, token: ownerToken, body: { reason: 'Teste da troca do código NBS' } })).status).toBe(200);
+    expect((await reissue(first?.id ?? '')).status).toBe(200);
+    await runWorker();
+    const [second] = await invoicesOf(hold.reservationId);
+    expect(second?.id).toBe(first?.id);
+    expect(second?.status).toBe('authorized');
+    expect(second?.dpsNumber).not.toBe(first?.dpsNumber);
+    expect(second?.number).not.toBeNull();
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.action, 'invoice.reissued'), eq(auditEvents.targetId, first?.id ?? '')));
+    expect(JSON.stringify(audits.at(-1)?.metadata)).toContain('previousAccessKey');
+    await database.execute(sql`UPDATE service_invoices SET status = 'cancelled' WHERE id = ${first?.id}`);
+    await database.execute(sql`UPDATE company_fiscal_settings SET environment = 'producao', production_confirmed_at = now() WHERE tenant_id = ${tenantId}`);
+    expect((await reissue(first?.id ?? '')).status).toBe(409);
+    await database.execute(sql`UPDATE company_fiscal_settings SET environment = 'homologacao' WHERE tenant_id = ${tenantId}`);
+  });
 });
 
 describe('one change of state at a time', () => {

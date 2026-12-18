@@ -20,7 +20,7 @@ import { createLogger } from '@/shared/logging/logger';
 import type { FiscalSettingsService } from './fiscalSettings.service';
 import {
   FISCAL_ENVIRONMENT, INVOICE_AUDIT_TARGET, INVOICE_CANCEL_REASON_MINIMUM_LENGTH, INVOICE_FILE_CONTENT_TYPE, INVOICE_JOB_MAX_ATTEMPTS, INVOICE_NOT_FOUND_LABEL, INVOICE_ORIGIN, INVOICE_STATUS,
-  INVOICE_STATUS_TEXT, INVOICE_STORAGE_FOLDER, INVOICED_CHARGE_PURPOSES, ISSUANCE_BLOCK, ISSUANCE_BLOCK_TEXT, describeIssuanceBlock, isReissuableInvoice, type FiscalEnvironment, type InvoiceFileKind, type InvoiceStatus,
+  INVOICE_STATUS_TEXT, INVOICE_STORAGE_FOLDER, INVOICED_CHARGE_PURPOSES, ISSUANCE_BLOCK, ISSUANCE_BLOCK_TEXT, describeIssuanceBlock, isReissuableInvoice, isReplaceableInvoice, type FiscalEnvironment, type InvoiceFileKind, type InvoiceStatus,
 } from './invoices.constant';
 import { InvoiceIssuanceBlockedError, InvoiceIssuerUnavailableError, InvoiceNotCancellableError, InvoiceNotReissuableError } from './invoices.errors';
 import { readTakerDocument, resolveTaker, type InvoiceTaker } from './invoiceTaker';
@@ -336,14 +336,18 @@ export class InvoiceIssuanceService {
   // "Emitir de novo": a person's own request, audited; a new durable job, the same DPS number.
   async requestReissue(params: ActorParams & { readonly invoiceId: string }): Promise<InvoiceRow> {
     const invoice = await this.load(params);
-    if (!isReissuableInvoice(invoice)) throw new InvoiceNotReissuableError();
-    await this.assertReady(params.tenantId);
+    const isReplacement = isReplaceableInvoice(invoice);
+    if (!isReplacement && !isReissuableInvoice(invoice)) throw new InvoiceNotReissuableError();
+    const readiness = await this.assertReady(params.tenantId);
+    if (isReplacement && readiness.environment !== FISCAL_ENVIRONMENT.HOMOLOGATION) throw new InvoiceNotReissuableError();
     return this.dependencies.database.transaction(async (transaction) => {
-      const [pending] = await transaction.update(serviceInvoices).set({ status: INVOICE_STATUS.PENDING, statusDescription: null, rejectionCode: null, origin: INVOICE_ORIGIN.STAFF, requestedBy: params.actorId, updatedAt: this.now() })
+      // A replacement is a brand new note: nothing of the cancelled one stays (the audit keeps its key and number), and the DPS number is reserved again.
+      const cleared = isReplacement ? { number: null, validationCode: null, pdfObjectKey: null, xmlObjectKey: null, accessKey: null, dpsSeries: null, dpsNumber: null, attempts: 0, authorizedAt: null, environment: FISCAL_ENVIRONMENT.HOMOLOGATION } : {};
+      const [pending] = await transaction.update(serviceInvoices).set({ ...cleared, status: INVOICE_STATUS.PENDING, statusDescription: null, rejectionCode: null, origin: INVOICE_ORIGIN.STAFF, requestedBy: params.actorId, updatedAt: this.now() })
         .where(and(eq(serviceInvoices.id, invoice.id), eq(serviceInvoices.status, invoice.status))).returning();
       if (!pending) throw new InvoiceNotReissuableError();
       await this.scheduleJob({ transaction, tenantId: params.tenantId, reservationId: invoice.reservationId, invoiceId: invoice.id, key: `${RESERVATION_JOB_KIND.ISSUE_INVOICE}:${invoice.chargeId}:staff-${this.now().getTime()}` });
-      await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.INVOICE_REISSUED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { fromStatus: invoice.status, reservationId: invoice.reservationId } });
+      await recordAudit({ executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.INVOICE_REISSUED, targetKind: INVOICE_AUDIT_TARGET, targetId: invoice.id, metadata: { fromStatus: invoice.status, reservationId: invoice.reservationId, ...(isReplacement ? { isReplacement: true, previousNumber: invoice.number, previousAccessKey: invoice.accessKey } : {}) } });
       return pending;
     });
   }
@@ -420,9 +424,10 @@ export class InvoiceIssuanceService {
     }
   }
 
-  private async assertReady(tenantId: string): Promise<void> {
+  private async assertReady(tenantId: string): Promise<{ readonly environment: string }> {
     const readiness = await this.dependencies.settings.evaluate(tenantId);
     if (!readiness.isReady) throw new InvoiceIssuanceBlockedError(describeIssuanceBlock(readiness));
+    return { environment: readiness.company.environment };
   }
 
   // The stored file of a note (authorized only), for the team, the guest and the e-mail link.

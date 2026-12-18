@@ -10,7 +10,7 @@ setDefaultTimeout(30_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const pngWith = (marker: number): Uint8Array => buildPng({ width: 16, height: 16, marker });
-type Photos = { hero: { id: string; url: string }[]; gallery: { id: string; url: string }[]; restaurant: { id: string; url: string }[] };
+type Photos = { hero: { id: string; url: string }[]; gallery: { id: string; url: string }[]; restaurant: { id: string; url: string }[]; common: { id: string; url: string }[] };
 let context: TestContext;
 let ownerToken: string;
 let frontDeskToken: string;
@@ -53,9 +53,9 @@ afterAll(async () => {
 
 describe('fotos da empresa (hero e galeria)', () => {
   test('começa sem fotos: o site público devolve listas vazias', async () => {
-    expect(await listPhotos()).toEqual({ hero: [], gallery: [], restaurant: [] });
-    const site = dataOf<{ photos: { hero: string[]; gallery: string[]; restaurant: string[] } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
-    expect(site.photos).toEqual({ hero: [], gallery: [], restaurant: [] });
+    expect(await listPhotos()).toEqual({ hero: [], gallery: [], restaurant: [], common: [] });
+    const site = dataOf<{ photos: { hero: string[]; gallery: string[]; restaurant: string[]; common: string[] } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
+    expect(site.photos).toEqual({ hero: [], gallery: [], restaurant: [], common: [] });
   });
 
   test('enviar, ordenar e remover; o site público acompanha na mesma ordem', async () => {
@@ -103,13 +103,32 @@ describe('fotos da empresa (hero e galeria)', () => {
     const site = dataOf<{ photos: { restaurant: string[] } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
     expect(site.photos.restaurant).toEqual(restaurant.map((photo) => photo.url));
     const settings = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);
-    const { brand: _brand, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, ...form } = settings;
+    const { brand: _brand, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, commonPhotoIds: _common, ...form } = settings;
     expect((await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: form })).status).toBe(200);
     expect((await listPhotos()).restaurant).toEqual(restaurant);
     const galleryBefore = (await listPhotos()).gallery.length;
     const moved = await photosFrom(await send({ method: 'POST', path: '/v1/settings/photos/restaurant/move', token: ownerToken, json: { ids: [restaurant[0]?.id], to: 'gallery' } }));
     expect(moved.restaurant).toHaveLength(1);
     expect(moved.gallery).toHaveLength(galleryBefore + 1);
+  });
+
+  test('fotos comuns: enviar, aparecer no site público, mover para a galeria e respeitar o limite de 24', async () => {
+    expect((await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(301) }))?.status).toBe(201);
+    expect((await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(302) }))?.status).toBe(201);
+    const common = (await listPhotos()).common;
+    expect(common).toHaveLength(2);
+    const site = dataOf<{ photos: { common: string[] } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
+    expect(site.photos.common).toEqual(common.map((photo) => photo.url));
+    const galleryBefore = (await listPhotos()).gallery.length;
+    const moved = await photosFrom(await send({ method: 'POST', path: '/v1/settings/photos/common/move', token: ownerToken, json: { ids: [common[0]?.id], to: 'gallery' } }));
+    expect(moved.common).toHaveLength(1);
+    expect(moved.gallery).toHaveLength(galleryBefore + 1);
+    let status = 201;
+    for (let count = 0; count < 30 && status === 201; count += 1) {
+      status = (await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(400 + count) }))?.status ?? 0;
+    }
+    expect(status).toBe(400);
+    expect((await listPhotos()).common.length).toBe(24);
   });
 
   test('recepção recebe 403 e quem não entrou recebe 401', async () => {
@@ -121,7 +140,7 @@ describe('fotos da empresa (hero e galeria)', () => {
   test('salvar o formulário do site preserva as fotos', async () => {
     const before = await listPhotos();
     const settings = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);
-    const { brand: _brand, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, ...form } = settings;
+    const { brand: _brand, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, commonPhotoIds: _common, ...form } = settings;
     expect((await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: form })).status).toBe(200);
     expect(await listPhotos()).toEqual(before);
   });

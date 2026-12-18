@@ -156,6 +156,8 @@ export type SiteSettings = {
   readonly galleryPhotoIds?: readonly string[] | undefined;
   // Photos of the restaurant: its section and detail page on the site and the strip on the table menu (/cardapio).
   readonly restaurantPhotoIds?: readonly string[] | undefined;
+  // Photos shared by every package that opts in (`details.content.includesCommonPhotos`): appended to the package gallery on the site.
+  readonly commonPhotoIds?: readonly string[] | undefined;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;

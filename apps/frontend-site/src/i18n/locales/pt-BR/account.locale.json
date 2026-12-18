@@ -253,7 +253,7 @@
       "connected": "Conectado",
       "retrying": "Tentando de novo",
       "failed": "Com falha",
-      "reconnect": "Reconectar",
+      "reconnect": "Reconexão necessária",
       "error": "Indisponível"
     },
     "intro": "Suas reservas aparecem sozinhas na sua agenda do Google e acompanham as mudanças: trocou a data ou cancelou, o evento muda junto.",

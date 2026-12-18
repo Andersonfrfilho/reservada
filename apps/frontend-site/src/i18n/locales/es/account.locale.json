@@ -253,7 +253,7 @@
       "connected": "Conectado",
       "retrying": "Reintentando",
       "failed": "Con error",
-      "reconnect": "Reconectar",
+      "reconnect": "Reconexión necesaria",
       "error": "No disponible"
     },
     "intro": "Tus reservas aparecen solas en tu Google Calendar y siguen los cambios: si cambias la fecha o cancelas, el evento cambia con ellas.",

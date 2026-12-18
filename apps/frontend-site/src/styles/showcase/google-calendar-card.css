@@ -23,3 +23,5 @@
 @media (max-width: 480px) { .showcase .google-card-actions .btn { flex: 1 1 100%; } }
 /* A busy button keeps its full brand color: fading it dropped the label below 3:1. */
 .showcase .google-card-actions .btn[aria-busy='true']:disabled { opacity: 1; }
+.showcase .account-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.showcase .account-section-head h3 { margin: 0; }

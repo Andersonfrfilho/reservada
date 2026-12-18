@@ -32,7 +32,7 @@ export function GuestGoogleCalendarSection(): ReactNode {
     <section className="card company-card" aria-labelledby="company-guest-google-calendar">
       <h2 id="company-guest-google-calendar">Agenda Google do hóspede</h2>
       <p className="hint">O hóspede conecta a própria conta do Google em Minha conta &gt; Perfil e as reservas dele aparecem na agenda dele, e mudam sozinhas quando a data troca ou a reserva é cancelada. Vai só pacote, datas, horários, número de pessoas, código, link da reserva e como chegar: nunca CPF, e-mail, telefone, valores nem observações.</p>
-      <Toggle label="Agenda Google do hóspede" isChecked={current.isEnabled} onChange={(isEnabled) => void handleChange(isEnabled)} />
+      <Toggle label="Permitir que o hóspede conecte o Google Agenda" isChecked={current.isEnabled} onChange={(isEnabled) => void handleChange(isEnabled)} />
       <p className="hint">Desligar desconecta todos os hóspedes, revoga o acesso no Google e apaga as agendas que o sistema criou na conta deles.</p>
       {current.isEnabled && !current.isProviderConfigured ? <p className="hint" role="status">A integração com o Google ainda não está configurada neste ambiente: o hóspede não verá a opção até ela ser ligada.</p> : null}
       {error ? <p role="alert" className="field-error">{error}</p> : null}

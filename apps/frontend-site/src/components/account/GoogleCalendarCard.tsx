@@ -35,7 +35,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
   const pillState = isConnected ? 'connected' : 'disconnected';
   return (
     <div className="google-card-ghost" role="status" aria-busy="true" aria-label={t('account.googleCalendar.loading')}>
-      <div aria-hidden="true"><AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className="status-pill google-pill"><Icon name="check-circle" />{t(`account.googleCalendar.state.${pillState}`)}</span>}>
+      <div aria-hidden="true"><AccountSection icon="calendar" title={t('account.googleCalendar.title')} isBadgeOutsideHeading badge={<span className="status-pill google-pill"><Icon name="check-circle" />{t(`account.googleCalendar.state.${pillState}`)}</span>}>
         {isConnected ? (
           <>
             <p className="stay-line"><Icon name="mail" /><span>{t('account.googleCalendar.account', { account: 'x***@x***.com' })}</span></p>
@@ -60,7 +60,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
 
 function LoadFailure({ message, isBusy, onRetry }: { readonly message: string; readonly isBusy: boolean; readonly onRetry: () => void }): ReactNode {
   return (
-    <AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className="status-pill google-pill is-bad"><Icon name="x-circle" />{t('account.googleCalendar.state.error')}</span>}>
+    <AccountSection icon="calendar" title={t('account.googleCalendar.title')} isBadgeOutsideHeading badge={<span role="status" className="status-pill google-pill is-bad"><Icon name="x-circle" />{t('account.googleCalendar.state.error')}</span>}>
       <p className="google-card-alert is-error" role="alert"><Icon name="x-circle" /><span>{t('account.googleCalendar.loadError')} {message}</span></p>
       <div className="saved-cards-actions google-card-actions"><button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={onRetry}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button></div>
     </AccountSection>
@@ -149,7 +149,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
   const connectLabel = t(state === 'reconnect' ? 'account.googleCalendar.reconnect' : 'account.googleCalendar.connect');
   const connectButton = <button type="button" data-google-focus="connect" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleConnect()}><Icon name="calendar" /><span>{connectLabel}</span></button>;
   return (
-    <AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className={`status-pill google-pill ${pill.tone}`}><Icon name={pill.icon} />{t(`account.googleCalendar.state.${state}`)}</span>}>
+    <AccountSection icon="calendar" title={t('account.googleCalendar.title')} isBadgeOutsideHeading badge={<span role="status" className={`status-pill google-pill ${pill.tone}`}><Icon name={pill.icon} />{t(`account.googleCalendar.state.${state}`)}</span>}>
       {connection === null ? (
         <>
           <p className="field-hint">{t('account.googleCalendar.intro')}</p>
@@ -163,7 +163,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
       ) : (
         <>
           <p className="stay-line"><Icon name="mail" /><span>{t('account.googleCalendar.account', { account: connection.accountHint ?? t('account.googleCalendar.accountUnknown') })}</span></p>
-          {state === 'reconnect' && <p className="google-card-alert" role="alert"><Icon name="clock" />{t('account.googleCalendar.reconnectNotice')}</p>}
+          {state === 'reconnect' && <p className="google-card-alert" role="alert"><Icon name="x-circle" />{t('account.googleCalendar.reconnectNotice')}</p>}
           <div role="status" aria-live="polite" className="google-card-status">
             <p className="stay-line"><Icon name="clock" /><span>{connection.lastSyncedAt === null ? t('account.googleCalendar.neverSent') : t('account.googleCalendar.lastSent', { when: formatMoment(connection.lastSyncedAt, CURRENT_LOCALE) })}</span></p>
             {state === 'preparing' && <p className="stay-line"><Icon name="refresh" /><span>{t(connection.hasCalendar ? 'account.googleCalendar.queued' : 'account.googleCalendar.creating', { count: queue.pending })}</span></p>}
@@ -179,7 +179,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
                   {view.failedJobs.map((job) => (
                     <li key={job.id}>
                       <span>{t('account.googleCalendar.failedItem', { what: jobLabelOf(job.whatKey, job.what), reason: failureTextOf(job.reasonKey, job.reason) })}</span>
-                      <button type="button" className="btn btn-ghost btn-small" disabled={isBusy} onClick={() => void run(() => publicApi.retryGoogleCalendarJob(job.id), t('account.googleCalendar.retryDone'))}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button>
+                      {state !== 'reconnect' && <button type="button" className="btn btn-ghost btn-small" disabled={isBusy} onClick={() => void run(() => publicApi.retryGoogleCalendarJob(job.id), t('account.googleCalendar.retryDone'))}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button>}
                     </li>
                   ))}
                 </ul>

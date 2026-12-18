@@ -17,6 +17,8 @@ const logger = createLogger('nfse-nacional-issuer');
 // The access key has 50 characters, digits or capital letters, never delimited by other letters or digits.
 const ACCESS_KEY_IN_TEXT = /(?<![0-9A-Za-z])[0-9A-Z]{50}(?![0-9A-Za-z])/u;
 const REQUEST_TIMEOUT_MS = 30_000;
+// The Sefin refuses (E0008) an emission date later than its own clock; ours may be ahead by a few minutes.
+const EMISSION_SAFETY_MARGIN_MS = 5 * 60_000;
 const CERTIFICATE_MISSING_CODE = 'NO_CERTIFICATE';
 const CERTIFICATE_INVALID_CODE = 'CERTIFICATE_INVALID';
 const PREPARATION_FAILED_CODE = 'PREPARATION_FAILED';
@@ -125,6 +127,7 @@ export function createNfseNacionalIssuer(dependencies: NfseNacionalIssuerDepende
     const { service, taker, company } = params;
     return {
       numeroDps: params.dpsNumber,
+      dataEmissao: new Date((dependencies.now?.() ?? new Date()).getTime() - EMISSION_SAFETY_MARGIN_MS),
       tomador: { documento: taker.document, nome: taker.name, ...(taker.email ? { email: taker.email } : {}) },
       servico: {
         codigoTributacaoNacional: service.nationalTaxCode, descricao: service.description, codigoMunicipioPrestacao: company.municipalityIbgeCode, valor: formatReais(service.amountCents),

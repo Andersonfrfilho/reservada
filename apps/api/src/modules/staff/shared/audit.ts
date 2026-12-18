@@ -118,6 +118,10 @@ export const AUDIT_ACTION = {
   GOOGLE_CALENDAR_DISCONNECTED: 'google_calendar.disconnected',
   GOOGLE_CALENDAR_KINDS_CHANGED: 'google_calendar.kinds_changed',
   GOOGLE_CALENDAR_REPROCESSED: 'google_calendar.reprocessed',
+  // Guest Google Agenda (spec 011): metadata only carries ids and flags, never the token or the Google account.
+  GUEST_GOOGLE_CALENDAR_CONNECTED: 'guest_google_calendar.connected',
+  GUEST_GOOGLE_CALENDAR_DISCONNECTED: 'guest_google_calendar.disconnected',
+  COMPANY_GUEST_GOOGLE_CALENDAR_CHANGED: 'company.guest_google_calendar_changed',
   WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.

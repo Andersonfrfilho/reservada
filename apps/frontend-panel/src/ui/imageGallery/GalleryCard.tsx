@@ -18,7 +18,7 @@ type GalleryCardProps = {
   readonly position: number;
   readonly total: number;
   readonly title: string;
-  readonly state: { readonly isSelected: boolean; readonly isDragging: boolean; readonly isDropTarget: boolean; readonly isDisabled: boolean };
+  readonly state: { readonly isSelected: boolean; readonly isDragging: boolean; readonly isDropTarget: boolean; readonly dropEdge?: 'before' | 'after'; readonly isGroupDragged: boolean; readonly groupBadge?: number; readonly isDisabled: boolean };
   readonly grip: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
     readonly onPointerMove: (event: PointerEvent<HTMLElement>) => void;
@@ -27,7 +27,7 @@ type GalleryCardProps = {
     readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   };
   readonly actions: {
-    readonly onToggleSelected: () => void;
+    readonly onToggleSelected: (isRange: boolean) => void;
     readonly onMove: (direction: -1 | 1) => void;
     readonly onRemove: () => void;
     readonly onEdit?: () => void;
@@ -36,7 +36,7 @@ type GalleryCardProps = {
 
 export function GalleryCard({ image, position, total, title, state, grip, actions }: GalleryCardProps): ReactNode {
   const label = `${title}, foto ${position}`;
-  const className = ['gallery-card', state.isSelected ? 'is-selected' : '', state.isDragging ? 'is-dragging' : '', state.isDropTarget ? 'is-drop-target' : ''].filter(Boolean).join(' ');
+  const className = ['gallery-card', state.isSelected ? 'is-selected' : '', state.isDragging ? 'is-dragging' : '', state.isGroupDragged ? 'is-group-dragged' : '', state.isDropTarget && state.dropEdge !== undefined ? `is-drop-${state.dropEdge}` : '', state.isDropTarget ? 'is-drop-target' : ''].filter(Boolean).join(' ');
   const thumbnail = (
     <img src={image.url} alt={image.alt} draggable={false} className={image.objectPosition === undefined ? undefined : 'has-focal-point'}
       {...(image.objectPosition === undefined ? {} : { style: { objectPosition: image.objectPosition } })} />
@@ -48,12 +48,13 @@ export function GalleryCard({ image, position, total, title, state, grip, action
           <button type="button" className="gallery-thumb-button" disabled={state.isDisabled} aria-label={`Editar foto: ${label}`} onClick={actions.onEdit}>{thumbnail}</button>
         )}
         <label className="gallery-check">
-          <input type="checkbox" checked={state.isSelected} disabled={state.isDisabled} onChange={actions.onToggleSelected} aria-label={`Selecionar ${label}`} />
+          <input type="checkbox" checked={state.isSelected} disabled={state.isDisabled} onChange={(event) => actions.onToggleSelected((event.nativeEvent as MouseEvent).shiftKey === true)} aria-label={`Selecionar ${label}`} />
           <span className="gallery-check-box" aria-hidden="true"><Icon name="check" /></span>
         </label>
         <Tooltip text="Arrastar para mudar a ordem">
           <button type="button" className="gallery-grip" disabled={state.isDisabled} aria-label={`Arrastar ${label} (ou use as setas do teclado)`} {...grip}><GlyphIcon name="grip" /></button>
         </Tooltip>
+        {state.groupBadge === undefined ? null : <span className="gallery-group-badge" aria-hidden="true">+{state.groupBadge}</span>}
         <span className="gallery-position" aria-hidden="true">{position}</span>
         {image.isEdited === true ? <span className="gallery-edited"><Icon name="check" />Editada</span> : null}
       </div>

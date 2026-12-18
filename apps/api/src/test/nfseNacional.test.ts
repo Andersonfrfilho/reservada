@@ -634,6 +634,56 @@ describe('fiscal value only for real money, in the environment the note was born
   });
 });
 
+const productionReadinessOf = async (): Promise<IssuanceReadiness> => {
+  const ready = await testSettings.evaluate(tenantId);
+  if (!ready.isReady) throw new Error('fiscal settings not ready');
+  return { ...ready, company: { ...ready.company, environment: 'producao' } };
+};
+
+describe('manual notes and the service text', () => {
+  const items = [{ description: 'Café da manhã', quantity: 2, unitCents: 1500 }, { description: 'Diária extra', quantity: 1, unitCents: 20000 }];
+
+  test('the automatic note names the reservation code and the stay dates', async () => {
+    const hold = await placeHold();
+    await pay(hold);
+    const sent = issued.at(-1);
+    expect(sent?.service.description).toContain(`reserva ${hold.code}`);
+    expect(sent?.service.description).toMatch(/\d{2}\/\d{2}\/\d{4}/u);
+  });
+
+  test('the owner issues a note by hand: no charge behind it, the typed lines become the service text, audited without the text', async () => {
+    behaviour.issue = (params) => ({ ...authorized(), xml: noteXmlOf({ amountCents: params.service.amountCents, takerDocument: params.taker.document }) });
+    const hold = await placeHold();
+    const before = issued.length;
+    const response = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/invoices/manual`, token: ownerToken, body: { items } });
+    expect(response.status).toBe(200);
+    const sent = issued.at(-1);
+    expect(issued.length).toBe(before + 1);
+    expect(sent?.service.amountCents).toBe(23000);
+    expect(sent?.service.description).toBe('2 x Café da manhã (R$ 15,00); 1 x Diária extra (R$ 200,00)');
+    const manual = (await invoicesOf(hold.reservationId)).find((row) => row.origin === 'manual');
+    expect(manual).toMatchObject({ chargeId: null, status: 'authorized', amountCents: 23000 });
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.action, 'invoice.manual_requested'), eq(auditEvents.targetId, manual?.id ?? '')));
+    expect(audits.length).toBe(1);
+    expect(JSON.stringify(audits[0]?.metadata)).not.toContain('Café');
+    const suggestion = await context.request({ method: 'GET', path: `/v1/reservations/${hold.reservationId}/invoice-suggestion`, token: ownerToken });
+    expect(dataOf<{ invoicedCents: number; canIssue: boolean }>(suggestion.body)).toMatchObject({ invoicedCents: expect.any(Number), canIssue: true });
+  });
+
+  test('a real manual note needs the owner and the explicit confirmation; bad lines are refused', async () => {
+    const hold = await placeHold();
+    const real = sideService({ readiness: await productionReadinessOf() });
+    const actor = { tenantId, actorId: crypto.randomUUID(), ip: '127.0.0.1', reservationId: hold.reservationId, items };
+    await expect(real.requestManual({ ...actor, isOwner: true })).rejects.toThrow('Confirme que a nota é real');
+    await expect(real.requestManual({ ...actor, isOwner: false, confirmProduction: true })).rejects.toThrow('Só o dono');
+    expect((await invoicesOf(hold.reservationId)).some((row) => row.origin === 'manual')).toBe(false);
+    const empty = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/invoices/manual`, token: ownerToken, body: { items: [] } });
+    expect(empty.status).toBe(400);
+    const free = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/invoices/manual`, token: ownerToken, body: { items: [{ description: 'Brinde', quantity: 1, unitCents: 0 }] } });
+    expect(free.status).toBe(400);
+  });
+});
+
 describe('one change of state at a time', () => {
   test('two people typing the document at once: one issues, the other hears 409', async () => {
     const hold = await placeHold({ keepCpf: false });

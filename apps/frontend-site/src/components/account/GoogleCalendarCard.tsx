@@ -72,6 +72,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [isBusy, setIsBusy] = useState(false);
   const [isConfirmingDisconnect, setIsConfirmingDisconnect] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<'cancel' | 'disconnect' | 'connect' | undefined>();
   const [notice, setNotice] = useState<Notice | undefined>(() => noticeOfReturn(peekGoogleReturn()));
 
   useEffect(() => { clearGoogleReturn(); }, []);
@@ -89,6 +90,15 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // The button that was pressed leaves the page when the card changes state: keyboard and screen-reader users land on the next logical control, not on <body>.
+  useEffect(() => {
+    if (focusRequest === undefined) return;
+    const target = document.querySelector<HTMLElement>(`[data-google-focus="${focusRequest}"]`);
+    if (target === null) return;
+    target.focus();
+    setFocusRequest(undefined);
+  }, [focusRequest, load, isConfirmingDisconnect]);
 
   const view = load.status === 'ready' ? load.view : undefined;
   const isMoving = view !== undefined && isGoogleCardBusy(view);
@@ -137,7 +147,7 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
   const { connection, queue } = view;
   const pill = STATE_PILL[state];
   const connectLabel = t(state === 'reconnect' ? 'account.googleCalendar.reconnect' : 'account.googleCalendar.connect');
-  const connectButton = <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleConnect()}><Icon name="calendar" /><span>{connectLabel}</span></button>;
+  const connectButton = <button type="button" data-google-focus="connect" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleConnect()}><Icon name="calendar" /><span>{connectLabel}</span></button>;
   return (
     <AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className={`status-pill google-pill ${pill.tone}`}><Icon name={pill.icon} />{t(`account.googleCalendar.state.${state}`)}</span>}>
       {connection === null ? (
@@ -180,11 +190,11 @@ export function GoogleCalendarCard({ isConnectedHint }: { readonly isConnectedHi
             {state === 'reconnect' ? connectButton : <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => publicApi.reprocessGoogleCalendar(), t('account.googleCalendar.checkDone'))}><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></button>}
             {isConfirmingDisconnect ? (
               <>
-                <span>{t('account.googleCalendar.disconnectConfirm')}</span>
-                <button type="button" className="btn btn-danger-outline" disabled={isBusy} onClick={() => void run(async () => { await publicApi.disconnectGoogleCalendar(); setIsConfirmingDisconnect(false); }, t('account.googleCalendar.disconnected'))}><Icon name="check" /><span>{t('account.googleCalendar.disconnectYes')}</span></button>
-                <button type="button" className="btn btn-ghost" disabled={isBusy} onClick={() => setIsConfirmingDisconnect(false)}><span>{t('account.googleCalendar.cancel')}</span></button>
+                <span role="alert">{t('account.googleCalendar.disconnectConfirm')}</span>
+                <button type="button" className="btn btn-danger-outline" disabled={isBusy} onClick={() => void run(async () => { await publicApi.disconnectGoogleCalendar(); setIsConfirmingDisconnect(false); setFocusRequest('connect'); }, t('account.googleCalendar.disconnected'))}><Icon name="check" /><span>{t('account.googleCalendar.disconnectYes')}</span></button>
+                <button type="button" data-google-focus="cancel" className="btn btn-ghost" disabled={isBusy} onClick={() => { setIsConfirmingDisconnect(false); setFocusRequest('disconnect'); }}><span>{t('account.googleCalendar.cancel')}</span></button>
               </>
-            ) : <button type="button" className="btn btn-danger-outline" disabled={isBusy} onClick={() => setIsConfirmingDisconnect(true)}><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></button>}
+            ) : <button type="button" data-google-focus="disconnect" className="btn btn-danger-outline" disabled={isBusy} onClick={() => { setIsConfirmingDisconnect(true); setFocusRequest('cancel'); }}><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></button>}
           </div>
         </>
       )}

@@ -72,3 +72,5 @@
 - Para o revisor / pendências: (1) `what` e `reason` dos envios vêm do servidor em pt-BR (a API não localiza), então em en/es/zh essas frases ficam em português; (2) a API não expõe no `GET /guests/me`
   se a empresa oferece o recurso, então o skeleton some sem deixar nada quando está desligado (desloca só o bloco abaixo, "Excluir minha conta"); se incomodar, expor o flag em `GuestMe`; (3) o horário da próxima
   tentativa usa o fuso do navegador, não o da empresa.
+- T4.4: `CLAUDE.md` ganhou o item "Google Agenda do hóspede (spec 011)" logo depois do da spec 010 (rotas, tabelas, migration 0079, chave por empresa, o que vai e não vai, fila, gatilhos, desconectar/exclusão, `.ics`, testes).
+  Não há nota de operação da spec 010 em `docs/` (nenhum arquivo cita o assunto), então nenhuma nota nova foi criada.

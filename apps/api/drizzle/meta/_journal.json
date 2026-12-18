@@ -554,6 +554,13 @@
       "when": 1797607636575,
       "tag": "0078_google_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797618871447,
+      "tag": "0079_guest_google_calendar",
+      "breakpoints": true
     }
   ]
 }

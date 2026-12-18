@@ -21,6 +21,7 @@ const guestLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
 const fileKindSchema = z.enum([INVOICE_FILE_KIND.PDF, INVOICE_FILE_KIND.XML]);
 const documentBodySchema = z.object({ document: z.string().trim().min(11).max(20) });
 const cancelBodySchema = z.object({ reason: z.string().trim().min(INVOICE_CANCEL_REASON_MINIMUM_LENGTH).max(300) });
+const reissueBodySchema = z.object({ confirmProduction: z.boolean().optional() });
 const cpfBodySchema = z.object({ cpf: z.string().trim().min(11).max(14) });
 
 // `jobAttempts`/`maxAttempts`/`nextRunAt` come from the active issue_invoice job ("tentativa N de M, próxima às HH:MM"); without one, nextRunAt is null.
@@ -75,8 +76,8 @@ export function buildInvoiceRoutes({ settings, issuer, invoices }: InvoiceRoutes
         const schedules = await invoices.retrySchedulesOf({ tenantId, invoiceIds: rows.map((row) => row.id) });
         return { data: rows.map((row) => toStaffInvoiceView(row, schedules.get(row.id))) };
       } }),
-    defineRoute({ method: 'POST', path: '/v1/invoices/:id/reissue', auth: ROUTE_AUTH.STAFF, permission: team, tag: TAG, summary: 'Emitir de novo uma nota que não saiu',
-      handler: async (context) => ({ data: toStaffInvoiceView(await invoices.requestReissue({ ...actorOf(context), invoiceId: context.params['id'] ?? '' })) }) }),
+    defineRoute({ method: 'POST', path: '/v1/invoices/:id/reissue', auth: ROUTE_AUTH.STAFF, permission: team, tag: TAG, summary: 'Emitir de novo uma nota que não saiu',  bodySchema: reissueBodySchema,
+      handler: async (context) => ({ data: toStaffInvoiceView(await invoices.requestReissue({ ...actorOf(context), invoiceId: context.params['id'] ?? '', isOwner: context.staff?.role === 'owner', confirmProduction: context.body.confirmProduction === true })) }) }),
     defineRoute({ method: 'PUT', path: '/v1/invoices/:id/taker-document', auth: ROUTE_AUTH.STAFF, permission: team, tag: TAG, summary: 'Informar o CPF ou CNPJ de quem pagou e emitir (o documento não é guardado)', bodySchema: documentBodySchema,
       handler: async (context) => ({ data: toStaffInvoiceView(await invoices.issueWithTypedDocument({ ...actorOf(context), invoiceId: context.params['id'] ?? '', document: context.body.document })) }) }),
     defineRoute({ method: 'POST', path: '/v1/invoices/:id/cancel', auth: ROUTE_AUTH.STAFF, permission: owner, tag: TAG, summary: 'Cancelar uma nota autorizada', bodySchema: cancelBodySchema,

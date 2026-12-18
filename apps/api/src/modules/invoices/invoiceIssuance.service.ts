@@ -14,7 +14,7 @@ import { RESERVATION_CHARGE_REFERENCE_PREFIX } from '@/modules/payments/reservat
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { ForbiddenError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { FiscalSettingsService } from './fiscalSettings.service';
@@ -334,17 +334,17 @@ export class InvoiceIssuanceService {
   }
 
   // "Emitir de novo": a person's own request, audited; a new durable job, the same DPS number.
-  async requestReissue(params: ActorParams & { readonly invoiceId: string }): Promise<InvoiceRow> {
+  async requestReissue(params: ActorParams & { readonly invoiceId: string; readonly isOwner?: boolean; readonly confirmProduction?: boolean }): Promise<InvoiceRow> {
     const invoice = await this.load(params);
     const isReplacement = isReplaceableInvoice(invoice);
     if (!isReplacement && !isReissuableInvoice(invoice)) throw new InvoiceNotReissuableError();
     const readiness = await this.assertReady(params.tenantId);
-    if (isReplacement && readiness.environment !== FISCAL_ENVIRONMENT.HOMOLOGATION) throw new InvoiceNotReissuableError();
+    if (isReplacement) this.assertReplacementAllowed({ invoice, environment: readiness.environment, isOwner: params.isOwner === true, hasConfirmedProduction: params.confirmProduction === true });
     // A replacement keeps the taker of the note it replaces: the document is read from that note's own XML and goes straight to the issuer, never stored.
     const keptDocument = isReplacement ? await this.takerDocumentOfStoredNote(invoice) : undefined;
     const requested = await this.dependencies.database.transaction(async (transaction) => {
       // A replacement is a brand new note: nothing of the cancelled one stays (the audit keeps its key and number), and the DPS number is reserved again.
-      const cleared = isReplacement ? { number: null, validationCode: null, pdfObjectKey: null, xmlObjectKey: null, accessKey: null, dpsSeries: null, dpsNumber: null, attempts: 0, authorizedAt: null, environment: FISCAL_ENVIRONMENT.HOMOLOGATION } : {};
+      const cleared = isReplacement ? { number: null, validationCode: null, pdfObjectKey: null, xmlObjectKey: null, accessKey: null, dpsSeries: null, dpsNumber: null, attempts: 0, authorizedAt: null, environment: readiness.environment } : {};
       const [pending] = await transaction.update(serviceInvoices).set({ ...cleared, status: INVOICE_STATUS.PENDING, statusDescription: null, rejectionCode: null, origin: INVOICE_ORIGIN.STAFF, requestedBy: params.actorId, updatedAt: this.now() })
         .where(and(eq(serviceInvoices.id, invoice.id), eq(serviceInvoices.status, invoice.status))).returning();
       if (!pending) throw new InvoiceNotReissuableError();
@@ -356,6 +356,15 @@ export class InvoiceIssuanceService {
     const result = await this.issue({ tenantId: params.tenantId, invoiceId: invoice.id, isLastAttempt: true, takerDocument: keptDocument });
     await this.deliver(result.invoice);
     return result.invoice;
+  }
+
+  // A test note becomes a real one only when the owner says so; a real note never goes back to the test environment.
+  private assertReplacementAllowed(params: { readonly invoice: InvoiceRow; readonly environment: string; readonly isOwner: boolean; readonly hasConfirmedProduction: boolean }): void {
+    const { invoice, environment } = params;
+    if (environment === FISCAL_ENVIRONMENT.PRODUCTION && !params.isOwner) throw new ForbiddenError('Só o dono da empresa emite uma nota real.');
+    if (invoice.environment === FISCAL_ENVIRONMENT.PRODUCTION && environment !== FISCAL_ENVIRONMENT.PRODUCTION) throw new InvoiceNotReissuableError();
+    const isTestToReal = invoice.environment !== FISCAL_ENVIRONMENT.PRODUCTION && environment === FISCAL_ENVIRONMENT.PRODUCTION;
+    if (isTestToReal && !params.hasConfirmedProduction) throw new ValidationError('Confirme que a nota nova é real, com valor fiscal', [{ path: 'confirmProduction', message: 'Confirmação obrigatória' }]);
   }
 
   private async takerDocumentOfStoredNote(invoice: InvoiceRow): Promise<string | undefined> {

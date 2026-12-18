@@ -14,7 +14,7 @@ import { AccountSection } from './AccountSection';
 const POLL_MS = 5_000;
 type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
 // Unavailable (404, or no permission) is the same final state as "off": the card is not drawn.
-type Load = { readonly status: 'loading' } | { readonly status: 'hidden' } | { readonly status: 'ready'; readonly view: GuestGoogleCalendar };
+type Load = { readonly status: 'loading' } | { readonly status: 'hidden' } | { readonly status: 'error'; readonly message: string } | { readonly status: 'ready'; readonly view: GuestGoogleCalendar };
 
 const STATE_PILL: Readonly<Record<GoogleCardState, { readonly icon: string; readonly tone: string }>> = {
   disconnected: { icon: 'x-circle', tone: 'is-off' },
@@ -38,6 +38,15 @@ function CardSkeleton(): ReactNode {
   );
 }
 
+function LoadFailure({ message, isBusy, onRetry }: { readonly message: string; readonly isBusy: boolean; readonly onRetry: () => void }): ReactNode {
+  return (
+    <AccountSection icon="calendar" title={t('account.googleCalendar.title')} badge={<span className="status-pill google-pill is-bad"><Icon name="x-circle" />{t('account.googleCalendar.state.error')}</span>}>
+      <p className="google-card-alert is-error" role="alert"><Icon name="x-circle" /><span>{t('account.googleCalendar.loadError')} {message}</span></p>
+      <div className="saved-cards-actions"><button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy} onClick={onRetry}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button></div>
+    </AccountSection>
+  );
+}
+
 // Minha conta > Perfil: connect the guest's own Google Calendar. Hidden when the company or the server does not offer it; a skeleton of the final size while that is being decided.
 export function GoogleCalendarCard(): ReactNode {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -51,8 +60,12 @@ export function GoogleCalendarCard(): ReactNode {
     try {
       setLoad({ status: 'ready', view: await publicApi.fetchGoogleCalendar() });
     } catch (failure: unknown) {
-      // A blip while refreshing keeps what is on screen; the first answer decides between the card and nothing.
-      setLoad((current) => (current.status === 'ready' && !(failure instanceof ApiError && failure.status === 404) ? current : { status: 'hidden' }));
+      // Only "not offered" (404) hides the card. A blip keeps what is on screen; a failed first read says so and offers a retry, never a silent disappearance.
+      const isUnavailable = failure instanceof ApiError && failure.status === 404;
+      setLoad((current) => {
+        if (isUnavailable) return { status: 'hidden' };
+        return current.status === 'ready' ? current : { status: 'error', message: describeError(failure) };
+      });
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -79,6 +92,12 @@ export function GoogleCalendarCard(): ReactNode {
     }
   }
 
+  async function handleRetryLoad(): Promise<void> {
+    setIsBusy(true);
+    await refresh();
+    setIsBusy(false);
+  }
+
   async function handleConnect(): Promise<void> {
     setIsBusy(true);
     setNotice(undefined);
@@ -91,6 +110,7 @@ export function GoogleCalendarCard(): ReactNode {
   }
 
   if (load.status === 'loading') return <CardSkeleton />;
+  if (load.status === 'error') return <LoadFailure message={load.message} isBusy={isBusy} onRetry={() => void handleRetryLoad()} />;
   if (view === undefined) return null;
 
   const state = googleCardStateOf(view);

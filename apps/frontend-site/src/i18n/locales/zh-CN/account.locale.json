@@ -253,7 +253,8 @@
       "connected": "已连接",
       "retrying": "正在重试",
       "failed": "失败",
-      "reconnect": "需要重新连接"
+      "reconnect": "需要重新连接",
+      "error": "暂不可用"
     },
     "intro": "您的预订会自动出现在您的 Google 日历中并随变更同步：修改日期或取消后，日程也会随之更新。",
     "willSendTitle": "会发送到您日历的内容：",
@@ -296,6 +297,7 @@
       "exhausted": "多次尝试后 Google 仍未响应。",
       "temporary": "Google 暂时不可用，稍后会自动重试。",
       "not_configured": "此环境已关闭 Google 集成。"
-    }
+    },
+    "loadError": "暂时无法加载 Google 日历。您的预订和连接没有变化。"
   }
 }

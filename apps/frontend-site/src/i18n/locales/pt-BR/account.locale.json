@@ -253,7 +253,8 @@
       "connected": "Conectado",
       "retrying": "Tentando de novo",
       "failed": "Com falha",
-      "reconnect": "Reconectar"
+      "reconnect": "Reconectar",
+      "error": "Indisponível"
     },
     "intro": "Suas reservas aparecem sozinhas na sua agenda do Google e acompanham as mudanças: trocou a data ou cancelou, o evento muda junto.",
     "willSendTitle": "O que vai para a sua agenda:",
@@ -296,6 +297,7 @@
       "exhausted": "O Google não respondeu depois de várias tentativas.",
       "temporary": "O Google ficou fora do ar; nova tentativa automática em breve.",
       "not_configured": "A integração com o Google está desligada neste ambiente."
-    }
+    },
+    "loadError": "Não foi possível carregar o Google Agenda agora. Suas reservas e a conexão não mudaram."
   }
 }

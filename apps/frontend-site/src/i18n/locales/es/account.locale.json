@@ -253,7 +253,8 @@
       "connected": "Conectado",
       "retrying": "Reintentando",
       "failed": "Con error",
-      "reconnect": "Reconectar"
+      "reconnect": "Reconectar",
+      "error": "No disponible"
     },
     "intro": "Tus reservas aparecen solas en tu Google Calendar y siguen los cambios: si cambias la fecha o cancelas, el evento cambia con ellas.",
     "willSendTitle": "Lo que va a tu calendario:",
@@ -296,6 +297,7 @@
       "exhausted": "Google no respondió tras varios intentos.",
       "temporary": "Google estuvo fuera de servicio; volveremos a intentarlo en breve.",
       "not_configured": "La integración con Google está desactivada en este entorno."
-    }
+    },
+    "loadError": "No pudimos cargar Google Calendar ahora. Tus reservas y la conexión no han cambiado."
   }
 }

@@ -4,6 +4,7 @@
 .showcase .google-card-list .icon { flex: none; width: 16px; height: 16px; }
 .showcase .google-card-status { display: grid; gap: 8px; }
 .showcase .google-card-alert { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--amber); color: var(--amber-ink); font-weight: 600; }
+.showcase .google-card-alert.is-error { background: var(--danger-tint); color: var(--danger); }
 .showcase .google-card-alert .icon { flex: none; margin-top: 2px; }
 .showcase .google-card-failed-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--danger); }
 .showcase .google-pill.is-off { background: var(--line); color: var(--ink-soft); }

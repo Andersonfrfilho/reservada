@@ -33,7 +33,7 @@ export type FiscalSettingsInput = Omit<FiscalSettings, 'isProductionConfirmed' |
 export type InvoiceStatus = 'pending' | 'authorized' | 'rejected' | 'needs_taker_document' | 'failed' | 'cancelled';
 export type StaffInvoice = {
   id: string; status: InvoiceStatus; statusDescription: string | null; amountCents: number; number: string | null; environment: string | null; attempts: number;
-  hasPdf: boolean; hasXml: boolean; authorizedAt: string | null; createdAt: string; canReissue: boolean;
+  hasPdf: boolean; hasXml: boolean; authorizedAt: string | null; createdAt: string; canReissue: boolean; isReplacement: boolean;
   jobAttempts: number | null; maxAttempts: number; nextRunAt: string | null;
 };
 

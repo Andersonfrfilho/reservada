@@ -134,7 +134,7 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
         {invoice.hasPdf ? <button type="button" className="btn btn-secondary" onClick={() => void run(() => downloadInvoiceFile({ invoiceId: invoice.id, kind: 'pdf', number: invoice.number }), 'PDF baixado.')}><Icon name="file" />PDF</button> : null}
         {invoice.hasXml ? <button type="button" className="btn btn-secondary" onClick={() => void run(() => downloadInvoiceFile({ invoiceId: invoice.id, kind: 'xml', number: invoice.number }), 'XML baixado.')}><Icon name="file" />XML</button> : null}
         {invoice.canReissue && invoice.status !== 'needs_taker_document' ? (
-          <button type="button" className="btn btn-secondary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => reissueInvoice(invoice.id), 'Emissão pedida de novo.')}><Icon name="check" />Emitir de novo</button>
+          <button type="button" className="btn btn-secondary" aria-busy={isBusy} disabled={isBusy} onClick={() => void run(() => reissueInvoice(invoice.id), invoice.isReplacement ? 'Nova nota pedida.' : 'Emissão pedida de novo.')}><Icon name="check" />{invoice.isReplacement ? 'Emitir nova nota' : 'Emitir de novo'}</button>
         ) : null}
         {canCancelInvoice({ status: invoice.status, isOwner: can('company:manage') }) ? (
           <button type="button" className="btn btn-secondary" onClick={() => setIsCancelling(true)}><Icon name="close" />Cancelar nota</button>

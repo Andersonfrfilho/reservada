@@ -19,6 +19,11 @@ export function isReissuableInvoice(row: { readonly status: string; readonly pro
   return REISSUABLE_INVOICE_STATUSES.has(row.status) && row.providerInvoiceId === null;
 }
 
+// A cancelled note of the test environment (no fiscal value) can be replaced by a new one; a cancelled real note never is from here.
+export function isReplaceableInvoice(row: { readonly status: string; readonly providerInvoiceId: string | null; readonly environment: string | null }): boolean {
+  return row.status === INVOICE_STATUS.CANCELLED && row.providerInvoiceId === null && row.environment === FISCAL_ENVIRONMENT.HOMOLOGATION;
+}
+
 export const INVOICE_ORIGIN = { AUTO: 'auto', STAFF: 'staff' } as const;
 
 export const FISCAL_ENVIRONMENT = { HOMOLOGATION: 'homologacao', PRODUCTION: 'producao' } as const;

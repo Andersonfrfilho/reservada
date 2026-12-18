@@ -685,7 +685,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const guestBillingVault = createGuestBillingVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
   const guestBillingProfiles = new GuestBillingProfileService(database, guestBillingVault, environment.GUEST_IDENTITY_PEPPER ?? '', params.now);
   const fiscalDocuments = new GuestFiscalDocumentService(database, async (scope, cpfDigits) => guestBillingProfiles.isAccountCpf(await guestBillingProfiles.accountOf(scope), cpfDigits), params.now);
-  guestsService.onCpfVerified = async (scope) => fiscalDocuments.keep({ tenantId: scope.tenantId, guestAccountId: scope.guestAccountId, cpf: scope.cpfDigits });
+  guestsService.onCpfVerified = async (scope) => fiscalDocuments.keep({ tenantId: scope.tenantId, guestAccountId: scope.guestAccountId, cpf: scope.cpfDigits, ...(scope.isTypedOnOrder ? { isTypedOnOrder: true } : {}) });
   const fiscalSettings = new FiscalSettingsService(database, certificateService, (tenantId) => companyService.findTaxId(tenantId), params.now);
   // Live = the connection of that gateway uses production keys; a note with fiscal value is never issued for test money.
   const isProviderLive = async (scope: { readonly tenantId: string; readonly provider: string }): Promise<boolean> => {

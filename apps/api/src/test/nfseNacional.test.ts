@@ -83,15 +83,16 @@ async function download(params: { readonly path: string; readonly headers?: Reco
 const reissue = async (invoiceId: string) => context.request({ method: 'POST', path: `/v1/invoices/${invoiceId}/reissue`, token: ownerToken });
 const putFiscal = (patch: Record<string, unknown>) => context.request({ method: 'PUT', path: '/v1/company/fiscal-settings', token: ownerToken, body: { ...FISCAL, ...patch } });
 
-async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean } = {}): Promise<Hold & { readonly cookie: string }> {
+async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean; readonly isLoggedIn?: boolean } = {}): Promise<Hold & { readonly cookie: string }> {
   counter += 1;
   dayCursor += 1;
   const start = new Date(Date.UTC(2034, 0, 1) + dayCursor * 3 * MILLISECONDS_PER_DAY);
   const phone = `00955${String(counter).padStart(6, '0')}`;
   const cpf = buildValidCpf(900 + counter);
   const cookie = options.signUp ? await signUpGuest({ context, slug: SLUG, phone, cpf, ip: `nfse-signup-${counter}` }) : '';
+  if (options.isLoggedIn) await database.delete(guestFiscalDocuments);
   const response = await context.request({
-    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `nfse-site-${counter}`,
+    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `nfse-site-${counter}`, ...(options.isLoggedIn ? { headers: { cookie } } : {}),
     body: { kind: 'lodging', packageId, guestName: 'Hóspede Nota Fictício', guestPhone: phone, guestEmail: `nota${counter}@example.invalid`, checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10), guests: 2, notes: '', guestCpf: cpf, acceptsPrivacy: true, paymentMethod: 'pix' },
   });
   expect(response.status).toBe(201);
@@ -254,6 +255,13 @@ describe('failures and adoption', () => {
 });
 
 describe('taker document', () => {
+  test('a signed-in guest who types the CPF on the form keeps it for the note', async () => {
+    const hold = await placeHold({ signUp: true, isLoggedIn: true });
+    expect((await database.select().from(guestFiscalDocuments))).toHaveLength(1);
+    await pay(hold);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+  });
+
   test('without a CPF the note waits; the guest gives it in Minha conta (must match the account) and the note goes out', async () => {
     const hold = await placeHold({ keepCpf: false, signUp: true });
     await pay(hold);

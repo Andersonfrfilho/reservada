@@ -60,7 +60,7 @@ export class GuestsService {
   // Set by the composition root: reads the charges of the guest's own reservations in one query (without it the list simply carries no outcome).
   paymentOutcomesOf: ((rows: readonly ReservationRow[]) => Promise<GuestPaymentOutcomes>) | undefined;
   // Set by the composition root: a CPF that just matched the account's identity hash (reservation or sign-up) goes to the fiscal document. Best effort: never blocks the guest.
-  onCpfVerified: ((params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string }) => Promise<void>) | undefined;
+  onCpfVerified: ((params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string; readonly isTypedOnOrder?: boolean }) => Promise<void>) | undefined;
 
   // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
   readonly lockout: LoginLockoutService;
@@ -103,7 +103,12 @@ export class GuestsService {
     }
   }
 
-  private async cpfVerified(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string }): Promise<void> {
+  // The CPF typed on the order is the one the guest wants on the note: kept for the account (first one wins), whether the guest is signed in or not.
+  async offerFiscalCpf(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpf: string }): Promise<void> {
+    await this.cpfVerified({ tenantId: params.tenantId, guestAccountId: params.guestAccountId, cpfDigits: params.cpf, isTypedOnOrder: true });
+  }
+
+  private async cpfVerified(params: { readonly tenantId: string; readonly guestAccountId: string; readonly cpfDigits: string; readonly isTypedOnOrder?: boolean }): Promise<void> {
     try {
       await this.onCpfVerified?.(params);
     } catch (error: unknown) {

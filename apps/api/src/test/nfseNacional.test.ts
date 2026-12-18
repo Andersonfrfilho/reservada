@@ -597,13 +597,16 @@ describe('fiscal value only for real money, in the environment the note was born
   });
 
   test('a cancelled note of the test environment is replaced by a new one (new DPS number); a note that is not cancelled, or a real one, is not', async () => {
+    behaviour.issue = (params) => ({ ...authorized(), xml: noteXmlOf({ amountCents: params.service.amountCents, takerDocument: params.taker.document }) });
     const hold = await placeHold();
     await pay(hold);
     const [first] = await invoicesOf(hold.reservationId);
     expect((await reissue(first?.id ?? '')).status).toBe(409);
     expect((await context.request({ method: 'POST', path: `/v1/invoices/${first?.id}/cancel`, token: ownerToken, body: { reason: 'Teste da troca do código NBS' } })).status).toBe(200);
+    const issuedBefore = issued.length;
     expect((await reissue(first?.id ?? '')).status).toBe(200);
-    await runWorker();
+    // The taker comes from the stored XML of the replaced note: it is issued right away, with no job and nothing typed again.
+    expect(issued.length).toBe(issuedBefore + 1);
     const [second] = await invoicesOf(hold.reservationId);
     expect(second?.id).toBe(first?.id);
     expect(second?.status).toBe('authorized');

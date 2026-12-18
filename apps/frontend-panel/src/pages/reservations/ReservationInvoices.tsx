@@ -10,6 +10,7 @@ import { Chip, type ChipTone } from '@/ui/Chip';
 import { Field } from '@/ui/Field';
 import { Icon, type IconName } from '@/ui/Icon';
 import { CANCEL_REASON_MAXIMUM_LENGTH, CANCEL_REASON_MINIMUM_LENGTH, canCancelInvoice, canConfirmCancel, describeRetry, isCancelReasonValid, summarizeInvoices } from './invoiceSummary';
+import { maskTakerDocument } from './takerDocumentMask';
 import { Modal } from '@/ui/Modal';
 import { useToast } from '@/ui/Toast';
 
@@ -144,7 +145,7 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
       {invoice.status === 'needs_taker_document' ? (
         <>
           <Field label="CPF ou CNPJ de quem pagou" hint="Vai só para a emissão desta nota; não fica guardado.">
-            {(props) => <input {...props} type="text" inputMode="numeric" maxLength={18} value={document} onChange={(event) => setDocument(event.target.value)} />}
+            {(props) => <input {...props} type="text" inputMode="numeric" maxLength={18} value={document} onChange={(event) => setDocument(maskTakerDocument(event.target.value))} />}
           </Field>
           <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy || document.replace(/\D/gu, '').length < 11} onClick={() => void run(() => issueInvoiceWithDocument({ invoiceId: invoice.id, document }), 'Nota enviada para emissão.')}><Icon name="check" />Emitir a nota</button>
         </>

@@ -64,6 +64,17 @@ describe('Google Agenda do hóspede (conexão)', () => {
     for (const method of ['GET', 'POST', 'DELETE']) expect((await call(guest, method)).status).toBe(404);
   });
 
+  test('GET /guests/me diz se a agenda existe: chave da empresa ligada e provedor configurado', async () => {
+    const guest = await newGuest();
+    const meOf = async () => dataOf<{ googleCalendarAvailable: boolean }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, ip: guest.ip, headers: { cookie: guest.cookie } })).body).googleCalendarAvailable;
+    expect((await setSwitch(false)).status).toBe(200);
+    expect(await meOf()).toBe(false);
+    expect((await setSwitch(true)).status).toBe(200);
+    expect(await meOf()).toBe(true);
+    expect((await setSwitch(false)).status).toBe(200);
+    expect(await meOf()).toBe(false);
+  });
+
   test('exige a sessão do hóspede', async () => {
     expect((await call(undefined, 'GET')).status).toBe(401);
     expect((await call(undefined, 'POST')).status).toBe(401);
@@ -204,5 +215,21 @@ describe('Google Agenda do hóspede (conexão)', () => {
     const form = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: owner })).body);
     expect((await context.request({ method: 'PUT', path: '/v1/settings/site', token: owner, body: { ...form, tagline: 'Frase nova' } })).status).toBe(200);
     expect(dataOf<{ isEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company/guest-google-calendar', token: owner })).body).isEnabled).toBe(true);
+  });
+});
+
+describe('GET /guests/me sem provedor', () => {
+  test('provedor none: googleCalendarAvailable é falso mesmo com a chave da empresa ligada', async () => {
+    const bare = await createTestContext();
+    try {
+      const token = await bare.loginAsOwner();
+      expect((await bare.request({ method: 'PUT', path: '/v1/company/guest-google-calendar', token, body: { isEnabled: true } })).status).toBe(200);
+      const phone = '(00) 95333-7001';
+      const cookie = await signUpGuest({ context: bare, slug: SLUG, phone, cpf: buildValidCpf(8299), ip: 'guest-google-none', name: 'Hospede Sem Provedor' });
+      const me = dataOf<{ googleCalendarAvailable: boolean }>((await bare.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, ip: 'guest-google-none', headers: { cookie } })).body);
+      expect(me.googleCalendarAvailable).toBe(false);
+    } finally {
+      await bare.stop();
+    }
   });
 });

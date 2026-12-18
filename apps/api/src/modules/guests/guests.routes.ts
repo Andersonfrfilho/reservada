@@ -180,6 +180,8 @@ export type GuestsRoutesDependencies = {
   readonly passwordAuth: GuestPasswordAuthService;
   readonly dataDeletionService: DataDeletionService;
   readonly activation: GuestActivationService;
+  // The deploy has a Google Calendar provider AND the company turned the guest calendar on: lets the site decide, on the first render, whether the card exists.
+  readonly isGoogleCalendarAvailable: (tenantId: string) => Promise<boolean>;
   readonly guestPhotoService: GuestPhotoService;
   readonly guestBillingProfiles: GuestBillingProfileService;
   readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
@@ -190,7 +192,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, orderPayments, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService, guestBillingProfiles } = dependencies;
+  const { captcha, postalCodeLookup, paymentMethodChange, guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, orderPayments, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation, guestPhotoService, guestBillingProfiles, isGoogleCalendarAvailable } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -361,7 +363,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'GET', path: '/v1/public/:slug/guests/me', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Hóspede logado',
       handler: async (context) => {
         const principal = await guestOf(context);
-        return { data: { ...(await guestsService.me(principal)), activationRequired: (await activation.modeOf(principal.tenantId)) === 'required' } };
+        return { data: { ...(await guestsService.me(principal)), activationRequired: (await activation.modeOf(principal.tenantId)) === 'required', googleCalendarAvailable: await isGoogleCalendarAvailable(principal.tenantId) } };
       },
     }),
     defineRoute({

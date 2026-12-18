@@ -13,6 +13,7 @@ import { ProfilePhotoSection } from '../components/account/ProfilePhotoSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { SavedCardsSection } from '../components/account/SavedCardsSection';
 import { t } from '../i18n/messages';
+import { isGoogleCardOffered } from '../lib/googleCalendarCard';
 import { peekGoogleReturn } from '../lib/googleReturn';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
@@ -43,7 +44,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
         <SavedCardsSection />
         <BillingProfileSection />
         <OffersConsentSection guest={guest} />
-        <GoogleCalendarCard />
+        {isGoogleCardOffered(guest) && <GoogleCalendarCard />}
         <DeletionRequestCard />
       </div>
     </div>

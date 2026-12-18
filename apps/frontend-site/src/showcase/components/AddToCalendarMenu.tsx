@@ -5,6 +5,7 @@ import type { GuestReservation } from '../../api/types';
 import { BrandIcon, type BrandName } from '../../components/BrandIcon';
 import { useSiteIdentity } from '../../context/SiteContext';
 import { t } from '../../i18n/messages';
+import { CANCELLED_STATUSES } from '../../lib/stayCalendar';
 import { downloadStayIcs } from '../../lib/downloadStayIcs';
 import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, type StayCalendarLinkParams } from '../../lib/stayCalendarLinks';
 import { usePopover } from '../hooks/usePopover';
@@ -33,7 +34,7 @@ export function AddToCalendarMenu({ stay }: { readonly stay: GuestReservation })
     if (popover.isOpen) panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [popover.isOpen]);
 
-  const params: StayCalendarLinkParams = { ...stay, now: new Date(), siteName: name, locationLabel: cityLabel };
+  const params: StayCalendarLinkParams = { ...stay, updatedAt: new Date(stay.updatedAt), isCancelled: CANCELLED_STATUSES.has(stay.status), siteName: name, locationLabel: cityLabel };
   const options: readonly CalendarOption[] = [
     { id: 'google', label: t('showcase.calendar.google'), brand: 'googlecalendar', href: buildGoogleCalendarUrl(params) },
     { id: 'outlook', label: 'Outlook', brand: 'microsoftoutlook', href: buildOutlookCalendarUrl(params) },

@@ -5,7 +5,7 @@ import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, type StayCalendarLinkP
 
 const STAY: StayCalendarLinkParams = {
   code: 'R-1234', packageName: 'Chalé & Lago', checkIn: '2026-12-04', checkOut: '2026-12-06', guests: 2,
-  now: new Date('2026-11-26T12:00:00Z'), siteName: 'Pousada Demo', locationLabel: 'Campos, SP', reservedTime: null,
+  updatedAt: new Date('2026-11-26T12:00:00Z'), siteName: 'Pousada Demo', locationLabel: 'Campos, SP', reservedTime: null,
 };
 const TABLE: StayCalendarLinkParams = { ...STAY, packageName: null, checkIn: '2026-12-31', checkOut: null, guests: 1, reservedTime: '23:00' };
 

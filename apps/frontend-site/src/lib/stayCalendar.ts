@@ -11,7 +11,10 @@ export type StayCalendarParams = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
-  readonly now: Date;
+  // Last change of the reservation (the API's updated_at): the DTSTAMP and, in whole seconds, the SEQUENCE, the same as the API's .ics so a re-import replaces the saved copy.
+  readonly updatedAt: Date;
+  // Cancelled, refused or expired: the same UID with METHOD:CANCEL removes the copy the guest saved.
+  readonly isCancelled?: boolean;
   readonly siteName: string;
   readonly locationLabel: string;
 };
@@ -59,13 +62,22 @@ export function describeStayEvent(params: StayCalendarParams): { readonly title:
   };
 }
 
+export const CANCELLED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
+
+// Same rule as the API's calendarSequenceOf: whole seconds of the last update never go back for one UID.
+export function calendarSequenceOf(updatedAt: Date): number {
+  return Math.floor(updatedAt.getTime() / 1000);
+}
+
 // Only the reservation code, package and party size go into the file: no name, phone or e-mail of the guest.
 export function buildStayIcs(params: StayCalendarParams): string {
   const { title, description, location } = describeStayEvent(params);
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', `METHOD:${params.isCancelled === true ? 'CANCEL' : 'PUBLISH'}`, 'BEGIN:VEVENT',
     `UID:${params.code}@reservada`,
-    `DTSTAMP:${formatUtcStamp(params.now)}`,
+    `SEQUENCE:${calendarSequenceOf(params.updatedAt)}`,
+    `DTSTAMP:${formatUtcStamp(params.updatedAt)}`,
+    `STATUS:${params.isCancelled === true ? 'CANCELLED' : 'CONFIRMED'}`,
     `DTSTART;VALUE=DATE:${toBasicDate(params.checkIn)}`,
     `DTEND;VALUE=DATE:${toBasicDate(dayAfter(params.checkOut ?? params.checkIn))}`,
     `SUMMARY:${escapeIcsText(title)}`,

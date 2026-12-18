@@ -28,3 +28,8 @@ export function formatClock(iso: string, locale: string, timeZone?: string): str
 export function formatMoment(iso: string, locale: string, timeZone?: string): string {
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(timeZone ? { timeZone } : {}) }).format(new Date(iso));
 }
+
+// Decided on the first render from GET /guests/me: without the feature the card is never mounted (no skeleton that vanishes).
+export function isGoogleCardOffered(guest: { readonly googleCalendarAvailable?: boolean }): boolean {
+  return guest.googleCalendarAvailable === true;
+}

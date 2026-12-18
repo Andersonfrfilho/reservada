@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { GuestGoogleCalendar } from '../api/types';
 
-import { formatClock, googleCardStateOf, isGoogleCardBusy } from './googleCalendarCard';
+import { formatClock, googleCardStateOf, isGoogleCardBusy, isGoogleCardOffered } from './googleCalendarCard';
 
 const QUEUE = { pending: 0, retrying: 0, failed: 0, nextAttemptAt: null };
 const CONNECTION = { status: 'connected', accountHint: 'a***@e***.com', hasCalendar: true, lastSyncedAt: null, problem: null };
@@ -37,5 +37,13 @@ describe('formatClock', () => {
   test('24-hour clock in the given zone', () => {
     expect(formatClock('2026-12-18T17:05:00Z', 'pt-BR', 'America/Sao_Paulo')).toBe('14:05');
     expect(formatClock('2026-12-18T00:05:00Z', 'en', 'UTC')).toBe('00:05');
+  });
+});
+
+describe('isGoogleCardOffered', () => {
+  test('only an explicit true from the API mounts the card', () => {
+    expect(isGoogleCardOffered({ googleCalendarAvailable: true })).toBe(true);
+    expect(isGoogleCardOffered({ googleCalendarAvailable: false })).toBe(false);
+    expect(isGoogleCardOffered({})).toBe(false);
   });
 });

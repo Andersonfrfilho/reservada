@@ -74,3 +74,8 @@
   tentativa usa o fuso do navegador, não o da empresa.
 - T4.4: `CLAUDE.md` ganhou o item "Google Agenda do hóspede (spec 011)" logo depois do da spec 010 (rotas, tabelas, migration 0079, chave por empresa, o que vai e não vai, fila, gatilhos, desconectar/exclusão, `.ics`, testes).
   Não há nota de operação da spec 010 em `docs/` (nenhum arquivo cita o assunto), então nenhuma nota nova foi criada.
+
+## Correções pós-fase 4 (2026-12-18)
+
+- `GET /v1/public/:slug/guests/me` traz `googleCalendarAvailable` (chave da empresa ligada E provedor configurado, mesma regra `GuestGoogleCalendarService.isAvailable` das rotas do hóspede). O site monta `GoogleCalendarCard` só com `true` (`isGoogleCardOffered`, decidido na primeira renderização; sem o recurso nada é desenhado, sem skeleton que some). Login, cadastro e criação de senha releem `/guests/me` (`withAccountFlags`), porque suas respostas não carregam o campo. Testes: `guestGoogleCalendar.test.ts` (liga/desliga a chave; provedor `none` com a chave ligada), `lib/googleCalendarCard.test.ts`.
+- `.ics` do site igual ao da API: UID `<código>@reservada` (já era), `SEQUENCE` = segundos inteiros de `updatedAt`, `DTSTAMP` = `updatedAt`, e `METHOD:CANCEL` + `STATUS:CANCELLED` para `cancelled|refused|expired`. `GuestReservationView` expõe `updatedAt` (ISO, sem dado pessoal). Teste: `lib/stayCalendar.test.ts`.

@@ -6,8 +6,8 @@
 .showcase .google-card-alert { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--amber); color: var(--amber-ink); font-weight: 600; }
 .showcase .google-card-alert.is-error { background: var(--danger-tint); color: var(--danger); }
 .showcase .google-card-alert .icon { flex: none; margin-top: 2px; }
-.showcase .google-card-failed-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--danger); }
-.showcase .google-pill.is-off { background: var(--line); color: var(--ink-soft); }
+.showcase .google-card-failed-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--danger-ink); }
+.showcase .google-pill.is-off { background: var(--line); color: var(--ink); }
 .showcase .google-pill.is-bad { background: var(--danger-tint); color: var(--danger); }
 .showcase .account-section .saved-cards-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .showcase .google-card-ghost { display: grid; }
@@ -21,3 +21,5 @@
 /* Narrow screens: one full-width action per line, label on a single line, so a long translation never wraps inside the button. */
 .showcase .google-card-actions .btn { white-space: nowrap; }
 @media (max-width: 480px) { .showcase .google-card-actions .btn { flex: 1 1 100%; } }
+/* A busy button keeps its full brand color: fading it dropped the label below 3:1. */
+.showcase .google-card-actions .btn[aria-busy='true']:disabled { opacity: 1; }

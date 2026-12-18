@@ -204,10 +204,13 @@ describe('Google Agenda do hóspede (conexão)', () => {
     expect((await setSwitch(true)).status).toBe(200);
   });
 
-  test('limite de 10 pedidos por 10 minutos por IP', async () => {
+  test('leitura tem limite folgado; conectar tem o limite duro; desconectar nunca é barrado por ele', async () => {
     const guest = await newGuest();
-    for (let index = 0; index < 10; index += 1) expect((await call(guest, 'GET', 'flood-ip')).status).toBe(200);
-    expect((await call(guest, 'GET', 'flood-ip')).status).toBe(429);
+    for (let index = 0; index < 20; index += 1) expect((await call(guest, 'GET', 'flood-ip')).status).toBe(200);
+    for (let index = 0; index < 10; index += 1) expect((await call(guest, 'POST', 'flood-ip')).status).toBe(200);
+    expect((await call(guest, 'POST', 'flood-ip')).status).toBe(429);
+    expect((await call(guest, 'GET', 'flood-ip')).status).toBe(200);
+    expect((await call(guest, 'DELETE', 'flood-ip')).status).toBe(204);
   });
 
   test('salvar o formulário do Site não desliga a chave', async () => {

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
-import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { createRateLimiter, type RateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -15,7 +15,11 @@ import type { GuestGoogleCalendarService } from './guestGoogleCalendar.service';
 const TAG = 'Área do hóspede';
 const PATH = '/v1/public/:slug/guests/me/google-calendar';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+const WINDOW_MS = 10 * 60_000;
+const readLimiter = createRateLimiter({ limit: 120, windowMs: WINDOW_MS });
+const writeLimiter = createRateLimiter({ limit: 10, windowMs: WINDOW_MS });
+// Withdrawing consent is never blocked by the connect limit; this ceiling only stops abuse.
+const disconnectLimiter = createRateLimiter({ limit: 60, windowMs: WINDOW_MS });
 
 type Dependencies = {
   readonly guestGoogleCalendar: GuestGoogleCalendarService;
@@ -27,37 +31,37 @@ type Dependencies = {
 
 // "Google Agenda" in Minha conta > Perfil. The company and the guest account come from the session, never from the URL or the body: a guest only ever reaches their own connection.
 export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsService, guestOf, assertActivated }: Dependencies): RouteDefinition[] {
-  const scopeOf = async (context: RequestContext<unknown, unknown>) => {
+  const scopeOf = async (context: RequestContext<unknown, unknown>, limiter: RateLimiter) => {
     const principal = await guestOf(context);
     await assertActivated(principal);
-    limiter.consume(context.ip);
+    limiter.consume(`${principal.guestId}:${context.ip}`);
     return { tenantId: principal.tenantId, guestAccountId: principal.guestId };
   };
   const switchView = async (tenantId: string) => ({ isEnabled: isGuestGoogleCalendarEnabled(await tenantsService.getSiteSettings(tenantId)), isProviderConfigured: guestGoogleCalendar.isProviderConfigured });
   return [
     defineRoute({
       method: 'GET', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Situação da minha conexão com o Google Agenda (404 quando a empresa não oferece)',
-      handler: async (context) => ({ data: await guestGoogleCalendar.view(await scopeOf(context)) }),
+      handler: async (context) => ({ data: await guestGoogleCalendar.view(await scopeOf(context, readLimiter)) }),
     }),
     defineRoute({
       method: 'POST', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Endereço do Google para conectar a minha agenda',
-      handler: async (context) => ({ data: await guestGoogleCalendar.startConnect(await scopeOf(context)) }),
+      handler: async (context) => ({ data: await guestGoogleCalendar.startConnect(await scopeOf(context, writeLimiter)) }),
     }),
     defineRoute({
       method: 'DELETE', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Desconectar o Google Agenda: revoga o acesso e apaga a agenda criada',
       handler: async (context) => {
-        await guestGoogleCalendar.disconnect({ ...(await scopeOf(context)), ip: context.ip });
+        await guestGoogleCalendar.disconnect({ ...(await scopeOf(context, disconnectLimiter)), ip: context.ip });
         return { status: 204 };
       },
     }),
     defineRoute({
       method: 'POST', path: `${PATH}/reprocess`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reenviar o que falhou e conferir todas as minhas reservas no Google Agenda (auditado)',
-      handler: async (context) => ({ data: await guestGoogleCalendar.reprocess({ ...(await scopeOf(context)), ip: context.ip }) }),
+      handler: async (context) => ({ data: await guestGoogleCalendar.reprocess({ ...(await scopeOf(context, writeLimiter)), ip: context.ip }) }),
     }),
     defineRoute({
       method: 'POST', path: `${PATH}/jobs/:jobId/retry`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reenviar um item que falhou (auditado)',
       handler: async (context) => {
-        const scope = await scopeOf(context);
+        const scope = await scopeOf(context, writeLimiter);
         const jobId = context.params['jobId'] ?? '';
         if (!UUID_PATTERN.test(jobId)) throw new NotFoundError('Envio');
         return { data: await guestGoogleCalendar.reprocess({ ...scope, jobId, ip: context.ip }) };

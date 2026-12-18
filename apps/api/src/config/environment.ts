@@ -42,6 +42,10 @@ const environmentSchema = z
     // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.
     META_CONVERSIONS_API_TOKEN: z.string().min(1).optional(),
     META_CONVERSIONS_TEST_EVENT_CODE: z.string().min(1).optional(),
+    // Google Agenda of the staff (spec 010): `none` = off (the panel hides the button), `google` = the real OAuth client below, `fake` = in-memory Google (tests/demo, refused in production).
+    GOOGLE_CALENDAR_PROVIDER: z.enum(['none', 'google', 'fake']).default('none'),
+    GOOGLE_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
     // Phone verification by outbound message (off unless set): an approved WhatsApp authentication template, or Twilio SMS. The default method stays the free inbound one.
     PHONE_VERIFICATION_TEMPLATE_NAME: z.string().min(1).optional(),
     PHONE_VERIFICATION_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),
@@ -99,6 +103,12 @@ const environmentSchema = z
   .superRefine((value, context) => {
     if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
       context.addIssue({ code: 'custom', path: ['TRANSLATION_PROVIDER'], message: 'fake is not allowed in production' });
+    }
+    if (value.GOOGLE_CALENDAR_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
+      context.addIssue({ code: 'custom', path: ['GOOGLE_CALENDAR_PROVIDER'], message: 'fake is not allowed in production' });
+    }
+    if (value.GOOGLE_CALENDAR_PROVIDER === 'google' && (!value.GOOGLE_OAUTH_CLIENT_ID || !value.GOOGLE_OAUTH_CLIENT_SECRET)) {
+      context.addIssue({ code: 'custom', path: ['GOOGLE_OAUTH_CLIENT_ID'], message: 'GOOGLE_CALENDAR_PROVIDER=google needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET' });
     }
     if (value.EXCHANGE_RATES_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
       context.addIssue({ code: 'custom', path: ['EXCHANGE_RATES_PROVIDER'], message: 'fake is not allowed in production' });

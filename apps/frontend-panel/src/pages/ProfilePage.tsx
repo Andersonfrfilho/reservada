@@ -5,6 +5,7 @@ import { ChangeEmailForm, ChangePasswordWithCurrentForm, ChangePhoneForm } from 
 import { changeOwnPassword, changeOwnPhone, getOwnAccount, requestOwnEmailChange, type OwnAccount } from '@/api/staffAccountApi';
 import { PANEL_ACCOUNT_CONTROLS } from '@/ui/AccountControls';
 import { Chip } from '@/ui/Chip';
+import { GoogleCalendarSection } from '@/pages/profile/GoogleCalendarSection';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 
@@ -57,6 +58,7 @@ export function ProfilePage(): ReactNode {
           <p className="profile-current"><span>{account.phone ?? 'Nenhum telefone cadastrado'}</span></p>
           <ChangePhoneForm onSubmit={handlePhone} labels={LABELS} controls={PANEL_ACCOUNT_CONTROLS} />
         </Section>
+        <GoogleCalendarSection />
       </div>
     </>
   );

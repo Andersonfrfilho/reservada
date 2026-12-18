@@ -114,6 +114,10 @@ export const AUDIT_ACTION = {
   WHATSAPP_PROFILE_CHANGED: 'whatsapp.profile_changed',
   POST_SALE_SETTINGS_CHANGED: 'post_sale.settings_changed',
   POST_SALE_MESSAGE_RESENT: 'post_sale.message_resent',
+  GOOGLE_CALENDAR_CONNECTED: 'google_calendar.connected',
+  GOOGLE_CALENDAR_DISCONNECTED: 'google_calendar.disconnected',
+  GOOGLE_CALENDAR_KINDS_CHANGED: 'google_calendar.kinds_changed',
+  GOOGLE_CALENDAR_REPROCESSED: 'google_calendar.reprocessed',
   WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.

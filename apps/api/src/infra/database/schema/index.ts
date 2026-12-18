@@ -29,6 +29,7 @@ export * from './translations';
 export * from './securityDeposit';
 export * from './channels';
 export * from './evolutionLines';
+export * from './googleCalendar';
 export * from './serviceInvoices';
 export * from './siteChat';
 export * from './postSale';

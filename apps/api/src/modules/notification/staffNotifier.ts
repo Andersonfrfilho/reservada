@@ -18,6 +18,8 @@ export type NotifyStaffParams = {
   readonly message?: string;
   // One notice per staff member for the same key, however many times the event repeats.
   readonly dedupeKey?: string;
+  // Only this person (still needs the category's permission), for a notice about their own thing.
+  readonly recipientUserId?: string;
 };
 
 export type NotifyStaff = (params: NotifyStaffParams) => Promise<void>;
@@ -35,7 +37,7 @@ export class StaffNotifier {
     try {
       await this.ensureTemplate(params.tenantId);
       const recipients = (await this.staff.list(params.tenantId))
-        .filter((member) => member.status === STAFF_STATUS.ACTIVE && hasPermission({ role: member.role, permission: CATEGORY_PERMISSION[params.category] }));
+        .filter((member) => (params.recipientUserId === undefined || member.id === params.recipientUserId) && member.status === STAFF_STATUS.ACTIVE && hasPermission({ role: member.role, permission: CATEGORY_PERMISSION[params.category] }));
       const results = await Promise.allSettled(recipients.map((member) => this.send({ params, recipientUserId: member.id })));
       for (const result of results) if (result.status === 'rejected') logger.warn('staff notice not delivered', { category: params.category, error: describeError(result.reason) });
     } catch (error: unknown) {

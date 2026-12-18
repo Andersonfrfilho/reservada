@@ -125,6 +125,14 @@ import { readQueueHealth } from '@/modules/whatsapp/resilience/queueHealth';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
 import { createEvolutionGateway } from '@/modules/whatsapp/evolution/evolutionGateway';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { buildGoogleCalendarRoutes } from '@/modules/googleCalendar/googleCalendar.routes';
+import { GoogleCalendarService } from '@/modules/googleCalendar/googleCalendar.service';
+import type { GoogleCalendarPort } from '@/modules/googleCalendar/googleCalendar.port';
+import { createFakeGoogleCalendar } from '@/modules/googleCalendar/googleCalendar.port';
+import { createGoogleCalendarAdapter } from '@/modules/googleCalendar/googleCalendarGoogle.adapter';
+import { GoogleCalendarWorker } from '@/modules/googleCalendar/googleCalendarQueue';
+import { createGoogleCalendarVault } from '@/modules/googleCalendar/googleCalendarVault';
+import { GOOGLE_ENTITY } from '@/modules/googleCalendar/googleCalendar.constant';
 import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
 import { PostSaleService } from '@/modules/postSale/postSale.service';
 import { createPostSaleHandler } from '@/modules/postSale/postSaleJob.handler';
@@ -277,6 +285,7 @@ import { buildStaffAvatarRoutes } from '@/modules/staff/staffAvatar.routes';
 import { buildStaffAccountRoutes } from '@/modules/staff/staffAccountSelfService.routes';
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
+import { PERMISSION, STAFF_STATUS, hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import { buildPublicSitePayload, buildSiteConfigPayload, buildTenantsRoutes, toPublicEnvironment } from '@/modules/tenants/tenants.routes';
 import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
@@ -334,6 +343,8 @@ export type CreateApplicationParams = {
   // Tests answer the Graph API for the WhatsApp profile; without it the real Graph (or `graphBaseUrl`) is used.
   readonly metaProfileFetch?: typeof fetch;
   readonly postSaleSendGapMs?: number;
+  // Tests plug a fake Google; without it the environment decides (`GOOGLE_CALENDAR_PROVIDER`).
+  readonly googleCalendarPort?: GoogleCalendarPort;
 };
 
 export type Application = {
@@ -356,6 +367,8 @@ export type Application = {
   readonly whatsapp: WhatsAppModule;
   // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
   readonly marketingConversions: MarketingConversionQueue;
+  // Durable Google Agenda sync of the staff; main.ts starts it on the worker.
+  readonly googleCalendarWorker: GoogleCalendarWorker;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
   // Creates or reseeds the starter flows of one company (the tenant-pack import calls it at the end).
@@ -750,6 +763,26 @@ export function createApplication(params: CreateApplicationParams): Application 
     siteUrl: (path) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString(),
   });
   postSaleRef.current = createPostSaleHandler({ postSale });
+  const googleCalendarPort = params.googleCalendarPort ?? (environment.GOOGLE_CALENDAR_PROVIDER === 'google' && environment.GOOGLE_OAUTH_CLIENT_ID && environment.GOOGLE_OAUTH_CLIENT_SECRET
+    ? createGoogleCalendarAdapter({ clientId: environment.GOOGLE_OAUTH_CLIENT_ID, clientSecret: environment.GOOGLE_OAUTH_CLIENT_SECRET })
+    : environment.GOOGLE_CALENDAR_PROVIDER === 'fake' ? createFakeGoogleCalendar() : undefined);
+  const googleCalendarVault = createGoogleCalendarVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
+  // Active staff with the permission that opens reservations (short cache: the worker asks once per job).
+  const eligibleCache = new Map<string, { readonly isEligible: boolean; readonly expiresAt: number }>();
+  const isGoogleEligible = async (who: { readonly tenantId: string; readonly userId: string }): Promise<boolean> => {
+    const key = `${who.tenantId}:${who.userId}`;
+    const cached = eligibleCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.isEligible;
+    const isEligible = (await staffUsersService.list(who.tenantId)).some((member) => member.id === who.userId && member.status === STAFF_STATUS.ACTIVE && hasPermission({ role: member.role, permission: PERMISSION.RESERVATIONS_MANAGE }));
+    eligibleCache.set(key, { isEligible, expiresAt: Date.now() + 30_000 });
+    return isEligible;
+  };
+  const googleCalendarWorker = new GoogleCalendarWorker({ database, port: googleCalendarPort, vault: googleCalendarVault, loadTenant: (tenantId) => tenantsService.findById(tenantId), notifyStaff: staffNotifier.notifyStaff, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, now: params.now });
+  const googleCalendar = new GoogleCalendarService({ database, port: googleCalendarPort, vault: googleCalendarVault, worker: googleCalendarWorker, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, signingSecret: environment.JWT_SECRET, now: params.now });
+  const syncGoogleCalendars = (entity: { readonly tenantId: string; readonly entityType: (typeof GOOGLE_ENTITY)[keyof typeof GOOGLE_ENTITY]; readonly entityId: string }): void => {
+    if (googleCalendarPort) void googleCalendarWorker.enqueueForTenant(entity).catch(() => undefined);
+  };
+  visitsService.onChanged = (tenantId, visitId) => syncGoogleCalendars({ tenantId, entityType: GOOGLE_ENTITY.VISIT, entityId: visitId });
   const mailOnPublish = realtimeHub.onPublish;
   realtimeHub.onPublish = (published) => {
     mailOnPublish?.(published);
@@ -757,6 +790,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     if (typeof id !== 'string') return;
     if (published.event === REALTIME_EVENT.RESERVATION) void guestPush.reservationChanged({ tenantId: published.tenantId, reservationId: id });
     if (published.event === REALTIME_EVENT.ORDER) void guestPush.orderChanged({ tenantId: published.tenantId, orderId: id });
+    if (published.event === REALTIME_EVENT.RESERVATION) syncGoogleCalendars({ tenantId: published.tenantId, entityType: GOOGLE_ENTITY.RESERVATION, entityId: id });
+    if (published.event === REALTIME_EVENT.ORDER) syncGoogleCalendars({ tenantId: published.tenantId, entityType: GOOGLE_ENTITY.ORDER, entityId: id });
     if (published.event === REALTIME_EVENT.RESERVATION) void postSale.syncReservation({ tenantId: published.tenantId, reservationId: id }).catch(() => undefined);
   };
   staffMailBridge.passwordResetRequested = async (event) => {
@@ -842,6 +877,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
     ...buildPostSaleRoutes({ database, postSale, tenantsService }),
+    ...buildGoogleCalendarRoutes({ googleCalendar, panelOrigin: environment.PANEL_ORIGIN }),
     ...buildWhatsAppProfileRoutes({
       database, gateway: !whatsapp.isSimulator && environment.META_ACCESS_TOKEN && environment.META_PHONE_NUMBER_ID
         ? createMetaProfileGateway({ accessToken: environment.META_ACCESS_TOKEN, phoneNumberId: environment.META_PHONE_NUMBER_ID, appId: environment.META_APP_ID, apiVersion: environment.META_API_VERSION, graphBaseUrl: params.graphBaseUrl, fetch: params.metaProfileFetch })
@@ -978,7 +1014,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

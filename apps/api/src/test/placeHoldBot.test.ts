@@ -126,7 +126,7 @@ describe('bot channel', () => {
     expect(JSON.stringify(view)).not.toContain(row?.guestPhone ?? 'no-phone');
     expect(Object.keys(view).sort()).toEqual(['checkIn', 'checkOut', 'code', 'hold', 'packageName', 'payment', 'status']);
     // A wrong, empty or another reservation's token opens nothing, and says nothing about the reservation.
-    expect((await context.request({ method: 'GET', path: `${path}?token=${token.slice(0, -1)}0`, ip: 'pay-link-2' })).status).toBe(404);
+    expect((await context.request({ method: 'GET', path: `${path}?token=${token.slice(0, -1)}${token.endsWith('0') ? '1' : '0'}`, ip: 'pay-link-2' })).status).toBe(404);
     expect((await context.request({ method: 'GET', path, ip: 'pay-link-3' })).status).toBe(404);
     expect((await context.request({ method: 'GET', path: `/v1/public/${tenant?.slug}/payment-links/RES-NOPE?token=${encodeURIComponent(token)}`, ip: 'pay-link-4' })).status).toBe(404);
   });

@@ -540,6 +540,20 @@
       "when": 1797564557782,
       "tag": "0076_reservation_fiscal_cpf",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797602777750,
+      "tag": "0077_nfse_manual_invoice",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797607636575,
+      "tag": "0078_google_calendar",
+      "breakpoints": true
     }
   ]
 }

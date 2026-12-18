@@ -8,3 +8,8 @@
 .account-recovery { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .account-recovery form { display: grid; gap: 12px; }
 .account-recovery ul { margin: 0; padding-left: 18px; }
+.google-kinds { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.google-status { display: grid; gap: 8px; }
+.google-status .muted { margin: 0; }
+.google-jobs { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.google-jobs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }

@@ -5,7 +5,7 @@ import type { ShowcasePackage } from '../api/types';
 import { buildOffers } from './buildOffers';
 
 const NO_RULES = { startWeekdays: [], nights: null, eventDays: null, checkInTime: null, checkOutTime: null, eventStartTime: null, eventEndTime: null, minGuests: null, maxGuests: null, parkingSpots: null };
-const NO_CONTENT = { amenities: [], highlights: [], inclusions: [], notes: [], gallery: [], tagLabel: '' };
+const NO_CONTENT = { amenities: [], highlights: [], inclusions: [], notes: [], gallery: [], tagLabel: '', includesCommonPhotos: false };
 
 const HOUSE: ShowcasePackage = {
   id: 'house', category: 'event', name: 'Locação do espaço', description: '', priceCents: 300_000, priceNote: 'Fim de semana, sexta a domingo', includes: '', capacity: 'até 100 pessoas',

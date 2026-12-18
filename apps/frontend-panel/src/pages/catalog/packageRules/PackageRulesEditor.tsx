@@ -37,7 +37,8 @@ export function PackageRulesEditor({ item, packages, units, onSaved }: PackageRu
       <UnitsSection item={item} packages={packages} units={units} resourceIds={draft.resourceIds} holdsCheckoutDay={draft.holdsCheckoutDay}
         onChange={(change) => setDraft({ ...draft, ...change })} />
       <ContentSection content={details.content} onChange={(content) => setDraft({ ...draft, details: { ...details, content } })} />
-      <GallerySection packageName={item.name} gallery={details.content.gallery} onChange={(gallery) => setDraft({ ...draft, details: { ...details, content: { ...details.content, gallery } } })} />
+      <GallerySection packageName={item.name} gallery={details.content.gallery} onChange={(gallery) => setDraft({ ...draft, details: { ...details, content: { ...details.content, gallery } } })}
+        includesCommonPhotos={details.content.includesCommonPhotos} onCommonChange={(includesCommonPhotos) => setDraft({ ...draft, details: { ...details, content: { ...details.content, includesCommonPhotos } } })} />
       <div className="rules-actions">
         <button type="button" className="btn btn-secondary" disabled={!form.isDirty || form.isSaving} onClick={form.reset}>Desfazer</button>
         <button type="button" className="btn btn-primary" aria-busy={form.isSaving} disabled={!form.isDirty || form.isSaving} onClick={() => void form.save()}><Icon name="check" />{form.isSaving ? 'Salvando…' : 'Salvar regras'}</button>

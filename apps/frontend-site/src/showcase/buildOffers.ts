@@ -38,10 +38,14 @@ function textOf(pack: ShowcasePackage): string {
   return `${pack.name} ${pack.includes}`.toLowerCase();
 }
 
-function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
+// The package's own photos first, then the company's common photos when the package opted in; repeated URLs show once.
+// `commonAlts[i]` is the alt text the owner wrote for `commonPhotos[i]`; empty falls back to the generic "<package> — photo N".
+function photosOf(pack: ShowcasePackage, commonPhotos: readonly string[], commonAlts: readonly string[]): readonly OfferPhoto[] {
   const main = pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
-  const gallery = [...new Set((pack.details?.content.gallery ?? []).filter((url) => url !== '' && url !== pack.photoUrl))]
-    .map((src, index) => ({ src, alt: t('catalog.offers.photoOf', { name: pack.name, number: index + 2 }), label: PHOTO_LABEL.CATALOG }));
+  const common = pack.details?.content.includesCommonPhotos === true ? commonPhotos : [];
+  const writtenAlt = new Map(commonPhotos.map((url, index) => [url, commonAlts[index]?.trim() ?? ''] as const));
+  const gallery = [...new Set([...(pack.details?.content.gallery ?? []), ...common].filter((url) => url !== '' && url !== pack.photoUrl))]
+    .map((src, index) => ({ src, alt: writtenAlt.get(src) || t('catalog.offers.photoOf', { name: pack.name, number: index + 2 }), label: PHOTO_LABEL.CATALOG }));
   return [...main, ...gallery];
 }
 
@@ -138,7 +142,7 @@ function parkingAmenity(params: { readonly pack: ShowcasePackage; readonly shown
   return [item('car', t('catalog.offers.parking', { spots }))];
 }
 
-function packageToOffer(pack: ShowcasePackage): Offer {
+function packageToOffer(pack: ShowcasePackage, commonPhotos: readonly string[], commonAlts: readonly string[]): Offer {
   const details = pack.details;
   const capacity = details?.booking.maxGuests ?? parseCapacity(pack.capacity);
   const capacityLabel = pack.capacity.trim() === '' ? t('catalog.offers.upToPeople', { capacity }) : capitalize(pack.capacity.trim());
@@ -181,7 +185,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
       : pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())],
     schedule,
     rules: [...notes, ...pack.notes.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => item('shield', line))],
-    photos: photosOf(pack),
+    photos: photosOf(pack, commonPhotos, commonAlts),
     ...(details ? { details } : {}),
     holdsCheckoutDay: pack.holdsCheckoutDay ?? false,
   };
@@ -195,7 +199,7 @@ function restaurantPrices(data: ShowcaseData): OfferPrice[] {
   return priced.length > 0 ? priced : [{ label: t('catalog.offers.menu'), value: onRequestLabel(), note: t('catalog.offers.atRestaurant') }];
 }
 
-type BuildOffersParams = { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant; readonly sitePhotos: readonly string[]; readonly restaurantPhotos?: readonly string[] };
+type BuildOffersParams = { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant; readonly sitePhotos: readonly string[]; readonly restaurantPhotos?: readonly string[]; readonly commonPhotos?: readonly string[] | undefined; readonly commonAlts?: readonly string[] | undefined };
 
 function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }: BuildOffersParams): Offer {
   const visitors = restaurant.openToVisitors ? [item('users', t('catalog.offers.openToVisitors'))] : [];
@@ -231,9 +235,9 @@ export type ShowcaseOffers = {
   readonly all: readonly Offer[];
 };
 
-export function buildOffers({ data, restaurant, sitePhotos, restaurantPhotos }: BuildOffersParams): ShowcaseOffers {
-  const lodging = data.packages.filter((pack) => pack.category === 'lodging').map(packageToOffer);
-  const event = data.packages.filter((pack) => pack.category === 'event').map(packageToOffer);
+export function buildOffers({ data, restaurant, sitePhotos, restaurantPhotos, commonPhotos = [], commonAlts = [] }: BuildOffersParams): ShowcaseOffers {
+  const lodging = data.packages.filter((pack) => pack.category === 'lodging').map((pack) => packageToOffer(pack, commonPhotos, commonAlts));
+  const event = data.packages.filter((pack) => pack.category === 'event').map((pack) => packageToOffer(pack, commonPhotos, commonAlts));
   const restaurantOfferResult = restaurantOffer({ data, restaurant, sitePhotos, ...(restaurantPhotos ? { restaurantPhotos } : {}) });
   return { lodging, event, restaurant: restaurantOfferResult, all: [...lodging, ...event, restaurantOfferResult] };
 }

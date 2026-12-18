@@ -27,7 +27,7 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
     }),
     defineRoute({
       method: 'POST', path: '/v1/settings/photos/:kind', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, multipart: true,
-      summary: 'Enviar foto (kind: hero, gallery ou restaurant)',
+      summary: 'Enviar foto (kind: hero, gallery, restaurant ou common)',
       handler: async (context) => {
         const kind = kindOf(context);
         const file = context.formData?.get('file');
@@ -63,7 +63,7 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
       handler: async (context) => ({ data: await sitePhotosService.removeMany({ ...actorOf(context), kind: kindOf(context), mediaIds: context.body.ids }) }),
     }),
     defineRoute({
-      method: 'POST', path: '/v1/settings/photos/:kind/move', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mover fotos para outra área (abertura, galeria ou restaurante)',
+      method: 'POST', path: '/v1/settings/photos/:kind/move', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mover fotos para outra área (abertura, galeria, restaurante ou fotos comuns)',
       bodySchema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50), to: z.enum(PHOTO_KINDS) }),
       handler: async (context) => ({ data: await sitePhotosService.move({ ...actorOf(context), kind: kindOf(context), to: context.body.to, mediaIds: context.body.ids }) }),
     }),

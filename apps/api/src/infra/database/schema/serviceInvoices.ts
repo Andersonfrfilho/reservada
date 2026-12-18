@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { bigint, boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { reservations } from './reservations';
 import { tenants } from './tenants';
@@ -46,7 +46,10 @@ export const serviceInvoices = pgTable('service_invoices', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
   reservationId: uuid('reservation_id').notNull().references(() => reservations.id),
-  chargeId: uuid('charge_id').notNull(),
+  // Null for a manual note (owner-issued, no charge behind it).
+  chargeId: uuid('charge_id'),
+  serviceDescription: text('service_description'),
+  serviceItems: jsonb('service_items').$type<readonly { readonly description: string; readonly quantity: number; readonly unitCents: number }[]>(),
   providerInvoiceId: varchar('provider_invoice_id', { length: 60 }),
   status: varchar('status', { length: 30 }).notNull(),
   statusDescription: varchar('status_description', { length: 500 }),

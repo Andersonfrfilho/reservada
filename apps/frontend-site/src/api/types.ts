@@ -125,9 +125,9 @@ export type SiteData = SitePresentation & {
   readonly theme?: RuntimeTheme;
   // Palettes to compare on staging; the API sends none in production.
   readonly themePresets?: readonly ThemePresetOption[];
-  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[]; readonly restaurant: readonly string[] };
+  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[]; readonly restaurant: readonly string[]; readonly common?: readonly string[] };
   // Parallel to `photos`: alt text and focal point set in the panel's photo editor (absent on older payloads).
-  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[]; readonly restaurant: readonly PhotoDetail[] };
+  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[]; readonly restaurant: readonly PhotoDetail[]; readonly common?: readonly PhotoDetail[] };
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;

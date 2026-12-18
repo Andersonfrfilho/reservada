@@ -158,6 +158,7 @@ if (isRunningBackground) {
   application.whatsapp.idleFlowCloser.start();
   application.mailJobs.start();
   application.marketingConversions.start();
+  application.googleCalendarWorker.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
   application.reservationJobs.worker.start();
@@ -177,6 +178,7 @@ async function shutdown(signal: string): Promise<void> {
   stopContentScheduler();
   application.mailJobs.stop();
   application.marketingConversions.stop();
+  application.googleCalendarWorker.stop();
   await application.notificationRuntime.stop();
   application.paymentWebhookRecovery.stop();
   application.channelSync.stop();

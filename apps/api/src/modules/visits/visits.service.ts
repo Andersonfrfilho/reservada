@@ -31,6 +31,8 @@ function toView(row: typeof visitRequests.$inferSelect): VisitView {
 export class VisitsService {
   // Plugged by the application: the bell and the e-mail of the team.
   onCreated?: (tenantId: string, view: VisitView) => Promise<void>;
+  // A visit was created or answered: the staff calendars follow it (spec 010). Best effort, never breaks the request.
+  onChanged?: (tenantId: string, visitId: string) => void;
 
   constructor(private readonly database: Database, private readonly contactsRepository: ContactsRepository) {}
 
@@ -59,6 +61,7 @@ export class VisitsService {
     });
     const view = toView(row);
     await this.onCreated?.(params.tenantId, view);
+    this.onChanged?.(params.tenantId, view.id);
     return view;
   }
 
@@ -70,6 +73,12 @@ export class VisitsService {
   }
 
   async setStatus(params: { readonly tenantId: string; readonly id: string; readonly actorId: string | undefined; readonly ip: string | undefined; readonly status: VisitStatus; readonly statusNote: string }): Promise<VisitView> {
+    const view = await this.changeStatus(params);
+    this.onChanged?.(params.tenantId, view.id);
+    return view;
+  }
+
+  private async changeStatus(params: { readonly tenantId: string; readonly id: string; readonly actorId: string | undefined; readonly ip: string | undefined; readonly status: VisitStatus; readonly statusNote: string }): Promise<VisitView> {
     return this.database.transaction(async (transaction) => {
       const [before] = await transaction.select().from(visitRequests).where(and(eq(visitRequests.id, params.id), eq(visitRequests.tenantId, params.tenantId))).for('update');
       if (!before) throw new NotFoundError('Visita');

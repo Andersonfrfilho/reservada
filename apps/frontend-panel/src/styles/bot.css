@@ -1,5 +1,8 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.tabs { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; border-bottom: 2px solid var(--line); }
+/* O sublinhado da aba ativa desce 2px sobre a linha (margin-bottom: -2px na .tab); o padding-bottom
+   guarda esse espaço dentro da caixa e overflow-y: hidden evita a barra de rolagem vertical que o
+   overflow-x: auto cria sozinho. */
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; padding-bottom: 2px; overflow-x: auto; overflow-y: hidden; border-bottom: 2px solid var(--line); }
 .tab { min-height: 44px; padding: 0 18px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: transparent; font-weight: 700; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
 .tab[aria-selected='true'] { color: var(--teal-dark); border-bottom-color: var(--teal); }
 .list-rows { display: grid; gap: 10px; }

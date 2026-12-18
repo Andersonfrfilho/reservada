@@ -13,11 +13,15 @@ import { Icon } from './Icon';
 import { findNavEntry } from './navigation';
 import { OwnAvatar } from './OwnAvatar';
 import { LoadingState } from './StateViews';
+import { Tooltip } from './Tooltip';
+import { useNavCollapsed } from './useNavCollapsed';
 
 export function AppLayout(): ReactNode {
   const { staff, signOut } = useAuth();
   const location = useLocation();
   const viewAreaRef = useRef<HTMLElement>(null);
+  const { isCollapsed, toggle: toggleNav } = useNavCollapsed();
+  const navToggleLabel = isCollapsed ? 'Mostrar o menu' : 'Recolher o menu';
 
   useEffect(() => { viewAreaRef.current?.scrollTo({ top: 0 }); }, [location.pathname]);
 
@@ -27,13 +31,19 @@ export function AppLayout(): ReactNode {
   const isConversations = location.pathname.startsWith('/conversas');
 
   return (
-    <div className="app">
-      <aside className="sidebar on-dark">
+    <div className={isCollapsed ? 'app is-nav-collapsed' : 'app'}>
+      <aside className="sidebar on-dark" id="app-sidebar">
         <div className="sidebar-brand"><BrandImage variant="light" className="sidebar-logo" alt="" /><span>{staff.tenant.name}</span></div>
         <AppNavigation />
       </aside>
       <div className="app-main">
         <header className="topbar">
+          <Tooltip text={navToggleLabel}>
+            <button type="button" className="nav-toggle" onClick={toggleNav} aria-expanded={!isCollapsed} aria-controls="app-sidebar" aria-label={navToggleLabel}>
+              <Icon name={isCollapsed ? 'menu' : 'chevron-left'} />
+              <span>{isCollapsed ? 'Menu' : 'Recolher'}</span>
+            </button>
+          </Tooltip>
           <div className="topbar-title">
             <span className="topbar-place"><BrandImage variant="mark" className="tenant-mark" alt="" />{staff.tenant.name}</span>
             <h1>{current?.label ?? (location.pathname === '/perfil' ? 'Meu perfil' : 'Painel')}</h1>

@@ -43,7 +43,7 @@ async function startState(guest: Guest): Promise<string> {
 }
 
 async function comeBack(state: string, code: string): Promise<string | null> {
-  const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?code=${code}&state=${encodeURIComponent(state)}` });
+  const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?code=${code}&state=${encodeURIComponent(state)}`, ip: `callback-${crypto.randomUUID()}` });
   expect(response.status).toBe(302);
   return response.headers.get('location');
 }
@@ -115,7 +115,7 @@ describe('Google Agenda do hóspede (conexão)', () => {
     const guest = await newGuest();
     expect(await comeBack('forged.value', 'ana')).toEndWith('/painel/perfil?google=erro');
     expect(await comeBack(await startState(guest), 'bad-code')).toEndWith('/conta?google=erro');
-    const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?error=access_denied&state=${encodeURIComponent(await startState(guest))}` });
+    const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?error=access_denied&state=${encodeURIComponent(await startState(guest))}`, ip: `callback-${crypto.randomUUID()}` });
     expect(response.headers.get('location')).toEndWith('/conta?google=erro');
     expect(await rowOf(guest)).toBeUndefined();
   });

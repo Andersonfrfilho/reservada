@@ -49,7 +49,7 @@ const setSwitch = async (isEnabled: boolean) => context.request({ method: 'PUT',
 async function connect(guest: Guest, code: string): Promise<void> {
   const started = dataOf<{ url: string }>((await call(guest, 'POST')).body);
   const state = new URL(started.url).searchParams.get('state') ?? '';
-  const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?code=${code}&state=${encodeURIComponent(state)}` });
+  const response = await context.request({ method: 'GET', path: `/v1/google-calendar/oauth/callback?code=${code}&state=${encodeURIComponent(state)}`, ip: `callback-${crypto.randomUUID()}` });
   expect(response.headers.get('location')).toEndWith('/conta?google=ok');
 }
 

@@ -83,23 +83,27 @@ async function download(params: { readonly path: string; readonly headers?: Reco
 const reissue = async (invoiceId: string) => context.request({ method: 'POST', path: `/v1/invoices/${invoiceId}/reissue`, token: ownerToken });
 const putFiscal = (patch: Record<string, unknown>) => context.request({ method: 'PUT', path: '/v1/company/fiscal-settings', token: ownerToken, body: { ...FISCAL, ...patch } });
 
-async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean } = {}): Promise<Hold & { readonly cookie: string }> {
+async function placeHold(options: { readonly keepCpf?: boolean; readonly signUp?: boolean; readonly isLoggedIn?: boolean; readonly typedCpf?: string } = {}): Promise<Hold & { readonly cookie: string }> {
   counter += 1;
   dayCursor += 1;
   const start = new Date(Date.UTC(2034, 0, 1) + dayCursor * 3 * MILLISECONDS_PER_DAY);
   const phone = `00955${String(counter).padStart(6, '0')}`;
   const cpf = buildValidCpf(900 + counter);
   const cookie = options.signUp ? await signUpGuest({ context, slug: SLUG, phone, cpf, ip: `nfse-signup-${counter}` }) : '';
+  if (options.isLoggedIn) await database.delete(guestFiscalDocuments);
   const response = await context.request({
-    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `nfse-site-${counter}`,
-    body: { kind: 'lodging', packageId, guestName: 'Hóspede Nota Fictício', guestPhone: phone, guestEmail: `nota${counter}@example.invalid`, checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10), guests: 2, notes: '', guestCpf: cpf, acceptsPrivacy: true, paymentMethod: 'pix' },
+    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `nfse-site-${counter}`, ...(options.isLoggedIn ? { headers: { cookie } } : {}),
+    body: { kind: 'lodging', packageId, guestName: 'Hóspede Nota Fictício', guestPhone: phone, guestEmail: `nota${counter}@example.invalid`, checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10), guests: 2, notes: '', guestCpf: options.typedCpf ?? cpf, acceptsPrivacy: true, paymentMethod: 'pix' },
   });
   expect(response.status).toBe(201);
   const code = dataOf<{ code: string }>(response.body).code;
   const reservationId = (await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code)))[0]?.id ?? '';
   const charge = (await database.execute<{ provider_charge_id: string }>(sql`SELECT provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
-  if (options.keepCpf === false) await database.delete(guestFiscalDocuments);
-  return { reservationId, code, paymentId: charge?.provider_charge_id ?? '', phone, cpf, cookie };
+  if (options.keepCpf === false) {
+    await database.delete(guestFiscalDocuments);
+    await database.update(reservations).set({ fiscalCpf: null }).where(eq(reservations.id, reservationId));
+  }
+  return { reservationId, code, paymentId: charge?.provider_charge_id ?? '', phone, cpf: options.typedCpf ?? cpf, cookie };
 }
 
 async function pay(hold: Hold): Promise<void> {
@@ -254,6 +258,21 @@ describe('failures and adoption', () => {
 });
 
 describe('taker document', () => {
+  test('the CPF typed on the order is the one on its note, even when the account has another', async () => {
+    const typedCpf = buildValidCpf(7777);
+    const hold = await placeHold({ signUp: true, isLoggedIn: true, typedCpf });
+    await pay(hold);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+    expect(issued.at(-1)?.taker.document).toBe(typedCpf);
+  });
+
+  test('a signed-in guest who types the CPF on the form keeps it for the note', async () => {
+    const hold = await placeHold({ signUp: true, isLoggedIn: true });
+    expect((await database.select().from(guestFiscalDocuments))).toHaveLength(1);
+    await pay(hold);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+  });
+
   test('without a CPF the note waits; the guest gives it in Minha conta (must match the account) and the note goes out', async () => {
     const hold = await placeHold({ keepCpf: false, signUp: true });
     await pay(hold);
@@ -576,6 +595,27 @@ describe('fiscal value only for real money, in the environment the note was born
     expect(await read('pdf')).toBe(CANCELLED_PDF);
     expect(await read('xml')).toBe(xmlBefore);
   });
+
+  test('a cancelled note of the test environment is replaced by a new one (new DPS number); a note that is not cancelled, or a real one, is not', async () => {
+    const hold = await placeHold();
+    await pay(hold);
+    const [first] = await invoicesOf(hold.reservationId);
+    expect((await reissue(first?.id ?? '')).status).toBe(409);
+    expect((await context.request({ method: 'POST', path: `/v1/invoices/${first?.id}/cancel`, token: ownerToken, body: { reason: 'Teste da troca do código NBS' } })).status).toBe(200);
+    expect((await reissue(first?.id ?? '')).status).toBe(200);
+    await runWorker();
+    const [second] = await invoicesOf(hold.reservationId);
+    expect(second?.id).toBe(first?.id);
+    expect(second?.status).toBe('authorized');
+    expect(second?.dpsNumber).not.toBe(first?.dpsNumber);
+    expect(second?.number).not.toBeNull();
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.action, 'invoice.reissued'), eq(auditEvents.targetId, first?.id ?? '')));
+    expect(JSON.stringify(audits.at(-1)?.metadata)).toContain('previousAccessKey');
+    await database.execute(sql`UPDATE service_invoices SET status = 'cancelled' WHERE id = ${first?.id}`);
+    await database.execute(sql`UPDATE company_fiscal_settings SET environment = 'producao', production_confirmed_at = now() WHERE tenant_id = ${tenantId}`);
+    expect((await reissue(first?.id ?? '')).status).toBe(409);
+    await database.execute(sql`UPDATE company_fiscal_settings SET environment = 'homologacao' WHERE tenant_id = ${tenantId}`);
+  });
 });
 
 describe('one change of state at a time', () => {
@@ -633,6 +673,24 @@ describe('what the team sees and the e-mail files', () => {
     expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
     const notices = dataOf<{ title: string }[]>((await context.request({ method: 'GET', path: '/v1/notifications', token: ownerToken })).body);
     expect(notices.some((notice) => notice.title.includes('Nota autorizada de cobrança estornada') && notice.title.includes(hold.code))).toBe(true);
+  });
+
+  test('cancelling a paid reservation whose note is authorized tells the bell to ask the accountant (the note stays authorized)', async () => {
+    const hold = await placeHold();
+    await pay(hold);
+    const cancelled = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: 'teste' } });
+    expect(cancelled.status).toBe(200);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+    const notices = dataOf<{ title: string }[]>((await context.request({ method: 'GET', path: '/v1/notifications', token: ownerToken })).body);
+    expect(notices.filter((notice) => notice.title.includes('Reserva cancelada com nota fiscal emitida') && notice.title.includes(hold.code))).toHaveLength(1);
+  });
+
+  test('cancelling a reservation without an authorized note says nothing about invoices', async () => {
+    const hold = await placeHold();
+    const cancelled = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: 'teste' } });
+    expect(cancelled.status).toBe(200);
+    const notices = dataOf<{ title: string }[]>((await context.request({ method: 'GET', path: '/v1/notifications', token: ownerToken })).body);
+    expect(notices.some((notice) => notice.title.includes('nota fiscal emitida') && notice.title.includes(hold.code))).toBe(false);
   });
 
   test('the signed e-mail links of the note answer with nosniff', async () => {

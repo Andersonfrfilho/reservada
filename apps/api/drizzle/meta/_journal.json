@@ -533,6 +533,13 @@
       "when": 1797542552584,
       "tag": "0075_fiscal_ibs_cbs_group",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797564557782,
+      "tag": "0076_reservation_fiscal_cpf",
+      "breakpoints": true
     }
   ]
 }

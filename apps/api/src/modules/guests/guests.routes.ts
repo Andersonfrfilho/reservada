@@ -212,8 +212,11 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
   // Signed-in guest keeps their account; otherwise the phone + CPF on the form link the request to the account (created without a password if new) and sign nobody in.
   async function resolveRequester(params: { readonly context: RequestContext<unknown, unknown>; readonly tenantId: string; readonly isCpfRequired: boolean; readonly fields: { readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null; readonly guestCpf?: string | undefined } }) {
     const principal = await guestsService.authenticate(params.context.cookies[GUEST_SESSION_COOKIE]);
-    if (principal?.tenantId === params.tenantId) return { guestAccountId: principal.guestId, cookies: undefined };
     const { fields } = params;
+    if (principal?.tenantId === params.tenantId) {
+      if (fields.guestCpf) await guestsService.offerFiscalCpf({ tenantId: params.tenantId, guestAccountId: principal.guestId, cpf: fields.guestCpf });
+      return { guestAccountId: principal.guestId, cookies: undefined };
+    }
     if (!fields.guestCpf) {
       if (params.isCpfRequired) throw new ValidationError(CPF_MESSAGE, { field: 'guestCpf' });
       return { guestAccountId: undefined, cookies: undefined };
@@ -223,6 +226,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     const { guest } = await guestsService.linkAccount({
       tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip, locale: readRequestLocale(params.context.url),
     });
+    await guestsService.offerFiscalCpf({ tenantId: params.tenantId, guestAccountId: guest.id, cpf: fields.guestCpf });
     return { guestAccountId: guest.id, cookies: undefined };
   }
 
@@ -254,6 +258,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, isPayingInFull: payInFull, guestAccountId, payerDocument: context.body.guestCpf ?? payerCpf, ip: context.ip, locale: readRequestLocale(context.url),
           securityDepositTermVersion, userAgent: context.request.headers.get('user-agent') ?? undefined,
         });
+        if (context.body.guestCpf) await guestsService.rememberOrderCpf({ tenantId: tenant.id, reservationId: reservation.id, cpf: context.body.guestCpf });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
         const statusToken = payment ? buildPaymentStatusToken({ secret: environment.JWT_SECRET, reservationId: reservation.id }) : undefined;
         return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment, statusToken } : {}) }, ...(cookies ? { cookies } : {}) };

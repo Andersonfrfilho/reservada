@@ -116,6 +116,8 @@ type TenantReservation = { readonly tenantId: string; readonly reservationId: st
 export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
+  // Plugged by the application: after the commit of a panel cancel or refuse (a paid reservation with an authorized note tells the team). Best effort, never blocks the change.
+  onCancelledOrRefused?: (params: TenantReservation) => Promise<void>;
   // Plugged by the application: where the reservation's timers are cancelled when it is cancelled, refused or expired. Absent (demo data), there are none.
   jobScheduler?: ReservationJobScheduler;
   // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
@@ -414,6 +416,7 @@ export class ReservationsService {
     if (params.status === 'cancelled' || params.status === 'refused') {
       await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
         .where(and(eq(reservationClaimTokens.reservationId, row.id), isNull(reservationClaimTokens.usedAt)));
+      await this.notifyCancelledOrRefused({ tenantId: params.tenantId, reservationId: row.id });
     }
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
@@ -422,6 +425,10 @@ export class ReservationsService {
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
+  }
+
+  private async notifyCancelledOrRefused(params: TenantReservation): Promise<void> {
+    try { await this.onCancelledOrRefused?.(params); } catch (error) { logger.warn('cancelled reservation notice failed', { reservationId: params.reservationId, error: error instanceof Error ? error.message : 'unknown' }); }
   }
 
   // The same change the panel makes (overlap guard, coupon use, audit), made by the system and only from the statuses given: under the row lock, a status that already moved is left alone.

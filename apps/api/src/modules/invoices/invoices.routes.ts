@@ -11,7 +11,7 @@ import { NotFoundError } from '@/shared/errors/AppError';
 
 import { fiscalSettingsInputSchema } from './fiscalSettings.schema';
 import type { FiscalSettingsService } from './fiscalSettings.service';
-import { FISCAL_ENVIRONMENT, INVOICE_CANCEL_REASON_MINIMUM_LENGTH, INVOICE_FILE_CONTENT_TYPE, INVOICE_FILE_KIND, INVOICE_JOB_MAX_ATTEMPTS, isReissuableInvoice, type InvoiceFileKind } from './invoices.constant';
+import { FISCAL_ENVIRONMENT, INVOICE_CANCEL_REASON_MINIMUM_LENGTH, INVOICE_FILE_CONTENT_TYPE, INVOICE_FILE_KIND, INVOICE_JOB_MAX_ATTEMPTS, isReissuableInvoice, isReplaceableInvoice, type InvoiceFileKind } from './invoices.constant';
 import type { InvoiceIssuanceService, InvoiceRetrySchedule, InvoiceRow } from './invoiceIssuance.service';
 import type { ServiceInvoiceIssuerPort } from './serviceInvoiceIssuer.port';
 
@@ -28,7 +28,7 @@ export function toStaffInvoiceView(row: InvoiceRow, schedule?: InvoiceRetrySched
   return {
     id: row.id, reservationId: row.reservationId, status: row.status, statusDescription: row.statusDescription, amountCents: row.amountCents, number: row.number, accessKey: row.accessKey,
     environment: row.environment, origin: row.origin, attempts: row.attempts, hasPdf: row.pdfObjectKey !== null, hasXml: row.xmlObjectKey !== null,
-    authorizedAt: row.authorizedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), canReissue: isReissuableInvoice(row),
+    authorizedAt: row.authorizedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), canReissue: isReissuableInvoice(row) || isReplaceableInvoice(row), isReplacement: isReplaceableInvoice(row),
     jobAttempts: schedule?.attempts ?? null, maxAttempts: schedule?.maxAttempts ?? INVOICE_JOB_MAX_ATTEMPTS, nextRunAt: schedule?.nextRunAt.toISOString() ?? null,
   };
 }

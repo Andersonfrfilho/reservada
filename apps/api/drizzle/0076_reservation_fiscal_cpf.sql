@@ -1,0 +1,1 @@
+ALTER TABLE "reservations" ADD COLUMN "fiscal_cpf" varchar(11);

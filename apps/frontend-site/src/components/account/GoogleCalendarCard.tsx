@@ -40,7 +40,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
           <>
             <p className="stay-line"><Icon name="mail" /><span>{t('account.googleCalendar.account', { account: 'x***@x***.com' })}</span></p>
             <div className="google-card-status"><p className="stay-line"><Icon name="clock" /><span>{t('account.googleCalendar.neverSent')}</span></p></div>
-            <div className="saved-cards-actions google-card-actions"><span className="btn btn-primary"><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></span><span className="btn btn-danger-outline"><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></span></div>
+            <div className="saved-cards-actions google-card-actions"><div className="btn btn-primary"><Icon name="refresh" /><span>{t('account.googleCalendar.checkAgain')}</span></div><div className="btn btn-danger-outline"><Icon name="log-out" /><span>{t('account.googleCalendar.disconnect')}</span></div></div>
           </>
         ) : (
           <>
@@ -50,7 +50,7 @@ function CardSkeleton({ isConnected }: { readonly isConnected: boolean }): React
               <li><Icon name="lock" /><span><strong>{t('account.googleCalendar.wontSendTitle')}</strong> {t('account.googleCalendar.wontSend')}</span></li>
             </ul>
             <p className="field-hint">{t('account.googleCalendar.consent')}</p>
-            <div className="saved-cards-actions google-card-actions"><span className="btn btn-primary"><Icon name="calendar" /><span>{t('account.googleCalendar.connect')}</span></span></div>
+            <div className="saved-cards-actions google-card-actions"><div className="btn btn-primary"><Icon name="calendar" /><span>{t('account.googleCalendar.connect')}</span></div></div>
           </>
         )}
       </AccountSection></div>

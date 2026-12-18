@@ -14,6 +14,8 @@
   --white: #ffffff;
   --amber: #f3b13f;
   --amber-ink: #4a2f00;
+  /* Red text readable on both palettes: the danger hue pulled toward the active theme's ink (declared here so it resolves with this scope's --ink). */
+  --danger-ink: color-mix(in srgb, var(--danger) 55%, var(--ink));
   --violet: #5b3fa6;
   --slate: #d3d9d9;
   --banner-h: 34px;

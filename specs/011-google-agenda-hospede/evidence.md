@@ -55,3 +55,20 @@
   finalidade e base (consentimento, inciso I, revogável em "Desconectar" ou nas permissões da conta Google), Google como destinatário, retenção (até desconectar ou excluir a conta) e item na lista "O que é apagado".
   `LEGAL_TEMPLATE_UPDATED_ON` = 2026-12-18. `eraseOnRequest` (`app.ts`) já chamava `guestGoogleCalendar.forget` e o teste "o pedido de exclusão da conta desconecta: revoga, apaga a agenda e as linhas"
   (`guestGoogleCalendarSync.test.ts`) já o cobre; `legalPages.test.ts` confere o texto novo nos 4 idiomas e a data.
+
+# Evidência — spec 011, Fase 3 (2026-12-18)
+
+- T3.1: `components/account/GoogleCalendarCard.tsx` no Perfil (depois de "Ofertas personalizadas"). Estado = ícone + palavra + cor (`status-pill`: desconectado, preparando, conectado, tentando de novo, com falha, reconectar),
+  escolhido por `lib/googleCalendarCard.ts` (`googleCardStateOf`: reconectar > falha > tentando de novo > preparando > conectado). Desconectado: o que vai e o que NUNCA vai, consentimento escrito e "Conectar ao Google Agenda".
+  Conectado: conta mascarada, último envio, "Conferir de novo", fila, "tentativa N de 6, próxima às HH:MM" (`formatClock`, 24 h), falhas com motivo e "Tentar de novo" por item, aviso âmbar + "Reconectar".
+  "Desconectar" = `btn-danger-outline` (classe nova em `base.css`; o painel não tinha uma com esse nome) com confirmação em dois toques. Atualiza a cada 5 s só enquanto preparando/tentando de novo.
+  Sem piscar: skeleton de 280 px (altura mínima do cartão) até a primeira resposta; 404 ou erro na primeira leitura = cartão não desenhado; falha ao atualizar mantém o que está na tela.
+- T3.2: `account.googleCalendar.*` nos 4 idiomas (mesmas chaves; zh-CN só com `other` nos plurais; espanhol sem a palavra reservada). 320 testes do site passam (inclui o preload dos 4 idiomas).
+- T3.3: `lib/googleReturn.ts` (`captureGoogleReturn` no `main.tsx`, antes do render) lê `?google=ok|erro`, tira da barra (`replaceState` com o `history.state`, sem recarregar) e a `AccountTabs` abre direto em Perfil;
+  o cartão mostra o aviso uma vez. Seção some com provedor desligado ou chave da empresa desligada (404).
+- T3.4: `GuestGoogleCalendarSection` em Empresa > Reservas (só dono), interruptor "Agenda Google do hóspede" sobre `GET|PUT /v1/company/guest-google-calendar`; avisa quando o provedor do ambiente não está configurado.
+- T3.5 (testes): `lib/googleCalendarCard.test.ts` (estados, polling, hora 24 h por fuso) e `lib/googleReturn.test.ts` (3). Site 320 pass, painel 116 pass, `bun run typecheck` limpo nos 3 pacotes, `vite build` do site ok.
+  Revisão visual (1366/1150/768/375) NÃO feita: fica para o revisor separado.
+- Para o revisor / pendências: (1) `what` e `reason` dos envios vêm do servidor em pt-BR (a API não localiza), então em en/es/zh essas frases ficam em português; (2) a API não expõe no `GET /guests/me`
+  se a empresa oferece o recurso, então o skeleton some sem deixar nada quando está desligado (desloca só o bloco abaixo, "Excluir minha conta"); se incomodar, expor o flag em `GuestMe`; (3) o horário da próxima
+  tentativa usa o fuso do navegador, não o da empresa.

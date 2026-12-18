@@ -550,7 +550,7 @@ describe('fiscal value only for real money, in the environment the note was born
     const { invoice } = await pendingInvoice();
     await database.execute(sql`UPDATE service_invoices SET status = 'cancelled', environment = 'homologacao', attempts = 1 WHERE id = ${invoice.id}`);
     const real = sideService({ readiness: await productionReadiness() });
-    const actor = { tenantId, actorId: crypto.randomUUID(), invoiceId: invoice.id };
+    const actor = { tenantId, actorId: crypto.randomUUID(), ip: '127.0.0.1', invoiceId: invoice.id };
     await expect(real.requestReissue({ ...actor, isOwner: true })).rejects.toThrow('Confirme que a nota nova é real');
     await expect(real.requestReissue({ ...actor, isOwner: false, confirmProduction: true })).rejects.toThrow('Só o dono');
     expect((await readInvoice(invoice.id))?.status).toBe('cancelled');

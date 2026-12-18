@@ -226,6 +226,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     const { guest } = await guestsService.linkAccount({
       tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip, locale: readRequestLocale(params.context.url),
     });
+    await guestsService.offerFiscalCpf({ tenantId: params.tenantId, guestAccountId: guest.id, cpf: fields.guestCpf });
     return { guestAccountId: guest.id, cookies: undefined };
   }
 

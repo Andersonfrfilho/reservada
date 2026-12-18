@@ -20,10 +20,10 @@ type AccountCheck = (scope: Scope, cpfDigits: string) => Promise<boolean>;
 export class GuestFiscalDocumentService {
   constructor(private readonly database: Database, private readonly isAccountCpf: AccountCheck, private readonly now: () => Date = () => new Date()) {}
 
-  async keep(params: Scope & { readonly cpf: string; readonly ip?: string | undefined }): Promise<void> {
+  async keep(params: Scope & { readonly cpf: string; readonly ip?: string | undefined; readonly isTypedOnOrder?: boolean }): Promise<void> {
     const cpf = normalizeCpf(params.cpf);
     if (cpf.length !== 11 || !isValidCpf(cpf)) throw new ValidationError('CPF inválido', [{ path: 'cpf', message: 'CPF inválido' }]);
-    if (!(await this.isAccountCpf(params, cpf))) throw new ValidationError(CPF_MISMATCH_MESSAGE, [{ path: 'cpf', message: CPF_MISMATCH_MESSAGE }]);
+    if (!params.isTypedOnOrder && !(await this.isAccountCpf(params, cpf))) throw new ValidationError(CPF_MISMATCH_MESSAGE, [{ path: 'cpf', message: CPF_MISMATCH_MESSAGE }]);
     const [current] = await this.database.select({ id: guestFiscalDocuments.guestAccountId }).from(guestFiscalDocuments).where(this.rowOf(params));
     if (current) return;
     await this.database.transaction(async (transaction) => {

@@ -27,6 +27,7 @@ import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
 import { BirthdaySuggestionsSection } from './company/BirthdaySuggestionsSection';
 import { GuestActivationSection } from './company/GuestActivationSection';
+import { GuestGoogleCalendarSection } from './company/GuestGoogleCalendarSection';
 import { GuestSwitchesSection } from './company/GuestSwitchesSection';
 import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
@@ -112,6 +113,7 @@ export function CompanyPage(): ReactNode {
         {resource.data && activeId === 'reservas' ? <ReviewLinkSection reviewUrl={resource.data.reviewUrl} onSaved={handleReviewLinkSaved} /> : null}
         {isOwner && activeId === 'reservas' ? <GuestSwitchesSection /> : null}
         {isOwner && activeId === 'reservas' ? <GuestActivationSection /> : null}
+        {isOwner && activeId === 'reservas' ? <GuestGoogleCalendarSection /> : null}
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
         {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}

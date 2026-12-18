@@ -177,6 +177,24 @@ describe('T3.1 tenant-pack/v1 import', () => {
     await importer.import({ directory, isDryRun: false, owner: OWNER });
   });
 
+  test('photos.common fills the common photos and includesCommonPhotos reaches the package, idempotent on a second run', async () => {
+    const tenantsService = new TenantsService(database);
+    const tenantId = (await tenantsService.findBySlug(SLUG)).id;
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const withFlag = [{ ...packages()[0], details: { content: { includesCommonPhotos: true } } }, packages()[1]];
+    await writePack({ tenantFile: tenant({ photos: { hero: ['photos/hero.png'], gallery: ['photos/g1.png'], common: ['photos/hero.png', 'photos/g1.png'] } }), packagesFile: withFlag });
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.photos.created).toBe(2);
+    expect((await tenantsService.findBySlug(SLUG)).siteSettings.commonPhotoIds).toHaveLength(2);
+    const room = async () => (await service.list({ tenantId })).find((item) => item.name === 'Quarto Azul');
+    expect((await room())?.details.content.includesCommonPhotos).toBe(true);
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(second.report.photos).toMatchObject({ created: 0, updated: 0 });
+    expect(second.report.packages.unchanged).toBe(2);
+    await writePack();
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+  });
+
   test('news.json posts import through the content module: status, cover, idempotent by slug, updates in place', async () => {
     const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
     const content = createReservadaContentModule({ database, environment }).useCases;

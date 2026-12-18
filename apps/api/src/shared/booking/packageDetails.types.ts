@@ -83,6 +83,8 @@ export type PackageContent = {
   readonly gallery: readonly string[];
   // The small label above the card title; empty = the category ("Evento", "Hospedagem"...).
   readonly tagLabel: string;
+  // True = the company's common photos are appended to the gallery on the public detail page.
+  readonly includesCommonPhotos: boolean;
 };
 
 export type PackageDetails = {

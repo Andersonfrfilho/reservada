@@ -79,7 +79,7 @@ export const tenantFileSchema = z.object({
     tags: z.array(z.string()).default([]), authorName: z.string().min(1),
   }).optional(),
   brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional(), assistantAvatar: filePathSchema.optional(), assistantFigure: filePathSchema.optional() }).default({}),
-  photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]) }).default({ hero: [], gallery: [], restaurant: [] }),
+  photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]), common: z.array(filePathSchema).max(24).default([]) }).default({ hero: [], gallery: [], restaurant: [], common: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),
   // Company calendar (Painel > Calendário e temporadas): idempotent by name (season), label (day off) and label + first day (blocked date).

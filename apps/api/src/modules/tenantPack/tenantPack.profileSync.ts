@@ -32,7 +32,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 function withoutMedia(settings: SiteSettings): unknown {
-  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, ambientSound, ...rest } = settings;
+  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, commonPhotoIds: _common, ambientSound, ...rest } = settings;
   const { audioId: _audioId, ...ambientWithoutAudio } = ambientSound ?? { isEnabled: false };
   return ambientSound && Object.keys(ambientWithoutAudio).some((key) => key !== 'isEnabled' || ambientWithoutAudio.isEnabled) ? { ...rest, ambientSound: ambientWithoutAudio } : rest;
 }

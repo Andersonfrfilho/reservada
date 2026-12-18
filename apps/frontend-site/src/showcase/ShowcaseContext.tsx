@@ -5,6 +5,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ShowcaseAddon, ShowcaseData } from '../api/types';
 import { useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { useSitePhotoDetails } from '../context/sitePhotoDetails';
 import { readSiteBootstrap } from '../lib/siteBootstrap';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
@@ -28,7 +29,9 @@ function initialLoadState(): LoadState {
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
   const [loaded, setLoaded] = useState<LoadState>(initialLoadState);
   const { restaurant } = useSitePresentation();
-  const { gallery: sitePhotos, restaurant: restaurantPhotos } = useSitePhotos();
+  const { gallery: sitePhotos, restaurant: restaurantPhotos, common: commonPhotos } = useSitePhotos();
+  const { common: commonDetails = [] } = useSitePhotoDetails();
+  const commonAlts = useMemo(() => commonDetails.map((detail) => detail.altText), [commonDetails]);
 
   useEffect(() => {
     let isActive = true;
@@ -47,8 +50,8 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos }), addons: loaded.data.addons ?? [] } : loaded),
-    [loaded, restaurant, sitePhotos, restaurantPhotos],
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts }), addons: loaded.data.addons ?? [] } : loaded),
+    [loaded, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts],
   );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;

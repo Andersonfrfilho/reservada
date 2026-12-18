@@ -136,6 +136,7 @@ function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: P
     ...photos.hero.map((path) => ({ file: 'tenant.json photos.hero', path, allowVector: false })),
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
     ...photos.restaurant.map((path) => ({ file: 'tenant.json photos.restaurant', path, allowVector: false })),
+    ...photos.common.map((path) => ({ file: 'tenant.json photos.common', path, allowVector: false })),
     ...pack.news.flatMap((post) => (post.coverFile ? [{ file: `news.json ${post.slug}`, path: post.coverFile, allowVector: false }] : [])),
     ...pack.news.flatMap((post) => listBodyImagePaths(post.body).map((path) => ({ file: `news.json ${post.slug} (texto)`, path, allowVector: false }))),
     ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),

@@ -25,6 +25,8 @@
 .rules-card { display: grid; gap: 14px; align-content: start; }
 .rules-card > h2 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--teal-deep); }
 .rules-card .hint { margin: 0; color: var(--ink-soft); }
+.rules-common-photos { display: grid; gap: 6px; }
+.rules-common-photos > small { color: var(--ink-soft); }
 .rules-subtitle { margin: 6px 0 0; font-size: 0.95rem; color: var(--teal-deep); }
 .rules-card > .btn { justify-self: start; }
 .rules-numbers { row-gap: 4px; }

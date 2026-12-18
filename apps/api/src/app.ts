@@ -712,6 +712,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     }),
   });
   invoiceIssuanceRef.current = invoiceIssuance;
+  reservationsService.onCancelledOrRefused = (params) => invoiceIssuance.warnIfReservationClosed(params);
   issueInvoiceRef.current = async ({ job }) => {
     const payload = job.payload as { readonly tenantId: string; readonly invoiceId: string };
     await invoiceIssuance.runJob({ tenantId: payload.tenantId, invoiceId: payload.invoiceId, attempts: job.attempts, maxAttempts: job.maxAttempts });

@@ -635,6 +635,24 @@ describe('what the team sees and the e-mail files', () => {
     expect(notices.some((notice) => notice.title.includes('Nota autorizada de cobrança estornada') && notice.title.includes(hold.code))).toBe(true);
   });
 
+  test('cancelling a paid reservation whose note is authorized tells the bell to ask the accountant (the note stays authorized)', async () => {
+    const hold = await placeHold();
+    await pay(hold);
+    const cancelled = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: 'teste' } });
+    expect(cancelled.status).toBe(200);
+    expect((await invoicesOf(hold.reservationId))[0]?.status).toBe('authorized');
+    const notices = dataOf<{ title: string }[]>((await context.request({ method: 'GET', path: '/v1/notifications', token: ownerToken })).body);
+    expect(notices.filter((notice) => notice.title.includes('Reserva cancelada com nota fiscal emitida') && notice.title.includes(hold.code))).toHaveLength(1);
+  });
+
+  test('cancelling a reservation without an authorized note says nothing about invoices', async () => {
+    const hold = await placeHold();
+    const cancelled = await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: 'teste' } });
+    expect(cancelled.status).toBe(200);
+    const notices = dataOf<{ title: string }[]>((await context.request({ method: 'GET', path: '/v1/notifications', token: ownerToken })).body);
+    expect(notices.some((notice) => notice.title.includes('nota fiscal emitida') && notice.title.includes(hold.code))).toBe(false);
+  });
+
   test('the signed e-mail links of the note answer with nosniff', async () => {
     const hold = await placeHold();
     await pay(hold);

@@ -6,7 +6,7 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestGoogleCalendar } from '../../api/types';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
 import { t } from '../../i18n/messages';
-import { formatClock, formatMoment, googleCardStateOf, isGoogleCardBusy, type GoogleCardState } from '../../lib/googleCalendarCard';
+import { failureTextOf, formatClock, formatMoment, googleCardStateOf, isGoogleCardBusy, jobLabelOf, type GoogleCardState } from '../../lib/googleCalendarCard';
 import { clearGoogleReturn, peekGoogleReturn, type GoogleReturn } from '../../lib/googleReturn';
 import { Icon } from '../../showcase/components/Icon';
 import { AccountSection } from './AccountSection';
@@ -119,7 +119,7 @@ export function GoogleCalendarCard(): ReactNode {
             {state === 'preparing' && <p className="stay-line"><Icon name="refresh" /><span>{t(connection.hasCalendar ? 'account.googleCalendar.queued' : 'account.googleCalendar.creating', { count: queue.pending })}</span></p>}
             {view.waiting.length > 0 && (
               <ul className="google-card-list">
-                {view.waiting.map((job) => <li key={job.id}><Icon name="refresh" /><span>{t('account.googleCalendar.waitingItem', { what: job.what, attempts: job.attempts, maximum: job.maximumAttempts, time: formatClock(job.nextAttemptAt, CURRENT_LOCALE) })}</span></li>)}
+                {view.waiting.map((job) => <li key={job.id}><Icon name="refresh" /><span>{t('account.googleCalendar.waitingItem', { what: jobLabelOf(job.whatKey, job.what), attempts: job.attempts, maximum: job.maximumAttempts, time: formatClock(job.nextAttemptAt, CURRENT_LOCALE) })}</span></li>)}
               </ul>
             )}
             {view.failedJobs.length > 0 && (
@@ -128,7 +128,7 @@ export function GoogleCalendarCard(): ReactNode {
                 <ul className="google-card-list">
                   {view.failedJobs.map((job) => (
                     <li key={job.id}>
-                      <span>{t('account.googleCalendar.failedItem', { what: job.what, reason: job.reason })}</span>
+                      <span>{t('account.googleCalendar.failedItem', { what: jobLabelOf(job.whatKey, job.what), reason: failureTextOf(job.reasonKey, job.reason) })}</span>
                       <button type="button" className="btn btn-ghost btn-small" disabled={isBusy} onClick={() => void run(() => publicApi.retryGoogleCalendarJob(job.id), t('account.googleCalendar.retryDone'))}><Icon name="refresh" /><span>{t('account.googleCalendar.retryItem')}</span></button>
                     </li>
                   ))}

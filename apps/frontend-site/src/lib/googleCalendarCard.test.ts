@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { GuestGoogleCalendar } from '../api/types';
 
-import { formatClock, googleCardStateOf, isGoogleCardBusy, isGoogleCardOffered } from './googleCalendarCard';
+import { failureTextOf, formatClock, googleCardStateOf, isGoogleCardBusy, isGoogleCardOffered, jobLabelOf } from './googleCalendarCard';
 
 const QUEUE = { pending: 0, retrying: 0, failed: 0, nextAttemptAt: null };
 const CONNECTION = { status: 'connected', accountHint: 'a***@e***.com', hasCalendar: true, lastSyncedAt: null, problem: null };
@@ -16,7 +16,7 @@ describe('googleCardStateOf', () => {
   });
   test('failures beat waiting', () => expect(googleCardStateOf(view({ queue: { ...QUEUE, failed: 1, retrying: 1 } }))).toBe('failed'));
   test('waiting for another attempt', () => {
-    expect(googleCardStateOf(view({ queue: { ...QUEUE, retrying: 1 }, waiting: [{ id: 'a', what: 'x', attempts: 1, maximumAttempts: 6, nextAttemptAt: '2026-12-18T10:00:00Z' }] }))).toBe('retrying');
+    expect(googleCardStateOf(view({ queue: { ...QUEUE, retrying: 1 }, waiting: [{ id: 'a', what: 'x', whatKey: 'reconcile', attempts: 1, maximumAttempts: 6, nextAttemptAt: '2026-12-18T10:00:00Z' }] }))).toBe('retrying');
   });
   test('calendar not created yet or jobs pending is preparing', () => {
     expect(googleCardStateOf(view({ connection: { ...CONNECTION, hasCalendar: false } }))).toBe('preparing');
@@ -45,5 +45,14 @@ describe('isGoogleCardOffered', () => {
     expect(isGoogleCardOffered({ googleCalendarAvailable: true })).toBe(true);
     expect(isGoogleCardOffered({ googleCalendarAvailable: false })).toBe(false);
     expect(isGoogleCardOffered({})).toBe(false);
+  });
+});
+
+describe('textos do servidor por chave', () => {
+  test('chave conhecida vem do idioma do site; desconhecida cai no texto do servidor', () => {
+    expect(jobLabelOf('backfill', 'x')).not.toBe('x');
+    expect(jobLabelOf('backfill', 'x')).not.toContain('account.googleCalendar');
+    expect(failureTextOf('exhausted', 'y')).not.toBe('y');
+    expect(failureTextOf('nova', 'y')).toBe('y');
   });
 });

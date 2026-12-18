@@ -283,6 +283,19 @@
     "cancel": "Cancel",
     "disconnected": "Google Calendar disconnected.",
     "returnOk": "Google Calendar connected. We are creating the calendar and sending your reservations.",
-    "returnError": "We could not connect Google Calendar. Please try again."
+    "returnError": "We could not connect Google Calendar. Please try again.",
+    "job": {
+      "setup": "Create the calendar",
+      "backfill": "Check all reservations",
+      "reconcile": "Reservation",
+      "other": "Update"
+    },
+    "failure": {
+      "auth": "Google refused access (the connection expired or was revoked). Connect again.",
+      "rejected": "Google refused this update. Trying again usually helps if the data has changed.",
+      "exhausted": "Google did not answer after several attempts.",
+      "temporary": "Google was unavailable; we will try again shortly.",
+      "not_configured": "The Google integration is turned off in this environment."
+    }
   }
 }

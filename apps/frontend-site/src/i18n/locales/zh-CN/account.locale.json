@@ -283,6 +283,19 @@
     "cancel": "取消",
     "disconnected": "已断开 Google 日历。",
     "returnOk": "已连接 Google 日历。我们正在创建日历并发送您的预订。",
-    "returnError": "无法连接 Google 日历，请重试。"
+    "returnError": "无法连接 Google 日历，请重试。",
+    "job": {
+      "setup": "创建日历",
+      "backfill": "检查所有预订",
+      "reconcile": "预订",
+      "other": "同步"
+    },
+    "failure": {
+      "auth": "Google 拒绝了访问（连接已过期或被撤销）。请重新连接。",
+      "rejected": "Google 拒绝了这次同步。如果数据已变化，重试通常有效。",
+      "exhausted": "多次尝试后 Google 仍未响应。",
+      "temporary": "Google 暂时不可用，稍后会自动重试。",
+      "not_configured": "此环境已关闭 Google 集成。"
+    }
   }
 }

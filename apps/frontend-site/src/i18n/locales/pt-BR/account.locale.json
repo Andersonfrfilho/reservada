@@ -283,6 +283,19 @@
     "cancel": "Cancelar",
     "disconnected": "Google Agenda desconectado.",
     "returnOk": "Google Agenda conectado. Estamos criando a agenda e enviando suas reservas.",
-    "returnError": "Não foi possível conectar o Google Agenda. Tente de novo."
+    "returnError": "Não foi possível conectar o Google Agenda. Tente de novo.",
+    "job": {
+      "setup": "Criar a agenda",
+      "backfill": "Conferir todas as reservas",
+      "reconcile": "Reserva",
+      "other": "Envio"
+    },
+    "failure": {
+      "auth": "O Google recusou o acesso (conexão expirada ou revogada). Conecte de novo.",
+      "rejected": "O Google recusou este envio. Reprocessar costuma resolver se o dado mudou.",
+      "exhausted": "O Google não respondeu depois de várias tentativas.",
+      "temporary": "O Google ficou fora do ar; nova tentativa automática em breve.",
+      "not_configured": "A integração com o Google está desligada neste ambiente."
+    }
   }
 }

@@ -550,6 +550,6 @@ export type GuestGoogleCalendar = {
   readonly isAvailable: true;
   readonly connection: null | { readonly status: string; readonly accountHint: string | null; readonly hasCalendar: boolean; readonly lastSyncedAt: string | null; readonly problem: string | null };
   readonly queue: { readonly pending: number; readonly retrying: number; readonly failed: number; readonly nextAttemptAt: string | null };
-  readonly waiting: readonly { readonly id: string; readonly what: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
-  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly reason: string; readonly attempts: number; readonly failedAt: string }[];
+  readonly waiting: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
+  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly reason: string; readonly reasonKey: string; readonly attempts: number; readonly failedAt: string }[];
 };

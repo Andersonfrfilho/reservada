@@ -25,8 +25,8 @@ export type GuestGoogleCalendarView = {
   readonly isAvailable: true;
   readonly connection: null | { readonly status: string; readonly accountHint: string | null; readonly hasCalendar: boolean; readonly lastSyncedAt: string | null; readonly problem: string | null };
   readonly queue: { readonly pending: number; readonly retrying: number; readonly failed: number; readonly nextAttemptAt: string | null };
-  readonly waiting: readonly { readonly id: string; readonly what: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
-  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly reason: string; readonly attempts: number; readonly failedAt: string }[];
+  readonly waiting: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
+  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly reason: string; readonly reasonKey: GoogleFailureCode; readonly attempts: number; readonly failedAt: string }[];
 };
 
 const EMPTY_QUEUE = { pending: 0, retrying: 0, failed: 0, nextAttemptAt: null } as const;
@@ -128,6 +128,12 @@ export class GuestGoogleCalendarService {
     ]);
     const summary = counts[0];
     const labelOf = (job: typeof guestGoogleJobs.$inferSelect): string => GUEST_JOB_LABEL[job.kind] ?? 'Envio';
+    const whatKeyOf = (job: typeof guestGoogleJobs.$inferSelect): string => (job.kind in GUEST_JOB_LABEL ? job.kind : 'other');
+    // Stable key the site translates; the pt-BR text stays as the fallback for any other client.
+    const reasonKeyOf = (job: typeof guestGoogleJobs.$inferSelect): GoogleFailureCode => {
+      const code = job.lastError as GoogleFailureCode | null;
+      return code !== null && code in GOOGLE_FAILURE_TEXT ? code : 'rejected';
+    };
     return {
       isAvailable: true,
       connection: {
@@ -135,8 +141,8 @@ export class GuestGoogleCalendarService {
         problem: connection.status === GOOGLE_CONNECTION_STATUS.NEEDS_RECONNECT ? GOOGLE_FAILURE_TEXT.auth : null,
       },
       queue: { pending: summary?.pending ?? 0, retrying: summary?.retrying ?? 0, failed: summary?.failed ?? 0, nextAttemptAt: summary?.next ? new Date(summary.next).toISOString() : null },
-      waiting: waiting.map((job) => ({ id: job.id, what: labelOf(job), attempts: job.attempts, maximumAttempts: GOOGLE_MAXIMUM_ATTEMPTS, nextAttemptAt: job.nextAttemptAt.toISOString() })),
-      failedJobs: failed.map((job) => ({ id: job.id, what: labelOf(job), reason: GOOGLE_FAILURE_TEXT[(job.lastError as GoogleFailureCode | null) ?? 'rejected'] ?? GOOGLE_FAILURE_TEXT.rejected, attempts: job.attempts, failedAt: job.updatedAt.toISOString() })),
+      waiting: waiting.map((job) => ({ id: job.id, what: labelOf(job), whatKey: whatKeyOf(job), attempts: job.attempts, maximumAttempts: GOOGLE_MAXIMUM_ATTEMPTS, nextAttemptAt: job.nextAttemptAt.toISOString() })),
+      failedJobs: failed.map((job) => ({ id: job.id, what: labelOf(job), whatKey: whatKeyOf(job), reason: GOOGLE_FAILURE_TEXT[reasonKeyOf(job)], reasonKey: reasonKeyOf(job), attempts: job.attempts, failedAt: job.updatedAt.toISOString() })),
     };
   }
 

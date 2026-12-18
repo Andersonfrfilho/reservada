@@ -283,6 +283,19 @@
     "cancel": "Cancelar",
     "disconnected": "Google Calendar desconectado.",
     "returnOk": "Google Calendar conectado. Estamos creando el calendario y enviando tus reservas.",
-    "returnError": "No se pudo conectar Google Calendar. Inténtalo de nuevo."
+    "returnError": "No se pudo conectar Google Calendar. Inténtalo de nuevo.",
+    "job": {
+      "setup": "Crear la agenda",
+      "backfill": "Revisar todas las reservas",
+      "reconcile": "Reserva",
+      "other": "Envío"
+    },
+    "failure": {
+      "auth": "Google rechazó el acceso (la conexión caducó o fue revocada). Conecta de nuevo.",
+      "rejected": "Google rechazó este envío. Reintentar suele ayudar si los datos cambiaron.",
+      "exhausted": "Google no respondió tras varios intentos.",
+      "temporary": "Google estuvo fuera de servicio; volveremos a intentarlo en breve.",
+      "not_configured": "La integración con Google está desactivada en este entorno."
+    }
   }
 }

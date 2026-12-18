@@ -25,8 +25,8 @@ type Guest = { readonly cookie: string; readonly id: string; readonly ip: string
 type View = {
   connection: null | { status: string; hasCalendar: boolean; problem: string | null };
   queue: { pending: number; retrying: number; failed: number; nextAttemptAt: string | null };
-  waiting: { id: string; attempts: number; maximumAttempts: number; nextAttemptAt: string }[];
-  failedJobs: { id: string; reason: string }[];
+  waiting: { id: string; whatKey: string; attempts: number; maximumAttempts: number; nextAttemptAt: string }[];
+  failedJobs: { id: string; reason: string; reasonKey: string; whatKey: string }[];
 };
 
 const worker = () => context.application.guestGoogleCalendarWorker;
@@ -244,13 +244,15 @@ describe('Google Agenda do hóspede (falhas e recuperação)', () => {
     await confirm(reservationId);
     await worker().processNext();
     const waiting = await viewOf(guest);
-    expect(waiting.waiting[0]).toMatchObject({ attempts: 1, maximumAttempts: 6 });
+    expect(waiting.waiting[0]).toMatchObject({ attempts: 1, maximumAttempts: 6, whatKey: 'reconcile' });
     expect(Date.parse(waiting.waiting[0]?.nextAttemptAt ?? '')).toBeGreaterThan(Date.now());
     expect(waiting.queue.retrying).toBe(1);
     await settle();
     const failed = await viewOf(guest);
     expect(failed.queue.failed).toBe(1);
     expect(failed.failedJobs[0]?.reason).toBe('O Google não respondeu depois de várias tentativas.');
+    expect(failed.failedJobs[0]?.reasonKey).toBe('exhausted');
+    expect(failed.failedJobs[0]?.whatKey).toBe('reconcile');
     expect(JSON.stringify(failed)).not.toContain('refresh-');
     google.failure = undefined;
     const reprocess = await call(guest, 'POST', '/reprocess');

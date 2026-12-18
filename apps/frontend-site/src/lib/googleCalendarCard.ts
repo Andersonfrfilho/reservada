@@ -1,5 +1,18 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { GuestGoogleCalendar } from '../api/types';
+import { t } from '../i18n/messages';
+
+const JOB_KEYS: readonly string[] = ['setup', 'backfill', 'reconcile', 'other'];
+const FAILURE_KEYS: readonly string[] = ['auth', 'rejected', 'exhausted', 'temporary', 'not_configured'];
+
+// The API sends stable keys; an unknown key (older server) falls back to the text it sent.
+export function jobLabelOf(key: string, fallback: string): string {
+  return JOB_KEYS.includes(key) ? t(`account.googleCalendar.job.${key}`) : fallback;
+}
+
+export function failureTextOf(key: string, fallback: string): string {
+  return FAILURE_KEYS.includes(key) ? t(`account.googleCalendar.failure.${key}`) : fallback;
+}
 
 export type GoogleCardState = 'disconnected' | 'preparing' | 'connected' | 'retrying' | 'failed' | 'reconnect';
 

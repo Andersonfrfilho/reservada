@@ -13,6 +13,8 @@
   --amber-ink: #4a2f00;
   --danger: #a12622;
   --danger-tint: #fdeceb;
+  /* Red text that stays readable on both palettes: the danger hue pulled toward the ink of the active theme. */
+  --danger-ink: color-mix(in srgb, var(--danger) 55%, var(--ink));
   --success: #1c6b3a;
   --success-tint: #e2f4e8;
   --radius: 16px;

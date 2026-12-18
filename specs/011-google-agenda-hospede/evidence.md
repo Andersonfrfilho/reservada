@@ -19,3 +19,25 @@
   `googleCalendarEvents`, `siteFormKeepsOtherSettings`): 41 pass, 0 fail, ~20 s. `tsc --noEmit` da api: limpo.
 - Não feito (fases seguintes): agenda criada no Google (job `setup`), fila, reconciliador, gatilhos, `eraseOnRequest` e desligar a chave chamando `forget`
   (o método `forget` já existe), site, `.ics`.
+
+# Evidência — spec 011, Fase 2 (2026-12-18)
+
+- T2.1: `guestCalendarEvents.ts` (puro) e `guestCalendarReservations.ts` (leitura filtrada por empresa E `guest_account_id`; horários do pacote, endereço e mapa da empresa).
+  Um evento por reserva (`googleEventId` da 010, sha256 hex de 40 caracteres, dentro de `[0-9a-v]`). `pending`/`awaiting_payment` = título com "(aguardando pagamento)";
+  `confirmed` = definitivo; `cancelled`, `refused`, `expired` e orçamento = nenhum evento. O tipo de entrada nem tem CPF, e-mail, telefone, valores, observações, nascimento,
+  acompanhantes ou gênero. Texto em pt-BR (o idioma da reserva não é usado nesta fase).
+- T2.2: `guestGoogleCalendarQueue.ts` (`GuestGoogleCalendarWorker`): `FOR UPDATE SKIP LOCKED` + lease de 120 s, 6 tentativas, backoff 30 s·2ⁿ até 30 min, `dedupe_key`
+  coalescendo (índice parcial dos pendentes), só ids, job concluído apagado, laço no processo `worker|all` (`main.ts`); sem `port` os jobs ficam parados.
+- T2.3: `guestGoogleReconciler.ts`: relê a reserva e cria/atualiza/apaga pelo hash; `setup` cria "Reservas — <empresa>" no fuso da empresa e enfileira `backfill`.
+  Gatilhos: `realtimeHub.onPublish` (reserva), conexão nova/reconexão (`setup`), `POST .../google-calendar/reprocess` e `POST .../jobs/:jobId/retry` (auditado
+  `guest_google_calendar.reprocessed`, só `retried` e escopo), rotina diária (`next_reconcile_at`; só quem tem reserva à frente ou evento já enviado, os demais só avançam o relógio),
+  pedido de exclusão da conta (`eraseOnRequest` chama `forget`) e desligar a chave da empresa (`forgetAllOfCompany`, e o worker também desconecta no próximo job).
+- T2.4: erro `auth` marca `needs_reconnect` e os jobs falham; o e-mail "Reconecte o seu Google Agenda" (modelo novo `mail.account.guest-google-calendar-reconnect`, pt-BR, en, es, zh-CN)
+  sai uma vez, só na transição `connected -> needs_reconnect`. `calendar_gone` zera agenda e eventos guardados e recria no próximo job. Reconectar devolve os jobs que falharam à fila.
+- View `GET .../google-calendar` ganhou `queue {pending, retrying, failed, nextAttemptAt}`, `waiting [{attempts, maximumAttempts, nextAttemptAt}]` e `failedJobs [{what, reason em pt-BR}]` para a tela da Fase 3.
+- T2.5: `guestCalendarEvents.test.ts` (6, puro) e `guestGoogleCalendarSync.test.ts` (12, porta falsa): criar, aguardando pagamento -> confirmado no MESMO evento, trocar data, cancelar, expirar,
+  repetir job sem duplicar, reserva alheia e reserva sem conta nunca entram, inspeção do corpo (sem nota, telefone, sobrenome, e-mail, valor, CPF), token revogado (um e-mail, reconectar recupera),
+  agenda apagada, "tentativa 1 de 6" + próxima, esgotado com motivo, reprocessar (auditado), reprocesso de outro hóspede = 404, rotina diária, exclusão da conta, chave desligada limpa tudo.
+  Os testes antigos de mail (`mailRenderer`: 35 modelos, 22 com variantes) e da view da Fase 1 foram ajustados para o modelo novo e os campos novos.
+- Limitação conhecida: reservas e hóspedes do teste são criados no banco de teste compartilhado; rodar arquivos juntos no mesmo processo pode estourar o limitador por IP em memória do
+  `guestGoogleCalendar.test.ts` (429); cada arquivo passa isolado.

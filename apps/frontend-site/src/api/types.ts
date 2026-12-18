@@ -540,3 +540,12 @@ export type GuestInvoice = {
   readonly hasPdf: boolean;
   readonly hasXml: boolean;
 };
+
+// Minha conta > Perfil > Google Agenda (`GET /guests/me/google-calendar`; 404 when the company or the server does not offer it). `what` and `reason` come from the server in Portuguese.
+export type GuestGoogleCalendar = {
+  readonly isAvailable: true;
+  readonly connection: null | { readonly status: string; readonly accountHint: string | null; readonly hasCalendar: boolean; readonly lastSyncedAt: string | null; readonly problem: string | null };
+  readonly queue: { readonly pending: number; readonly retrying: number; readonly failed: number; readonly nextAttemptAt: string | null };
+  readonly waiting: readonly { readonly id: string; readonly what: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
+  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly reason: string; readonly attempts: number; readonly failedAt: string }[];
+};

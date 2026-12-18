@@ -7,6 +7,7 @@ import { CURRENT_LOCALE } from './i18n/currentLocale';
 import { loadMessages } from './i18n/loadMessages';
 import { captureAttribution } from './lib/attribution';
 import { captureClaimToken } from './lib/claimToken';
+import { captureGoogleReturn } from './lib/googleReturn';
 import { initBrowserErrorTracking } from './lib/errorTracking';
 import { loadExchangeRates } from './lib/exchangeRates';
 import { fetchSiteConfig } from './lib/tenant';
@@ -40,9 +41,11 @@ import './styles/showcase/select-menu.css';
 import './styles/showcase/products.css';
 import './styles/showcase/app.css';
 import './styles/showcase/account.css';
+import './styles/showcase/google-calendar-card.css';
 import './styles/locale.css';
 
 captureClaimToken();
+captureGoogleReturn();
 // Before the first render: child effects (the WhatsApp links asking for the code) run before any parent effect.
 captureAttribution({ search: window.location.search, pathname: window.location.pathname });
 

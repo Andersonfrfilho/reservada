@@ -2,9 +2,10 @@
 import { createAsaasPaymentProvider } from '@adatechnology/asaas-payment-provider';
 import { createStripePaymentProvider, type FetchLike } from '@adatechnology/stripe-payment-provider';
 import { CHARGE_JOB_KIND, DrizzleSavedCardStore, createChargeModule, createSavedCardsModule } from '@adatechnology/payment-module';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
+import { isValidCpf, normalizeCpf } from '@/shared/text/cpf';
 import { resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { createCaptchaVerifier, type CaptchaFetch } from '@/infra/http/captcha';
@@ -685,6 +686,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   const guestBillingVault = createGuestBillingVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
   const guestBillingProfiles = new GuestBillingProfileService(database, guestBillingVault, environment.GUEST_IDENTITY_PEPPER ?? '', params.now);
   const fiscalDocuments = new GuestFiscalDocumentService(database, async (scope, cpfDigits) => guestBillingProfiles.isAccountCpf(await guestBillingProfiles.accountOf(scope), cpfDigits), params.now);
+  guestsService.onOrderCpfTyped = async (scope) => {
+    const cpf = normalizeCpf(scope.cpfDigits);
+    if (cpf.length !== 11 || !isValidCpf(cpf)) return;
+    await database.update(reservations).set({ fiscalCpf: cpf }).where(and(eq(reservations.id, scope.reservationId), eq(reservations.tenantId, scope.tenantId)));
+  };
   guestsService.onCpfVerified = async (scope) => fiscalDocuments.keep({ tenantId: scope.tenantId, guestAccountId: scope.guestAccountId, cpf: scope.cpfDigits, ...(scope.isTypedOnOrder ? { isTypedOnOrder: true } : {}) });
   const fiscalSettings = new FiscalSettingsService(database, certificateService, (tenantId) => companyService.findTaxId(tenantId), params.now);
   // Live = the connection of that gateway uses production keys; a note with fiscal value is never issued for test money.

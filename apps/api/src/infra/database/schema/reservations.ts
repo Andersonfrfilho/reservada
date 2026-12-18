@@ -153,6 +153,8 @@ export const reservations = pgTable(
     billingCnpjStatus: varchar('billing_cnpj_status', { length: 40 }),
     // true only when the registration (situação) came from the CNPJ lookup; typed-by-hand data stays false.
     billingCnpjVerified: boolean('billing_cnpj_verified').notNull().default(false),
+    // The CPF typed on THIS order for its note (clear, 11 digits, same basis as guest_fiscal_documents); wins over the account's CPF.
+    fiscalCpf: varchar('fiscal_cpf', { length: 11 }),
     billingAddress: jsonb('billing_address').$type<BillingAddress>(),
     // Occupancy profile picked for a package priced by profile (spec 006) and the estimate at request time (the team
     // confirms the final value).

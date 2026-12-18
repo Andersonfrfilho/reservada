@@ -324,6 +324,15 @@ export class InvoiceIssuanceService {
     await this.dependencies.notifyStaff(buildInvoiceNotice({ tenantId: invoice.tenantId, kind: INVOICE_NOTICE_KIND.CHARGE_REVERSED, reservationCode: row?.code ?? '', dedupeId: invoice.id }));
   }
 
+  // A paid reservation was cancelled or refused while one of its notes is authorized: the team is told to ask the accountant (a note is never cancelled by itself).
+  async warnIfReservationClosed(params: { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
+    const authorized = await this.dependencies.database.select({ id: serviceInvoices.id }).from(serviceInvoices)
+      .where(and(eq(serviceInvoices.tenantId, params.tenantId), eq(serviceInvoices.reservationId, params.reservationId), eq(serviceInvoices.status, INVOICE_STATUS.AUTHORIZED)));
+    if (authorized.length === 0) return;
+    const [row] = await this.dependencies.database.select({ code: reservations.code }).from(reservations).where(eq(reservations.id, params.reservationId));
+    await this.dependencies.notifyStaff(buildInvoiceNotice({ tenantId: params.tenantId, kind: INVOICE_NOTICE_KIND.RESERVATION_CANCELLED, reservationCode: row?.code ?? '', dedupeId: params.reservationId }));
+  }
+
   // "Emitir de novo": a person's own request, audited; a new durable job, the same DPS number.
   async requestReissue(params: ActorParams & { readonly invoiceId: string }): Promise<InvoiceRow> {
     const invoice = await this.load(params);

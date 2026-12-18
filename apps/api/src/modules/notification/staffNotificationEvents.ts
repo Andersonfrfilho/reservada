@@ -131,13 +131,14 @@ export function buildPaymentNotice(event: { readonly tenantId: string; readonly 
 }
 
 // The NFS-e of a paid charge needs a person: the national system refused it, it could not be confirmed after every try, or the guest's document is missing. No document or name in the text.
-export const INVOICE_NOTICE_KIND = { REJECTED: 'rejected', FAILED: 'failed', NEEDS_TAKER_DOCUMENT: 'needs_taker_document', CHARGE_REVERSED: 'charge_reversed' } as const;
+export const INVOICE_NOTICE_KIND = { REJECTED: 'rejected', FAILED: 'failed', NEEDS_TAKER_DOCUMENT: 'needs_taker_document', CHARGE_REVERSED: 'charge_reversed', RESERVATION_CANCELLED: 'reservation_cancelled' } as const;
 export type InvoiceNoticeKind = (typeof INVOICE_NOTICE_KIND)[keyof typeof INVOICE_NOTICE_KIND];
 const INVOICE_NOTICE_TEXT: Readonly<Record<InvoiceNoticeKind, { readonly title: string; readonly message: string }>> = {
   rejected: { title: 'Nota fiscal recusada', message: 'O Sistema Nacional recusou a nota. Abra a reserva, veja o motivo em Pagamentos, corrija e emita de novo.' },
   failed: { title: 'Nota fiscal não emitida', message: 'As tentativas automáticas acabaram sem confirmar a nota. Abra a reserva, confira em Pagamentos e emita de novo.' },
   needs_taker_document: { title: 'Nota fiscal precisa do CPF ou CNPJ', message: 'Não temos o documento de quem pagou. Abra a reserva, informe o CPF ou CNPJ em Pagamentos e a nota sai.' },
   charge_reversed: { title: 'Nota autorizada de cobrança estornada', message: 'A cobrança desta nota foi estornada ou contestada. Abra a reserva e, se for o caso, cancele a nota em Pagamentos (não é cancelada sozinha).' },
+  reservation_cancelled: { title: 'Reserva cancelada com nota fiscal emitida', message: 'Esta reserva tem nota autorizada. Confira com o contador se a nota deve ser cancelada e, se for o caso, cancele em Pagamentos (não é cancelada sozinha).' },
 };
 
 export function buildInvoiceNotice(event: { readonly tenantId: string; readonly kind: InvoiceNoticeKind; readonly reservationCode: string; readonly dedupeId: string }): Parameters<NotifyStaff>[0] {

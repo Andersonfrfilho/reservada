@@ -1,17 +1,19 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { errorMessage } from '@/api/http';
-import { cancelInvoice, downloadInvoiceFile, issueInvoiceWithDocument, listReservationInvoices, reissueInvoice, type InvoiceStatus, type StaffInvoice } from '@/api/invoicesApi';
+import { downloadInvoiceFile, issueInvoiceWithDocument, listReservationInvoices, reissueInvoice, type InvoiceStatus, type StaffInvoice } from '@/api/invoicesApi';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatClock, formatDateTime } from '@/lib/format';
 import { Chip, type ChipTone } from '@/ui/Chip';
 import { Field } from '@/ui/Field';
 import { Icon, type IconName } from '@/ui/Icon';
-import { CANCEL_REASON_MAXIMUM_LENGTH, CANCEL_REASON_MINIMUM_LENGTH, canCancelInvoice, canConfirmCancel, describeRetry, isCancelReasonValid, summarizeInvoices } from './invoiceSummary';
+import { CancelInvoiceDialog } from './CancelInvoiceDialog';
+import { ManualInvoiceDialog } from './ManualInvoiceDialog';
+import { canCancelInvoice, describeRetry, summarizeInvoices } from './invoiceSummary';
+import { describeInvoiceItem } from './manualInvoiceDraft';
 import { maskTakerDocument } from './takerDocumentMask';
-import { Modal } from '@/ui/Modal';
 import { useToast } from '@/ui/Toast';
 
 const STATUS_VIEW: Readonly<Record<InvoiceStatus, { readonly label: string; readonly tone: ChipTone; readonly icon: IconName }>> = {
@@ -22,81 +24,6 @@ const STATUS_VIEW: Readonly<Record<InvoiceStatus, { readonly label: string; read
   failed: { label: 'Não emitida', tone: 'red', icon: 'alert' },
   cancelled: { label: 'Cancelada', tone: 'gray', icon: 'close' },
 };
-
-// Two steps so a note is never cancelled by one stray click: the reason first, then a plain confirmation that repeats what will happen.
-function CancelInvoiceDialog({ invoice, onClose, onCancelled }: { readonly invoice: StaffInvoice; readonly onClose: () => void; readonly onCancelled: () => void }): ReactNode {
-  const toast = useToast();
-  const [reason, setReason] = useState('');
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
-  const isValid = isCancelReasonValid(reason);
-  const remaining = CANCEL_REASON_MINIMUM_LENGTH - reason.trim().length;
-  const keepRef = useRef<HTMLButtonElement>(null);
-  const shownAtRef = useRef(0);
-  const reasonRef = useRef<HTMLTextAreaElement>(null);
-  // The confirmation opens on the safe button: Enter from "Continuar" can never run on into the cancellation.
-  useEffect(() => {
-    if (!isConfirming) return;
-    shownAtRef.current = Date.now();
-    keepRef.current?.focus();
-  }, [isConfirming]);
-  // The dialog's own focus lands on "Fechar"; the reason step starts where the typing is.
-  useEffect(() => {
-    if (!isConfirming) reasonRef.current?.focus();
-  }, [isConfirming]);
-
-  function handleConfirmKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
-    if (event.repeat) event.preventDefault();
-  }
-
-  function handleConfirmClick(): void {
-    if (!canConfirmCancel({ shownAt: shownAtRef.current, now: Date.now(), isRepeat: false })) return;
-    void handleCancel();
-  }
-
-  async function handleCancel(): Promise<void> {
-    setIsBusy(true);
-    setError(undefined);
-    try {
-      await cancelInvoice({ invoiceId: invoice.id, reason: reason.trim() });
-      toast.success('Nota cancelada.');
-      onCancelled();
-      onClose();
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setIsConfirming(false);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  return (
-    <Modal title="Cancelar nota fiscal" onClose={onClose}>
-      {isConfirming ? (
-        <div key="confirm" className="invoice-cancel-confirm">
-          <p className="confirm-message">A nota {invoice.number ?? ''} de {formatCents(invoice.amountCents)} será cancelada no Sistema Nacional. Isso não pode ser desfeito.</p>
-          <p className="muted invoice-cancel-reason">Motivo: {reason.trim()}</p>
-          <div className="form-actions">
-            <button ref={keepRef} type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => setIsConfirming(false)}>Voltar e manter a nota</button>
-            <button type="button" className="btn btn-danger" aria-busy={isBusy} disabled={isBusy} onKeyDown={handleConfirmKeyDown} onClick={handleConfirmClick}>{isBusy ? 'Cancelando…' : 'Cancelar a nota'}</button>
-          </div>
-        </div>
-      ) : (
-        <div key="reason" className="invoice-cancel-reason-step">
-          {error ? <p className="field-error" role="alert">{error}</p> : null}
-          <Field label="Motivo do cancelamento" hint={isValid || reason === '' ? `Mínimo de ${CANCEL_REASON_MINIMUM_LENGTH} caracteres. Fica no histórico da nota.` : `Faltam ${remaining} caracteres.`}>
-            {(props) => <textarea {...props} ref={reasonRef} rows={3} maxLength={CANCEL_REASON_MAXIMUM_LENGTH} value={reason} onChange={(event) => setReason(event.target.value)} />}
-          </Field>
-          <div className="form-actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Voltar</button>
-            <button type="button" className="btn btn-danger" disabled={!isValid} onClick={() => setIsConfirming(true)}>Continuar</button>
-          </div>
-        </div>
-      )}
-    </Modal>
-  );
-}
 
 function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; readonly onChanged: () => void }): ReactNode {
   const toast = useToast();
@@ -128,9 +55,14 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
       <p className="payment-state">
         <strong>{invoice.number ? `Nota ${invoice.number}` : 'Nota fiscal'} · {formatCents(invoice.amountCents)}</strong>
         <Chip tone={view.tone}><Icon name={view.icon} />{view.label}</Chip>
+        {invoice.isManual ? <Chip tone="teal">Manual</Chip> : null}
         {invoice.environment === 'homologacao' ? <Chip tone="gray">Homologação</Chip> : null}
+        {invoice.environment === 'producao' ? <Chip tone="green">Produção</Chip> : null}
         <span className="muted">{formatDateTime(invoice.authorizedAt ?? invoice.createdAt)}</span>
       </p>
+      {invoice.isManual && invoice.items.length > 0 ? (
+        <ul className="invoice-items muted">{invoice.items.map((item, index) => <li key={`${index}-${item.description}`}>{describeInvoiceItem(item)}</li>)}</ul>
+      ) : invoice.description ? <p className="muted">{invoice.description}</p> : null}
       {invoice.statusDescription && invoice.status !== 'authorized' ? <p className="muted" role="status">{invoice.statusDescription}</p> : null}
       {retryNote ? <p className="muted" role="status">{retryNote}</p> : null}
       <div className="action-row">
@@ -168,13 +100,14 @@ function InvoiceRow({ invoice, onChanged }: { readonly invoice: StaffInvoice; re
 export function ReservationInvoices({ reservationId }: { readonly reservationId: string }): ReactNode {
   const invoices = useResource(() => listReservationInvoices(reservationId), [reservationId]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isIssuingManual, setIsIssuingManual] = useState(false);
+  const { can } = useAuth();
   const id = useId();
   const summary = invoices.data ? summarizeInvoices(invoices.data) : undefined;
   const alertKey = summary?.alert;
 
   const topView = summary?.top === undefined ? undefined : STATUS_VIEW[summary.top];
   const alertText = alertKey === 'needs-document' ? 'Falta o CPF ou CNPJ para emitir a nota' : alertKey === 'failed' ? 'A nota não foi emitida; abra para ver o motivo' : '';
-  const hasNotes = summary !== undefined && summary.count > 0;
   let pill: ReactNode = <span className="invoices-pill skeleton" aria-hidden="true" />;
   if (summary !== undefined) {
     pill = summary.pill === 'none' || topView === undefined
@@ -185,7 +118,7 @@ export function ReservationInvoices({ reservationId }: { readonly reservationId:
   return (
     <section className={`detail-section reservation-invoices${isOpen ? ' is-open' : ''}`} aria-labelledby={`invoices-${reservationId}`}>
       <h3 id={`invoices-${reservationId}`} className="invoices-heading">
-        <button type="button" className="invoices-trigger" id={`${id}-trigger`} aria-expanded={isOpen} aria-controls={`${id}-panel`} disabled={!hasNotes} onClick={() => setIsOpen((open) => !open)}>
+        <button type="button" className="invoices-trigger" id={`${id}-trigger`} aria-expanded={isOpen} aria-controls={`${id}-panel`} onClick={() => setIsOpen((open) => !open)}>
           <span className="invoices-text">
             <span className="invoices-title">Notas fiscais</span>
             <span className={`invoices-alert${summary === undefined ? ' skeleton' : ''}`} role={alertKey === undefined ? undefined : 'status'}>{alertText}</span>
@@ -195,8 +128,10 @@ export function ReservationInvoices({ reservationId }: { readonly reservationId:
         </button>
       </h3>
       <div className="invoices-panel" id={`${id}-panel`} role="region" aria-labelledby={`${id}-trigger`} hidden={!isOpen}>
+        {can('company:manage') ? <div className="action-row"><button type="button" className="btn btn-secondary" onClick={() => setIsIssuingManual(true)}><Icon name="plus" />Emitir nota manual</button></div> : null}
         <ul className="plain-list">{(invoices.data ?? []).map((invoice) => <InvoiceRow key={invoice.id} invoice={invoice} onChanged={invoices.reload} />)}</ul>
       </div>
+      {isIssuingManual ? <ManualInvoiceDialog reservationId={reservationId} onClose={() => setIsIssuingManual(false)} onIssued={invoices.reload} /> : null}
     </section>
   );
 }

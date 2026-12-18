@@ -24,7 +24,7 @@ export function isReplaceableInvoice(row: { readonly status: string; readonly pr
   return row.status === INVOICE_STATUS.CANCELLED && row.providerInvoiceId === null && row.environment !== null;
 }
 
-export const INVOICE_ORIGIN = { AUTO: 'auto', STAFF: 'staff' } as const;
+export const INVOICE_ORIGIN = { AUTO: 'auto', STAFF: 'staff', MANUAL: 'manual' } as const;
 
 export const FISCAL_ENVIRONMENT = { HOMOLOGATION: 'homologacao', PRODUCTION: 'producao' } as const;
 export type FiscalEnvironment = (typeof FISCAL_ENVIRONMENT)[keyof typeof FISCAL_ENVIRONMENT];

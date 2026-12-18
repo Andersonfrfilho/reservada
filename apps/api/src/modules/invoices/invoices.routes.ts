@@ -11,13 +11,14 @@ import { NotFoundError } from '@/shared/errors/AppError';
 
 import { fiscalSettingsInputSchema } from './fiscalSettings.schema';
 import type { FiscalSettingsService } from './fiscalSettings.service';
-import { FISCAL_ENVIRONMENT, INVOICE_CANCEL_REASON_MINIMUM_LENGTH, INVOICE_FILE_CONTENT_TYPE, INVOICE_FILE_KIND, INVOICE_JOB_MAX_ATTEMPTS, isReissuableInvoice, isReplaceableInvoice, type InvoiceFileKind } from './invoices.constant';
+import { FISCAL_ENVIRONMENT, INVOICE_CANCEL_REASON_MINIMUM_LENGTH, INVOICE_FILE_CONTENT_TYPE, INVOICE_FILE_KIND, INVOICE_JOB_MAX_ATTEMPTS, INVOICE_ORIGIN, isReissuableInvoice, isReplaceableInvoice, type InvoiceFileKind } from './invoices.constant';
 import type { InvoiceIssuanceService, InvoiceRetrySchedule, InvoiceRow } from './invoiceIssuance.service';
 import type { ServiceInvoiceIssuerPort } from './serviceInvoiceIssuer.port';
 
 const TAG = 'Notas fiscais';
 const testLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
 const guestLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
+import { manualInvoiceBodySchema } from './invoiceManual';
 const fileKindSchema = z.enum([INVOICE_FILE_KIND.PDF, INVOICE_FILE_KIND.XML]);
 const documentBodySchema = z.object({ document: z.string().trim().min(11).max(20) });
 const cancelBodySchema = z.object({ reason: z.string().trim().min(INVOICE_CANCEL_REASON_MINIMUM_LENGTH).max(300) });
@@ -28,7 +29,7 @@ const cpfBodySchema = z.object({ cpf: z.string().trim().min(11).max(14) });
 export function toStaffInvoiceView(row: InvoiceRow, schedule?: InvoiceRetrySchedule) {
   return {
     id: row.id, reservationId: row.reservationId, status: row.status, statusDescription: row.statusDescription, amountCents: row.amountCents, number: row.number, accessKey: row.accessKey,
-    environment: row.environment, origin: row.origin, attempts: row.attempts, hasPdf: row.pdfObjectKey !== null, hasXml: row.xmlObjectKey !== null,
+    environment: row.environment, origin: row.origin, isManual: row.origin === INVOICE_ORIGIN.MANUAL, description: row.serviceDescription, items: row.serviceItems ?? [], attempts: row.attempts, hasPdf: row.pdfObjectKey !== null, hasXml: row.xmlObjectKey !== null,
     authorizedAt: row.authorizedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), canReissue: isReissuableInvoice(row) || isReplaceableInvoice(row), isReplacement: isReplaceableInvoice(row),
     jobAttempts: schedule?.attempts ?? null, maxAttempts: schedule?.maxAttempts ?? INVOICE_JOB_MAX_ATTEMPTS, nextRunAt: schedule?.nextRunAt.toISOString() ?? null,
   };
@@ -76,6 +77,10 @@ export function buildInvoiceRoutes({ settings, issuer, invoices }: InvoiceRoutes
         const schedules = await invoices.retrySchedulesOf({ tenantId, invoiceIds: rows.map((row) => row.id) });
         return { data: rows.map((row) => toStaffInvoiceView(row, schedules.get(row.id))) };
       } }),
+    defineRoute({ method: 'GET', path: '/v1/reservations/:id/invoice-suggestion', auth: ROUTE_AUTH.STAFF, permission: owner, tag: TAG, summary: 'Dados para emitir uma nota manual da reserva',
+      handler: async (context) => ({ data: await invoices.manualSuggestion({ tenantId: actorOf(context).tenantId, reservationId: context.params['id'] ?? '' }) }) }),
+    defineRoute({ method: 'POST', path: '/v1/reservations/:id/invoices/manual', auth: ROUTE_AUTH.STAFF, permission: owner, tag: TAG, summary: 'Emitir uma nota manual (itens digitados pelo dono)', bodySchema: manualInvoiceBodySchema,
+      handler: async (context) => ({ data: toStaffInvoiceView(await invoices.requestManual({ ...actorOf(context), reservationId: context.params['id'] ?? '', items: context.body.items, takerDocument: context.body.takerDocument, confirmProduction: context.body.confirmProduction, isOwner: context.staff?.role === 'owner' })) }) }),
     defineRoute({ method: 'POST', path: '/v1/invoices/:id/reissue', auth: ROUTE_AUTH.STAFF, permission: team, tag: TAG, summary: 'Emitir de novo uma nota que não saiu',  bodySchema: reissueBodySchema,
       handler: async (context) => ({ data: toStaffInvoiceView(await invoices.requestReissue({ ...actorOf(context), invoiceId: context.params['id'] ?? '', isOwner: context.staff?.role === 'owner', confirmProduction: context.body.confirmProduction === true })) }) }),
     defineRoute({ method: 'PUT', path: '/v1/invoices/:id/taker-document', auth: ROUTE_AUTH.STAFF, permission: team, tag: TAG, summary: 'Informar o CPF ou CNPJ de quem pagou e emitir (o documento não é guardado)', bodySchema: documentBodySchema,

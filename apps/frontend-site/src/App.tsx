@@ -25,6 +25,7 @@ import { MenuPage } from './menu/MenuPage';
 import { LinksPage } from './links/LinksPage';
 import { PayLinkPage } from './pages/PayLinkPage';
 import { LandingPage } from './showcase/pages/LandingPage';
+import { SegmentRoute } from './showcase/pages/SegmentRoute';
 import { ProductsPage } from './showcase/pages/ProductsPage';
 import { ShowcaseProvider } from './showcase/ShowcaseContext';
 
@@ -64,7 +65,7 @@ export function App(): ReactNode {
                 <Route path="exclusao-de-dados" element={<LegalPage kind="deletion" />} />
                 <Route path="novidades" element={<NewsListPage />} />
                 <Route path="novidades/:slug" element={<NewsPostPage />} />
-                <Route path="*" element={<LandingPage />} />
+                <Route path="*" element={<SegmentRoute />} />
               </Route>
             </Routes>
           </ShowcaseProvider>

@@ -19,7 +19,7 @@ export function lookupForRequest(params: { readonly translations: TranslationSou
   return lookupFor({ translations: params.translations, tenantId: params.tenantId, locale: readRequestLocale(params.url) });
 }
 
-export function translateList<TItem extends WithId>(params: { readonly lookup: TranslationLookup; readonly entityType: 'package' | 'menu_item' | 'addon' | 'season'; readonly items: readonly TItem[] }): TItem[] {
+export function translateList<TItem extends WithId>(params: { readonly lookup: TranslationLookup; readonly entityType: 'package' | 'menu_item' | 'addon' | 'season' | 'segment'; readonly items: readonly TItem[] }): TItem[] {
   return params.items.map((item) => params.lookup.translate({ entityType: params.entityType, entityKey: item.id, entity: item }));
 }
 

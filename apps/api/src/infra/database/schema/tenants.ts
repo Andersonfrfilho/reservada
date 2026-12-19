@@ -120,6 +120,19 @@ export type EventSpacePresentation = {
   readonly isVisitRequestEnabled?: boolean | undefined;
 };
 
+// A landing page for one kind of customer (weddings, corporate...), served at /<slug>; every text is the company's own.
+export type SiteSegmentSetting = {
+  readonly id: string;
+  readonly slug: string;
+  readonly isEnabled: boolean;
+  readonly title: string;
+  readonly intro: string;
+  readonly seoTitle: string;
+  readonly seoDescription: string;
+  readonly packageIds: readonly string[];
+  readonly imageId?: string | undefined;
+};
+
 // Title of the lodging list page (/produtos?tipo=hospedagem); empty keeps the product text.
 export type LodgingPresentation = { readonly title: string };
 
@@ -174,6 +187,7 @@ export type SiteSettings = {
   readonly heroHighlights?: readonly HeroHighlight[] | undefined;
   readonly stay?: StayPresentation | undefined;
   readonly eventSpace?: EventSpacePresentation | undefined;
+  readonly segments?: readonly SiteSegmentSetting[] | undefined;
   readonly lodging?: LodgingPresentation | undefined;
   readonly news?: NewsPresentation | undefined;
   readonly gallery?: GalleryPresentation | undefined;

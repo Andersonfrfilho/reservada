@@ -76,6 +76,18 @@ export type SiteEventSpace = {
   readonly isVisitRequestEnabled: boolean;
 };
 
+// An SEO landing page the company turned on (served by the API only when enabled): its address, text, packages and photo.
+export type SiteSegment = {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly intro: string;
+  readonly seoTitle: string;
+  readonly seoDescription: string;
+  readonly packageIds: readonly string[];
+  readonly imageUrl: string | null;
+};
+
 export type SitePresentation = {
   readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
@@ -83,6 +95,8 @@ export type SitePresentation = {
   readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
   readonly eventSpace: SiteEventSpace;
+  // Absent on older payloads; the API sends only the enabled segments.
+  readonly segments?: readonly SiteSegment[];
   readonly lodging: { readonly title: string };
   // `title` empty = the product's own word; `hasPosts` false hides the news link everywhere.
   readonly news: { readonly title: string; readonly hasPosts: boolean };

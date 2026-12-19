@@ -29,6 +29,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
       <ul className="footer-contact">
         {cityLabel !== '' && <li><Icon name="map-pin" />{cityLabel}</li>}
         {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />{t('showcase.footer.stayTimes', { checkIn, checkOut })}</li>}
+        {(presentation.segments ?? []).map((segment) => <li key={segment.id}><Link to={`/${segment.slug}`}><Icon name="sparkles" />{segment.title}</Link></li>)}
         {presentation.about.isEnabled && <li><Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link></li>}
         {hasNews && <li><Link to="/novidades"><Icon name="sparkles" />{newsLabel}</Link></li>}
         <li><Link to="/conta"><Icon name="user" />{t('showcase.nav.account')}</Link></li>

@@ -9,8 +9,8 @@ const SITE_PAGE_PATHS: ReadonlySet<string> = new Set([
 const ACCOUNT_PREFIX = '/conta';
 const NEWS_POST_PATTERN = /^\/novidades\/[^/]+$/;
 
-export function isKnownSitePath(pagePath: string): boolean {
-  return SITE_PAGE_PATHS.has(pagePath) || isAccountPath(pagePath) || NEWS_POST_PATTERN.test(pagePath);
+export function isKnownSitePath(pagePath: string, segmentPaths: readonly string[] = []): boolean {
+  return SITE_PAGE_PATHS.has(pagePath) || segmentPaths.includes(pagePath) || isAccountPath(pagePath) || NEWS_POST_PATTERN.test(pagePath);
 }
 
 // The guest area (login, e-mail confirmation, password reset) is for people: it must never show up in search results.

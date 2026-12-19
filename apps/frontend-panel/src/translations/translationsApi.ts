@@ -2,7 +2,7 @@
 import { request } from '@/api/http';
 
 export type TranslationLocale = 'en' | 'es' | 'zh-CN';
-export type TranslationEntityType = 'site' | 'package' | 'menu_item' | 'menu_section' | 'addon' | 'faq' | 'season';
+export type TranslationEntityType = 'site' | 'package' | 'menu_item' | 'menu_section' | 'addon' | 'faq' | 'season' | 'segment';
 export type TranslationFieldKind = 'text' | 'longText' | 'markdown' | 'list';
 export type TranslationValue = string | string[];
 

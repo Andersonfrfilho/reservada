@@ -12,6 +12,7 @@ import { campaignPackSchema } from '@/modules/campaigns/campaignPack.schema';
 import { darkThemeSchema } from '@/modules/company/themePresets';
 import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule.schema';
 import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
+import { packSegmentsSchema } from '@/modules/tenants/shared/siteSegments';
 import { ambientSoundSchema, siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 import { packLocaleTextsSchema, packTranslationsSchema } from './tenantPack.translationsSchema';
@@ -46,7 +47,7 @@ const resourceSchema = z.object({ key: z.string().max(80).regex(SLUG_PATTERN, 'U
 
 // Where the company's own ambient track lives in the pack (brand/ or audio/); the importer stores it in the media store and keeps only its id.
 const audioFileSchema = z.string().trim().min(1).max(200).regex(/^(brand|audio)\/[^\\]+$/, 'Use um caminho em brand/ ou audio/').refine((path) => !path.includes('..'), 'Caminho inválido');
-const packSiteSettingsSchema = siteSettingsSchema.extend({ ambientSound: ambientSoundSchema.extend({ audioFile: audioFileSchema.optional() }).optional() });
+const packSiteSettingsSchema = siteSettingsSchema.extend({ segments: packSegmentsSchema.optional(), ambientSound: ambientSoundSchema.extend({ audioFile: audioFileSchema.optional() }).optional() });
 
 export const tenantFileSchema = z.object({
   format: z.literal(TENANT_PACK_FORMAT),

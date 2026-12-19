@@ -2,6 +2,7 @@
 import { buildLocalePath, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import type { SiteBootstrap } from './siteBootstrap';
+import type { SitePage } from './siteSeo';
 import { collectSiteOffers, hasMenu, hasRestaurant, toAbsoluteUrl } from './siteSeoOffers';
 
 const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
@@ -90,8 +91,27 @@ function commonFields(params: { readonly bootstrap: SiteBootstrap; readonly loca
   return fields;
 }
 
-function nodesOf(params: { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale }): JsonObject[] {
+type JsonLdParams = { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale; readonly page?: SitePage };
+
+// A segment page is a venue for that audience: EventVenue when it lists events (or nothing that lodges), LodgingBusiness when it lists lodging,
+// priced from its lodging offers only.
+function segmentNodes(params: JsonLdParams & { readonly page: SitePage }): JsonObject[] {
+  const { bootstrap, locale, page } = params;
+  const url = toAbsoluteUrl({ url: buildLocalePath({ basePath: bootstrap.config.basePath, locale, path: page.canonicalPath }), publicBaseUrl: bootstrap.config.publicBaseUrl });
+  const common = { ...commonFields(params), url, ...(page.description === '' ? {} : { description: page.description }) };
+  const lodging = page.offers.filter((offer) => offer.category === 'lodging');
+  const nodes: JsonObject[] = [];
+  if (lodging.length === 0 || page.offers.some((offer) => offer.category === 'event')) nodes.push({ '@type': 'EventVenue', ...common });
+  if (lodging.length > 0) {
+    const range = priceRangeOf(lodging.map((offer) => offer.priceCents));
+    nodes.push({ '@type': 'LodgingBusiness', ...common, ...(range === undefined ? {} : { priceRange: range }) });
+  }
+  return nodes;
+}
+
+function nodesOf(params: JsonLdParams): JsonObject[] {
   const { bootstrap, locale } = params;
+  if (params.page?.kind === 'segment') return segmentNodes({ ...params, page: params.page });
   const common = commonFields(params);
   const offers = collectSiteOffers(bootstrap);
   const lodgingPrices = offers.map((offer) => offer.priceCents);
@@ -110,7 +130,7 @@ function nodesOf(params: { readonly bootstrap: SiteBootstrap; readonly locale: S
 }
 
 // The markup only refines the page: a payload it cannot read means no markup, never a failed page.
-function nodesOfSafely(params: { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale }): JsonObject[] {
+function nodesOfSafely(params: JsonLdParams): JsonObject[] {
   try {
     return nodesOf(params);
   } catch {
@@ -124,7 +144,7 @@ function serializeJsonLd(value: unknown): string {
 }
 
 // schema.org markup for the landing: a LodgingBusiness and/or a Restaurant, only from data the company filled. Empty when it has neither.
-export function buildSiteJsonLd(params: { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale }): string {
+export function buildSiteJsonLd(params: JsonLdParams): string {
   const nodes = nodesOfSafely(params);
   if (nodes.length === 0) return '';
   const document = nodes.length === 1 ? { '@context': 'https://schema.org', ...nodes[0] } : { '@context': 'https://schema.org', '@graph': nodes };

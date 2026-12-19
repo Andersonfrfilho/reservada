@@ -9,9 +9,11 @@ import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 import { splitLocalePath, type SiteLocale } from '@/shared/i18n/siteLocales';
+import { isSegmentIndexable, RESERVED_SEGMENT_SLUGS, SEGMENT_SLUG_PATTERN } from '@/shared/site/segmentSlugs';
 
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
 import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
+import { collectSiteOffers } from './siteSeoOffers';
 import { withPrerenderedBody } from './sitePrerender';
 import { readSitePageQuery, resolveSitePage, type SitePageQuery } from './siteSeo';
 import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
@@ -183,14 +185,27 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
+  if (params.legal === undefined && isUnjudgeableSegmentPath(params)) {
+    // Shell only: no canonical, no data, noindex in the body, and a 503 with Retry-After so a crawler neither indexes the path nor forgets a good page.
+    const unavailable = new Headers(SECURITY_HEADERS);
+    unavailable.set('cache-control', 'no-store');
+    unavailable.set('retry-after', BOOTSTRAP_RETRY_SECONDS);
+    unavailable.set('content-type', 'text/html;charset=utf-8');
+    unavailable.set('content-security-policy', params.csp);
+    return new Response(withNoindexMeta(themed), { status: 503, headers: unavailable });
+  }
   const seoPage = params.bootstrap ? resolveSitePageSafely({ bootstrap: params.bootstrap, locale: params.locale, pagePath: params.pagePath, query: params.query, post: params.post }) : undefined;
-  const localized = withLocaleHead({ html: themed, locale: params.locale, path: seoPage?.canonicalPath ?? params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
+  const isMissing = isMissingSitePage({ ...params, seoPage });
+  // A segment-shaped address that is off or unknown answers 404 and must not advertise itself as canonical.
+  const isMissingSegment = isMissing && params.legal === undefined && SINGLE_LEVEL_PATH.test(params.pagePath) && SEGMENT_SLUG_PATTERN.test(params.pagePath.slice(1)) && !RESERVED_SEGMENT_SLUGS.has(params.pagePath.slice(1));
+  const localized = withLocaleHead({ isLinkless: isMissingSegment, html: themed, locale: params.locale, path: seoPage?.canonicalPath ?? params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });
   const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBodySafely({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
-  const isMissing = isMissingSitePage({ ...params, seoPage });
   // A missing page answers 404 (the SPA still draws its shell for the visitor) and stays out of the index; the guest area is never indexed.
-  const html = params.isNoindex || isMissing ? withNoindexMeta(withBody) : isAccountPath(params.pagePath) ? withNoindexFollowMeta(withBody) : withBody;
+  // A segment page with no offer left to list is a thin page: served for whoever has the link, never indexed.
+  const isThinSegment = seoPage?.kind === 'segment' && params.bootstrap !== undefined && !isSegmentPageIndexable(params.bootstrap, params.pagePath);
+  const html = params.isNoindex || isMissing || isThinSegment ? withNoindexMeta(withBody) : isAccountPath(params.pagePath) ? withNoindexFollowMeta(withBody) : withBody;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
@@ -198,10 +213,26 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   return new Response(html, { status: isMissing ? 404 : 200, headers });
 }
 
+// Same rule the sitemap uses (`isSegmentIndexable`), fed with the offers the page itself lists.
+function isSegmentPageIndexable(bootstrap: SiteBootstrap, pagePath: string): boolean {
+  const segment = (bootstrap.site.segments ?? []).find((candidate) => `/${candidate.slug}` === pagePath);
+  return segment !== undefined && isSegmentIndexable({ isEnabled: true, packageIds: segment.packageIds }, new Set(collectSiteOffers(bootstrap).map((offer) => offer.id)));
+}
+
+// Without the bootstrap the segment slugs are unknown: a path shaped like one gets a 503 (neither indexed nor dropped from the index); any other path is judged as before.
+function isUnjudgeableSegmentPath(params: ServeSiteIndexParams): boolean {
+  if (params.bootstrap !== undefined || !SINGLE_LEVEL_PATH.test(params.pagePath)) return false;
+  const slug = params.pagePath.slice(1);
+  return SEGMENT_SLUG_PATTERN.test(slug) && !RESERVED_SEGMENT_SLUGS.has(slug);
+}
+
+const SINGLE_LEVEL_PATH = /^\/[^/]+$/;
+const BOOTSTRAP_RETRY_SECONDS = '120';
+
 // Unknown path or unknown offer in /detalhe. News posts are not judged here: a lookup that fails looks the same as a post that is gone. Only judged when the data to judge it was loaded,
 // so a failure to load the bootstrap or the post never turns a good page into a 404.
 function isMissingSitePage(params: ServeSiteIndexParams & { readonly seoPage: ReturnType<typeof resolveSitePage> | undefined }): boolean {
-  if (!isKnownSitePath(params.pagePath)) return true;
+  if (!isKnownSitePath(params.pagePath, (params.bootstrap?.site.segments ?? []).map((segment) => `/${segment.slug}`))) return true;
   if (params.pagePath === '/detalhe') return params.seoPage !== undefined && params.seoPage.kind === 'other';
   return false;
 }

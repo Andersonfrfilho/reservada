@@ -4,6 +4,8 @@ import { buildTenantMediaUrl } from '@/modules/media/mediaUrl';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
+import { clearSegmentImages } from '@/modules/tenants/shared/siteSegments';
+
 import type { ImageEdit } from './imageEdit.schema';
 import type { FocalPoint, MediaVersion, MediaVersionsStore } from './mediaVersions.store';
 import type { TenantMediaStore } from './tenantMedia.store';
@@ -85,7 +87,8 @@ export class SitePhotosService {
         if (!ids.includes(params.mediaId)) throw new NotFoundError('Foto');
         const versionMediaIds = await this.versionsStore.removeAsset({ tenantId: params.tenantId, assetId: params.mediaId, executor });
         for (const mediaId of new Set([params.mediaId, ...versionMediaIds])) await this.mediaStore.remove({ tenantId: params.tenantId, mediaId, executor });
-        return { ...current, [key]: ids.filter((id) => id !== params.mediaId) };
+        const segments = clearSegmentImages({ segments: current.segments, mediaIds: new Set([params.mediaId, ...versionMediaIds]) });
+        return { ...current, [key]: ids.filter((id) => id !== params.mediaId), ...(segments ? { segments } : {}) };
       },
     });
   }

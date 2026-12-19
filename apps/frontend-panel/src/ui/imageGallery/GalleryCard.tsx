@@ -11,6 +11,8 @@ export type GalleryImage = {
   readonly alt: string;
   readonly objectPosition?: string;
   readonly isEdited?: boolean;
+  // One short line under the photo (e.g. where it is used).
+  readonly caption?: string;
 };
 
 type GalleryCardProps = {
@@ -18,6 +20,8 @@ type GalleryCardProps = {
   readonly position: number;
   readonly total: number;
   readonly title: string;
+  // Photos before this page: keeps screen-reader labels unique when the grid shows one page of a longer list.
+  readonly labelOffset?: number;
   readonly state: { readonly isSelected: boolean; readonly isDragging: boolean; readonly isDropTarget: boolean; readonly dropEdge?: 'before' | 'after'; readonly isGroupDragged: boolean; readonly groupBadge?: number; readonly isDisabled: boolean };
   readonly grip: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
@@ -34,8 +38,8 @@ type GalleryCardProps = {
   };
 };
 
-export function GalleryCard({ image, position, total, title, state, grip, actions }: GalleryCardProps): ReactNode {
-  const label = `${title}, foto ${position}`;
+export function GalleryCard({ image, position, total, title, labelOffset = 0, state, grip, actions }: GalleryCardProps): ReactNode {
+  const label = `${title}, foto ${position + labelOffset}`;
   const className = ['gallery-card', state.isSelected ? 'is-selected' : '', state.isDragging ? 'is-dragging' : '', state.isGroupDragged ? 'is-group-dragged' : '', state.isDropTarget && state.dropEdge !== undefined ? `is-drop-${state.dropEdge}` : '', state.isDropTarget ? 'is-drop-target' : ''].filter(Boolean).join(' ');
   const thumbnail = (
     <img src={image.url} alt={image.alt} draggable={false} className={image.objectPosition === undefined ? undefined : 'has-focal-point'}
@@ -58,6 +62,7 @@ export function GalleryCard({ image, position, total, title, state, grip, action
         <span className="gallery-position" aria-hidden="true">{position}</span>
         {image.isEdited === true ? <span className="gallery-edited"><Icon name="check" />Editada</span> : null}
       </div>
+      {image.caption === undefined ? null : <p className="gallery-caption">{image.caption}</p>}
       <div className="gallery-actions">
         <Tooltip text="Mover para antes"><button type="button" className="icon-btn gallery-action" disabled={state.isDisabled || position === 1} aria-label={`Mover ${label} para antes`} onClick={() => actions.onMove(-1)}><Icon name="chevron-left" /></button></Tooltip>
         <Tooltip text="Mover para depois"><button type="button" className="icon-btn gallery-action" disabled={state.isDisabled || position === total} aria-label={`Mover ${label} para depois`} onClick={() => actions.onMove(1)}><Icon name="chevron-right" /></button></Tooltip>

@@ -28,6 +28,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'site', label: 'Site', entries: [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
+    { to: '/fotos-comuns', label: 'Fotos comuns', icon: 'sparkles', permission: 'settings:manage', keywords: 'fotos paisagens compartilhadas pacotes galeria biblioteca' },
     { to: '/traducoes', label: 'Traduções', icon: 'globe', permission: 'settings:manage', keywords: 'idiomas inglês espanhol chinês english español' },
     { to: '/campanhas', label: 'Campanhas', icon: 'tag', permission: 'customers:read', keywords: 'cupom desconto contatos leads' },
     { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage', keywords: 'blog posts' },

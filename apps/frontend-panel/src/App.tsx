@@ -39,6 +39,7 @@ const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default
 const IntegrationsPage = lazy(() => import('@/pages/IntegrationsPage').then((module) => ({ default: module.IntegrationsPage })));
 const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({ default: module.CompanyPage })));
 const TranslationsPage = lazy(() => import('@/translations/TranslationsPage').then((module) => ({ default: module.TranslationsPage })));
+const CommonPhotosPage = lazy(() => import('@/pages/CommonPhotosPage').then((module) => ({ default: module.CommonPhotosPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
 const CancellationsPage = lazy(() => import('@/pages/CancellationsPage').then((module) => ({ default: module.CancellationsPage })));
 const VisitsPage = lazy(() => import('@/pages/VisitsPage').then((module) => ({ default: module.VisitsPage })));
@@ -114,6 +115,7 @@ export function App(): ReactNode {
           <Route path="integracoes" element={<Protected permission="company:manage"><IntegrationsPage /></Protected>} />
           <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
+          <Route path="fotos-comuns" element={<Protected permission="settings:manage"><CommonPhotosPage /></Protected>} />
           <Route path="traducoes" element={<Protected permission="settings:manage"><TranslationsPage /></Protected>} />
           <Route path="perfil" element={<ProfilePage />} />
           <Route path="campanhas" element={<Protected permission="customers:read"><CampaignsPage /></Protected>} />

@@ -84,7 +84,7 @@ describe('versões das fotos', () => {
     );
     const index = (await photosFrom(await send({ method: 'GET', path: '/v1/settings/photos', token: ownerToken }))).gallery.findIndex((item) => item.id === photo.id);
     expect(site.photos.gallery[index]).toBe(edited.url);
-    expect(site.photoDetails.gallery[index]).toEqual({ altText: 'Varanda ao entardecer', focalPoint: { x: 0.25, y: 0.75 } });
+    expect(site.photoDetails.gallery[index]).toMatchObject({ altText: 'Varanda ao entardecer', focalPoint: { x: 0.25, y: 0.75 } });
   });
 
   test('uma segunda edição soma versão e voltar ao original mantém tudo', async () => {

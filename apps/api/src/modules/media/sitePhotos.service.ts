@@ -12,7 +12,7 @@ import type { TenantMediaStore } from './tenantMedia.store';
 export const PHOTO_KINDS = ['hero', 'gallery', 'restaurant', 'common'] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
-const MAXIMUM_PHOTOS: Readonly<Record<PhotoKind, number>> = { hero: 5, gallery: 24, restaurant: 12, common: 24 };
+const MAXIMUM_PHOTOS: Readonly<Record<PhotoKind, number>> = { hero: 5, gallery: 24, restaurant: 12, common: 200 };
 const KEY_BY_KIND = { hero: 'heroPhotoIds', gallery: 'galleryPhotoIds', restaurant: 'restaurantPhotoIds', common: 'commonPhotoIds' } as const;
 
 const CENTER: FocalPoint = { x: 0.5, y: 0.5 };

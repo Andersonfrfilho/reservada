@@ -123,6 +123,19 @@ describe('package booking rules', () => {
     const invalid = await saveRules({ packageId: pack.stay, resourceIds: [unit.house], details: { booking: { minGuests: 9, maxGuests: 2 } } });
     expect(invalid.status).toBe(400);
   });
+
+  test('the chosen common photos are saved with the package and read back; one that is not an id is refused', async () => {
+    type RulesList = { packages: { id: string; details: { content: { includesCommonPhotos: boolean; commonPhotoIds?: string[] } } }[] };
+    const contentOf = async (packageId: string) => dataOf<RulesList>((await context.request({ method: 'GET', path: '/v1/package-rules', token: ownerToken })).body).packages.find((candidate) => candidate.id === packageId)?.details.content;
+    const ownId = await createPackage({ category: 'lodging', name: 'Chalé das fotos', priceCents: 10_000 });
+    const photoIds = ['0b9e7f3a-4c1d-4a52-9a6e-1f2d3c4b5a69', '7c1d2e3f-8a9b-4c0d-b1e2-3f4a5b6c7d80'];
+    expect((await saveRules({ packageId: ownId, resourceIds: [], details: { content: { includesCommonPhotos: true, commonPhotoIds: photoIds } } })).status).toBe(204);
+    expect(await contentOf(ownId)).toMatchObject({ includesCommonPhotos: true, commonPhotoIds: photoIds });
+    expect((await saveRules({ packageId: ownId, resourceIds: [], details: { content: { includesCommonPhotos: true, commonPhotoIds: ['not-an-id'] } } })).status).toBe(400);
+    expect((await contentOf(ownId))?.commonPhotoIds).toEqual(photoIds);
+    expect((await saveRules({ packageId: ownId, resourceIds: [], details: { content: { includesCommonPhotos: true } } })).status).toBe(204);
+    expect((await contentOf(ownId))?.commonPhotoIds).toBeUndefined();
+  });
 });
 
 describe('shared units', () => {

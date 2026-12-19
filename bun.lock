@@ -11,7 +11,7 @@
         "@adatechnology/asaas-payment-provider": "0.3.2",
         "@adatechnology/beds24-channel-provider": "0.2.0",
         "@adatechnology/catalog-contracts": "0.4.0",
-        "@adatechnology/catalog-module": "0.5.0",
+        "@adatechnology/catalog-module": "0.6.0",
         "@adatechnology/channel-sync-module": "0.2.1",
         "@adatechnology/content-contracts": "0.6.0",
         "@adatechnology/content-module": "0.6.0",
@@ -147,7 +147,7 @@
 
     "@adatechnology/catalog-contracts": ["@adatechnology/catalog-contracts@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-oBdzgGZq0oo3C4ZwsjCFq1elu37duIxv+s2FtPKBbfKbPRr6Fq4jIuUeF4ZQWS22LaLGLvk2JTnodot6RSHbPQ=="],
 
-    "@adatechnology/catalog-module": ["@adatechnology/catalog-module@0.5.0", "", { "dependencies": { "@adatechnology/catalog-contracts": "0.4.0", "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-fdCNxu2+hA4X4WX3ekmnT7Nh23dwxZANM9+DozDgtjt2mrTfAGteMJtHhC1Si8L2m+cX88WicjFSg3v4lTb1Dw=="],
+    "@adatechnology/catalog-module": ["@adatechnology/catalog-module@0.6.0", "", { "dependencies": { "@adatechnology/catalog-contracts": "0.4.0", "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/module-http": "0.5.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-NGn05CcJHcf++K7sQDcMeTWqPy+X/nu6Z+zw6F5NIVkgNdSlJ/8mSUjde9hgMcf99Cqn3frUSt2/Uq2mp1w4ug=="],
 
     "@adatechnology/channel-sync-module": ["@adatechnology/channel-sync-module@0.2.1", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.3.0" } }, "sha512-vBnOXdP5jArj0c9ExHXubOuSaYJvlQGkp3bVsz809ASlnP266u0Je1As6tbEUNeCOz7yZDBJhHlCs/7xZNH8Rw=="],
 
@@ -1026,8 +1026,6 @@
     "@adatechnology/beds24-channel-provider/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/catalog-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
-
-    "@adatechnology/catalog-module/@adatechnology/module-http": ["@adatechnology/module-http@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-vK79SBhOhrZTLJo2w9Vm4Xg/iZKO+GV2HYxrWpTihJpo0cS3Bjj3+LyNQMI2077Rss/sRG1yNJtJ+lsoCmBNAg=="],
 
     "@adatechnology/catalog-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

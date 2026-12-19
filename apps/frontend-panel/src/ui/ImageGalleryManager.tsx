@@ -47,8 +47,19 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
   const reorder = useGalleryReorder({ title: content.title, ids, selectedIds: selectedList, isDisabled, onReorder: handleReorder });
   const anchorRef = useRef<string | undefined>(undefined);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const refocusRef = useRef<HTMLElement | undefined>(undefined);
   const [focusTick, setFocusTick] = useState(0);
   const isAllSelected = images.length > 0 && selectedList.length === images.length;
+
+  // A disabled button drops the focus: once the save ends, the key the owner was using gets it back (or the card's grip when that button stays disabled).
+  useEffect(() => {
+    const target = refocusRef.current;
+    if (isWorking || target === undefined) return;
+    refocusRef.current = undefined;
+    if (!target.isConnected) return;
+    const fallback = target.closest('li')?.querySelector<HTMLElement>('.gallery-grip');
+    (target.matches(':disabled') ? fallback : target)?.focus();
+  }, [isWorking]);
 
   useEffect(() => {
     if (focusTick > 0) (selectAllRef.current ?? gridRef.current)?.focus();
@@ -60,6 +71,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
 
   // A save in flight disables every action (also the bulk ones) so a double click cannot send two orders.
   async function handleReorder(order: readonly string[]): Promise<void> {
+    refocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     setIsWorking(true);
     try {
       await actions.reorder(order);
@@ -139,7 +151,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
         ))}
         <UploadTile title={content.title} accept={limits.acceptedTypes.join(',')} remaining={limits.maximumImages - images.length} isDisabled={isDisabled} onFiles={(files) => void uploads.addFiles(files)} />
       </ul>
-      <p className="gallery-rules">{describeAcceptedTypes(limits.acceptedTypes)}, até {Math.round(limits.maximumBytes / (1024 * 1024))} MB cada. Marque as fotos (Shift marca um intervalo) e arraste uma delas para mover o grupo, ou use os botões da barra.</p>
+      <p className="gallery-rules">{describeAcceptedTypes(limits.acceptedTypes)}, até {Math.round(limits.maximumBytes / (1024 * 1024))} MB cada.{images.length === 0 ? '' : ' Marque as fotos (Shift marca um intervalo) e arraste uma delas para mover o grupo, ou use os botões da barra.'}</p>
       <UploadList rows={uploads.rows} isUploading={uploads.isUploading} onClose={uploads.clearRows} />
       <p className="visually-hidden" role="status" aria-live="polite">{reorder.announcement}</p>
     </div>

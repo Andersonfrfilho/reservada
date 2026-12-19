@@ -31,9 +31,10 @@ type Dependencies = {
 
 // "Google Agenda" in Minha conta > Perfil. The company and the guest account come from the session, never from the URL or the body: a guest only ever reaches their own connection.
 export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsService, guestOf, assertActivated }: Dependencies): RouteDefinition[] {
-  const scopeOf = async (context: RequestContext<unknown, unknown>, limiter: RateLimiter) => {
+  const scopeOf = async (context: RequestContext<unknown, unknown>, limiter: RateLimiter, options: { isActivationRequired?: boolean } = {}) => {
     const principal = await guestOf(context);
-    await assertActivated(principal);
+    // Revoking access must always work, even for an account that lost its activation.
+    if (options.isActivationRequired !== false) await assertActivated(principal);
     limiter.consume(`${principal.guestId}:${context.ip}`);
     return { tenantId: principal.tenantId, guestAccountId: principal.guestId };
   };
@@ -50,7 +51,7 @@ export function buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsSer
     defineRoute({
       method: 'DELETE', path: PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Desconectar o Google Agenda: revoga o acesso e apaga a agenda criada',
       handler: async (context) => {
-        await guestGoogleCalendar.disconnect({ ...(await scopeOf(context, disconnectLimiter)), ip: context.ip });
+        await guestGoogleCalendar.disconnect({ ...(await scopeOf(context, disconnectLimiter, { isActivationRequired: false })), ip: context.ip });
         return { status: 204 };
       },
     }),

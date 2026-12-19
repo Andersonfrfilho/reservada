@@ -8,7 +8,7 @@ import { Icon } from './Icon';
 import { GalleryCard, type GalleryImage } from './imageGallery/GalleryCard';
 import { UploadList } from './imageGallery/UploadList';
 import { UploadTile } from './imageGallery/UploadTile';
-import { describeAcceptedTypes, type GalleryLimits } from './imageGallery/galleryModel';
+import { describeAcceptedTypes, selectRange, type GalleryLimits } from './imageGallery/galleryModel';
 import { useGalleryReorder } from './imageGallery/useGalleryReorder';
 import { useGalleryUploads } from './imageGallery/useGalleryUploads';
 
@@ -32,30 +32,70 @@ type ImageGalleryManagerProps = {
   readonly limits: GalleryLimits;
   readonly isBusy: boolean;
   readonly actions: ImageGalleryActions;
+  // When `images` is one page of a longer list, the size of the whole list (count and upload room use it).
+  readonly totalCount?: number;
+  // Photos on earlier pages (labels only).
+  readonly positionOffset?: number;
 };
 
 // One area of photos: multi-file upload (button or drop on the dashed tile), per-file status, drag/keyboard reorder, batch select, move and remove.
-export function ImageGalleryManager({ content, images, limits, isBusy, actions }: ImageGalleryManagerProps): ReactNode {
+export function ImageGalleryManager({ content, images, limits, isBusy, actions, totalCount = images.length, positionOffset = 0 }: ImageGalleryManagerProps): ReactNode {
   const confirm = useConfirm();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [isWorking, setIsWorking] = useState(false);
   const gridRef = useRef<HTMLUListElement>(null);
   const ids = images.map((image) => image.id);
-  const uploads = useGalleryUploads({ currentCount: images.length, limits, uploadFile: actions.upload });
+  const uploads = useGalleryUploads({ currentCount: totalCount, limits, uploadFile: actions.upload });
   const isDisabled = isBusy || isWorking || uploads.isUploading;
-  const reorder = useGalleryReorder({ title: content.title, ids, isDisabled, onReorder: actions.reorder });
   const selectedList = ids.filter((id) => selectedIds.has(id));
+  const reorder = useGalleryReorder({ title: content.title, ids, selectedIds: selectedList, isDisabled, onReorder: handleReorder });
+  const anchorRef = useRef<string | undefined>(undefined);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const refocusRef = useRef<HTMLElement | undefined>(undefined);
+  const [focusTick, setFocusTick] = useState(0);
+  const scope = totalCount > images.length ? ' da página' : '';
   const isAllSelected = images.length > 0 && selectedList.length === images.length;
+
+  // A disabled button drops the focus: once the save ends, the key the owner was using gets it back (or the card's grip when that button stays disabled).
+  useEffect(() => {
+    const target = refocusRef.current;
+    if (isWorking || target === undefined) return;
+    refocusRef.current = undefined;
+    const fallback = target.closest('li')?.querySelector<HTMLElement>('.gallery-grip') ?? selectAllRef.current ?? gridRef.current;
+    (target.isConnected && !target.matches(':disabled') ? target : fallback)?.focus();
+  }, [isWorking]);
+
+  useEffect(() => {
+    if (focusTick > 0) (selectAllRef.current ?? gridRef.current)?.focus();
+  }, [focusTick]);
 
   useEffect(() => {
     setSelectedIds((previous) => (selectedList.length === previous.size ? previous : new Set(selectedList)));
   }, [ids.join('|')]);
 
+  // A save in flight disables every action (also the bulk ones) so a double click cannot send two orders.
+  async function handleReorder(order: readonly string[]): Promise<void> {
+    refocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    setIsWorking(true);
+    try {
+      await actions.reorder(order);
+    } finally {
+      setIsWorking(false);
+    }
+  }
+
+  function clearSelection(): void {
+    anchorRef.current = undefined;
+    setSelectedIds(new Set());
+  }
+
   async function runBatch(action: () => Promise<void>): Promise<void> {
     setIsWorking(true);
     try {
       await action();
-      setSelectedIds(new Set());
+      clearSelection();
+      // The bar disappears with the selection: hand the focus back to a control that stays.
+      setFocusTick((tick) => tick + 1);
     } catch {
       // The caller already reported the failure; the selection stays so the action can be retried.
     } finally {
@@ -71,41 +111,51 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
     if (isConfirmed) await runBatch(() => actions.remove(selectedList));
   }
 
-  function handleToggle(id: string): void {
-    setSelectedIds((previous) => { const next = new Set(previous); if (!next.delete(id)) next.add(id); return next; });
+  function handleToggle(params: { readonly id: string; readonly isRange: boolean }): void {
+    const anchorId = anchorRef.current;
+    anchorRef.current = params.id;
+    setSelectedIds((previous) => {
+      if (params.isRange && anchorId !== undefined) return selectRange({ order: ids, anchorId, targetId: params.id, current: previous });
+      const next = new Set(previous);
+      if (!next.delete(params.id)) next.add(params.id);
+      return next;
+    });
   }
 
   return (
     <div className="gallery">
       <div className="gallery-head">
         <h3>{content.title}</h3>
-        <span className="gallery-count">{images.length} de {limits.maximumImages}</span>
+        <span className="gallery-count">{totalCount} de {limits.maximumImages}</span>
         {images.length === 0 ? null : (
           <label className="gallery-check gallery-check-all">
-            <input type="checkbox" checked={isAllSelected} disabled={isDisabled} onChange={() => setSelectedIds(isAllSelected ? new Set() : new Set(ids))} />
+            <input ref={selectAllRef} type="checkbox" checked={isAllSelected} disabled={isDisabled} onChange={() => { anchorRef.current = undefined; setSelectedIds(isAllSelected ? new Set() : new Set(ids)); }} />
             <span className="gallery-check-box" aria-hidden="true"><Icon name="check" /></span>
             <span>Selecionar todas</span>
           </label>
         )}
       </div>
       <p className="hint">{content.hint}</p>
-      <BatchActionBar selectedCount={selectedList.length} onClearSelection={() => setSelectedIds(new Set())}>
+      <BatchActionBar selectedCount={selectedList.length} onClearSelection={clearSelection} nouns={{ one: 'selecionada', many: 'selecionadas' }}>
+        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('start')}><Icon name="chevron-left" />Mover para o início{scope}</button>
+        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('end')}><Icon name="chevron-right" />Mover para o fim{scope}</button>
         {actions.moveTo === undefined ? null : (
           <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => void runBatch(() => actions.moveTo?.run(selectedList) ?? Promise.resolve())}><GlyphIcon name="swap" />{actions.moveTo.label}</button>
         )}
         <button type="button" className="btn btn-danger btn-small" disabled={isDisabled} onClick={() => void handleRemoveSelected()}><Icon name="trash" />Remover</button>
       </BatchActionBar>
-      <ul className="gallery-grid" ref={gridRef} data-gallery-grid="">
+      <ul className="gallery-grid" ref={gridRef} tabIndex={-1} data-gallery-grid="">
         {images.map((image, index) => (
-          <GalleryCard key={image.id} image={image} position={index + 1} total={images.length} title={content.title}
-            state={{ isSelected: selectedIds.has(image.id), isDragging: reorder.drag?.id === image.id, isDropTarget: reorder.drag !== undefined && reorder.drag.overId === image.id && reorder.drag.id !== image.id, isDisabled }}
+          <GalleryCard key={image.id} image={image} position={index + 1} total={images.length} title={content.title} labelOffset={positionOffset}
+            state={{ isSelected: selectedIds.has(image.id), isDragging: reorder.drag?.id === image.id, isDropTarget: reorder.drag !== undefined && reorder.drag.overId === image.id && reorder.drag.id !== image.id && reorder.drag.groupIds?.includes(image.id) !== true, dropEdge: reorder.drag?.overId !== undefined && ids.indexOf(reorder.drag.overId) > ids.indexOf(reorder.drag.id) ? 'after' : 'before', isGroupDragged: reorder.drag?.groupIds?.includes(image.id) === true && reorder.drag.id !== image.id, isDisabled,
+              ...(reorder.drag?.id === image.id && reorder.drag.groupIds !== undefined ? { groupBadge: reorder.drag.groupIds.length - 1 } : {}) }}
             grip={reorder.gripHandlers(image.id)}
-            actions={{ onToggleSelected: () => handleToggle(image.id), onMove: (direction) => reorder.moveBy(image.id, direction), onRemove: () => void runBatch(() => actions.remove([image.id])),
+            actions={{ onToggleSelected: (isRange) => handleToggle({ id: image.id, isRange }), onMove: (direction) => reorder.moveBy(image.id, direction), onRemove: () => void runBatch(() => actions.remove([image.id])),
               ...(actions.onEdit === undefined ? {} : { onEdit: () => actions.onEdit?.(image) }) }} />
         ))}
-        <UploadTile title={content.title} accept={limits.acceptedTypes.join(',')} remaining={limits.maximumImages - images.length} isDisabled={isDisabled} onFiles={(files) => void uploads.addFiles(files)} />
+        <UploadTile title={content.title} accept={limits.acceptedTypes.join(',')} remaining={limits.maximumImages - totalCount} isDisabled={isDisabled} onFiles={(files) => void uploads.addFiles(files)} />
       </ul>
-      <p className="gallery-rules">{describeAcceptedTypes(limits.acceptedTypes)}, até {Math.round(limits.maximumBytes / (1024 * 1024))} MB cada. Marque as fotos para mover ou remover várias de uma vez.</p>
+      <p className="gallery-rules">{describeAcceptedTypes(limits.acceptedTypes)}, até {Math.round(limits.maximumBytes / (1024 * 1024))} MB cada.{images.length === 0 ? '' : ' Marque as fotos (Shift marca um intervalo) e arraste uma delas para mover o grupo, ou use os botões da barra.'}</p>
       <UploadList rows={uploads.rows} isUploading={uploads.isUploading} onClose={uploads.clearRows} />
       <p className="visually-hidden" role="status" aria-live="polite">{reorder.announcement}</p>
     </div>

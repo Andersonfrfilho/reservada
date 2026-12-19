@@ -107,7 +107,7 @@ export type PublicBusinessHours = {
   readonly days: readonly PublicBusinessDay[];
 };
 
-export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
+export type PhotoDetail = { readonly id?: string; readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
 
 export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantAvatarUrl?: string | null; readonly assistantFigureUrl?: string | null };
 

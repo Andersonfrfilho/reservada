@@ -85,6 +85,8 @@ export type PackageContent = {
   readonly tagLabel: string;
   // True = the company's common photos are appended to the gallery on the public detail page.
   readonly includesCommonPhotos: boolean;
+  // Only meaningful with includesCommonPhotos: absent = all of them, a list = just those (by photo id).
+  readonly commonPhotoIds?: readonly string[] | undefined;
 };
 
 export type PackageDetails = {

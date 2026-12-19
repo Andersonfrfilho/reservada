@@ -83,3 +83,17 @@
 .price-breakdown-row dt { margin: 0; }
 .price-breakdown-row dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price-breakdown-total { border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding-top: 0.25rem; font-weight: 700; }
+
+.common-picker { display: grid; gap: 10px; }
+.common-picker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.common-picker-head > span { margin-right: auto; font-weight: 600; }
+.common-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 2px; max-height: 360px; overflow-y: auto; }
+.common-picker-item { position: relative; display: grid; gap: 4px; cursor: pointer; border: 2px solid var(--line); border-radius: var(--radius, 10px); padding: 4px; background: var(--white); min-height: 44px; }
+.common-picker-item.is-selected { border-color: var(--teal-dark); }
+.common-picker-item:focus-within { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+.common-picker-item input { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; margin: 0; accent-color: var(--teal-dark); cursor: pointer; }
+.common-picker-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; background: var(--cream, #f4f1ea); }
+.common-picker-name { font-size: 0.75rem; line-height: 1.25; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rules-common-label { font-weight: 600; }
+.rules-common-label small { font-weight: 400; color: var(--ink-soft); }
+@media (max-width: 860px), (pointer: coarse) { .common-picker-head .btn { min-height: 44px; } }

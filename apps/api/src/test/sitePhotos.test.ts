@@ -112,7 +112,7 @@ describe('fotos da empresa (hero e galeria)', () => {
     expect(moved.gallery).toHaveLength(galleryBefore + 1);
   });
 
-  test('fotos comuns: enviar, aparecer no site público, mover para a galeria e respeitar o limite de 24', async () => {
+  test('fotos comuns: enviar, aparecer no site público, mover para a galeria e aceitar mais de 24', async () => {
     expect((await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(301) }))?.status).toBe(201);
     expect((await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(302) }))?.status).toBe(201);
     const common = (await listPhotos()).common;
@@ -123,12 +123,14 @@ describe('fotos da empresa (hero e galeria)', () => {
     const moved = await photosFrom(await send({ method: 'POST', path: '/v1/settings/photos/common/move', token: ownerToken, json: { ids: [common[0]?.id], to: 'gallery' } }));
     expect(moved.common).toHaveLength(1);
     expect(moved.gallery).toHaveLength(galleryBefore + 1);
-    let status = 201;
-    for (let count = 0; count < 30 && status === 201; count += 1) {
-      status = (await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(400 + count) }))?.status ?? 0;
+    // The old cap of 24 is gone: the area takes more, and the public site names each photo by id so a package can pick some.
+    for (let count = 0; count < 25; count += 1) {
+      expect((await send({ method: 'POST', path: '/v1/settings/photos/common', token: ownerToken, bytes: pngWith(400 + count) }))?.status).toBe(201);
     }
-    expect(status).toBe(400);
-    expect((await listPhotos()).common.length).toBe(24);
+    const all = (await listPhotos()).common;
+    expect(all).toHaveLength(26);
+    const publicSite = dataOf<{ photoDetails: { common: { id: string }[] } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
+    expect(publicSite.photoDetails.common.map((detail) => detail.id)).toEqual(all.map((photo) => photo.id));
   });
 
   test('recepção recebe 403 e quem não entrou recebe 401', async () => {

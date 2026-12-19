@@ -32,6 +32,7 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   const { gallery: sitePhotos, restaurant: restaurantPhotos, common: commonPhotos } = useSitePhotos();
   const { common: commonDetails = [] } = useSitePhotoDetails();
   const commonAlts = useMemo(() => commonDetails.map((detail) => detail.altText), [commonDetails]);
+  const commonIds = useMemo(() => commonDetails.map((detail) => detail.id ?? ''), [commonDetails]);
 
   useEffect(() => {
     let isActive = true;
@@ -50,8 +51,8 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts }), addons: loaded.data.addons ?? [] } : loaded),
-    [loaded, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts],
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts, commonIds }), addons: loaded.data.addons ?? [] } : loaded),
+    [loaded, restaurant, sitePhotos, restaurantPhotos, commonPhotos, commonAlts, commonIds],
   );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;

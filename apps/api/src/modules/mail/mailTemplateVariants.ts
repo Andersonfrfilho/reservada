@@ -27,4 +27,5 @@ export const MAIL_VARIANT_SUBJECTS: Readonly<Record<string, Subjects>> = {
   [MAIL_TEMPLATE_KEY.GUEST_PHONE_CHANGED]: { en: 'Your phone number was changed', es: 'Tu teléfono fue cambiado', 'zh-CN': '您的手机号已更改' },
   [MAIL_TEMPLATE_KEY.GUEST_PASSWORD_CHANGED]: { en: 'Your password was changed', es: 'Tu contraseña fue cambiada', 'zh-CN': '您的密码已更改' },
   [MAIL_TEMPLATE_KEY.GUEST_PHONE_VERIFICATION_DECLINED]: { en: 'Someone used your number in an activation', es: 'Alguien usó tu número en una activación', 'zh-CN': '有人在激活中使用了您的手机号' },
+  [MAIL_TEMPLATE_KEY.GUEST_GOOGLE_CALENDAR_RECONNECT]: { en: 'Reconnect your Google Calendar', es: 'Vuelve a conectar tu Google Calendar', 'zh-CN': '请重新连接您的 Google 日历' },
 };

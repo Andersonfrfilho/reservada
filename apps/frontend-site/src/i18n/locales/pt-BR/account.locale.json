@@ -243,5 +243,61 @@
     "save": "Salvar",
     "saved": "Salvo. O boleto já virá preenchido.",
     "removed": "CPF e endereço apagados."
+  },
+  "googleCalendar": {
+    "title": "Google Agenda",
+    "loading": "Carregando o Google Agenda",
+    "state": {
+      "disconnected": "Desconectado",
+      "preparing": "Preparando",
+      "connected": "Conectado",
+      "retrying": "Tentando de novo",
+      "failed": "Com falha",
+      "reconnect": "Reconexão necessária",
+      "error": "Indisponível"
+    },
+    "intro": "Suas reservas aparecem sozinhas na sua agenda do Google e acompanham as mudanças: trocou a data ou cancelou, o evento muda junto.",
+    "willSendTitle": "O que vai para a sua agenda:",
+    "willSend": "pacote, datas, horários de entrada e saída, número de pessoas, código da reserva, link da reserva e como chegar.",
+    "wontSendTitle": "O que nunca vai:",
+    "wontSend": "CPF, e-mail, telefone, valores, observações, data de nascimento e acompanhantes.",
+    "consent": "Ao conectar, você autoriza esse envio. Criamos uma agenda só para isso, não lemos as outras agendas da sua conta, e você desconecta quando quiser.",
+    "connect": "Conectar ao Google",
+    "reconnect": "Reconectar ao Google",
+    "account": "Conta: {account}",
+    "accountUnknown": "conta do Google",
+    "reconnectNotice": "O Google recusou o acesso (ele expirou ou foi retirado). Conecte de novo para as reservas voltarem a aparecer na sua agenda.",
+    "neverSent": "Nada enviado ainda.",
+    "lastSent": "Último envio: {when}",
+    "creating": "Criando a agenda no Google…",
+    "queued": "{count, plural, one {# envio na fila.} other {# envios na fila.}}",
+    "waitingItem": "{what}: tentativa {attempts} de {maximum}, próxima às {time}",
+    "failedTitle": "{count, plural, one {# envio falhou} other {# envios falharam}}",
+    "failedItem": "{what}: {reason}",
+    "retryItem": "Tentar de novo",
+    "retryDone": "Enviando de novo.",
+    "checkAgain": "Conferir de novo",
+    "checkDone": "Conferindo tudo de novo.",
+    "disconnect": "Desconectar",
+    "disconnectConfirm": "Desconectar? Os envios param, o acesso é retirado e a agenda criada por nós é apagada.",
+    "disconnectYes": "Sim, desconectar",
+    "cancel": "Cancelar",
+    "disconnected": "Google Agenda desconectado.",
+    "returnOk": "Google Agenda conectado. Estamos criando a agenda e enviando suas reservas.",
+    "returnError": "Não foi possível conectar o Google Agenda. Tente de novo.",
+    "job": {
+      "setup": "Criar a agenda",
+      "backfill": "Conferir todas as reservas",
+      "reconcile": "Reserva",
+      "other": "Envio"
+    },
+    "failure": {
+      "auth": "O Google recusou o acesso (conexão expirada ou revogada). Conecte de novo.",
+      "rejected": "O Google recusou este envio. Reprocessar costuma resolver se o dado mudou.",
+      "exhausted": "O Google não respondeu depois de várias tentativas.",
+      "temporary": "O Google ficou fora do ar; nova tentativa automática em breve.",
+      "not_configured": "A integração com o Google está desligada neste ambiente."
+    },
+    "loadError": "Não foi possível carregar o Google Agenda agora. Suas reservas e a conexão não mudaram."
   }
 }

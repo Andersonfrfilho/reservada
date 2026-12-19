@@ -4,7 +4,7 @@ import { createStripePaymentProvider, type FetchLike } from '@adatechnology/stri
 import { CHARGE_JOB_KIND, DrizzleSavedCardStore, createChargeModule, createSavedCardsModule } from '@adatechnology/payment-module';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { reservations } from '@/infra/database/schema';
+import { guestAccounts, reservations } from '@/infra/database/schema';
 import { isValidCpf, normalizeCpf } from '@/shared/text/cpf';
 import { resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
@@ -132,6 +132,11 @@ import { createFakeGoogleCalendar } from '@/modules/googleCalendar/googleCalenda
 import { createGoogleCalendarAdapter } from '@/modules/googleCalendar/googleCalendarGoogle.adapter';
 import { GoogleCalendarWorker } from '@/modules/googleCalendar/googleCalendarQueue';
 import { createGoogleCalendarVault } from '@/modules/googleCalendar/googleCalendarVault';
+import { readGoogleState } from '@/modules/googleCalendar/googleCalendarState';
+import { buildGuestGoogleCalendarRoutes } from '@/modules/guestGoogleCalendar/guestGoogleCalendar.routes';
+import { GuestGoogleCalendarWorker } from '@/modules/guestGoogleCalendar/guestGoogleCalendarQueue';
+import { GuestGoogleCalendarService } from '@/modules/guestGoogleCalendar/guestGoogleCalendar.service';
+import { createGuestGoogleVault } from '@/modules/guestGoogleCalendar/guestGoogleVault';
 import { GOOGLE_ENTITY } from '@/modules/googleCalendar/googleCalendar.constant';
 import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
 import { PostSaleService } from '@/modules/postSale/postSale.service';
@@ -140,7 +145,7 @@ import { createMetaProfileGateway } from '@/modules/whatsapp/profile/metaProfile
 import { buildWhatsAppProfileRoutes } from '@/modules/whatsapp/profile/whatsappProfile.routes';
 import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
 import { SiteChatService } from '@/modules/siteChat/siteChat.service';
-import { isSiteChatEnabled } from '@/modules/tenants/companySwitches';
+import { isGuestGoogleCalendarEnabled, isSiteChatEnabled } from '@/modules/tenants/companySwitches';
 import { EvolutionLinesService } from '@/modules/whatsapp/evolution/evolutionLines.service';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
@@ -369,6 +374,7 @@ export type Application = {
   readonly marketingConversions: MarketingConversionQueue;
   // Durable Google Agenda sync of the staff; main.ts starts it on the worker.
   readonly googleCalendarWorker: GoogleCalendarWorker;
+  readonly guestGoogleCalendarWorker: GuestGoogleCalendarWorker;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
   // Creates or reseeds the starter flows of one company (the tenant-pack import calls it at the end).
@@ -743,6 +749,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     // The CPF for the NFS-e stays while a note exists (5 years of fiscal retention); the keeping is recorded.
     await fiscalDocuments.eraseOnRequest({ tenantId: account.tenantId, guestAccountId: account.guestAccountId });
     await guestPhotoService.erase({ tenantId: account.tenantId, guestId: account.guestAccountId });
+    await guestGoogleCalendar.forget({ tenantId: account.tenantId, guestAccountId: account.guestAccountId });
   };
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
@@ -779,6 +786,25 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const googleCalendarWorker = new GoogleCalendarWorker({ database, port: googleCalendarPort, vault: googleCalendarVault, loadTenant: (tenantId) => tenantsService.findById(tenantId), notifyStaff: staffNotifier.notifyStaff, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, now: params.now });
   const googleCalendar = new GoogleCalendarService({ database, port: googleCalendarPort, vault: googleCalendarVault, worker: googleCalendarWorker, isEligible: isGoogleEligible, panelOrigin: environment.PANEL_ORIGIN, signingSecret: environment.JWT_SECRET, now: params.now });
+  const guestGoogleVault = createGuestGoogleVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
+  const guestGoogleWorker = new GuestGoogleCalendarWorker({
+    database, port: googleCalendarPort, vault: guestGoogleVault, loadTenant: (tenantId) => tenantsService.findById(tenantId),
+    isEnabled: async (tenantId) => isGuestGoogleCalendarEnabled(await tenantsService.getSiteSettings(tenantId)),
+    siteUrl: (path) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString(),
+    notifyReconnect: async ({ tenantId, guestAccountId, connectionId }) => {
+      const [account] = await database.select({ name: guestAccounts.name }).from(guestAccounts).where(and(eq(guestAccounts.id, guestAccountId), eq(guestAccounts.tenantId, tenantId)));
+      if (!account) return;
+      await mail.sendGuestAccountNotice({
+        tenantId, accountId: guestAccountId, templateKey: MAIL_TEMPLATE_KEY.GUEST_GOOGLE_CALENDAR_RECONNECT, dedupeKey: `mail:guest-google-reconnect:${connectionId}:${Date.now()}`,
+        variables: { guestFirstName: account.name.trim().split(/\s+/)[0] ?? account.name }, buttons: [{ label: 'Reconectar o Google Agenda', url: mail.siteUrl('/conta') }],
+      });
+    },
+    now: params.now,
+  });
+  const guestGoogleCalendar = new GuestGoogleCalendarService({
+    database, port: googleCalendarPort, vault: guestGoogleVault, worker: guestGoogleWorker,
+    tenants: tenantsService, panelOrigin: environment.PANEL_ORIGIN, signingSecret: environment.JWT_SECRET, now: params.now,
+  });
   const syncGoogleCalendars = (entity: { readonly tenantId: string; readonly entityType: (typeof GOOGLE_ENTITY)[keyof typeof GOOGLE_ENTITY]; readonly entityId: string }): void => {
     if (googleCalendarPort) void googleCalendarWorker.enqueueForTenant(entity).catch(() => undefined);
   };
@@ -790,6 +816,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     if (typeof id !== 'string') return;
     if (published.event === REALTIME_EVENT.RESERVATION) void guestPush.reservationChanged({ tenantId: published.tenantId, reservationId: id });
     if (published.event === REALTIME_EVENT.ORDER) void guestPush.orderChanged({ tenantId: published.tenantId, orderId: id });
+    if (published.event === REALTIME_EVENT.RESERVATION && googleCalendarPort) void guestGoogleWorker.enqueueForReservation({ tenantId: published.tenantId, reservationId: id });
     if (published.event === REALTIME_EVENT.RESERVATION) syncGoogleCalendars({ tenantId: published.tenantId, entityType: GOOGLE_ENTITY.RESERVATION, entityId: id });
     if (published.event === REALTIME_EVENT.ORDER) syncGoogleCalendars({ tenantId: published.tenantId, entityType: GOOGLE_ENTITY.ORDER, entityId: id });
     if (published.event === REALTIME_EVENT.RESERVATION) void postSale.syncReservation({ tenantId: published.tenantId, reservationId: id }).catch(() => undefined);
@@ -877,7 +904,14 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
     ...buildPostSaleRoutes({ database, postSale, tenantsService }),
-    ...buildGoogleCalendarRoutes({ googleCalendar, panelOrigin: environment.PANEL_ORIGIN }),
+    ...buildGoogleCalendarRoutes({
+      googleCalendar, panelOrigin: environment.PANEL_ORIGIN,
+      guest: {
+        parseState: (state) => readGoogleState({ secret: environment.JWT_SECRET, state, now: (params.now?.() ?? new Date()).getTime() }),
+        completeConnect: (connect) => guestGoogleCalendar.completeConnect(connect),
+        returnUrl: (isConnected) => `${new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/conta' }), environment.PUBLIC_BASE_URL).toString()}?google=${isConnected ? 'ok' : 'erro'}`,
+      },
+    }),
     ...buildWhatsAppProfileRoutes({
       database, gateway: !whatsapp.isSimulator && environment.META_ACCESS_TOKEN && environment.META_PHONE_NUMBER_ID
         ? createMetaProfileGateway({ accessToken: environment.META_ACCESS_TOKEN, phoneNumberId: environment.META_PHONE_NUMBER_ID, appId: environment.META_APP_ID, apiVersion: environment.META_API_VERSION, graphBaseUrl: params.graphBaseUrl, fetch: params.metaProfileFetch })
@@ -966,8 +1000,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ guestExtraRoutes: (guestOf) => [
+    ...buildGuestsRoutes({ isGoogleCalendarAvailable: (tenantId) => guestGoogleCalendar.isAvailable(tenantId), isGoogleCalendarConnected: (scope) => guestGoogleCalendar.isConnected(scope), guestExtraRoutes: (guestOf) => [
       ...buildGuestChatRoutes({ siteChat, guestOf, guestNameOf: async (principal) => (await guestsService.me(principal)).name }),
+      ...buildGuestGoogleCalendarRoutes({ guestGoogleCalendar, tenantsService, guestOf, assertActivated: (principal) => guestActivation.assertActivated(principal) }),
       ...buildGuestInvoiceRoutes({ invoices: invoiceIssuance, fiscalDocuments, reservationsService, activeGuestOf: guestOf }),
     ], guestCancellation, captcha: createCaptchaVerifier({ secretKey: environment.TURNSTILE_SECRET_KEY, fetch: params.captchaFetch }), paymentMethodChange, postalCodeLookup: new PostalCodeLookupService(params.postalCodeFetch ? { fetchFunction: params.postalCodeFetch } : {}), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, orderPayments, cardPayments, asaasCardPayments, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, guestPhotoService, guestBillingProfiles, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
@@ -1014,7 +1049,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, guestGoogleCalendarWorker: guestGoogleWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

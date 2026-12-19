@@ -243,5 +243,61 @@
     "save": "Save",
     "saved": "Saved. The boleto will come filled in.",
     "removed": "CPF and address erased."
+  },
+  "googleCalendar": {
+    "title": "Google Calendar",
+    "loading": "Loading Google Calendar",
+    "state": {
+      "disconnected": "Not connected",
+      "preparing": "Getting ready",
+      "connected": "Connected",
+      "retrying": "Trying again",
+      "failed": "Failed",
+      "reconnect": "Reconnection needed",
+      "error": "Unavailable"
+    },
+    "intro": "Your reservations show up in your Google Calendar by themselves and follow every change: change the date or cancel, and the event changes with it.",
+    "willSendTitle": "What goes to your calendar:",
+    "willSend": "package, dates, check-in and check-out times, number of guests, reservation code, a link to the reservation and directions.",
+    "wontSendTitle": "What never goes:",
+    "wontSend": "CPF, email, phone, amounts, notes, date of birth and companions.",
+    "consent": "By connecting, you allow this. We create a calendar just for it, we never read your other calendars, and you can disconnect whenever you want.",
+    "connect": "Connect to Google",
+    "reconnect": "Reconnect to Google",
+    "account": "Account: {account}",
+    "accountUnknown": "Google account",
+    "reconnectNotice": "Google refused the access (it expired or was withdrawn). Connect again so your reservations show up in your calendar.",
+    "neverSent": "Nothing sent yet.",
+    "lastSent": "Last sent: {when}",
+    "creating": "Creating the calendar on Google…",
+    "queued": "{count, plural, one {# item in the queue.} other {# items in the queue.}}",
+    "waitingItem": "{what}: attempt {attempts} of {maximum}, next at {time}",
+    "failedTitle": "{count, plural, one {# item failed} other {# items failed}}",
+    "failedItem": "{what}: {reason}",
+    "retryItem": "Try again",
+    "retryDone": "Sending again.",
+    "checkAgain": "Check again",
+    "checkDone": "Checking everything again.",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Disconnect? Sending stops, access is withdrawn and the calendar we created is deleted.",
+    "disconnectYes": "Yes, disconnect",
+    "cancel": "Cancel",
+    "disconnected": "Google Calendar disconnected.",
+    "returnOk": "Google Calendar connected. We are creating the calendar and sending your reservations.",
+    "returnError": "We could not connect Google Calendar. Please try again.",
+    "job": {
+      "setup": "Create the calendar",
+      "backfill": "Check all reservations",
+      "reconcile": "Reservation",
+      "other": "Update"
+    },
+    "failure": {
+      "auth": "Google refused access (the connection expired or was revoked). Connect again.",
+      "rejected": "Google refused this update. Trying again usually helps if the data has changed.",
+      "exhausted": "Google did not answer after several attempts.",
+      "temporary": "Google was unavailable; we will try again shortly.",
+      "not_configured": "The Google integration is turned off in this environment."
+    },
+    "loadError": "We could not load Google Calendar right now. Your reservations and connection have not changed."
   }
 }

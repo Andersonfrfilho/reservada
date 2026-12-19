@@ -3,7 +3,7 @@ import { resolveTenantSlug } from '../lib/tenant';
 import { downloadInvoiceFile } from './invoiceDownload';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { GuestInvoice, CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, PaymentLinkView, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { GuestGoogleCalendar, GuestInvoice, CancellationOptions, CancellationRequest, GuestOrder, GuestPayment, OrderPayMethod, OrderPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponEligibility, CouponEligibilityBody, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, PaymentLinkView, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -169,6 +169,12 @@ export const publicApi = {
   fetchBillingProfile: (): Promise<BillingProfile> => basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`)),
   saveBillingProfile: (body: { readonly cpf?: string; readonly address?: BoletoAddress }): Promise<BillingProfile> =>
     basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'PUT', body: { ...body, acceptsStorage: true } })),
+  // 404 = the company (or the server) does not offer it: the card stays out of the page.
+  fetchGoogleCalendar: (): Promise<GuestGoogleCalendar> => basePath().then((base) => request<GuestGoogleCalendar>(`${base}/guests/me/google-calendar`)),
+  startGoogleCalendarConnection: (): Promise<{ readonly url: string }> => basePath().then((base) => request<{ readonly url: string }>(`${base}/guests/me/google-calendar`, { method: 'POST' })),
+  disconnectGoogleCalendar: (): Promise<void> => basePath().then((base) => request<void>(`${base}/guests/me/google-calendar`, { method: 'DELETE' })),
+  reprocessGoogleCalendar: (): Promise<{ readonly retried: number }> => basePath().then((base) => request<{ readonly retried: number }>(`${base}/guests/me/google-calendar/reprocess`, { method: 'POST' })),
+  retryGoogleCalendarJob: (jobId: string): Promise<{ readonly retried: number }> => basePath().then((base) => request<{ readonly retried: number }>(`${base}/guests/me/google-calendar/jobs/${encodeURIComponent(jobId)}/retry`, { method: 'POST' })),
   removeBillingProfile: (): Promise<BillingProfile> => basePath().then((base) => request<BillingProfile>(`${base}/guests/me/billing-profile`, { method: 'DELETE' })),
   // Who pays the boleto by default: a company's CNPJ and address when the reservation was made in a company's name.
   fetchBoletoPayer: (code: string): Promise<BoletoPayer> => basePath().then((base) => request<BoletoPayer>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment/boleto-payer`)),

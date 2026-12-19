@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../showcase/components/Icon';
 import type { AccountError } from '../../lib/accountSelfService';
 
-export function AccountSection({ icon, title, badge, children }: { readonly icon: string; readonly title: string; readonly badge?: ReactNode; readonly children: ReactNode }): ReactNode {
+// `isBadgeOutsideHeading` keeps a state pill out of the heading, so the heading's accessible name is just the title.
+export function AccountSection({ icon, title, badge, isBadgeOutsideHeading = false, children }: { readonly icon: string; readonly title: string; readonly badge?: ReactNode; readonly isBadgeOutsideHeading?: boolean; readonly children: ReactNode }): ReactNode {
   return (
     <section className="account-section" aria-label={title}>
-      <h3><Icon name={icon} />{title}{badge}</h3>
+      {isBadgeOutsideHeading ? <div className="account-section-head"><h3><Icon name={icon} />{title}</h3>{badge}</div> : <h3><Icon name={icon} />{title}{badge}</h3>}
       {children}
     </section>
   );

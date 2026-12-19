@@ -17,6 +17,7 @@ Contact us about anything in this policy {{contactSentence}}.
 - **Guest area account:** name, phone, e-mail and CPF. The CPF is not stored in readable form: we keep only an irreversible fingerprint of it and its last digits, so you can identify yourself and to prevent duplicate accounts. The password is stored in protected form (never in plain text).
 - **Billing CPF and address (optional, with your consent):** so you do not have to type them again when you generate a boleto, we keep your CPF and billing address, encrypted field by field (never readable, never in logs or WhatsApp messages); the screen shows the CPF only masked. The legal basis is your consent (LGPD, art. 7, I). You can change the address, or delete the CPF and the address, at any time in My account > Profile > Billing CPF and address, and they are also erased when you ask for your account to be deleted. If someone else or a company pays the boleto, their CPF or CNPJ and address are used for that charge only and are not kept. The CPF of your own account, which you gave at sign-up to identify you, is kept encrypted when you type it to issue a boleto, so we do not ask again; the address is kept only if you tick the option.
 - **CPF for the tax invoice (NFS-e):** to issue the service invoice for your payments we keep your CPF (never in logs or messages, and the screen shows it only masked), separate from the optional boleto CPF. The legal basis is a legal obligation (LGPD, art. 7, II). It is kept for 5 years, as the tax obligation requires; if an invoice was issued, the CPF stays for that period even if you ask for your account to be deleted (LGPD, art. 16, I), and it is erased if there is no invoice.
+- **Google Calendar (optional, with your consent):** if you connect your Google account in the guest area, we keep its e-mail (shown only masked) and an access token, **encrypted**, which never appears on screen or in logs. For each reservation of your account we send to your Google Calendar only the package name, the dates and times, the number of guests, the reservation code, the link to the reservation in your account and the address to get there; **never** CPF, phone, e-mail, amounts, notes, date of birth or companions. The app only accesses the calendar it creates itself in your account ("Reservations — company name"), never your other calendars.
 - **WhatsApp conversations:** your phone number, profile name, the messages exchanged with our service (bot and team) and the files, photos or audio you send.
 - **Coupons and campaigns:** the name, e-mail or phone you provide to receive a coupon.
 - **Technical data:** IP address and access logs, used for security and to prevent abuse. Measurement and advertising cookies are only activated after you accept them in the cookie notice.
@@ -34,6 +35,7 @@ Each use of the data has a legal basis under the LGPD (art. 7):
 - **Answering your messages and providing support:** performance of a contract or preliminary procedures (item V).
 - **Creating and maintaining your guest area account:** performance of a contract (item V).
 - **Sending e-mails and messages about your reservation (confirmation, reminder, date change):** performance of a contract (item V).
+- **Showing your reservations in your own Google calendar:** consent (item I), given by clicking "Connect" in the Profile of the guest area. You can revoke it at any time, with "Disconnect" in the Profile or in your Google account permissions; when you disconnect, we delete the calendar created and its events.
 - **Sending coupons and news:** consent (item I), which you can withdraw at any time.
 - **Measuring site use and advertising (analytics cookies):** consent (item I), given in the cookie notice.
 - **Keeping tax, accounting and reservation records:** compliance with a legal or regulatory obligation (item II).
@@ -46,6 +48,7 @@ We do not sell your data. It is shared only with those who need it for the servi
 - **Meta (WhatsApp):** conversations go through the WhatsApp Business platform, from Meta, which acts as the processor of the service. WhatsApp has its own privacy policy.
 - **E-mail provider:** to send the messages about your reservation.
 - **Hosting and database provider:** where the system and the data are stored.
+- **Google (Calendar):** only if you connect your account, to create and keep your reservations' events in your calendar.
 - **Measurement tools (Google, Meta Pixel):** only if you accept analytics cookies.
 - **Authorities:** when the law or a court order requires it.
 
@@ -58,6 +61,7 @@ Some of these suppliers have servers outside Brazil. In those cases, the interna
 - **WhatsApp conversations:** for as long as needed to provide the service and to prove what was agreed.
 - **Coupons and campaigns:** until you withdraw consent or the campaign ends.
 - **Personalized offers:** until you revoke consent in the guest area or ask for the account to be deleted.
+- **Google Calendar:** the token and the link exist until you disconnect or ask for the account to be deleted; in both cases access is revoked and the calendar created is deleted.
 - **Security logs (IP and access):** for short periods and only for security.
 
 When the period ends, the data is deleted or anonymized.
@@ -182,6 +186,7 @@ Send the request {{contactSentence}}, writing "I want to delete my data" and giv
 - your guest area account and access to it;
 - your registration (name, phone, e-mail and CPF identification);
 - the WhatsApp conversations and the files you sent;
+- the connection to your Google Calendar (access revoked and the calendar created deleted);
 - campaign contacts and coupons;
 - the personal data of registered companions.
 

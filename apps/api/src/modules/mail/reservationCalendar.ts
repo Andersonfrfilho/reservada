@@ -9,6 +9,10 @@ export type CalendarReservation = {
   readonly reservedTime: string | null;
   readonly location: string;
   readonly timezone: string;
+  // Last change of the reservation; never goes back, so it is the revision counter and the DTSTAMP.
+  readonly updatedAt: Date;
+  // A cancelled, refused or expired reservation: the same UID with METHOD:CANCEL removes the copy the guest saved.
+  readonly isCancelled?: boolean;
 };
 
 const LINE_BREAK = '\r\n';
@@ -31,6 +35,15 @@ function compactDateTime(params: { readonly isoDate: string; readonly time: stri
   return `${compactDate(day)}T${String(Math.floor(inDay / 60)).padStart(2, '0')}${String(inDay % 60).padStart(2, '0')}00`;
 }
 
+// SEQUENCE only has to never decrease for the same UID: the whole seconds of the reservation's last update (about 1.8e9, inside the 32-bit range) do that without a new column.
+export function calendarSequenceOf(updatedAt: Date): number {
+  return Math.floor(updatedAt.getTime() / 1000);
+}
+
+function compactUtc(date: Date): string {
+  return `${date.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+}
+
 // All-day event for a stay (checkout day is exclusive in iCalendar); a table booking gets a timed event.
 export function buildReservationCalendar(reservation: CalendarReservation): string {
   const timing = reservation.reservedTime
@@ -40,8 +53,9 @@ export function buildReservationCalendar(reservation: CalendarReservation): stri
     ]
     : [`DTSTART;VALUE=DATE:${compactDate(reservation.checkIn)}`, `DTEND;VALUE=DATE:${compactDate(reservation.checkOut ?? addDaysToIso({ isoDate: reservation.checkIn, days: 1 }))}`];
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${reservation.code}@reservada`, `SUMMARY:${escapeText(reservation.title)}`, ...timing,
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', `METHOD:${reservation.isCancelled ? 'CANCEL' : 'PUBLISH'}`, 'BEGIN:VEVENT',
+    `UID:${reservation.code}@reservada`, `SEQUENCE:${calendarSequenceOf(reservation.updatedAt)}`, `DTSTAMP:${compactUtc(reservation.updatedAt)}`,
+    `STATUS:${reservation.isCancelled ? 'CANCELLED' : 'CONFIRMED'}`, `SUMMARY:${escapeText(reservation.title)}`, ...timing,
     ...(reservation.location ? [`LOCATION:${escapeText(reservation.location)}`] : []),
     'END:VEVENT', 'END:VCALENDAR', '',
   ].join(LINE_BREAK);

@@ -14,6 +14,8 @@
   --white: #ffffff;
   --amber: #f3b13f;
   --amber-ink: #4a2f00;
+  /* Red text readable on both palettes: the danger hue pulled toward the active theme's ink (declared here so it resolves with this scope's --ink). */
+  --danger-ink: color-mix(in srgb, var(--danger) 55%, var(--ink));
   --violet: #5b3fa6;
   --slate: #d3d9d9;
   --banner-h: 34px;
@@ -60,6 +62,9 @@
 .showcase .btn-primary:hover { background: var(--teal-deep); }
 .showcase .btn-light { background: var(--accent-text, var(--peach)); color: var(--on-light, var(--teal-deep)); }
 .showcase .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
+/* Same specificity as .showcase .btn, whose transparent border would otherwise win over the base rule. */
+.showcase .btn-danger-outline { background: transparent; color: var(--danger-ink); border-color: var(--danger-ink); }
+.showcase .btn-danger-outline:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 14%, transparent); }
 /* Disabled controls keep >= 3:1 text contrast: a muted color, never opacity. A busy submit keeps the brand color. */
 .showcase .btn:disabled, .showcase .icon-button:disabled, .showcase .stay-action:disabled { opacity: 1; cursor: not-allowed; }
 .showcase .btn[aria-busy='true']:disabled { cursor: progress; }

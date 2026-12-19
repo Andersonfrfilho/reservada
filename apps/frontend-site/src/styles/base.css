@@ -57,6 +57,8 @@ button { cursor: pointer; }
 .btn-primary { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .btn-primary:hover:not(:disabled) { background: var(--teal-deep); }
 .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
+.btn-danger-outline { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn-danger-outline:hover:not(:disabled) { background: var(--danger-tint); }
 .btn-block { width: 100%; min-height: 54px; font-size: 1.05rem; }
 .text-link { display: inline-block; margin-top: 14px; font-weight: 600; }
 

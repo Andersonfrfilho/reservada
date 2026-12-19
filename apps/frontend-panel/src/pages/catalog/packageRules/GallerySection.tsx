@@ -57,6 +57,7 @@ export function GallerySection({ packageName, gallery, onChange, common, onCommo
           remove: async (ids) => { onChange(gallery.filter((url) => !ids.includes(url))); },
         }} />
       <div className="rules-common-photos">
+        <span className="rules-common-label" id="common-photos-mode-label">Fotos comuns <small>(mostradas depois das fotos do pacote)</small></span>
         <SelectMenu id="common-photos-mode" label="Fotos comuns (depois das fotos do pacote)" value={mode} options={MODE_OPTIONS}
           onChange={(next) => onCommonChange(choiceFor({ mode: next as CommonPhotoMode, photoIds: commonPhotos.map((photo) => photo.id) }))} />
         {photos.data !== undefined && commonPhotos.length === 0 ? <small>Nenhuma foto comum cadastrada ainda: suba em Site &gt; Fotos comuns.</small> : null}

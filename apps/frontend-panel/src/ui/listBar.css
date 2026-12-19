@@ -40,3 +40,4 @@
 @media (prefers-reduced-motion: reduce) { .batch-bar { animation: none; } }
 .sdk-panel .adc-field--search .adc-input-icon input { padding-inline-start: 42px; }
 .sdk-panel .space-y-4 > header + .flex.flex-wrap .cv-header-action--primary { border: 0; background: var(--teal-dark); color: #fff; }
+@media (max-width: 860px), (pointer: coarse) { .pagination .btn { min-height: 44px; } }

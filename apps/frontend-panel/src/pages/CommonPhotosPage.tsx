@@ -56,7 +56,7 @@ export function CommonPhotosPage(): ReactNode {
           ) : null}
           {query !== '' && filtered.length === 0 ? <p className="hint" role="status">Nenhuma foto com esse texto.</p> : null}
           <ImageGalleryManager content={{ title: TITLE, hint: 'Aparecem no detalhe dos pacotes que usam as fotos comuns, nesta ordem.' }} isBusy={isBusy || resource.isLoading}
-            images={images} totalCount={all.length}
+            images={images} totalCount={all.length} positionOffset={(page - 1) * COMMON_PHOTOS_PER_PAGE}
             limits={{ maximumImages: MAXIMUM_COMMON_PHOTOS, maximumBytes: PHOTO_BYTES_LIMIT, acceptedTypes: PHOTO_ACCEPTED_TYPES }}
             actions={{
               upload: (file) => handleUpload({ kind: 'common', file }),

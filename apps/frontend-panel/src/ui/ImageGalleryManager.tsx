@@ -34,10 +34,12 @@ type ImageGalleryManagerProps = {
   readonly actions: ImageGalleryActions;
   // When `images` is one page of a longer list, the size of the whole list (count and upload room use it).
   readonly totalCount?: number;
+  // Photos on earlier pages (labels only).
+  readonly positionOffset?: number;
 };
 
 // One area of photos: multi-file upload (button or drop on the dashed tile), per-file status, drag/keyboard reorder, batch select, move and remove.
-export function ImageGalleryManager({ content, images, limits, isBusy, actions, totalCount = images.length }: ImageGalleryManagerProps): ReactNode {
+export function ImageGalleryManager({ content, images, limits, isBusy, actions, totalCount = images.length, positionOffset = 0 }: ImageGalleryManagerProps): ReactNode {
   const confirm = useConfirm();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [isWorking, setIsWorking] = useState(false);
@@ -51,6 +53,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions, 
   const selectAllRef = useRef<HTMLInputElement>(null);
   const refocusRef = useRef<HTMLElement | undefined>(undefined);
   const [focusTick, setFocusTick] = useState(0);
+  const scope = totalCount > images.length ? ' da página' : '';
   const isAllSelected = images.length > 0 && selectedList.length === images.length;
 
   // A disabled button drops the focus: once the save ends, the key the owner was using gets it back (or the card's grip when that button stays disabled).
@@ -134,8 +137,8 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions, 
       </div>
       <p className="hint">{content.hint}</p>
       <BatchActionBar selectedCount={selectedList.length} onClearSelection={clearSelection} nouns={{ one: 'selecionada', many: 'selecionadas' }}>
-        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('start')}><Icon name="chevron-left" />Mover para o início</button>
-        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('end')}><Icon name="chevron-right" />Mover para o fim</button>
+        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('start')}><Icon name="chevron-left" />Mover para o início{scope}</button>
+        <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => reorder.moveSelectedToEdge('end')}><Icon name="chevron-right" />Mover para o fim{scope}</button>
         {actions.moveTo === undefined ? null : (
           <button type="button" className="btn btn-secondary btn-small" disabled={isDisabled} onClick={() => void runBatch(() => actions.moveTo?.run(selectedList) ?? Promise.resolve())}><GlyphIcon name="swap" />{actions.moveTo.label}</button>
         )}
@@ -143,7 +146,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions, 
       </BatchActionBar>
       <ul className="gallery-grid" ref={gridRef} tabIndex={-1} data-gallery-grid="">
         {images.map((image, index) => (
-          <GalleryCard key={image.id} image={image} position={index + 1} total={images.length} title={content.title}
+          <GalleryCard key={image.id} image={image} position={index + 1} total={images.length} title={content.title} labelOffset={positionOffset}
             state={{ isSelected: selectedIds.has(image.id), isDragging: reorder.drag?.id === image.id, isDropTarget: reorder.drag !== undefined && reorder.drag.overId === image.id && reorder.drag.id !== image.id && reorder.drag.groupIds?.includes(image.id) !== true, dropEdge: reorder.drag?.overId !== undefined && ids.indexOf(reorder.drag.overId) > ids.indexOf(reorder.drag.id) ? 'after' : 'before', isGroupDragged: reorder.drag?.groupIds?.includes(image.id) === true && reorder.drag.id !== image.id, isDisabled,
               ...(reorder.drag?.id === image.id && reorder.drag.groupIds !== undefined ? { groupBadge: reorder.drag.groupIds.length - 1 } : {}) }}
             grip={reorder.gripHandlers(image.id)}

@@ -94,3 +94,6 @@
 .common-picker-item input { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; margin: 0; accent-color: var(--teal-dark); cursor: pointer; }
 .common-picker-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; background: var(--cream, #f4f1ea); }
 .common-picker-name { font-size: 0.75rem; line-height: 1.25; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rules-common-label { font-weight: 600; }
+.rules-common-label small { font-weight: 400; color: var(--ink-soft); }
+@media (max-width: 860px), (pointer: coarse) { .common-picker-head .btn { min-height: 44px; } }

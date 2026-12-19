@@ -20,6 +20,8 @@ type GalleryCardProps = {
   readonly position: number;
   readonly total: number;
   readonly title: string;
+  // Photos before this page: keeps screen-reader labels unique when the grid shows one page of a longer list.
+  readonly labelOffset?: number;
   readonly state: { readonly isSelected: boolean; readonly isDragging: boolean; readonly isDropTarget: boolean; readonly dropEdge?: 'before' | 'after'; readonly isGroupDragged: boolean; readonly groupBadge?: number; readonly isDisabled: boolean };
   readonly grip: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
@@ -36,8 +38,8 @@ type GalleryCardProps = {
   };
 };
 
-export function GalleryCard({ image, position, total, title, state, grip, actions }: GalleryCardProps): ReactNode {
-  const label = `${title}, foto ${position}`;
+export function GalleryCard({ image, position, total, title, labelOffset = 0, state, grip, actions }: GalleryCardProps): ReactNode {
+  const label = `${title}, foto ${position + labelOffset}`;
   const className = ['gallery-card', state.isSelected ? 'is-selected' : '', state.isDragging ? 'is-dragging' : '', state.isGroupDragged ? 'is-group-dragged' : '', state.isDropTarget && state.dropEdge !== undefined ? `is-drop-${state.dropEdge}` : '', state.isDropTarget ? 'is-drop-target' : ''].filter(Boolean).join(' ');
   const thumbnail = (
     <img src={image.url} alt={image.alt} draggable={false} className={image.objectPosition === undefined ? undefined : 'has-focal-point'}

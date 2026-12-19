@@ -75,3 +75,4 @@
 .gallery-thumb-button:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: -3px; }
 
 .gallery-caption { margin: 0; padding: 4px 8px 0; font-size: 0.75rem; line-height: 1.3; color: var(--ink-soft); overflow-wrap: anywhere; }
+@media (max-width: 860px), (pointer: coarse) { .gallery .batch-bar .btn { min-height: 44px; } }

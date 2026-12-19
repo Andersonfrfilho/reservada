@@ -58,9 +58,8 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions, 
     const target = refocusRef.current;
     if (isWorking || target === undefined) return;
     refocusRef.current = undefined;
-    if (!target.isConnected) return;
-    const fallback = target.closest('li')?.querySelector<HTMLElement>('.gallery-grip');
-    (target.matches(':disabled') ? fallback : target)?.focus();
+    const fallback = target.closest('li')?.querySelector<HTMLElement>('.gallery-grip') ?? selectAllRef.current ?? gridRef.current;
+    (target.isConnected && !target.matches(':disabled') ? target : fallback)?.focus();
   }, [isWorking]);
 
   useEffect(() => {

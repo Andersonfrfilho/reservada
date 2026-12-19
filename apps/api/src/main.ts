@@ -159,6 +159,7 @@ if (isRunningBackground) {
   application.mailJobs.start();
   application.marketingConversions.start();
   application.googleCalendarWorker.start();
+  application.guestGoogleCalendarWorker.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
   application.reservationJobs.worker.start();
@@ -179,6 +180,7 @@ async function shutdown(signal: string): Promise<void> {
   application.mailJobs.stop();
   application.marketingConversions.stop();
   application.googleCalendarWorker.stop();
+  application.guestGoogleCalendarWorker.stop();
   await application.notificationRuntime.stop();
   application.paymentWebhookRecovery.stop();
   application.channelSync.stop();

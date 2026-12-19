@@ -17,6 +17,7 @@ Contáctanos sobre cualquier asunto de esta política {{contactSentence}}.
 - **Cuenta en el área del huésped:** nombre, teléfono, correo electrónico y CPF. El CPF no se guarda en forma legible: guardamos solo una huella irreversible y los últimos dígitos, para que puedas identificarte y para evitar cuentas duplicadas. La contraseña se guarda de forma protegida (nunca en texto abierto).
 - **CPF y dirección de cobro (opcional, con tu consentimiento):** para que no tengas que escribirlos de nuevo al generar un boleto, guardamos tu CPF y tu dirección de cobro, cifrados campo por campo (nunca legibles, nunca en registros ni en mensajes de WhatsApp); la pantalla muestra el CPF solo enmascarado. La base legal es tu consentimiento (LGPD, art. 7, I). Puedes cambiar la dirección, o borrar el CPF y la dirección, en cualquier momento en Mi cuenta > Perfil > CPF y dirección de cobro, y también se borran cuando pides eliminar la cuenta. Si otra persona o una empresa paga el boleto, su CPF o CNPJ y su dirección se usan solo en ese cobro y no se guardan. El CPF de tu propia cuenta, que indicaste al registrarte para identificarte, se guarda cifrado cuando lo escribes al generar un boleto, para no pedirlo otra vez; la dirección solo se guarda si marcas la opción.
 - **CPF para la factura (NFS-e):** para emitir la factura de servicio de tus pagos guardamos tu CPF (nunca en registros ni en mensajes, y la pantalla lo muestra solo enmascarado), aparte del CPF opcional del boleto. La base legal es la obligación legal (LGPD, art. 7, II). Se conserva 5 años, según la obligación fiscal; si se emitió una factura, el CPF permanece ese plazo aunque pidas eliminar la cuenta (LGPD, art. 16, I), y se borra si no hay factura.
+- **Google Calendar (opcional, con tu consentimiento):** si conectas tu cuenta de Google en el área del huésped, guardamos su correo (mostrado solo enmascarado) y un token de acceso, **cifrado**, que nunca aparece en pantalla ni en los registros. Por cada reserva de tu cuenta enviamos a tu Google Calendar solo el nombre del paquete, las fechas y horarios, el número de personas, el código de la reserva, el enlace a la reserva en tu cuenta y la dirección para llegar; **nunca** CPF, teléfono, correo, importes, observaciones, fecha de nacimiento ni acompañantes. La aplicación solo accede al calendario que ella misma crea en tu cuenta ("Reservas — nombre de la empresa"), nunca a tus otros calendarios.
 - **Conversaciones por WhatsApp:** el número de teléfono, el nombre de perfil, los mensajes intercambiados con nuestra atención (robot y equipo) y los archivos, fotos o audios que envíes.
 - **Cupones y campañas:** nombre, correo electrónico o teléfono que indicas para recibir un cupón.
 - **Datos técnicos:** dirección IP y registros de acceso, usados para la seguridad y para evitar abusos. Las cookies de medición y publicidad solo se activan después de que las aceptes en el aviso de cookies.
@@ -34,6 +35,7 @@ Cada uso de los datos tiene una base legal de la LGPD (art. 7):
 - **Responder tus mensajes y prestar atención:** ejecución de un contrato o procedimientos preliminares (inciso V).
 - **Crear y mantener tu cuenta en el área del huésped:** ejecución de un contrato (inciso V).
 - **Enviar correos y mensajes sobre tu reserva (confirmación, recordatorio, cambio de fecha):** ejecución de un contrato (inciso V).
+- **Mostrar tus reservas en tu propio calendario de Google:** consentimiento (inciso I), dado al pulsar "Conectar" en el Perfil del área del huésped. Puedes revocarlo en cualquier momento, con "Desconectar" en el Perfil o en los permisos de tu cuenta de Google; al desconectar, eliminamos el calendario creado y sus eventos.
 - **Enviar cupones y novedades:** consentimiento (inciso I), que puedes retirar en cualquier momento.
 - **Medir el uso de la web y los anuncios (cookies de análisis):** consentimiento (inciso I), dado en el aviso de cookies.
 - **Conservar registros fiscales, contables y de reservas:** cumplimiento de una obligación legal o reglamentaria (inciso II).
@@ -46,6 +48,7 @@ No vendemos tus datos. Se comparten solo con quien los necesita para que el serv
 - **Meta (WhatsApp):** las conversaciones pasan por la plataforma WhatsApp Business, de Meta, que actúa como operadora de la atención. WhatsApp tiene su propia política de privacidad.
 - **Proveedor de correo electrónico:** para enviar los mensajes sobre tu reserva.
 - **Proveedor de alojamiento y base de datos:** donde se almacenan el sistema y los datos.
+- **Google (Calendar):** solo si conectas tu cuenta, para crear y mantener en tu calendario los eventos de tus reservas.
 - **Herramientas de medición (Google, Meta Pixel):** solo si aceptas las cookies de análisis.
 - **Autoridades:** cuando la ley o una orden judicial lo exijan.
 
@@ -58,6 +61,7 @@ Algunos de estos proveedores tienen servidores fuera de Brasil. En esos casos, l
 - **Conversaciones de WhatsApp:** durante el tiempo necesario para la atención y para demostrar lo acordado.
 - **Cupones y campañas:** hasta que retires el consentimiento o termine la campaña.
 - **Ofertas personalizadas:** hasta que revoques el consentimiento en el área del huésped o pidas eliminar la cuenta.
+- **Google Calendar:** el token y el vínculo existen hasta que te desconectes o pidas eliminar la cuenta; en ambos casos se revoca el acceso y se elimina el calendario creado.
 - **Registros de seguridad (IP y accesos):** por periodos cortos y solo para la seguridad.
 
 Terminado el plazo, los datos se eliminan o se anonimizan.
@@ -182,6 +186,7 @@ Envía la solicitud {{contactSentence}}, escribiendo "Quiero eliminar mis datos"
 - tu cuenta en el área del huésped y el acceso a ella;
 - tu registro (nombre, teléfono, correo electrónico e identificación por CPF);
 - las conversaciones de WhatsApp y los archivos que enviaste;
+- la conexión con tu Google Calendar (acceso revocado y calendario creado eliminado);
 - contactos de campañas y cupones;
 - los datos personales de los acompañantes registrados.
 

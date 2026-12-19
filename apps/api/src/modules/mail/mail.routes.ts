@@ -26,6 +26,8 @@ import { isMarkedEnvironment } from './mailEnvironmentMark';
 import { TEMPLATE_PREVIEW_TTL_SECONDS, TemplatePreviewStore, renderTemplatePreview } from './mailTemplatePreview';
 import { buildReservationCalendar } from './reservationCalendar';
 
+const CALENDAR_CANCELLED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
+
 const TAG = 'E-mails';
 const assetQuerySchema = z.object({ exp: z.coerce.number().int(), sig: z.string().regex(/^[0-9a-f]{64}$/) });
 const listQuerySchema = z.object({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(25) });
@@ -130,6 +132,7 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         const calendar = buildReservationCalendar({
           code: row.code, title: `${tenant.name} · ${row.packageName ?? 'Reserva'}`, checkIn: row.checkIn, checkOut: row.checkOut, reservedTime: row.reservedTime,
           location: tenant.siteSettings.location?.routeUrl ?? '', timezone: tenant.timezone,
+          updatedAt: row.updatedAt, isCancelled: CALENDAR_CANCELLED_STATUSES.has(row.status),
         });
         return { response: new Response(calendar, { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${row.code}.ics"` } }) };
       },

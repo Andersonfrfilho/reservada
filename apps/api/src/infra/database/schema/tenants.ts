@@ -201,6 +201,8 @@ export type SiteSettings = {
   readonly orderPayment?: { readonly isEnabled?: boolean | undefined } | undefined;
   // The robot's chat on the site and in the guest area (off until the company turns it on).
   readonly siteChat?: { readonly isEnabled?: boolean | undefined } | undefined;
+  // The guest connects their own Google Agenda in the guest area (spec 011; off until the company turns it on, and the deploy needs the Google provider).
+  readonly guestGoogleCalendar?: { readonly isEnabled?: boolean | undefined } | undefined;
   // Post-sale messages on the Evolution lines (off until the company turns them on); per milestone: on/off, day offset and local time.
   readonly postSale?: {
     readonly isEnabled?: boolean | undefined;

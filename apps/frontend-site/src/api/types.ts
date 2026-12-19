@@ -158,6 +158,10 @@ export type GuestMe = {
   readonly offersConsent: boolean;
   // Id of the profile photo (cache-buster for the guest-only photo URL); null = no photo; absent on an older API.
   readonly photoVersion?: string | null;
+  // Only on GET /guests/me: the deploy has a Google Calendar provider and the company turned the guest calendar on. Absent = not offered.
+  readonly googleCalendarAvailable?: boolean;
+  // Only when available: the guest already has a connection, so the card's skeleton can take the connected size. Absent = unknown.
+  readonly googleCalendarConnected?: boolean;
 };
 
 // `unknown`: the server could not read the charges; the diagram then never claims a payment or its absence.
@@ -191,6 +195,8 @@ export type GuestReservation = {
   // The security deposit this reservation owes (booked inside the cancellation deadline); null when none.
   readonly securityDepositCents?: number | null;
   readonly createdAt: string;
+  // Last change (ISO): the revision of the .ics the guest saves (SEQUENCE).
+  readonly updatedAt: string;
 };
 
 export type GuestCompanion = {
@@ -539,4 +545,13 @@ export type GuestInvoice = {
   readonly authorizedAt: string | null;
   readonly hasPdf: boolean;
   readonly hasXml: boolean;
+};
+
+// Minha conta > Perfil > Google Agenda (`GET /guests/me/google-calendar`; 404 when the company or the server does not offer it). `what` and `reason` come from the server in Portuguese.
+export type GuestGoogleCalendar = {
+  readonly isAvailable: true;
+  readonly connection: null | { readonly status: string; readonly accountHint: string | null; readonly hasCalendar: boolean; readonly lastSyncedAt: string | null; readonly problem: string | null };
+  readonly queue: { readonly pending: number; readonly retrying: number; readonly failed: number; readonly nextAttemptAt: string | null };
+  readonly waiting: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly attempts: number; readonly maximumAttempts: number; readonly nextAttemptAt: string }[];
+  readonly failedJobs: readonly { readonly id: string; readonly what: string; readonly whatKey: string; readonly reason: string; readonly reasonKey: string; readonly attempts: number; readonly failedAt: string }[];
 };

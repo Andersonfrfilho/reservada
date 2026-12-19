@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { SiteSettings } from '@/infra/database/schema';
 
-type SwitchSettings = Pick<SiteSettings, 'welcomeSurprise' | 'guestNotifications' | 'packageChoice' | 'siteChat' | 'orderPayment'>;
+type SwitchSettings = Pick<SiteSettings, 'welcomeSurprise' | 'guestNotifications' | 'packageChoice' | 'siteChat' | 'orderPayment' | 'guestGoogleCalendar'>;
 
 // The welcome-surprise questions (occasion, birthday, likes) are asked unless the company turned them off.
 export function isWelcomeSurpriseEnabled(settings: SwitchSettings): boolean {
@@ -26,4 +26,9 @@ export function isSiteChatEnabled(settings: SwitchSettings): boolean {
 // The guest may pay an advance dish order online unless the company turned it off (it also needs the payment gateway ready).
 export function isOrderPaymentEnabled(settings: SwitchSettings): boolean {
   return settings.orderPayment?.isEnabled !== false;
+}
+
+// The guest may connect their own Google Agenda only when the company turned it on (off by default).
+export function isGuestGoogleCalendarEnabled(settings: SwitchSettings): boolean {
+  return settings.guestGoogleCalendar?.isEnabled === true;
 }

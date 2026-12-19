@@ -133,7 +133,7 @@ export function GoogleCalendarSection(): ReactNode {
           </div>
           <div className="company-actions">
             <button type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => void run(() => googleCalendarApi.reprocess(), 'Conferindo tudo de novo.')}><Icon name="send" />{queue.failed > 0 ? 'Reprocessar tudo' : 'Conferir tudo de novo'}</button>
-            <button type="button" className="btn btn-danger" disabled={isBusy} onClick={() => void handleDisconnect()}>Desconectar</button>
+            <button type="button" className="btn btn-danger-outline" disabled={isBusy} onClick={() => void handleDisconnect()}>Desconectar</button>
           </div>
         </>
       )}

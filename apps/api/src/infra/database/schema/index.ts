@@ -30,6 +30,7 @@ export * from './securityDeposit';
 export * from './channels';
 export * from './evolutionLines';
 export * from './googleCalendar';
+export * from './guestGoogleCalendar';
 export * from './serviceInvoices';
 export * from './siteChat';
 export * from './postSale';

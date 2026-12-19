@@ -17,6 +17,15 @@ type GuestSession = {
 
 const GuestContext = createContext<GuestSession | undefined>(undefined);
 
+// The sign-in answers lack the account flags that only GET /guests/me carries (e.g. whether the Google Calendar card exists), and the card is decided on the first render: read them now.
+async function withAccountFlags(signedIn: GuestMe): Promise<GuestMe> {
+  try {
+    return await publicApi.fetchGuest();
+  } catch {
+    return signedIn;
+  }
+}
+
 export function GuestProvider({ children }: { children: ReactNode }): ReactNode {
   const [isChecking, setIsChecking] = useState(true);
   const [guest, setGuest] = useState<GuestMe | undefined>(undefined);
@@ -42,15 +51,15 @@ export function GuestProvider({ children }: { children: ReactNode }): ReactNode 
   }, []);
 
   const login = useCallback(async (body: LoginGuestBody): Promise<void> => {
-    setGuest(await publicApi.loginGuest(body));
+    setGuest(await withAccountFlags(await publicApi.loginGuest(body)));
     markGuestSession();
   }, []);
   const register = useCallback(async (body: RegisterGuestBody): Promise<void> => {
-    setGuest(await publicApi.registerGuest(body));
+    setGuest(await withAccountFlags(await publicApi.registerGuest(body)));
     markGuestSession();
   }, []);
   const setupPassword = useCallback(async (body: PasswordSetupBody): Promise<void> => {
-    setGuest(await publicApi.setupGuestPassword(body));
+    setGuest(await withAccountFlags(await publicApi.setupGuestPassword(body)));
     markGuestSession();
   }, []);
   const refresh = useCallback(async (): Promise<void> => {

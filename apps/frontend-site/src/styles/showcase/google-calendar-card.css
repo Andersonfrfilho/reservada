@@ -1,0 +1,27 @@
+/* Minha conta > Perfil > Google Agenda. The skeleton is the final card with invisible text, so nothing shifts when the answer arrives. */
+.showcase .google-card-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.showcase .google-card-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.showcase .google-card-list .icon { flex: none; width: 16px; height: 16px; }
+.showcase .google-card-status { display: grid; gap: 8px; }
+.showcase .google-card-alert { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--amber); color: var(--amber-ink); font-weight: 600; }
+.showcase .google-card-alert.is-error { background: var(--danger-tint); color: var(--danger); }
+.showcase .google-card-alert .icon { flex: none; margin-top: 2px; }
+.showcase .google-card-failed-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--danger-ink); }
+.showcase .google-pill.is-off { background: var(--line); color: var(--ink); }
+.showcase .google-pill.is-bad { background: var(--danger-tint); color: var(--danger); }
+.showcase .account-section .saved-cards-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.showcase .google-card-ghost { display: grid; }
+.showcase .google-card-ghost :is(.account-section > :not(h3), .account-section > :not(h3) *, .status-pill) { color: transparent; border-color: transparent; }
+.showcase .google-card-ghost .icon { visibility: hidden; }
+.showcase .google-card-ghost :is(.field-hint, .stay-line > span, .google-card-list li > span, .status-pill, .btn) { background: linear-gradient(90deg, var(--line, #ddd) 25%, transparent 50%, var(--line, #ddd) 75%); background-size: 200% 100%; opacity: .6; animation: google-skeleton 1.2s linear infinite; border-radius: 6px; }
+.showcase .google-card-ghost .btn { border-radius: 999px; }
+.showcase .google-card-ghost .status-pill { border-radius: 999px; }
+@keyframes google-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .showcase .google-card-ghost :is(.field-hint, .stay-line > span, .google-card-list li > span, .status-pill, .btn) { animation: none; } }
+/* Narrow screens: one full-width action per line, label on a single line, so a long translation never wraps inside the button. */
+.showcase .google-card-actions .btn { white-space: nowrap; }
+@media (max-width: 480px) { .showcase .google-card-actions .btn { flex: 1 1 100%; } }
+/* A busy button keeps its full brand color: fading it dropped the label below 3:1. */
+.showcase .google-card-actions .btn[aria-busy='true']:disabled { opacity: 1; }
+.showcase .account-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.showcase .account-section-head h3 { margin: 0; }

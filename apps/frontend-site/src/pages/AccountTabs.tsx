@@ -6,12 +6,15 @@ import type { GuestMe, PhoneVerificationStart } from '../api/types';
 import { ChangeEmailSection } from '../components/account/ChangeEmailSection';
 import { ChangePasswordSection } from '../components/account/ChangePasswordSection';
 import { ChangePhoneSection } from '../components/account/ChangePhoneSection';
+import { GoogleCalendarCard } from '../components/account/GoogleCalendarCard';
 import { BillingProfileSection } from '../components/account/BillingProfileSection';
 import { OffersConsentSection } from '../components/account/OffersConsentSection';
 import { ProfilePhotoSection } from '../components/account/ProfilePhotoSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { SavedCardsSection } from '../components/account/SavedCardsSection';
 import { t } from '../i18n/messages';
+import { isGoogleCardOffered } from '../lib/googleCalendarCard';
+import { peekGoogleReturn } from '../lib/googleReturn';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
 import { checkCommunityEligibility } from '../news/communityApi';
@@ -41,6 +44,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
         <SavedCardsSection />
         <BillingProfileSection />
         <OffersConsentSection guest={guest} />
+        {isGoogleCardOffered(guest) && <GoogleCalendarCard isConnectedHint={guest.googleCalendarConnected === true} />}
         <DeletionRequestCard />
       </div>
     </div>
@@ -50,7 +54,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
 // Prototype tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
 export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: GuestMe; readonly onVerificationStarted: (verification: PhoneVerificationStart) => void }): ReactNode {
   const [searchParams] = useSearchParams();
-  const [selected, setSelected] = useState<TabId>('bookings');
+  const [selected, setSelected] = useState<TabId>(() => (peekGoogleReturn() === undefined ? 'bookings' : 'profile'));
   const [isEligibleToWrite, setIsEligibleToWrite] = useState(false);
   const wantsStories = searchParams.get('aba') === STORIES_QUERY_VALUE;
   const tabs = isEligibleToWrite ? [...BASE_TABS, STORIES_TAB] : BASE_TABS;

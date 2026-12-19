@@ -210,7 +210,7 @@
     "example": "a partir de R$ 450,00 por noite"
    }
   ],
-  "calendar": false,
+  "calendar": true,
   "hasButton": true
  },
  {
@@ -266,7 +266,7 @@
     "example": "Cancelada"
    }
   ],
-  "calendar": false,
+  "calendar": true,
   "hasButton": true
  },
  {
@@ -1188,6 +1188,27 @@
   "label": "E-mail: alguém negou a ativação do celular",
   "description": "Enviado ao e-mail da conta quando o número dela é usado numa ativação e a pessoa responde 'não fui eu' ao robô.",
   "subject": "Alguém usou o seu número numa ativação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-google-calendar-reconnect",
+  "file": "account-guest-google-calendar-reconnect.html",
+  "label": "E-mail: reconecte o seu Google Agenda",
+  "description": "Enviado uma vez ao e-mail da conta do hóspede quando o Google recusa o acesso à agenda dele (conexão expirada ou revogada).",
+  "subject": "Reconecte o seu Google Agenda",
   "variables": [
    {
     "name": "tenantName",

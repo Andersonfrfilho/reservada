@@ -32,6 +32,8 @@ export type GuestReservationView = {
   // Booked inside the cancellation deadline (T3.5): the deposit the reservation owes; the guest area asks for the term when it is still waiting.
   readonly securityDepositCents: number | null;
   readonly createdAt: string;
+  // Last change of the reservation (ISO): the revision of the saved calendar file (SEQUENCE); no personal data.
+  readonly updatedAt: string;
 };
 
 function guestPaymentMethodOf(method: string | null): 'pix' | 'card' | 'boleto' | null {
@@ -48,6 +50,6 @@ export function toGuestReservationView(params: { readonly row: ReservationRow; r
     guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime,
     status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
     billingKind: isCompany ? 'company' : 'person', companyTradeName: isCompany ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null,
-    paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome, securityDepositCents: row.securityDepositCents, createdAt: row.createdAt.toISOString(),
+    paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome, securityDepositCents: row.securityDepositCents, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
   };
 }

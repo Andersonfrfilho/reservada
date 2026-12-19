@@ -8,6 +8,7 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
 import { GOOGLE_CALENDAR_KINDS } from './googleCalendar.constant';
 import type { GoogleCalendarService } from './googleCalendar.service';
+import { GOOGLE_STATE_KIND, type GoogleState } from './googleCalendarState';
 
 const TAG = 'Google Agenda';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,11 +20,18 @@ function redirectTo(url: string): { readonly response: Response } {
   return { response: new Response(null, { status: 302, headers: { location: url, 'cache-control': 'no-store' } }) };
 }
 
-type Dependencies = { readonly googleCalendar: GoogleCalendarService; readonly panelOrigin: string };
+// A guest's return (spec 011): the same callback serves both; the signed state says which, and the guest goes back to the site, not the panel.
+export type GuestGoogleReturn = {
+  readonly parseState: (state: string | undefined) => GoogleState | undefined;
+  readonly completeConnect: (params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string | undefined; readonly ip: string }) => Promise<boolean>;
+  readonly returnUrl: (isConnected: boolean) => string;
+};
+
+type Dependencies = { readonly googleCalendar: GoogleCalendarService; readonly panelOrigin: string; readonly guest?: GuestGoogleReturn | undefined };
 
 // Everything is the person's own (`/v1/me/...`): the company and user always come from the session, never from the request.
 export function buildGoogleCalendarRoutes(dependencies: Dependencies): RouteDefinition[] {
-  const { googleCalendar, panelOrigin } = dependencies;
+  const { googleCalendar, panelOrigin, guest } = dependencies;
   const permission = PERMISSION.RESERVATIONS_MANAGE;
   const own = (context: Parameters<typeof actorOf>[0]): { tenantId: string; userId: string; ip: string } => {
     const actor = actorOf(context);
@@ -57,7 +65,14 @@ export function buildGoogleCalendarRoutes(dependencies: Dependencies): RouteDefi
     defineRoute({ method: 'GET', path: '/v1/google-calendar/oauth/callback', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Volta do Google depois do consentimento',
       handler: async (context) => {
         callbackLimiter.consume(context.ip);
-        const isConnected = context.url.searchParams.get('error') === null && await googleCalendar.completeConnect({ code: context.url.searchParams.get('code') ?? undefined, state: context.url.searchParams.get('state') ?? undefined });
+        const code = context.url.searchParams.get('code') ?? undefined;
+        const state = context.url.searchParams.get('state') ?? undefined;
+        const hasError = context.url.searchParams.get('error') !== null;
+        const parsed = guest?.parseState(state);
+        if (guest && parsed?.kind === GOOGLE_STATE_KIND.GUEST) {
+          return redirectTo(guest.returnUrl(!hasError && await guest.completeConnect({ tenantId: parsed.tenantId, guestAccountId: parsed.subjectId, code, ip: context.ip })));
+        }
+        const isConnected = !hasError && await googleCalendar.completeConnect({ code, state });
         return redirectTo(`${panelOrigin}/painel/perfil?google=${isConnected ? 'ok' : 'erro'}`);
       } }),
   ];

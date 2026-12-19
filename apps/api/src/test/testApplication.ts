@@ -5,7 +5,7 @@ import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notificatio
 import { sql } from 'drizzle-orm';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
-import type { ChannelProviderFactory, ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
+import type { ChannelContentSender, ChannelProviderFactory, ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -153,7 +153,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly postalCodeFetch?: PostalCodeFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly invoiceIssuer?: ServiceInvoiceIssuerPort; readonly renderInvoicePdf?: (params: { readonly xml: string; readonly isCancelled: boolean }) => Promise<Uint8Array>; readonly keepPackTableSlots?: boolean; readonly googleCalendarPort?: GoogleCalendarPort } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly postalCodeFetch?: PostalCodeFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly channelProviderFactory?: ChannelProviderFactory; readonly channelRoomCreator?: ChannelRoomCreator; readonly channelContentSender?: ChannelContentSender; readonly evolutionFetch?: typeof fetch; readonly metaProfileFetch?: typeof fetch; readonly invoiceIssuer?: ServiceInvoiceIssuerPort; readonly renderInvoicePdf?: (params: { readonly xml: string; readonly isCancelled: boolean }) => Promise<Uint8Array>; readonly keepPackTableSlots?: boolean; readonly googleCalendarPort?: GoogleCalendarPort } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -192,6 +192,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     // Never reach the Sistema Nacional from a test: without a fake issuer every call fails like a network error.
     invoiceIssuer: options.invoiceIssuer ?? { issue: async () => ({ kind: 'ambiguous', code: 'NETWORK_FAILURE', message: 'no network in tests' }), consult: async () => ({ kind: 'unavailable' }), findAccessKeyByDps: async () => undefined, cancel: async () => ({ kind: 'unavailable' }), testConnection: async () => ({ ok: false, message: 'no network in tests' }) },
     ...(options.renderInvoicePdf ? { renderInvoicePdf: options.renderInvoicePdf } : {}),
+    ...(options.channelContentSender ? { channelContentSender: options.channelContentSender } : {}),
   });
   await application.initialize();
   application.notificationRuntime.start();

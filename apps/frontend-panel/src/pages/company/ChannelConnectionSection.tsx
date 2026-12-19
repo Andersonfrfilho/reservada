@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import {
-  connectChannel, createChannelRoomsFromUnits, fetchChannelConnection, fetchChannelRooms, removeChannelConnection, testChannelConnection, type ChannelConnection,
+  connectChannel, createChannelRoomsFromUnits, fetchChannelConnection, fetchChannelRooms, removeChannelConnection, sendChannelRoomContent, testChannelConnection, type ChannelConnection,
 } from '@/api/channelConnectionApi';
 import { listPackages } from '@/api/catalogApi';
 import { errorMessage } from '@/api/http';
@@ -87,6 +87,26 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
     }
   }
 
+  async function handleSendContent(): Promise<void> {
+    const isConfirmed = await confirm({
+      title: 'Enviar os textos dos quartos para a Beds24?',
+      message: 'Para cada unidade ligada a um quarto, a descrição, as comodidades, o que está incluso e as observações do pacote substituem o texto do quarto na Beds24 (é o que o Airbnb recebe com o tipo de sincronização "Tudo"). As fotos não vão: a Beds24 ainda não aceita fotos pela API, então elas entram direto no painel dela.',
+      confirmLabel: 'Enviar textos',
+    });
+    if (!isConfirmed) return;
+    setIsBusy(true);
+    try {
+      const outcome = await sendChannelRoomContent();
+      const skipped = outcome.skippedCount > 0 ? ` ${outcome.skippedCount} ${outcome.skippedCount === 1 ? 'unidade ficou' : 'unidades ficaram'} de fora por não ter quarto ligado.` : '';
+      if (outcome.sentCount > 0) toast.success(`Textos enviados para ${outcome.sentCount} ${outcome.sentCount === 1 ? 'quarto' : 'quartos'}.${skipped}`);
+      else toast.error(`Nenhuma unidade está ligada a um quarto.${skipped}`);
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   async function handleCreateRooms(): Promise<void> {
     const names = unitsWithoutRoom.map((item) => item.name).join(', ');
     const isConfirmed = await confirm({
@@ -136,6 +156,12 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
         <div className="channel-actions">
           <button type="button" className="btn btn-primary btn-small" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleCreateRooms()}><Icon name="plus" />Criar quartos na Beds24 ({unitsWithoutRoom.length})</button>
           <span className="muted">Cria e liga um quarto para cada unidade de hospedagem ativa que ainda não tem quarto.</span>
+        </div>
+      ) : null}
+      {connection.links.length > 0 ? (
+        <div className="channel-actions">
+          <button type="button" className="btn btn-secondary btn-small" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleSendContent()}><Icon name="send" />Enviar textos dos quartos</button>
+          <span className="muted">Descrição, comodidades e observações de cada unidade ligada vão para o quarto na Beds24. Fotos ficam no painel da Beds24.</span>
         </div>
       ) : null}
       {rooms.error ? <ErrorState message={rooms.error} onRetry={rooms.reload} /> : null}

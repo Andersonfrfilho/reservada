@@ -18,11 +18,12 @@ import {
 import { ChannelConnectionInvalidError, ChannelConnectionNotConfiguredError } from './channelConnection.errors';
 import type { ChannelConnectionSummary, ChannelRoomLinkView, ChannelTestOutcome, ConnectChannelParams, SaveChannelLinksParams, SavePortalPricingParams, TestChannelParams } from './channelConnection.types';
 import type { ChannelConnectionVault } from './channelConnectionVault';
-import { exchangeInviteCode, type ChannelProviderFactory, type ChannelRoomCreator } from './channelProviderFactory';
+import { exchangeInviteCode, type ChannelContentSender, type ChannelProviderFactory, type ChannelRoomCreator } from './channelProviderFactory';
 import { mergePortalCommissions } from './channelPricing';
 import { requestChannelPush } from './channelPushSignal';
-import { createBeds24Rooms } from './beds24RoomCreator';
-import { planRoomCreation, type ChannelRoomCreationOutcome } from './channelRoomPlan';
+import { createBeds24Rooms, updateBeds24RoomContent } from './beds24RoomCreator';
+import { buildRoomTexts } from './beds24RoomContent';
+import { planRoomCreation, type ChannelRoomContentOutcome, type ChannelRoomCreationOutcome } from './channelRoomPlan';
 
 export type ChannelConnectionRow = typeof channelConnections.$inferSelect;
 export type OpenedChannel = { readonly row: ChannelConnectionRow; readonly provider: ChannelSyncPort };
@@ -46,6 +47,7 @@ export class ChannelConnectionService {
     private readonly providerFetch?: FetchLike,
     private readonly now: () => Date = () => new Date(),
     private readonly roomCreator?: ChannelRoomCreator,
+    private readonly contentSender?: ChannelContentSender,
   ) {}
 
   async getSummary(tenantId: string): Promise<ChannelConnectionSummary> {
@@ -204,6 +206,27 @@ export class ChannelConnectionService {
       createdCount: toCreate.length - unmatched.length, linkedExistingCount: first.toLink.length, alreadyLinkedCount: first.alreadyLinkedCount,
       unmatchedPackageIds: unmatched, summary: await this.getSummary(params.tenantId),
     };
+  }
+
+  // The button "Enviar textos dos quartos": the description, amenities, inclusions and notes of every linked lodging unit go to
+  // its Beds24 room (what Airbnb receives with the sync type "Everything"). Only text; photos have no API and stay in the Beds24
+  // panel. Idempotent: sending again writes the same texts, and a unit without a link is skipped.
+  async sendRoomContent(params: ActorParams): Promise<ChannelRoomContentOutcome> {
+    const credentials = await this.credentialsOf(params.tenantId);
+    const [links, units] = await Promise.all([this.listLinks(params.tenantId), this.packages.list({ tenantId: params.tenantId, category: 'lodging', onlyActive: true })]);
+    const byId = new Map(units.filter((unit) => unit.category === 'lodging').map((unit) => [unit.id, unit]));
+    const rooms = links.flatMap((link) => {
+      const unit = byId.get(link.packageId);
+      return unit ? [{ externalRoomId: link.externalRoomId, texts: buildRoomTexts(unit) }] : [];
+    });
+    if (rooms.length > 0) {
+      await (this.contentSender ?? ((sendParams) => updateBeds24RoomContent({ ...sendParams, providerFetch: this.providerFetch })))({ ...credentials, rooms });
+      await recordAudit({
+        executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.CHANNEL_ROOM_CONTENT_SENT,
+        targetKind: 'channel_connection', targetId: params.tenantId, metadata: { provider: CHANNEL_PROVIDER.BEDS24, roomCount: rooms.length },
+      });
+    }
+    return { sentCount: rooms.length, skippedCount: byId.size - rooms.length };
   }
 
   private createRooms(params: Parameters<ChannelRoomCreator>[0]): Promise<void> {

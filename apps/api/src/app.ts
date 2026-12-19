@@ -189,7 +189,7 @@ import { ChannelPushService } from '@/modules/channels/channelPush.service';
 import { createChannelPushScheduler } from '@/modules/channels/channelPushScheduler';
 import { requestChannelPush } from '@/modules/channels/channelPushSignal';
 import { ChannelPullService } from '@/modules/channels/channelPull.service';
-import { createBeds24ProviderFactory, type ChannelProviderFactory, type ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
+import { createBeds24ProviderFactory, type ChannelContentSender, type ChannelProviderFactory, type ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 import { createChannelState } from '@/modules/channels/channelState';
 import { createChannelSyncWorker, type ChannelSyncWorker } from '@/modules/channels/channelSync.worker';
 import { buildChannelWebhookRoutes } from '@/modules/channels/channelWebhook.routes';
@@ -338,6 +338,7 @@ export type CreateApplicationParams = {
   readonly channelProviderFactory?: ChannelProviderFactory;
   readonly channelProviderFetch?: FetchLike;
   readonly channelRoomCreator?: ChannelRoomCreator;
+  readonly channelContentSender?: ChannelContentSender;
   // Tests answer for the Evolution server; without it the real server from the environment is used.
   readonly evolutionFetch?: typeof fetch;
   // Tests answer the Graph API for the WhatsApp profile; without it the real Graph (or `graphBaseUrl`) is used.
@@ -670,7 +671,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const channelNow = params.now ?? (() => new Date());
   const channelConnections = new ChannelConnectionService(
     database, createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }),
-    params.channelProviderFactory ?? createBeds24ProviderFactory(params.channelProviderFetch), packagesService, params.channelProviderFetch, channelNow, params.channelRoomCreator,
+    params.channelProviderFactory ?? createBeds24ProviderFactory(params.channelProviderFetch), packagesService, params.channelProviderFetch, channelNow, params.channelRoomCreator, params.channelContentSender,
   );
   const channelState = createChannelState(database);
   const channelScheduler = createChannelPushScheduler(reservationJobs.queue);

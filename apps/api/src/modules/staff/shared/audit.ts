@@ -102,6 +102,7 @@ export const AUDIT_ACTION = {
   CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
   CHANNEL_ROOMS_CREATED: 'channel_connection.rooms_created',
   CHANNEL_PORTAL_PRICING_SAVED: 'channel_connection.portal_pricing_saved',
+  CHANNEL_ROOM_CONTENT_SENT: 'channel_connection.room_content_sent',
   CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   EVOLUTION_LINE_CREATED: 'evolution_line.created',
   FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',

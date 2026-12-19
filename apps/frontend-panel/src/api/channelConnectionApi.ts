@@ -54,6 +54,9 @@ export type ChannelRoomCreation = {
   readonly summary: ChannelConnection;
 };
 export const createChannelRoomsFromUnits = (): Promise<ChannelRoomCreation> => request('/channels/rooms/from-units', { method: 'POST' });
+// Sends the description, amenities, inclusions and notes of every linked lodging unit to its Beds24 room (text only; photos have no API).
+export type ChannelRoomContentOutcome = { readonly sentCount: number; readonly skippedCount: number };
+export const sendChannelRoomContent = (): Promise<ChannelRoomContentOutcome> => request('/channels/rooms/content', { method: 'POST' });
 export const saveChannelLinks = (links: readonly ChannelRoomLink[]): Promise<ChannelConnection> => request('/channels/links', { method: 'PUT', body: { links } });
 // The markup changes every price on the portals (the server asks for a push at once); the commissions are a reference table.
 export const saveChannelPricing = (input: { readonly markupBasisPoints: number; readonly commissions: Readonly<Record<string, number | null>> }): Promise<ChannelConnection> => request('/channels/pricing', { method: 'PUT', body: input });

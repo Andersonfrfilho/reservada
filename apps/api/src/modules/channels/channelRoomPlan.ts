@@ -15,6 +15,9 @@ export type ChannelRoomCreationOutcome = {
   readonly summary: ChannelConnectionSummary;
 };
 
+// Result of sending the room texts: how many rooms got them and how many lodging units have no room linked yet.
+export type ChannelRoomContentOutcome = { readonly sentCount: number; readonly skippedCount: number };
+
 function nameKey(name: string): string {
   return name.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 }

@@ -11,6 +11,8 @@ export type GalleryImage = {
   readonly alt: string;
   readonly objectPosition?: string;
   readonly isEdited?: boolean;
+  // One short line under the photo (e.g. where it is used).
+  readonly caption?: string;
 };
 
 type GalleryCardProps = {
@@ -58,6 +60,7 @@ export function GalleryCard({ image, position, total, title, state, grip, action
         <span className="gallery-position" aria-hidden="true">{position}</span>
         {image.isEdited === true ? <span className="gallery-edited"><Icon name="check" />Editada</span> : null}
       </div>
+      {image.caption === undefined ? null : <p className="gallery-caption">{image.caption}</p>}
       <div className="gallery-actions">
         <Tooltip text="Mover para antes"><button type="button" className="icon-btn gallery-action" disabled={state.isDisabled || position === 1} aria-label={`Mover ${label} para antes`} onClick={() => actions.onMove(-1)}><Icon name="chevron-left" /></button></Tooltip>
         <Tooltip text="Mover para depois"><button type="button" className="icon-btn gallery-action" disabled={state.isDisabled || position === total} aria-label={`Mover ${label} para depois`} onClick={() => actions.onMove(1)}><Icon name="chevron-right" /></button></Tooltip>

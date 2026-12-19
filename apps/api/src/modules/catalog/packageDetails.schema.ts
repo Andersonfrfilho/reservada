@@ -84,6 +84,8 @@ export const contentSchema = z.object({
   tagLabel: z.string().trim().max(40).default(''),
   // The company's common photos (Site > Fotos) follow the package's own gallery on the site.
   includesCommonPhotos: z.boolean().default(false),
+  // Absent = every common photo; a list = only those. Ids of removed photos are ignored by the site.
+  commonPhotoIds: z.array(z.string().uuid()).max(200).optional(),
   gallery: z.array(imageUrlSchema).max(24).default([]),
 });
 

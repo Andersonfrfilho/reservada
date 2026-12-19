@@ -32,16 +32,18 @@ type ImageGalleryManagerProps = {
   readonly limits: GalleryLimits;
   readonly isBusy: boolean;
   readonly actions: ImageGalleryActions;
+  // When `images` is one page of a longer list, the size of the whole list (count and upload room use it).
+  readonly totalCount?: number;
 };
 
 // One area of photos: multi-file upload (button or drop on the dashed tile), per-file status, drag/keyboard reorder, batch select, move and remove.
-export function ImageGalleryManager({ content, images, limits, isBusy, actions }: ImageGalleryManagerProps): ReactNode {
+export function ImageGalleryManager({ content, images, limits, isBusy, actions, totalCount = images.length }: ImageGalleryManagerProps): ReactNode {
   const confirm = useConfirm();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [isWorking, setIsWorking] = useState(false);
   const gridRef = useRef<HTMLUListElement>(null);
   const ids = images.map((image) => image.id);
-  const uploads = useGalleryUploads({ currentCount: images.length, limits, uploadFile: actions.upload });
+  const uploads = useGalleryUploads({ currentCount: totalCount, limits, uploadFile: actions.upload });
   const isDisabled = isBusy || isWorking || uploads.isUploading;
   const selectedList = ids.filter((id) => selectedIds.has(id));
   const reorder = useGalleryReorder({ title: content.title, ids, selectedIds: selectedList, isDisabled, onReorder: handleReorder });
@@ -122,7 +124,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
     <div className="gallery">
       <div className="gallery-head">
         <h3>{content.title}</h3>
-        <span className="gallery-count">{images.length} de {limits.maximumImages}</span>
+        <span className="gallery-count">{totalCount} de {limits.maximumImages}</span>
         {images.length === 0 ? null : (
           <label className="gallery-check gallery-check-all">
             <input ref={selectAllRef} type="checkbox" checked={isAllSelected} disabled={isDisabled} onChange={() => { anchorRef.current = undefined; setSelectedIds(isAllSelected ? new Set() : new Set(ids)); }} />
@@ -149,7 +151,7 @@ export function ImageGalleryManager({ content, images, limits, isBusy, actions }
             actions={{ onToggleSelected: (isRange) => handleToggle({ id: image.id, isRange }), onMove: (direction) => reorder.moveBy(image.id, direction), onRemove: () => void runBatch(() => actions.remove([image.id])),
               ...(actions.onEdit === undefined ? {} : { onEdit: () => actions.onEdit?.(image) }) }} />
         ))}
-        <UploadTile title={content.title} accept={limits.acceptedTypes.join(',')} remaining={limits.maximumImages - images.length} isDisabled={isDisabled} onFiles={(files) => void uploads.addFiles(files)} />
+        <UploadTile title={content.title} accept={limits.acceptedTypes.join(',')} remaining={limits.maximumImages - totalCount} isDisabled={isDisabled} onFiles={(files) => void uploads.addFiles(files)} />
       </ul>
       <p className="gallery-rules">{describeAcceptedTypes(limits.acceptedTypes)}, até {Math.round(limits.maximumBytes / (1024 * 1024))} MB cada.{images.length === 0 ? '' : ' Marque as fotos (Shift marca um intervalo) e arraste uma delas para mover o grupo, ou use os botões da barra.'}</p>
       <UploadList rows={uploads.rows} isUploading={uploads.isUploading} onClose={uploads.clearRows} />

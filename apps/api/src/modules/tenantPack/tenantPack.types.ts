@@ -21,7 +21,7 @@ import type { TranslationsService } from '@/modules/translations/translations.se
 
 import type { TenantPack } from './tenantPack.reader';
 
-export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme', 'translations', 'links', 'welcomeSticker'] as const;
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'segments', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme', 'translations', 'links', 'welcomeSticker'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export type Outcome = 'created' | 'updated' | 'unchanged' | 'removed';
 export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;

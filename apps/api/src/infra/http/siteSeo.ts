@@ -7,7 +7,7 @@ import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import type { SiteBootstrap } from './siteBootstrap';
 import { collectSiteOffers, hasRestaurant, placeLabel, RESTAURANT_OFFER_ID, toAbsoluteUrl, type SiteOffer } from './siteSeoOffers';
 
-export type SitePageKind = 'landing' | 'products' | 'detail' | 'about' | 'news' | 'article' | 'other';
+export type SitePageKind = 'landing' | 'products' | 'detail' | 'about' | 'news' | 'article' | 'segment' | 'other';
 
 // What a public page says about itself in <head> and in the prerendered body.
 export type SitePage = {
@@ -22,6 +22,8 @@ export type SitePage = {
   readonly offer: SiteOffer | undefined;
   // Set only on a published news post: the head then says `og:type=article` with its publication time.
   readonly article?: { readonly publishedTime: string };
+  // Set only on a segment page: the company's own introduction, written into the prerendered body.
+  readonly segmentIntro?: string;
 };
 
 export type SitePageQuery = { readonly id?: string | undefined; readonly tipo?: string | undefined };
@@ -136,6 +138,16 @@ function postPage(context: Context, post: PublicPost): SitePage {
   };
 }
 
+function segmentPage(context: Context, segment: SiteBootstrap['site']['segments'][number]): SitePage {
+  const title = segment.seoTitle !== '' ? segment.seoTitle : `${segment.title} — ${context.name}`;
+  const description = segment.seoDescription !== '' ? segment.seoDescription : segment.intro !== '' ? segment.intro : segment.title;
+  // In the order the company listed them (what the SPA shows), skipping ids that are no longer offered.
+  const offers = segment.packageIds.flatMap((id) => context.offers.filter((offer) => offer.id === id));
+  return {
+    kind: 'segment', title, description, imageUrl: segment.imageUrl ?? context.image, canonicalPath: `/${segment.slug}`, heading: segment.title, offers, offer: undefined, segmentIntro: segment.intro,
+  };
+}
+
 // Pages this module does not describe (legal, menu, links, account, posts) keep the company's generic head.
 function genericPage(context: Context, pagePath: string): SitePage {
   const { site } = context.bootstrap;
@@ -159,7 +171,11 @@ export function resolveSitePage(params: { readonly bootstrap: SiteBootstrap; rea
       case '/detalhe': return detailPage(context, query.id);
       case '/nossa-historia': return aboutPage(context);
       case '/novidades': return newsPage(context);
-      default: return post === undefined ? genericPage(context, pagePath) : postPage(context, post);
+      default: {
+        const segment = (site.segments ?? []).find((candidate) => `/${candidate.slug}` === pagePath);
+        if (segment !== undefined) return segmentPage(context, segment);
+        return post === undefined ? genericPage(context, pagePath) : postPage(context, post);
+      }
     }
   })();
   return withImage({ ...page, description: truncateDescription(page.description) });

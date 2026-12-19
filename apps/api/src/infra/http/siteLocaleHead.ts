@@ -25,6 +25,8 @@ export type WithLocaleHeadParams = {
   readonly publicBaseUrl: string | undefined;
   // `/reservas` or '' — where the site's own files are served.
   readonly assetPrefix: string;
+  // A page that answers 404 points search engines nowhere: no canonical and no hreflang alternates.
+  readonly isLinkless?: boolean;
 };
 
 function absolute(params: { readonly publicBaseUrl: string | undefined; readonly path: string }): string {
@@ -36,9 +38,13 @@ export function withLocaleHead(params: WithLocaleHeadParams): string {
   const { locale, path, siteBasePath, publicBaseUrl } = params;
   const urlOf = (target: SiteLocale): string => escapeHtml(absolute({ publicBaseUrl, path: buildLocalePath({ basePath: siteBasePath, locale: target, path }) }));
   const tags = [
-    `<link rel="canonical" href="${urlOf(locale)}" data-locale-head="canonical" />`,
-    ...SITE_LOCALES.map((target) => `<link rel="alternate" hreflang="${LOCALE_HREFLANG[target]}" href="${urlOf(target)}" data-locale-head="${target}" />`),
-    `<link rel="alternate" hreflang="x-default" href="${urlOf('pt-BR')}" data-locale-head="x-default" />`,
+    ...(params.isLinkless
+      ? []
+      : [
+          `<link rel="canonical" href="${urlOf(locale)}" data-locale-head="canonical" />`,
+          ...SITE_LOCALES.map((target) => `<link rel="alternate" hreflang="${LOCALE_HREFLANG[target]}" href="${urlOf(target)}" data-locale-head="${target}" />`),
+          `<link rel="alternate" hreflang="x-default" href="${urlOf('pt-BR')}" data-locale-head="x-default" />`,
+        ]),
     `<meta property="og:locale" content="${LOCALE_OG[locale]}" />`,
     ...SITE_LOCALES.filter((target) => target !== locale).map((target) => `<meta property="og:locale:alternate" content="${LOCALE_OG[target]}" />`),
     ...(locale === 'zh-CN' ? [`<link rel="stylesheet" href="${escapeHtml(CJK_FONTS_STYLESHEET_URL)}" />`, `<link rel="stylesheet" href="${params.assetPrefix}/${CJK_THEME_CSS_FILE}" />`] : []),

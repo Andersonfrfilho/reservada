@@ -16,6 +16,7 @@ export const ENTITY_GROUPS: readonly { readonly entityType: TranslationEntityTyp
   { entityType: 'menu_item', label: 'Pratos' },
   { entityType: 'addon', label: 'Opcionais' },
   { entityType: 'faq', label: 'FAQ (usada pelo robô)' },
+  { entityType: 'segment', label: 'Segmentos' },
   { entityType: 'season', label: 'Temporadas' },
 ];
 

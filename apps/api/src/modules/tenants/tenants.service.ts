@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
+import { entityTranslations } from '@/infra/database/schema/translations';
 import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings, type AboutPage } from '@/infra/database/schema';
 import { withAudioId } from '@/modules/media/ambientAudio';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit, type AuditAction } from '@/modules/staff/shared/audit';
+import { reconcileSegmentImages } from '@/modules/tenants/shared/siteSegments';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
 
@@ -67,7 +69,18 @@ export class TenantsService {
 
   // A save changes only the keys it sends; every other key (media, switches, anything the form does not know) keeps its stored value.
   async updateSiteSettings(params: ActorParams & { readonly settings: Partial<SiteSettings> }): Promise<SiteSettings> {
-    return this.mutateSiteSettings({ ...params, mutate: async (current) => mergeSiteSettings({ current, incoming: params.settings }) });
+    return this.mutateSiteSettings({
+      ...params,
+      mutate: async (current, executor) => {
+        if (!params.settings.segments) return mergeSiteSettings({ current, incoming: params.settings });
+        const segments = await reconcileSegmentImages({ segments: params.settings.segments, stored: current.segments, tenantId: params.tenantId, executor });
+        // A segment taken out of the list leaves no translation behind.
+        const keptIds = new Set(segments.map((segment) => segment.id));
+        const removedIds = (current.segments ?? []).filter((segment) => !keptIds.has(segment.id)).map((segment) => segment.id);
+        if (removedIds.length > 0) await executor.delete(entityTranslations).where(and(eq(entityTranslations.tenantId, params.tenantId), eq(entityTranslations.entityType, 'segment'), inArray(entityTranslations.entityKey, removedIds)));
+        return mergeSiteSettings({ current, incoming: { ...params.settings, segments } });
+      },
+    });
   }
 
   async updateAboutPage(params: ActorParams & { readonly about: AboutPage }): Promise<SiteSettings> {

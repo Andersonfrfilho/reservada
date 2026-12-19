@@ -9,6 +9,7 @@ import type { PackagesService } from '@/modules/catalog/packages.service';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
 import { buildPublicThemePresets, themePresetsSchema } from '@/modules/company/themePresets';
 import { buildAmbientAudioUrl } from '@/modules/media/ambientAudio';
+import { buildTenantMediaUrl } from '@/modules/media/mediaUrl';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
@@ -24,6 +25,7 @@ import { intervalsOfWeekday, isOpenAt, resolveBusinessDay } from './shared/busin
 import { businessEntriesSchema, businessExceptionsSchema } from './shared/businessSchedule.schema';
 import { GOOGLE_ADS_CONVERSION_EVENTS } from './shared/marketingEvents.constant';
 import { normalizeSiteLocation } from './shared/siteLocation';
+import { reconcileSegmentPackages, siteSegmentsSchema } from './shared/siteSegments';
 import { socialLinksSchema } from './shared/socialLinks';
 import { activeAnnouncement, type Tenant, type TenantsService } from './tenants.service';
 import { lookupForRequest, translateList, type TranslationSource } from '@/modules/translations/publicTranslations';
@@ -153,6 +155,7 @@ export const siteSettingsSchema = z.object({
   heroHighlights: heroHighlightsSchema,
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
+  segments: siteSegmentsSchema.optional(),
   lodging: lodgingPresentationSchema.optional(),
   news: newsPresentationSchema.optional(),
   gallery: galleryPresentationSchema.optional(),
@@ -201,8 +204,8 @@ function buildPublicAmbientSound(params: { readonly settings: AmbientSoundSettin
 }
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(params: { readonly settings: SiteSettings; readonly slug: string }) {
-  const { settings, slug } = params;
+function publicPresentation(params: { readonly settings: SiteSettings; readonly slug: string; readonly activePackageIds: ReadonlySet<string>; readonly lookup: TranslationLookup }) {
+  const { settings, slug, activePackageIds, lookup } = params;
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: fillDefaults(restaurantSchema, settings.restaurant),
@@ -210,6 +213,10 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     heroHighlights: settings.heroHighlights ?? [],
     stay: fillDefaults(staySchema, settings.stay),
     eventSpace: fillDefaults(eventSpaceSchema, settings.eventSpace),
+    // Only what the visitor can open: enabled segments, listing only packages that are active today (never the id of a paused or deleted one).
+    segments: translateList({ lookup, entityType: 'segment', items: (settings.segments ?? []).filter((segment) => segment.isEnabled).map(({ isEnabled: _isEnabled, imageId, ...segment }) => ({
+      ...segment, packageIds: segment.packageIds.filter((id) => activePackageIds.has(id)), imageUrl: imageId === undefined ? null : buildTenantMediaUrl({ slug, mediaId: imageId }),
+    })) }),
     lodging: fillDefaults(lodgingPresentationSchema, settings.lodging),
     news: fillDefaults(newsPresentationSchema, settings.news),
     gallery: fillDefaults(galleryPresentationSchema, settings.gallery),
@@ -274,7 +281,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
     id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
   })) });
   const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', googleAdsId = '', googleAdsConversionLabels = {}, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
-  const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
+  const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug, activePackageIds: new Set(active.map((item) => item.id)), lookup });
   // Without a way to count posts the link stays (never hide news by accident).
   const hasPosts = params.hasPublishedPosts === undefined ? true : await params.hasPublishedPosts(tenant.id);
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
@@ -340,7 +347,16 @@ export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packages
     defineRoute({
       method: 'PUT', path: '/v1/settings/site', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar redes, Pixel, Google e aviso',
       bodySchema: siteSettingsUpdateSchema,
-      handler: async (context) => ({ data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: context.body }) }),
+      handler: async (context) => {
+        const { tenantId } = actorOf(context);
+        if (context.body.segments) {
+          const companyPackageIds = new Set((await packagesService.list({ tenantId })).map((item) => item.id));
+          const stored = (await tenantsService.getSiteSettings(tenantId)).segments;
+          const segments = reconcileSegmentPackages({ segments: context.body.segments, stored, companyPackageIds });
+          return { data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: { ...context.body, segments } }) };
+        }
+        return { data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: context.body }) };
+      },
     }),
     defineRoute({
       method: 'PUT', path: '/v1/settings/about', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar a página "Nossa história"',

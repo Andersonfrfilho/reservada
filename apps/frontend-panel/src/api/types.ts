@@ -208,6 +208,7 @@ export type EventSpacePresentation = {
   packagesTitle?: string;
   isVisitRequestEnabled?: boolean;
 };
+export type SiteSegmentSetting = { id: string; slug: string; isEnabled: boolean; title: string; intro: string; seoTitle: string; seoDescription: string; packageIds: string[]; imageId?: string };
 export type LodgingPresentation = { title: string };
 export type NewsPresentation = { title: string };
 export type GalleryPresentation = { title: string };
@@ -230,6 +231,7 @@ export type SiteSettings = {
   heroHighlights?: HeroHighlight[];
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
+  segments?: SiteSegmentSetting[];
   lodging?: LodgingPresentation;
   news?: NewsPresentation;
   gallery?: GalleryPresentation;

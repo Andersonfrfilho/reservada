@@ -52,7 +52,7 @@ export function withSiteBootstrap(params: { readonly html: string; readonly boot
   const [heroPhoto] = site.photos['hero'] ?? [];
   const imageUrl = page === undefined ? (heroPhoto === undefined ? undefined : toAbsoluteUrl({ url: heroPhoto, publicBaseUrl: config.publicBaseUrl })) : page.imageUrl;
   const pageUrl = page === undefined ? undefined : toAbsoluteUrl({ url: buildLocalePath({ basePath: config.basePath, locale, path: page.canonicalPath }), publicBaseUrl: config.publicBaseUrl });
-  const jsonLd = params.isLanding ? buildSiteJsonLd({ bootstrap, locale }) : '';
+  const jsonLd = params.isLanding || page?.kind === 'segment' ? buildSiteJsonLd({ bootstrap, locale, ...(page === undefined ? {} : { page }) }) : '';
   const tags = [
     `<meta property="og:type" content="${page?.article === undefined ? 'website' : 'article'}" />`,
     `<meta property="og:site_name" content="${escapeHtml(site.name)}" />`,

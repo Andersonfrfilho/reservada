@@ -22,7 +22,7 @@ const SECTIONS = [
 
 type NavLink = { readonly key: string; readonly to: { readonly pathname: string; readonly hash?: string }; readonly icon: string; readonly label: string; readonly sectionId?: string };
 
-// Same order everywhere (header, phone strip, sheet): stay, events, restaurant, our story, news; on the other pages the links go back to the landing sections.
+// Same order everywhere (header, phone strip, sheet): stay, events, segments, restaurant, our story, news; on the other pages the links go back to the landing sections.
 
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
@@ -34,8 +34,13 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const newsLabel = useNewsLabel();
   const hasNews = useHasNews();
+  const segmentLinks = (presentation.segments ?? []).map((segment): NavLink => ({ key: `segment:${segment.id}`, to: { pathname: `/${segment.slug}` }, icon: 'sparkles', label: segment.title }));
+  const [stayLink, eventsLink, ...otherLinks] = SECTIONS.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: t(section.labelKey), sectionId: section.hash.slice(1) }));
   const links: NavLink[] = [
-    ...SECTIONS.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: t(section.labelKey), sectionId: section.hash.slice(1) })),
+    ...(stayLink === undefined ? [] : [stayLink]),
+    ...(eventsLink === undefined ? [] : [eventsLink]),
+    ...segmentLinks,
+    ...otherLinks,
     ...(presentation.about.isEnabled ? [{ key: 'about', to: { pathname: '/nossa-historia' }, icon: 'leaf', label: presentation.about.title }] : []),
     ...(hasNews ? [{ key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: newsLabel }] : []),
   ];

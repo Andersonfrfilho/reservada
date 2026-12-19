@@ -69,6 +69,7 @@ function bodyOf(params: RenderParams): string {
   const { page, bootstrap } = params;
   switch (page.kind) {
     case 'landing': return `<p>${escapeHtml(page.description)}</p>${offerList(params)}${addressBlock(bootstrap)}`;
+    case 'segment': return `${paragraphs(page.segmentIntro ?? '')}${offerList(params)}`;
     case 'products': return `<p>${escapeHtml(page.description)}</p>${offerList(params)}`;
     case 'detail': return detailBody(params);
     case 'about': return paragraphs(`${bootstrap.site.about.summary}\n\n${bootstrap.site.about.body}`);

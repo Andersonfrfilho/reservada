@@ -125,6 +125,7 @@ const EMPTY_PRESENTATION: SitePresentation = {
   news: { title: '', hasPosts: true },
   gallery: { title: '' },
   paymentMethods: [],
+  segments: [],
 };
 
 // Public table booking is on unless the company turned it off (hosted guests then order meals from the guest area).

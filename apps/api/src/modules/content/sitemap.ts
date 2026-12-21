@@ -19,6 +19,8 @@ export function createSitemapHandler(params: {
   // Outside production the sitemap does not exist, so no search engine learns the non-production addresses.
   readonly isIndexable: boolean;
   // Ids of the active offers; each has its own detail page (`/detalhe?id=`).
+  // Slugs of the segment pages the company turned on (`/<slug>`).
+  readonly listSegmentSlugs?: (tenantId: string) => Promise<readonly string[]>;
   readonly listOfferIds?: (tenantId: string) => Promise<readonly string[]>;
 }): (request: Request) => Promise<Response | undefined> {
   const baseUrl = params.publicBaseUrl.replace(/\/$/, '');
@@ -31,7 +33,8 @@ export function createSitemapHandler(params: {
     const posts = tenant && listEntries ? await listEntries.execute({ companyId: tenant.id }) : [];
     // Every page in every site language (each page's own <head> carries the hreflang alternates); posts stay in Portuguese.
     const offerIds = tenant && params.listOfferIds ? await params.listOfferIds(tenant.id) : [];
-    const paths = [...SITE_PAGES, ...offerIds.map((id) => `/detalhe?id=${encodeURIComponent(id)}`)];
+    const segmentSlugs = tenant && params.listSegmentSlugs ? await params.listSegmentSlugs(tenant.id) : [];
+    const paths = [...SITE_PAGES, ...segmentSlugs.map((slug) => `/${slug}`), ...offerIds.map((id) => `/detalhe?id=${encodeURIComponent(id)}`)];
     const pages = paths.flatMap((path) => SITE_LOCALES.map((locale) => ({ loc: `${baseUrl}${buildLocalePath({ basePath: params.siteBasePath, locale, path })}` })));
     return new Response(buildSitemapXml([...pages, ...posts]), {
       headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_CACHE_CONTROL },

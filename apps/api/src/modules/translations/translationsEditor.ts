@@ -47,6 +47,7 @@ async function collectSources(params: { readonly tenant: Tenant; readonly source
     ...menuItems.map((item): SourceEntity => ({ entityType: 'menu_item', entityKey: item.id, title: item.name, source: item })),
     ...addons.map((item): SourceEntity => ({ entityType: 'addon', entityKey: item.id, title: item.name, source: item })),
     ...faq.map((item): SourceEntity => ({ entityType: 'faq', entityKey: item.id, title: item.question, source: item })),
+    ...(tenant.siteSettings.segments ?? []).map((item): SourceEntity => ({ entityType: 'segment', entityKey: item.id, title: item.title, source: item })),
     ...calendar.seasons.map((item): SourceEntity => ({ entityType: 'season', entityKey: item.id, title: item.name, source: item })),
   ];
 }

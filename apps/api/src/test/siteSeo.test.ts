@@ -194,3 +194,121 @@ describe('prerender failure', () => {
     expect(html).toContain('<div id="root"></div>');
   });
 });
+
+const SEGMENT = { id: '7b0f1c9e-0000-4000-8000-000000000001', slug: 'casamentos', title: 'Casamentos', intro: 'Celebre no campo.', seoTitle: '', seoDescription: '', packageIds: ['pkg-1', 'pkg-2'], imageUrl: null };
+
+function withSegments(segments: readonly object[]): SiteBootstrap {
+  const base = bootstrapOf();
+  return { ...base, site: { ...base.site, segments } } as unknown as SiteBootstrap;
+}
+
+describe('segment pages', () => {
+  test('head falls back to title and intro, with canonical and offers of the segment only', () => {
+    const page = resolveSitePage({ bootstrap: withSegments([{ ...SEGMENT, packageIds: ['pkg-2'] }]), locale: 'pt-BR', pagePath: '/casamentos', query: {} });
+    expect(page.kind).toBe('segment');
+    expect(page.title).toBe('Casamentos — Pousada Exemplo');
+    expect(page.description).toBe('Celebre no campo.');
+    expect(page.canonicalPath).toBe('/casamentos');
+    expect(page.offers.map((offer) => offer.id)).toEqual(['pkg-2']);
+    const own = resolveSitePage({ bootstrap: withSegments([{ ...SEGMENT, seoTitle: 'Casamento no campo', seoDescription: 'Espaço para casar.' }]), locale: 'pt-BR', pagePath: '/casamentos', query: {} });
+    expect([own.title, own.description]).toEqual(['Casamento no campo', 'Espaço para casar.']);
+  });
+
+  test('served page is known, has hreflang in 4 languages, EventVenue and only its offers in the body', async () => {
+    const response = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => withSegments([{ ...SEGMENT, packageIds: ['pkg-2'] }]) })(new Request('http://localhost/en/casamentos'));
+    const html = (await response?.text()) ?? '';
+    expect(response?.status).toBe(200);
+    expect(html).not.toContain('noindex');
+    expect(html).toContain('hreflang="zh-Hans" href="https://pousada.example/zh/casamentos"');
+    expect(html).toContain('<link rel="canonical" href="https://pousada.example/en/casamentos"');
+    expect(html).toContain('"@type":"EventVenue"');
+    expect(html).not.toContain('"@type":"LodgingBusiness"');
+    expect(html).toContain('Festa &lt;Grande&gt;');
+    expect(html).not.toContain('Suíte 101</a>');
+  });
+
+  test('lodging offer adds LodgingBusiness to the segment markup; the landing markup is unchanged', () => {
+    const page = resolveSitePage({ bootstrap: withSegments([SEGMENT]), locale: 'pt-BR', pagePath: '/casamentos', query: {} });
+    const script = buildSiteJsonLd({ bootstrap: withSegments([SEGMENT]), locale: 'pt-BR', page });
+    expect(script).toContain('"EventVenue"');
+    expect(script).toContain('"LodgingBusiness"');
+    expect(script).toContain('https://pousada.example/casamentos');
+    expect(buildSiteJsonLd({ bootstrap: withSegments([SEGMENT]), locale: 'pt-BR' })).toBe(buildSiteJsonLd({ bootstrap: bootstrapOf(), locale: 'pt-BR' }));
+  });
+
+  test('unknown or disabled slug keeps the old behavior: 404 and noindex', async () => {
+    for (const bootstrap of [withSegments([]), bootstrapOf()]) {
+      const response = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => bootstrap })(new Request('http://localhost/casamentos'));
+      expect(response?.status).toBe(404);
+      const body = (await response?.text()) ?? '';
+      expect(body).toContain('noindex');
+      expect(body).not.toContain('rel="canonical"');
+      expect(body).not.toContain('hreflang');
+    }
+    const english = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => withSegments([]) })(new Request('http://localhost/en/casamentos'));
+    expect(english?.status).toBe(404);
+    expect(await english?.text()).not.toContain('rel="canonical"');
+  });
+
+  test('sitemap lists enabled segments in every language only', async () => {
+    const build = (slugs: readonly string[]) => createSitemapHandler({
+      content: { useCases: {} } as never, tenantsService: { findBySlugOrUndefined: async () => ({ id: 'tenant-1' }) } as never, defaultTenantSlug: 'reservada',
+      publicBaseUrl: 'https://pousada.example', siteBasePath: '/', isIndexable: true, listSegmentSlugs: async () => slugs,
+    });
+    const withSlug = (await (await build(['casamentos'])(new Request('http://localhost/sitemap.xml')))?.text()) ?? '';
+    expect(withSlug).toContain('https://pousada.example/casamentos</loc>');
+    expect(withSlug).toContain('https://pousada.example/es/casamentos</loc>');
+    const without = (await (await build([])(new Request('http://localhost/sitemap.xml')))?.text()) ?? '';
+    expect(without).not.toContain('casamentos');
+  });
+  test('a lodging-only segment gets no EventVenue; the price range ignores event prices', () => {
+    const bootstrap = withSegments([{ ...SEGMENT, packageIds: ['pkg-1'] }]);
+    const script = buildSiteJsonLd({ bootstrap, locale: 'pt-BR', page: resolveSitePage({ bootstrap, locale: 'pt-BR', pagePath: '/casamentos', query: {} }) });
+    expect(script).toContain('"LodgingBusiness"');
+    expect(script).not.toContain('"EventVenue"');
+    const mixed = withSegments([SEGMENT]);
+    const mixedScript = buildSiteJsonLd({ bootstrap: mixed, locale: 'pt-BR', page: resolveSitePage({ bootstrap: mixed, locale: 'pt-BR', pagePath: '/casamentos', query: {} }) });
+    expect(mixedScript).toContain('"priceRange":"R$ 300"');
+    expect(mixedScript).not.toContain('R$ 300–');
+  });
+
+  test('offers follow the order of the segment, in the prerender too', async () => {
+    const bootstrap = withSegments([{ ...SEGMENT, packageIds: ['pkg-2', 'pkg-1'] }]);
+    const page = resolveSitePage({ bootstrap, locale: 'pt-BR', pagePath: '/casamentos', query: {} });
+    expect(page.offers.map((offer) => offer.id)).toEqual(['pkg-2', 'pkg-1']);
+    const body = renderSiteBody({ page, bootstrap, locale: 'pt-BR' });
+    expect(body.indexOf('Festa &lt;Grande&gt;')).toBeGreaterThan(-1);
+    expect(body.indexOf('Festa &lt;Grande&gt;')).toBeLessThan(body.indexOf('Suíte 101'));
+  });
+
+  test('a segment with no offer left is served (200) but noindex', async () => {
+    const response = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => withSegments([{ ...SEGMENT, packageIds: [] }]) })(new Request('http://localhost/casamentos'));
+    expect(response?.status).toBe(200);
+    expect(await response?.text()).toContain('noindex');
+  });
+
+  test('a segment whose packages are not offered (same rule as the sitemap) is noindex too', async () => {
+    const response = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => withSegments([{ ...SEGMENT, packageIds: ['pkg-gone'] }]) })(new Request('http://localhost/casamentos'));
+    expect(response?.status).toBe(200);
+    expect(await response?.text()).toContain('noindex');
+  });
+
+  test('a bootstrap that fails to load answers a segment-shaped path with 503 + Retry-After, never a 200 with its own canonical', async () => {
+    const response = await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => undefined })(new Request('http://localhost/casamentos'));
+    expect(response?.status).toBe(503);
+    expect(response?.headers.get('retry-after')).toBe('120');
+    const body = (await response?.text()) ?? '';
+    expect(body).toContain('noindex');
+    expect(body).not.toContain('rel="canonical"');
+  });
+
+  test('company texts of a segment are escaped in the head, the body and the markup', async () => {
+    const evil = { ...SEGMENT, title: 'A "b" <script>alert(1)</script>', intro: 'Intro <img src=x onerror=y>', seoTitle: 'T "q" <i>', seoDescription: 'D <b>"x"</b>', packageIds: ['pkg-2'] };
+    const html = (await (await createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => withSegments([evil]) })(new Request('http://localhost/casamentos')))?.text()) ?? '';
+    expect(html).not.toContain('<script>alert(1)');
+    expect(html).not.toContain('<img src=x');
+    expect(html).not.toContain('<i>"');
+    expect(html).not.toContain('<b>"x"');
+    expect(html).toContain('&lt;img src=x onerror=y&gt;');
+  });
+});

@@ -2,7 +2,7 @@
 // Which company texts the site shows in other languages. Single source for the API (resolving ?lang=), the panel editor and the
 // tenant pack validation. Paths are dotted over the entity's PUBLIC object; `*` walks a list. Only text can be translated: a
 // translation applies only where the Portuguese value is a non-empty string (or a list of strings, for `list` fields).
-export const TRANSLATABLE_ENTITY_TYPES = ['site', 'package', 'menu_item', 'menu_section', 'addon', 'faq', 'season'] as const;
+export const TRANSLATABLE_ENTITY_TYPES = ['site', 'package', 'menu_item', 'menu_section', 'addon', 'faq', 'season', 'segment'] as const;
 export type TranslatableEntityType = (typeof TRANSLATABLE_ENTITY_TYPES)[number];
 
 export type TranslatableFieldKind = 'text' | 'longText' | 'markdown' | 'list';
@@ -48,6 +48,8 @@ export const TRANSLATABLE_FIELDS: Readonly<Record<TranslatableEntityType, readon
   menu_section: [text('name', 'Nome da seção')],
   addon: [text('name', 'Nome'), longText('description', 'Descrição'), text('priceNote', 'Observação do preço')],
   faq: [text('question', 'Pergunta'), longText('answer', 'Resposta')],
+  // Keyed by the segment's own id (never its position in the list), so turning one off, reordering or removing never moves a translation to another segment.
+  segment: [text('title', 'Título'), longText('intro', 'Introdução'), text('seoTitle', 'Título para buscadores'), longText('seoDescription', 'Descrição para buscadores')],
   season: [longText('notice', 'Aviso da temporada'), text('campaignLine', 'Chamada da campanha')],
 };
 

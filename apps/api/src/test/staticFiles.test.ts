@@ -220,10 +220,22 @@ describe('indexação por buscadores', () => {
 
 describe('páginas inexistentes (indexação)', () => {
   test('endereço que não existe responde 404 com noindex, sem virar cópia da home', async () => {
-    const response = await fetchResponse({ path: '/pagina-que-nao-existe' });
+    const response = await fetchResponse({ path: '/pagina_que_nao_existe' });
     expect(response.status).toBe(404);
     expect(await response.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
     expect((await fetchResponse({ path: '/en/nada/aqui' })).status).toBe(404);
+    // A reserved word can never be a segment, so it keeps the old answer even without the bootstrap.
+    expect((await fetchResponse({ path: '/admin' })).status).toBe(404);
+  });
+
+  test('without the bootstrap a path shaped like a segment slug is a 503 with Retry-After, no canonical and noindex (not indexed, not dropped)', async () => {
+    const response = await fetchResponse({ path: '/casamentos' });
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('120');
+    const body = await response.text();
+    expect(body).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(body).not.toContain('rel="canonical"');
+    expect((await fetchResponse({ path: '/en/casamentos' })).status).toBe(503);
   });
 
   test('páginas reais seguem 200 e indexáveis; a área do hóspede sai do índice mas deixa seguir links', async () => {

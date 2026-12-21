@@ -189,6 +189,9 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
     for (const name of item.packageNames) if (!packageNames.has(name)) issues.push({ file: 'addons.json', message: `${item.name}: o pacote "${name}" não existe em packages.json` });
     if (item.group && !(pack.addons?.groups ?? []).some((group) => group.name === item.group)) issues.push({ file: 'addons.json', message: `${item.name}: o grupo "${item.group}" não está em groups` });
   }
+  for (const segment of pack.tenant?.siteSettings.segments ?? []) {
+    for (const name of segment.packageNames) if (!packageNames.has(name)) issues.push({ file: 'tenant.json', message: `segmento ${segment.slug}: o pacote "${name}" não existe em packages.json` });
+  }
   for (const item of pack.packages ?? []) {
     for (const key of item.resources) if (!resourceKeys.has(key)) issues.push({ file: 'packages.json', message: `${item.name}: unidade "${key}" não existe em tenant.json resources` });
   }

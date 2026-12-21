@@ -13,7 +13,8 @@ const IMPORT_IP = 'tenant-import';
 export function resolveHeadquarters(tenant: TenantFile): { readonly businessHours: BusinessHoursEntry[]; readonly siteSettings: SiteSettings } {
   const headquarters = tenant.units[0];
   // `audioFile` is a path inside the pack: the media step stores the file and keeps only its id.
-  const { ambientSound, ...packSettings } = tenant.siteSettings;
+  // `segments` name packages, which only exist after the catalog step: `syncSegments` writes them.
+  const { ambientSound, segments: _segments, ...packSettings } = tenant.siteSettings;
   const { audioFile: _audioFile, ...storedAmbientSound } = ambientSound ?? { isEnabled: false };
   const siteSettings: SiteSettings = { ...packSettings, ...(ambientSound ? { ambientSound: storedAmbientSound } : {}) };
   const location = headquarters?.location ?? siteSettings.location;
@@ -32,7 +33,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 function withoutMedia(settings: SiteSettings): unknown {
-  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, commonPhotoIds: _common, ambientSound, ...rest } = settings;
+  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, commonPhotoIds: _common, segments: _segments, ambientSound, ...rest } = settings;
   const { audioId: _audioId, ...ambientWithoutAudio } = ambientSound ?? { isEnabled: false };
   return ambientSound && Object.keys(ambientWithoutAudio).some((key) => key !== 'isEnabled' || ambientWithoutAudio.isEnabled) ? { ...rest, ambientSound: ambientWithoutAudio } : rest;
 }

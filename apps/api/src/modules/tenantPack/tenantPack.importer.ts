@@ -25,6 +25,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { TranslationsService } from '@/modules/translations/translations.service';
 
 import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
+import { syncSegments } from './tenantPack.segmentsSync';
 import { syncAddons } from './tenantPack.addonsSync';
 import { syncSuggestionRules } from './tenantPack.suggestionRulesSync';
 import { syncStayRules } from './tenantPack.stayRulesSync';
@@ -66,6 +67,7 @@ export class TenantPackImporter {
     await syncFaq(context);
     await syncResources(context);
     await syncPackages(context);
+    await syncSegments(context);
     await syncAddons(context);
     await syncSuggestionRules(context);
     await syncStayRules(context);

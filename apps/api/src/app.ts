@@ -153,6 +153,7 @@ import { buildCustomerSearchRoutes } from '@/modules/customers/customerSearch.ro
 import { buildCustomersHttp, createReservadaCustomerModule } from '@/modules/customers/customersModule';
 import { CustomersSyncService } from '@/modules/customers/customersSync.service';
 import { createSitemapHandler } from '@/modules/content/sitemap';
+import { indexableSegmentSlugs } from '@/modules/tenants/shared/siteSegments';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { buildShowcasePayload, buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
@@ -1049,7 +1050,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     return { config, site, ...(showcase ? { showcase } : {}), ...(company ? { company } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
-    listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
+    listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id),
+    listSegmentSlugs: async (tenantId) => indexableSegmentSlugs({
+      segments: (await tenantsService.findById(tenantId)).siteSettings.segments,
+      activePackageIds: new Set((await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id)),
+    }) });
   return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, guestGoogleCalendarWorker: guestGoogleWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 

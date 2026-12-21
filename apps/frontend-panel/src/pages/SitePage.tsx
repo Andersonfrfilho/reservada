@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
 import { getSiteSettings, saveSiteSettings } from '@/api/botApi';
-import { errorMessage } from '@/api/http';
+import { ApiError, errorMessage } from '@/api/http';
 import type { SiteSettings, SocialLinks } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
@@ -21,6 +21,8 @@ import { RestaurantEditor } from './site/RestaurantEditor';
 import { MenuNoticeEditor } from './site/MenuNoticeEditor';
 import { TableSlotsEditor } from './site/TableSlotsEditor';
 import { EventSpaceEditor } from './site/EventSpaceEditor';
+import { SegmentsEditor } from './site/segments/SegmentsEditor';
+import { segmentFieldFromDetails, validateSegments } from './site/segments/segmentsModel';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { PaymentMethodsEditor } from './site/PaymentMethodsEditor';
@@ -63,6 +65,7 @@ function validate(settings: SiteSettings): Record<string, string> {
   const errors: Record<string, string> = {};
   Object.assign(errors, validateSocialLinks(settings.socialLinks));
   Object.assign(errors, validateTracking(settings));
+  Object.assign(errors, validateSegments(settings.segments ?? []));
   const { announcement } = settings;
   if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
   if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
@@ -136,6 +139,7 @@ export function SitePage(): ReactNode {
       resource.setData(await saveSiteSettings({ ...settings, values, heroHighlights, socialLinks: links, location: toLocationInput(locationDraft) }));
       toast.success('Configurações do site salvas.');
     } catch (caught) {
+      if (caught instanceof ApiError) setErrors(segmentFieldFromDetails(caught.details, caught.message));
       toast.error(errorMessage(caught));
     } finally {
       setIsSaving(false);
@@ -164,6 +168,7 @@ export function SitePage(): ReactNode {
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} lodging={settings.lodging} onChange={(next) => setSettings({ ...settings, ...next })} />
               <EventSpaceEditor value={settings.eventSpace} onChange={(eventSpace) => setSettings({ ...settings, eventSpace })} />
+              <SegmentsEditor value={settings.segments} errors={errors} onChange={(segments) => setSettings({ ...settings, segments })} />
               <section className="card">
                 <h2>Som ambiente</h2>
                 <p className="muted">Sons suaves de natureza (gerados no navegador ou o áudio da própria empresa). Começa desligado: só toca quando o visitante aperta o botão do site.</p>

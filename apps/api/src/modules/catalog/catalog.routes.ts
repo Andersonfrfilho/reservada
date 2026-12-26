@@ -10,6 +10,7 @@ import { withDateRange } from '@/shared/time/dateRangeQuery';
 
 import { ORDER_CHANNELS, ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
 import type { PackagesService } from './packages.service';
+import { toJpegWhenAsked } from '@/modules/media/jpegVariant';
 import { MAXIMUM_PHOTO_BYTES, PRODUCT_IMAGE_PATH, PhotoTooLargeError, type ProductImagesStore } from './productImages';
 
 const UUID_PATTERN = /^[0-9a-f-]{36}$/;
@@ -50,7 +51,8 @@ function buildImageRoutes({ productImages }: CatalogRoutesDependencies): RouteDe
         const imageId = context.params['id'] ?? '';
         const photo = UUID_PATTERN.test(imageId) ? await productImages.find(imageId) : undefined;
         if (!photo) throw new NotFoundError('Foto');
-        return { response: new Response(new Uint8Array(photo.bytes), { headers: { 'content-type': photo.mime, 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=${PHOTO_CACHE_SECONDS}` } }) };
+        const picture = await toJpegWhenAsked({ requestUrl: context.request.url, picture: { bytes: photo.bytes, mime: photo.mime } });
+        return { response: new Response(new Uint8Array(picture.bytes), { headers: { 'content-type': picture.mime, 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=${PHOTO_CACHE_SECONDS}` } }) };
       },
     }),
   ];

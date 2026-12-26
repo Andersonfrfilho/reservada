@@ -6,6 +6,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 
 import { resolveByteRange } from './byteRange';
+import { toJpegWhenAsked } from './jpegVariant';
 import { SVG_MIME, type TenantMediaStore } from './tenantMedia.store';
 
 const MEDIA_CACHE_SECONDS = 86_400;
@@ -24,8 +25,10 @@ export function buildMediaRoutes({ tenantsService, mediaStore }: MediaRoutesDepe
     method: 'GET', path: '/v1/public/:slug/media/:id', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Imagem ou áudio da empresa (marca, fotos e som ambiente; aceita Range)',
     handler: async (context) => {
       const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-      const media = await mediaStore.find({ tenantId: tenant.id, mediaId: context.params['id'] ?? '' });
-      if (!media) throw new NotFoundError('Imagem');
+      const stored = await mediaStore.find({ tenantId: tenant.id, mediaId: context.params['id'] ?? '' });
+      if (!stored) throw new NotFoundError('Imagem');
+      const converted = await toJpegWhenAsked({ requestUrl: context.request.url, picture: { bytes: stored.bytes, mime: stored.mime } });
+      const media = converted.mime === stored.mime ? stored : { ...stored, bytes: Buffer.from(converted.bytes), mime: converted.mime };
       const etag = `"${createHash('sha256').update(media.bytes).digest('hex').slice(0, 32)}"`;
       const headers: Record<string, string> = {
         etag, 'cache-control': media.mime.startsWith('audio/') ? AUDIO_CACHE_CONTROL : `public, max-age=${MEDIA_CACHE_SECONDS}`, 'x-content-type-options': 'nosniff', 'content-type': media.mime,

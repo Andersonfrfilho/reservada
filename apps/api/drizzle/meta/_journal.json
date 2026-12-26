@@ -561,6 +561,13 @@
       "when": 1797618871447,
       "tag": "0079_guest_google_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798314604331,
+      "tag": "0080_channel_several_properties",
+      "breakpoints": true
     }
   ]
 }

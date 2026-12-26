@@ -19,17 +19,24 @@ export type PaymentIntegration =
     readonly errorMessage: string | null;
   };
 
+// One property of the company in the channel manager.
+export type ChannelPropertyIntegration = {
+  readonly id: string;
+  readonly propertyId: number;
+  readonly status: 'active' | 'error';
+  readonly lastPushAt: string | null;
+  readonly lastPullAt: string | null;
+  readonly lastError: string | null;
+  readonly lastErrorAt: string | null;
+  readonly linkedProductCount: number;
+};
+
 export type ChannelIntegration =
   | { readonly isConnected: false }
   | {
     readonly isConnected: true;
     readonly provider: string;
-    readonly propertyId: number;
-    readonly status: 'active' | 'error';
-    readonly lastPushAt: string | null;
-    readonly lastPullAt: string | null;
-    readonly lastError: string | null;
-    readonly lastErrorAt: string | null;
+    readonly connections: readonly ChannelPropertyIntegration[];
     readonly linkedProductCount: number;
   };
 
@@ -38,7 +45,7 @@ export type PortalStatus = { readonly state: PortalState; readonly lastBookingAt
 export type ProductIntegration = {
   readonly packageId: string;
   readonly name: string;
-  readonly room: { readonly id: string; readonly name: string | null } | null;
+  readonly room: { readonly id: string; readonly name: string | null; readonly propertyId: number } | null;
   readonly lastPush: { readonly state: PushState; readonly at: string | null };
   readonly priceMismatchCount: number;
   readonly unpricedArrivalCount: number;

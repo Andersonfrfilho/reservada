@@ -11,15 +11,27 @@
 .channel-notice ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .channel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
 .channel-subtitle { margin: 16px 0 4px; color: var(--teal-deep); }
+.channel-properties { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
+.channel-property:not(:only-child) { padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; }
+.channel-property-units { margin: 0 0 12px; overflow-wrap: anywhere; }
+.channel-connect { margin-bottom: 12px; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; }
+.company-card > .channel-connect { margin: 0; padding: 0; border: 0; }
+.channel-field-label { font-weight: 600; }
 .channel-links { display: grid; gap: 12px; margin: 12px 0 16px; }
 .channel-link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+.channel-link-row.has-property { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .channel-link-unit { font-weight: 600; overflow-wrap: anywhere; }
 .channel-commissions { display: grid; gap: 12px; margin: 12px 0 16px; }
 .channel-commission-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
 .channel-commission-note { display: block; margin-top: 2px; font-weight: 400; color: var(--ink-soft); }
 .channel-example { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); font-weight: 600; }
+/* Between the phone and the laptop a third column would squeeze the room name: the unit gets its own line. */
+@media (max-width: 1000px) {
+  .channel-link-row.has-property { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .has-property .channel-link-unit { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) {
   .channel-commission-row { grid-template-columns: minmax(0, 1fr); }
-  .channel-times, .channel-link-row { grid-template-columns: minmax(0, 1fr); }
+  .channel-times, .channel-link-row, .channel-link-row.has-property { grid-template-columns: minmax(0, 1fr); }
   .channel-actions .btn { min-height: 44px; }
 }

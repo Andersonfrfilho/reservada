@@ -1,15 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import type { ChannelConnection, ChannelPushSummary } from '@/api/channelConnectionApi';
+import type { ChannelProperty, ChannelPushSummary } from '@/api/channelConnectionApi';
 import { formatDateTime } from '@/lib/format';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
 
 import { describeMismatch, describeUnpriced } from './channelLabels';
 
-type ConnectedChannel = Extract<ChannelConnection, { isConfigured: true }>;
-type ChannelStatusCardProps = { readonly connection: ConnectedChannel; readonly packageNames: ReadonlyMap<string, string> };
+type ChannelStatusCardProps = { readonly connection: ChannelProperty; readonly packageNames: ReadonlyMap<string, string> };
 
 function SummaryLists({ summary, packageNames }: { readonly summary: ChannelPushSummary; readonly packageNames: ReadonlyMap<string, string> }): ReactNode {
   const nameOf = (packageId: string): string => packageNames.get(packageId) ?? 'Unidade';

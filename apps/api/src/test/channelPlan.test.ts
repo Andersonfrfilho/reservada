@@ -8,6 +8,7 @@ import { nextPushWindow, planBookingSync, type KnownChannelBooking } from '@adat
 import { portalBooking } from './fakeChannelPort';
 
 const TENANT_ID = '00000000-0000-4000-8000-000000000001';
+const CONNECTION_ID = '22222222-2222-4222-8222-222222222222';
 const KNOWN: KnownChannelBooking = { externalBookingId: 'A', status: 'active', checkIn: '2037-03-04', checkOut: '2037-03-07', externalRoomId: '1001' };
 
 describe('planBookingSync', () => {
@@ -38,11 +39,14 @@ describe('push coalescing', () => {
   test('two requests in the same minute make ONE job; the next minute makes another', async () => {
     const queue = createInMemoryJobQueue({ clock: createFakeClock(new Date('2037-01-01T10:00:00Z')), handlers: {} });
     const scheduler = createChannelPushScheduler(queue);
-    await scheduler.schedulePush({ tenantId: TENANT_ID, now: new Date('2037-01-01T10:00:05Z') });
-    await scheduler.schedulePush({ tenantId: TENANT_ID, now: new Date('2037-01-01T10:00:50Z') });
+    await scheduler.schedulePush({ tenantId: TENANT_ID, connectionId: CONNECTION_ID, now: new Date('2037-01-01T10:00:05Z') });
+    await scheduler.schedulePush({ tenantId: TENANT_ID, connectionId: CONNECTION_ID, now: new Date('2037-01-01T10:00:50Z') });
     expect(queue.all()).toHaveLength(1);
     expect(queue.all()[0]).toMatchObject({ kind: 'channel_push', ownerRef: TENANT_ID });
-    await scheduler.schedulePush({ tenantId: TENANT_ID, now: new Date('2037-01-01T10:01:10Z') });
+    await scheduler.schedulePush({ tenantId: TENANT_ID, connectionId: CONNECTION_ID, now: new Date('2037-01-01T10:01:10Z') });
     expect(queue.all()).toHaveLength(2);
+    // Another property of the same company, in the same minute, has its own job.
+    await scheduler.schedulePush({ tenantId: TENANT_ID, connectionId: '33333333-3333-4333-8333-333333333333', now: new Date('2037-01-01T10:01:10Z') });
+    expect(queue.all()).toHaveLength(3);
   });
 });

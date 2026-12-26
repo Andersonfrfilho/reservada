@@ -6,7 +6,7 @@ import type { ProductIntegration } from '@/api/integrationsApi';
 import { countDivergences, describeDivergences, describePortalStatus, describePushState } from './integrationsLabels';
 
 const product = (overrides: Partial<ProductIntegration> = {}): ProductIntegration => ({
-  packageId: 'p1', name: 'Chalé', room: { id: '1', name: 'Quarto' }, lastPush: { state: 'ok', at: null }, priceMismatchCount: 0, unpricedArrivalCount: 0,
+  packageId: 'p1', name: 'Chalé', room: { id: '1', name: 'Quarto', propertyId: 500_001 }, lastPush: { state: 'ok', at: null }, priceMismatchCount: 0, unpricedArrivalCount: 0,
   portals: { booking_com: { state: 'no_bookings_yet', lastBookingAt: null }, airbnb: { state: 'receiving', lastBookingAt: '2026-03-12T15:00:00.000Z' }, expedia: { state: 'not_linked', lastBookingAt: null }, despegar: { state: 'no_bookings_yet', lastBookingAt: null } },
   ...overrides,
 });

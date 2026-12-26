@@ -15,6 +15,7 @@ export const CHANNEL_WEBHOOK_SECRET_AAD_PREFIX = 'channel-connection:webhook-sec
 export const CHANNEL_WEBHOOK_PATH = '/v1/channels/beds24/webhook';
 export const CHANNEL_WEBHOOK_SECRET_RANDOM_BYTES = 32;
 export const CHANNEL_SECRET_MAXIMUM_LENGTH = 400;
+export const CHANNEL_LINKS_MAXIMUM = 200;
 
 // The window of days sent to the portals on every push.
 export const CHANNEL_PUSH_WINDOW_DAYS = 365;

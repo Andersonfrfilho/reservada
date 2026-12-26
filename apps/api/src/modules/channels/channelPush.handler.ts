@@ -22,43 +22,45 @@ type Dependencies = {
   readonly now: () => Date;
 };
 
-// The `channel_push` job: one company, one call for every room. Temporary failures go back to the queue (its backoff); the rate limit asks for a new job at the time the provider named;
+// The `channel_push` job: one property, one call for every room of it (a property that fails has its own job and never holds the others). Temporary failures go back to the queue (its backoff); the rate limit asks for a new job at the time the provider named;
 // a permanent one marks the connection broken and tells the team once a day.
 export function createChannelPushHandler(dependencies: Dependencies): JobHandler {
   return async ({ job }) => {
     const tenantId = job.ownerRef;
     if (!tenantId) throw new PermanentJobError('channel_push job without an owner');
+    // Jobs of before several properties point to the company id, which is also the id of its first connection.
+    const connectionId = job.reference.id;
     const at = dependencies.now();
     try {
-      const outcome = await dependencies.push.push(tenantId);
+      const outcome = await dependencies.push.push({ tenantId, connectionId });
       if (outcome.kind !== 'pushed') return;
-      logger.info('channel push done', { tenantId, rooms: outcome.summary.pushedRooms, rejected: outcome.rejected.length, creditsRemaining: outcome.credits?.remaining });
-      await dependencies.state.markPushed({ tenantId, at, summary: outcome.summary });
-      if (outcome.rejected.length > 0) await breakConnection({ dependencies, tenantId, at, message: 'A Beds24 recusou um ou mais quartos: confira as ligações entre unidades e quartos' });
+      logger.info('channel push done', { tenantId, connectionId, rooms: outcome.summary.pushedRooms, rejected: outcome.rejected.length, creditsRemaining: outcome.credits?.remaining });
+      await dependencies.state.markPushed({ connectionId, at, summary: outcome.summary });
+      if (outcome.rejected.length > 0) await breakConnection({ dependencies, tenantId, connectionId, at, message: 'A Beds24 recusou um ou mais quartos: confira as ligações entre unidades e quartos' });
     } catch (error) {
-      await handleFailure({ dependencies, tenantId, at, error });
+      await handleFailure({ dependencies, tenantId, connectionId, at, error });
     }
   };
 }
 
-async function breakConnection(params: { readonly dependencies: Dependencies; readonly tenantId: string; readonly at: Date; readonly message: string }): Promise<void> {
-  await params.dependencies.state.markBroken({ tenantId: params.tenantId, at: params.at, message: params.message });
-  await params.dependencies.notifyStaff(buildChannelErrorNotice({ tenantId: params.tenantId, day: params.at.toISOString().slice(0, 10) }));
+async function breakConnection(params: { readonly dependencies: Dependencies; readonly tenantId: string; readonly connectionId: string; readonly at: Date; readonly message: string }): Promise<void> {
+  const propertyId = await params.dependencies.state.markBroken({ connectionId: params.connectionId, at: params.at, message: params.message });
+  await params.dependencies.notifyStaff(buildChannelErrorNotice({ tenantId: params.tenantId, connectionId: params.connectionId, propertyId, day: params.at.toISOString().slice(0, 10) }));
 }
 
-async function handleFailure(params: { readonly dependencies: Dependencies; readonly tenantId: string; readonly at: Date; readonly error: unknown }): Promise<void> {
-  const { dependencies, tenantId, at, error } = params;
+async function handleFailure(params: { readonly dependencies: Dependencies; readonly tenantId: string; readonly connectionId: string; readonly at: Date; readonly error: unknown }): Promise<void> {
+  const { dependencies, tenantId, connectionId, at, error } = params;
   const failure = describeChannelFailure(error);
-  logger.warn('channel push failed', { tenantId, isTemporary: failure.isTemporary, code: (error as { code?: unknown }).code });
+  logger.warn('channel push failed', { tenantId, connectionId, isTemporary: failure.isTemporary, code: (error as { code?: unknown }).code });
   if (error instanceof ChannelSyncRateLimitedError) {
-    await dependencies.state.markTemporaryFailure({ tenantId, at, message: failure.message });
-    await dependencies.scheduler.scheduleRetry({ tenantId, runAt: new Date(at.getTime() + error.retryAfterSeconds * MILLISECONDS_PER_SECOND) });
+    await dependencies.state.markTemporaryFailure({ connectionId, at, message: failure.message });
+    await dependencies.scheduler.scheduleRetry({ tenantId, connectionId, runAt: new Date(at.getTime() + error.retryAfterSeconds * MILLISECONDS_PER_SECOND) });
     return;
   }
   if (failure.isTemporary) {
-    await dependencies.state.markTemporaryFailure({ tenantId, at, message: failure.message });
+    await dependencies.state.markTemporaryFailure({ connectionId, at, message: failure.message });
     throw new Error('channel push failed temporarily');
   }
-  await breakConnection({ dependencies, tenantId, at, message: failure.message });
+  await breakConnection({ dependencies, tenantId, connectionId, at, message: failure.message });
   throw new PermanentJobError('channel push refused');
 }

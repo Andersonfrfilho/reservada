@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { channelRoomLinks, companyStripeConnections, reservations, tenants } from '@/infra/database/schema';
+import { channelConnections, channelRoomLinks, companyStripeConnections, reservations, tenants } from '@/infra/database/schema';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -19,7 +19,7 @@ setDefaultTimeout(60_000);
 type Overview = {
   payment: { isConnected: boolean; environment?: string; lastWebhookAt?: string | null };
   channels: { isConnected: boolean; status?: string; linkedProductCount?: number };
-  products: { packageId: string; name: string; room: { id: string; name: string | null } | null; lastPush: { state: string }; portals: Record<string, { state: string; lastBookingAt: string | null }> }[];
+  products: { packageId: string; name: string; room: { id: string; name: string | null; propertyId: number } | null; lastPush: { state: string }; portals: Record<string, { state: string; lastBookingAt: string | null }> }[];
 };
 
 const REFRESH_TOKEN = 'refresh-token-for-tests-0123456789abcdef';
@@ -80,14 +80,16 @@ describe('integrations overview', () => {
   });
 
   test('portals: receiving, no bookings yet and not linked, from the portal each booking came from', async () => {
-    expect((await context.request({ method: 'PUT', path: '/v1/channels/connection', token: ownerToken, body: { propertyId: 372_435, refreshToken: REFRESH_TOKEN } })).status).toBe(200);
+    const connected = await context.request({ method: 'PUT', path: '/v1/channels/connection', token: ownerToken, body: { propertyId: 372_435, refreshToken: REFRESH_TOKEN } });
+    expect(connected.status).toBe(200);
+    const connectionId = dataOf<{ connections: { id: string }[] }>(connected.body).connections[0]?.id ?? '';
     expect((await context.request({ method: 'PUT', path: '/v1/channels/links', token: ownerToken, body: { links: [{ packageId: linkedPackage, externalRoomId: '1001' }] } })).status).toBe(200);
     const applier = new ChannelBookingApplier({ database, packages: new PackagesService(createReservadaCatalogModule(database)), reservationsService: context.application.services.reservationsService, contactsRepository: new ContactsRepository(), notifyStaff: async () => undefined });
-    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'int-1', externalRoomId: '1001', channel: 'airbnb' })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'int-1', externalRoomId: '1001', channel: 'airbnb' })] });
     const result = await overview();
-    expect(result.channels).toMatchObject({ isConnected: true, linkedProductCount: 1 });
+    expect(result.channels).toMatchObject({ isConnected: true, linkedProductCount: 1, connections: [{ propertyId: 372_435, status: 'active', linkedProductCount: 1 }] });
     const linked = result.products.find((item) => item.packageId === linkedPackage);
-    expect(linked?.room).toEqual({ id: '1001', name: 'Chalé um' });
+    expect(linked?.room).toEqual({ id: '1001', name: 'Chalé um', propertyId: 372_435 });
     expect(linked?.portals['airbnb']?.state).toBe('receiving');
     expect(linked?.portals['airbnb']?.lastBookingAt).not.toBeNull();
     expect(linked?.portals['booking_com']).toEqual({ state: 'no_bookings_yet', lastBookingAt: null });
@@ -113,7 +115,8 @@ describe('integrations overview', () => {
     const [other] = await database.insert(tenants).values({ slug: `outra-${randomUUID().slice(0, 6)}`, name: 'Outra', timezone: 'America/Sao_Paulo', siteSettings: {} } as never).returning();
     const otherId = other?.id ?? '';
     await database.insert(companyStripeConnections).values({ tenantId: otherId, environment: 'sandbox', sealedSecretKey: SECRET_MARKER, publishableKey: 'pk_test_FAKE-other', sealedWebhookSecret: null });
-    await database.insert(channelRoomLinks).values({ tenantId: otherId, packageId: randomUUID(), externalRoomId: '9999' });
+    const [connection] = await database.insert(channelConnections).values({ tenantId: otherId, provider: 'beds24', propertyId: 600_001, sealedRefreshToken: SECRET_MARKER, sealedWebhookSecret: SECRET_MARKER, updatedBy: randomUUID() }).returning({ id: channelConnections.id });
+    await database.insert(channelRoomLinks).values({ tenantId: otherId, connectionId: connection?.id ?? '', packageId: randomUUID(), externalRoomId: '9999' });
     const result = await overview();
     expect(result.payment.environment).toBe('production');
     expect(JSON.stringify(result.products)).not.toContain('9999');

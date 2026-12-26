@@ -44,25 +44,28 @@ export function PaymentIntegrationCard({ payment }: { readonly payment: PaymentI
 }
 
 export function ChannelIntegrationCard({ channels }: { readonly channels: ChannelIntegration }): ReactNode {
-  const isBroken = channels.isConnected && channels.status === 'error';
+  const connections = channels.isConnected ? channels.connections : [];
+  const isBroken = connections.some((connection) => connection.status === 'error');
   return (
     <section className="card integration-card" aria-labelledby="integration-channels">
       <div className="integration-head">
         <h3 id="integration-channels">Portais (Beds24)</h3>
         <div className="integration-pills">
           <Chip tone={!channels.isConnected ? 'gray' : isBroken ? 'red' : 'green'}><Icon name={channels.isConnected && !isBroken ? 'check' : 'close'} />{!channels.isConnected ? 'Não conectado' : isBroken ? 'Precisa de atenção' : 'Conectado'}</Chip>
-          {channels.isConnected ? <Chip tone="teal">Propriedade {channels.propertyId}</Chip> : null}
+          {connections.length === 1 ? <Chip tone="teal">Propriedade {connections[0]?.propertyId}</Chip> : connections.length > 1 ? <Chip tone="teal">{connections.length} propriedades</Chip> : null}
         </div>
       </div>
-      {channels.isConnected ? (
-        <>
+      {connections.map((connection) => (
+        <div key={connection.id} className="integration-property">
+          {connections.length > 1 ? <div className="integration-pills"><strong>Propriedade {connection.propertyId}</strong>{connection.status === 'error' ? <Chip tone="red">Precisa de atenção</Chip> : null}</div> : null}
           <Times rows={[
-            { label: 'Último envio de datas e preços', value: channels.lastPushAt ? formatDateTime(channels.lastPushAt) : 'ainda não enviou' },
-            { label: 'Última leitura de reservas', value: channels.lastPullAt ? formatDateTime(channels.lastPullAt) : 'ainda não leu' },
+            { label: 'Último envio de datas e preços', value: connection.lastPushAt ? formatDateTime(connection.lastPushAt) : 'ainda não enviou' },
+            { label: 'Última leitura de reservas', value: connection.lastPullAt ? formatDateTime(connection.lastPullAt) : 'ainda não leu' },
           ]} />
-          {channels.lastError ? <p className={isBroken ? 'integration-error' : 'muted'} role="alert">{channels.lastError}{channels.lastErrorAt ? ` (${formatDateTime(channels.lastErrorAt)})` : ''}</p> : null}
-        </>
-      ) : <p className="muted">A conta da Beds24 ainda não foi conectada: nenhum produto está sendo vendido nos portais.</p>}
+          {connection.lastError ? <p className={connection.status === 'error' ? 'integration-error' : 'muted'} role="alert">{connection.lastError}{connection.lastErrorAt ? ` (${formatDateTime(connection.lastErrorAt)})` : ''}</p> : null}
+        </div>
+      ))}
+      {channels.isConnected ? null : <p className="muted">A conta da Beds24 ainda não foi conectada: nenhum produto está sendo vendido nos portais.</p>}
       <Link className="btn btn-secondary btn-small integration-link" to="/empresa#portais"><Icon name="plug" />Configurar</Link>
     </section>
   );

@@ -19,6 +19,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { insertWithUniqueCode, isUniqueViolationOf } from '@/shared/text/publicCode';
 
 import { CHANNEL_GUEST_NAME_PREFIX, CHANNEL_PLACEHOLDER_PHONE, CHANNEL_PORTAL_LABEL, CHANNEL_PROVIDER } from './channelConnection.constant';
+import type { ChannelConnectionRef } from './channelConnection.types';
 import { guestFieldsToFill, hasGuestContact, readChannelGuest } from './channelGuest';
 import { planBookingSync, type BookingSyncAction, type KnownChannelBooking } from '@adatechnology/channel-sync-module';
 
@@ -54,11 +55,12 @@ const portalOf = (booking: ChannelBooking): string => CHANNEL_PORTAL_LABEL[booki
 export class ChannelBookingApplier {
   constructor(private readonly dependencies: Dependencies) {}
 
+  // The room is looked up only among the links of the property that brought the booking.
   // Idempotent: the same bookings twice change nothing the second time.
-  async apply(params: { readonly tenantId: string; readonly bookings: readonly ChannelBooking[] }): Promise<ApplyBookingsResult> {
+  async apply(params: ChannelConnectionRef & { readonly bookings: readonly ChannelBooking[] }): Promise<ApplyBookingsResult> {
     const { tenantId } = params;
     if (params.bookings.length === 0) return EMPTY_RESULT;
-    const [links, items, knownRows] = await Promise.all([this.loadLinks(tenantId), this.dependencies.packages.list({ tenantId }), this.loadKnown({ tenantId, bookings: params.bookings })]);
+    const [links, items, knownRows] = await Promise.all([this.loadLinks(params.connectionId), this.dependencies.packages.list({ tenantId }), this.loadKnown({ tenantId, bookings: params.bookings })]);
     const roomOfPackage = new Map([...links].map(([room, packageId]) => [packageId, room]));
     const known = knownRows.map((row) => ({ ...row.known, externalRoomId: roomOfPackage.get(row.reservation.packageId ?? '') ?? row.known.externalRoomId }));
     const byBooking = new Map(knownRows.map((row) => [row.known.externalBookingId, row.reservation]));
@@ -80,8 +82,8 @@ export class ChannelBookingApplier {
     return action.kind === 'create' ? this.create({ tenantId: params.tenantId, booking: action.booking, item }) : this.update({ tenantId: params.tenantId, booking: action.booking, item, reservation: params.existing });
   }
 
-  private async loadLinks(tenantId: string): Promise<Map<string, string>> {
-    const rows = await this.dependencies.database.select({ room: channelRoomLinks.externalRoomId, packageId: channelRoomLinks.packageId }).from(channelRoomLinks).where(eq(channelRoomLinks.tenantId, tenantId));
+  private async loadLinks(connectionId: string): Promise<Map<string, string>> {
+    const rows = await this.dependencies.database.select({ room: channelRoomLinks.externalRoomId, packageId: channelRoomLinks.packageId }).from(channelRoomLinks).where(eq(channelRoomLinks.connectionId, connectionId));
     return new Map(rows.map((row) => [row.room, row.packageId]));
   }
 

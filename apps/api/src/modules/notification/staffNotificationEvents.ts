@@ -65,12 +65,12 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
-// The portals link broke for good (credentials, mapping): ids only, once a day per company until a person fixes it.
-export function buildChannelErrorNotice(event: { readonly tenantId: string; readonly day: string }): Parameters<NotifyStaff>[0] {
+// The portals link broke for good (credentials, mapping): ids only, once a day per property until a person fixes it.
+export function buildChannelErrorNotice(event: { readonly tenantId: string; readonly connectionId: string; readonly propertyId: number | undefined; readonly day: string }): Parameters<NotifyStaff>[0] {
   return {
     tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'A ligação com os portais precisa de atenção',
-    message: 'A Beds24 recusou o envio ou a leitura. Abra Empresa > Portais de reserva para ver o motivo e corrigir; enquanto isso a agenda dos portais pode ficar desatualizada.',
-    link: PANEL_LINK.CHANNELS, dedupeKey: `channel:error:${event.day}`,
+    message: `A Beds24 recusou o envio ou a leitura${event.propertyId ? ` da propriedade ${event.propertyId}` : ''}. Abra Empresa > Portais de reserva para ver o motivo e corrigir; enquanto isso a agenda dos portais pode ficar desatualizada.`,
+    link: PANEL_LINK.CHANNELS, dedupeKey: `channel:error:${event.connectionId}:${event.day}`,
   };
 }
 

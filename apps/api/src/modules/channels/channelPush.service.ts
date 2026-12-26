@@ -13,7 +13,7 @@ import { BUSINESS_TIME_ZONE, addDaysToIso, readLocalClock } from '@/shared/time/
 import { CHANNEL_PUSH_WINDOW_DAYS, CHANNEL_SUMMARY_SAMPLE_SIZE } from './channelConnection.constant';
 import type { ChannelConnectionService } from './channelConnection.service';
 import { buildChannelInventory } from './channelInventory';
-import type { ChannelRoomLinkView } from './channelConnection.types';
+import type { ChannelConnectionRef, ChannelRoomPair } from './channelConnection.types';
 
 export type ChannelPushOutcome =
   | { readonly kind: 'not_configured' }
@@ -35,15 +35,15 @@ type Dependencies = {
   readonly now: () => Date;
 };
 
-// Builds what the portals should show for every linked unit (today through a year ahead, from the one stay resolver the site uses) and sends it in ONE call for all rooms.
+// Builds what the portals should show for every unit linked to one property (today through a year ahead, from the one stay resolver the site uses) and sends it in ONE call for all its rooms.
 export class ChannelPushService {
   constructor(private readonly dependencies: Dependencies) {}
 
-  async push(tenantId: string): Promise<ChannelPushOutcome> {
+  async push({ tenantId, connectionId }: ChannelConnectionRef): Promise<ChannelPushOutcome> {
     const { database, packages } = this.dependencies;
-    const opened = await this.dependencies.connections.open(tenantId);
+    const opened = await this.dependencies.connections.open({ tenantId, connectionId });
     if (!opened) return { kind: 'not_configured' };
-    const links = await database.select({ packageId: channelRoomLinks.packageId, externalRoomId: channelRoomLinks.externalRoomId }).from(channelRoomLinks).where(eq(channelRoomLinks.tenantId, tenantId));
+    const links = await database.select({ packageId: channelRoomLinks.packageId, externalRoomId: channelRoomLinks.externalRoomId }).from(channelRoomLinks).where(eq(channelRoomLinks.connectionId, connectionId));
     if (links.length === 0) return { kind: 'nothing_to_push' };
     const fromDate = readLocalClock({ now: this.dependencies.now(), timezone: BUSINESS_TIME_ZONE }).date;
     const untilDate = addDaysToIso({ isoDate: fromDate, days: CHANNEL_PUSH_WINDOW_DAYS });
@@ -59,7 +59,7 @@ export class ChannelPushService {
   }
 
   private planOf(params: {
-    readonly link: ChannelRoomLinkView; readonly items: readonly PackageView[]; readonly calendar: Awaited<ReturnType<typeof loadStayCalendar>>;
+    readonly link: ChannelRoomPair; readonly items: readonly PackageView[]; readonly calendar: Awaited<ReturnType<typeof loadStayCalendar>>;
     readonly booked: readonly BookedRange[]; readonly fromDate: string; readonly untilDate: string; readonly markupBasisPoints: number;
   }) {
     const item = params.items.find((candidate) => candidate.id === params.link.packageId);

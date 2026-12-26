@@ -20,7 +20,7 @@ const SORTERS: Readonly<Record<string, (product: ProductIntegration) => string |
   divergences: countDivergences,
 };
 
-const roomLabel = (product: ProductIntegration): string => (product.room ? (product.room.name ? `${product.room.name} (${product.room.id})` : `Quarto ${product.room.id}`) : 'Não ligado');
+const roomLabel = (product: ProductIntegration): string => (product.room ? `${product.room.name ? `${product.room.name} (${product.room.id})` : `Quarto ${product.room.id}`} · propriedade ${product.room.propertyId}` : 'Não ligado');
 
 function PortalPill({ product, portalId, isCard = false }: { readonly product: ProductIntegration; readonly portalId: (typeof PORTAL_COLUMNS)[number]['id']; readonly isCard?: boolean }): ReactNode {
   const pill = describePortalStatus(product.portals[portalId]);

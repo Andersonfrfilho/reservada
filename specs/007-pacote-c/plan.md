@@ -129,6 +129,16 @@ Decisões da implementação (T4.2–T4.4, 2026-12-04):
 - **Convite:** `GET /authentication/setup` (convite de 24 h → refresh token) é a única chamada HTTP no produto (o provider não tem função para ela); lacuna do SDK registrada na lista abaixo.
 - **No SDK:** `planBookingSync` e `nextPushWindow` vêm do `@adatechnology/channel-sync-module` 0.2.0 (adatechnology-packages#109); o Reservada não mantém cópia.
 
+Várias propriedades por empresa (2026-12-26, migration 0080):
+- **Modelo:** uma linha de `channel_connections` por (empresa, propriedade), com `id` próprio; `channel_room_links.connection_id` (some junto com a conexão). Uma unidade continua em um quarto só. Quem fica em qual propriedade é dado do painel.
+- **Conta e segredo:** cada conexão guarda a própria cópia selada do refresh token, em vez de uma tabela de contas: uma propriedade pode estar em outra conta, renovar ou desconectar uma não mexe nas outras, e não há registro
+  compartilhado para apagar. Para não gerar um convite por propriedade, `fromConnectionId` abre o acesso já guardado e o sela de novo para a nova. Custo aceito: acesso revogado na Beds24 é renovado propriedade por propriedade. AAD = empresa + conexão; na linha migrada
+  (`id = tenant_id`) continua sendo só a empresa, por isso nada precisou ser selado de novo.
+- **Webhook:** mesmo endereço (`?company=`), um segredo por conexão. O segredo que confere identifica a conexão; o `propertyId` do corpo não decide nada. Sem conexão = 404, nenhum confere = 401.
+- **Roteamento:** conexão + quarto. O envio da Beds24 manda só o `roomId`, sinal de que o número é global nela, mas o código não depende disso.
+- **Isolamento:** job, lease, erro e aviso por conexão; chamadas do painel a várias propriedades usam `allSettled` e devolvem `failures` (só erro quando todas falham).
+- **Rollback:** voltar o código antigo exige desfazer a 0080 (SQL no cabeçalho do arquivo, exercitado por `channelPropertiesMigration.test.ts`), só com no máximo uma propriedade por empresa; antes, desconectar as extras no painel. Linha com `id` diferente do `tenant_id` precisa ser conectada de novo.
+
 ### D5 — Pós-venda pelas linhas Evolution
 `evolution-whatsapp-provider` com 2 instâncias (teste/produção) por empresa, conexão por QR no painel. Envio só para
 reserva ativa, intervalo mínimo entre envios, opt-out por palavra ("SAIR") gravado no contato. Textos editáveis no

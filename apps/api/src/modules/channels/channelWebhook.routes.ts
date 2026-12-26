@@ -6,11 +6,13 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
+import { createLogger } from '@/shared/logging/logger';
 
 import type { ChannelBookingApplier } from './channelBookingApplier';
 import { CHANNEL_WEBHOOK_PATH } from './channelConnection.constant';
-import type { ChannelConnectionService } from './channelConnection.service';
+import type { ChannelConnectionService, OpenedChannel } from './channelConnection.service';
 
+const logger = createLogger('channel-webhook');
 const TAG = 'Portais';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WEBHOOK_MAX_BYTES = 64 * 1024;
@@ -27,27 +29,28 @@ class ChannelWebhookSecretInvalidError extends DomainError {
 
 export const buildChannelWebhookUrl = (params: { readonly publicBaseUrl: string; readonly companyId: string }): string => `${params.publicBaseUrl.replace(/\/$/, '')}${CHANNEL_WEBHOOK_PATH}?company=${params.companyId}`;
 
-type Dependencies = { readonly connections: Pick<ChannelConnectionService, 'open'>; readonly applier: Pick<ChannelBookingApplier, 'apply'> };
+type ChannelWebhookNotice = Parameters<OpenedChannel['provider']['handleBookingWebhook']>[0];
+type Dependencies = { readonly connections: Pick<ChannelConnectionService, 'openAll'>; readonly applier: Pick<ChannelBookingApplier, 'apply'> };
 
-// Public and fail-closed. The company comes from the address, the secret is that company's (header `x-beds24-webhook-secret` or `?secret=`); the provider compares it in constant time
-// and reads the booking back from the API (the notice carries no trust), then the booking goes through the same applier as the reconciliation, so a repeated notice changes nothing.
+// Public and fail-closed. The company comes from the address, the secret (header `x-beds24-webhook-secret` or `?secret=`) is one property's: it names which of the company's
+// connections is speaking (never the property id written in the body). The provider compares it in constant time and reads the booking back from the API (the notice carries no trust), then the booking goes through the same applier as the reconciliation, so a repeated notice changes nothing.
 export function buildChannelWebhookRoutes({ connections, applier }: Dependencies): RouteDefinition[] {
   return [
     defineRoute({
-      method: 'POST', path: CHANNEL_WEBHOOK_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Aviso de reserva da Beds24 (segredo da empresa no cabeçalho x-beds24-webhook-secret ou em ?secret=)',
+      method: 'POST', path: CHANNEL_WEBHOOK_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Aviso de reserva da Beds24 (segredo da propriedade no cabeçalho x-beds24-webhook-secret ou em ?secret=)',
       handler: async (context) => {
         const companyId = context.url.searchParams.get('company') ?? '';
         if (!UUID_PATTERN.test(companyId)) throw new NotFoundError('Rota');
         wrongSecretLimiter.check(context.ip);
         webhookLimiter.consume(context.ip);
-        const opened = await connections.open(companyId);
-        if (!opened) throw new NotFoundError('Rota');
+        const channels = await connections.openAll(companyId);
+        if (channels.length === 0) throw new NotFoundError('Rota');
         if (context.rawBody.length > WEBHOOK_MAX_BYTES) return { status: HTTP_PAYLOAD_TOO_LARGE, data: null };
+        const notice = { headers: Object.fromEntries(context.request.headers), query: Object.fromEntries(context.url.searchParams), rawBody: context.rawBody };
         try {
-          const outcome = await opened.provider.handleBookingWebhook({
-            headers: Object.fromEntries(context.request.headers), query: Object.fromEntries(context.url.searchParams), rawBody: context.rawBody,
-          });
-          if (outcome.outcome === 'booking') await applier.apply({ tenantId: companyId, bookings: [outcome.booking] });
+          const { connectionId, outcome } = await readNotice({ channels, notice });
+          if (outcome.outcome === 'booking') await applier.apply({ tenantId: companyId, connectionId, bookings: [outcome.booking] });
+          else logger.info('channel notice ignored', { tenantId: companyId, connectionId, reason: outcome.reason });
           return { data: { received: true } };
         } catch (error) {
           throw translate({ error, ip: context.ip });
@@ -57,10 +60,26 @@ export function buildChannelWebhookRoutes({ connections, applier }: Dependencies
   ];
 }
 
+const isWrongSecret = (error: unknown): boolean => error instanceof ChannelSyncError && error.code === CHANNEL_SYNC_ERROR_CODES.WEBHOOK_REJECTED;
+
+// Each provider checks its own secret before anything else, so only the connection whose secret matches ever calls Beds24. No match = the refusal of the last one.
+async function readNotice(params: { readonly channels: readonly OpenedChannel[]; readonly notice: ChannelWebhookNotice }): Promise<{ readonly connectionId: string; readonly outcome: Awaited<ReturnType<OpenedChannel['provider']['handleBookingWebhook']>> }> {
+  let refusal: unknown;
+  for (const { row, provider } of params.channels) {
+    try {
+      return { connectionId: row.id, outcome: await provider.handleBookingWebhook(params.notice) };
+    } catch (error) {
+      if (!isWrongSecret(error)) throw error;
+      refusal = error;
+    }
+  }
+  throw refusal;
+}
+
 function translate(params: { readonly error: unknown; readonly ip: string }): unknown {
   const { error } = params;
   if (!(error instanceof ChannelSyncError)) return error;
-  if (error.code === CHANNEL_SYNC_ERROR_CODES.WEBHOOK_REJECTED) {
+  if (isWrongSecret(error)) {
     wrongSecretLimiter.consume(params.ip);
     return new ChannelWebhookSecretInvalidError();
   }

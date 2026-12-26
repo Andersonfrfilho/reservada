@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { describe, expect, test } from 'bun:test';
 
-import { describeRoomCreation } from './channelLabels';
+import { describeFailures, describeRoomCreation } from './channelLabels';
 
 describe('describeRoomCreation', () => {
   test('created and linked by name', () => {
@@ -14,5 +14,12 @@ describe('describeRoomCreation', () => {
 
   test('a unit left without a room is an error toast', () => {
     expect(describeRoomCreation({ createdCount: 1, linkedExistingCount: 0, unmatchedPackageIds: ['a'] })).toEqual({ isOk: false, message: '1 quarto criado e ligado. 1 unidade ficou sem quarto: escolha o quarto na lista.' });
+  });
+});
+
+describe('describeFailures', () => {
+  test('names each property that did not go through; nothing when all did', () => {
+    expect(describeFailures([])).toBe('');
+    expect(describeFailures([{ connectionId: 'a', propertyId: 500_001, message: 'Não respondeu.' }, { connectionId: 'b', propertyId: 500_002, message: 'Recusou.' }])).toBe('Propriedade 500001: Não respondeu. Propriedade 500002: Recusou.');
   });
 });

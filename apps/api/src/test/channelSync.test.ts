@@ -36,6 +36,8 @@ const fake: FakeChannel = createFakeChannel();
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
+// The company's only property in this file; two of them are in channelSeveralProperties.test.ts.
+let connectionId = '';
 let packageA = '';
 let packageB = '';
 let counter = 0;
@@ -51,12 +53,13 @@ async function mailKeysOf(reservationId: string): Promise<string[]> {
 }
 
 async function jobsOfTenant(): Promise<JobRecord[]> {
-  return [...(await context.application.reservationJobs.queue.listByReference({ type: CHANNEL_JOB_REFERENCE_TYPE, id: tenantId }))];
+  return [...(await context.application.reservationJobs.queue.listByReference({ type: CHANNEL_JOB_REFERENCE_TYPE, id: connectionId }))];
 }
 
 async function connect(): Promise<void> {
   const response = await context.request({ method: 'PUT', path: '/v1/channels/connection', token: ownerToken, body: { propertyId: PROPERTY_ID, refreshToken: REFRESH_TOKEN } });
   expect(response.status).toBe(200);
+  connectionId = dataOf<{ connections: { id: string }[] }>(response.body).connections[0]?.id ?? '';
 }
 
 async function link(links: readonly { packageId: string; externalRoomId: string }[]) {
@@ -80,7 +83,7 @@ function pushHandler(now: () => Date = () => new Date()) {
 }
 
 function execution(): Parameters<ReturnType<typeof pushHandler>>[0] {
-  return { job: { ownerRef: tenantId, reference: { type: CHANNEL_JOB_REFERENCE_TYPE, id: tenantId } } as unknown as JobRecord, signal: new AbortController().signal };
+  return { job: { ownerRef: tenantId, reference: { type: CHANNEL_JOB_REFERENCE_TYPE, id: connectionId } } as unknown as JobRecord, signal: new AbortController().signal };
 }
 
 beforeAll(async () => {
@@ -103,15 +106,15 @@ describe('connection', () => {
     await connect();
     const summary = await context.request({ method: 'GET', path: '/v1/channels/connection', token: ownerToken });
     const text = JSON.stringify(summary.body);
-    expect(dataOf<{ isConfigured: boolean; propertyId: number }>(summary.body)).toMatchObject({ isConfigured: true, propertyId: PROPERTY_ID });
+    expect(dataOf<{ isConfigured: boolean; connections: { propertyId: number }[] }>(summary.body)).toMatchObject({ isConfigured: true, connections: [{ propertyId: PROPERTY_ID }] });
     expect(text).not.toContain(REFRESH_TOKEN);
     expect(text.toLowerCase()).not.toContain('sealed');
     const [row] = await database.select().from(channelConnections).where(eq(channelConnections.tenantId, tenantId));
     expect(row?.sealedRefreshToken).not.toContain(REFRESH_TOKEN);
     const vault = createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' });
-    expect(await vault.open({ tenantId, sealed: row?.sealedRefreshToken ?? '', field: 'refreshToken' })).toBe(REFRESH_TOKEN);
-    await expect(vault.open({ tenantId: randomUUID(), sealed: row?.sealedRefreshToken ?? '', field: 'refreshToken' })).rejects.toThrow();
-    await expect(vault.open({ tenantId, sealed: row?.sealedRefreshToken ?? '', field: 'webhookSecret' })).rejects.toThrow();
+    expect(await vault.open({ tenantId, connectionId, sealed: row?.sealedRefreshToken ?? '', field: 'refreshToken' })).toBe(REFRESH_TOKEN);
+    await expect(vault.open({ tenantId: randomUUID(), connectionId, sealed: row?.sealedRefreshToken ?? '', field: 'refreshToken' })).rejects.toThrow();
+    await expect(vault.open({ tenantId, connectionId, sealed: row?.sealedRefreshToken ?? '', field: 'webhookSecret' })).rejects.toThrow();
     const audit = await database.select().from(auditEvents).where(eq(auditEvents.action, 'channel_connection.saved'));
     expect(JSON.stringify(audit)).not.toContain(REFRESH_TOKEN);
   });
@@ -170,7 +173,7 @@ describe('push', () => {
     await context.application.channelSync.runOnce();
     const jobs = (await jobsOfTenant()).filter((job) => job.kind === RESERVATION_JOB_KIND.CHANNEL_PUSH);
     expect(jobs.length - before).toBeLessThanOrEqual(1);
-    expect(jobs.at(-1)?.idempotencyKey).toMatch(new RegExp(`^channel_push:${tenantId}:\\d+$`));
+    expect(jobs.at(-1)?.idempotencyKey).toMatch(new RegExp(`^channel_push:${connectionId}:\\d+$`));
     expect(jobs.at(-1)?.runAt.getTime()).toBeGreaterThan(Date.now() - 1000);
     expect(await database.select().from(channelPushSignals)).toHaveLength(0);
   });
@@ -269,8 +272,8 @@ describe('portal bookings', () => {
   test('a booking enters the agenda once, as an ota reservation; with no guest data it gets the placeholder', async () => {
     const applier = collectingApplier();
     const booking = portalBooking({ externalBookingId: 'P-1', checkIn: '2037-03-04', checkOut: '2037-03-07' });
-    expect(await applier.apply({ tenantId, bookings: [booking] })).toMatchObject({ created: 1 });
-    expect(await applier.apply({ tenantId, bookings: [booking] })).toMatchObject({ created: 0, ignored: 1 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [booking] })).toMatchObject({ created: 1 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [booking] })).toMatchObject({ created: 0, ignored: 1 });
     const rows = await database.select().from(reservations).where(eq(reservations.externalReference, 'P-1'));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ channel: 'ota', externalSource: 'beds24', status: 'confirmed', packageId: packageA, checkIn: '2037-03-04', checkOut: '2037-03-07', adults: 3, children: 0 });
@@ -281,14 +284,14 @@ describe('portal bookings', () => {
 
   test('a changed booking moves its dates; a cancelled one frees them; repeated cancellation does nothing', async () => {
     const applier = collectingApplier();
-    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'P-2', checkIn: '2037-04-04', checkOut: '2037-04-07' })] });
-    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'P-2', checkIn: '2037-04-05', checkOut: '2037-04-09' })] })).toMatchObject({ updated: 1 });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'P-2', checkIn: '2037-04-04', checkOut: '2037-04-07' })] });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'P-2', checkIn: '2037-04-05', checkOut: '2037-04-09' })] })).toMatchObject({ updated: 1 });
     expect((await database.select().from(reservations).where(eq(reservations.externalReference, 'P-2')))[0]).toMatchObject({ checkIn: '2037-04-05', checkOut: '2037-04-09' });
     const cancelled = portalBooking({ externalBookingId: 'P-2', status: 'cancelled', checkIn: '2037-04-05', checkOut: '2037-04-09' });
-    expect(await applier.apply({ tenantId, bookings: [cancelled] })).toMatchObject({ cancelled: 1 });
-    expect(await applier.apply({ tenantId, bookings: [cancelled] })).toMatchObject({ cancelled: 0 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [cancelled] })).toMatchObject({ cancelled: 1 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [cancelled] })).toMatchObject({ cancelled: 0 });
     expect((await database.select().from(reservations).where(eq(reservations.externalReference, 'P-2')))[0]?.status).toBe('cancelled');
-    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'P-3', checkIn: '2037-04-05', checkOut: '2037-04-09' })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'P-3', checkIn: '2037-04-05', checkOut: '2037-04-09' })] });
     expect((await database.select().from(reservations).where(eq(reservations.externalReference, 'P-3')))[0]?.status).toBe('confirmed');
   });
 
@@ -296,19 +299,19 @@ describe('portal bookings', () => {
     await insertReservation({ packageId: packageA, checkIn: '2037-05-10', checkOut: '2037-05-14' });
     const [taken] = await database.select({ code: reservations.code }).from(reservations).where(eq(reservations.checkIn, '2037-05-10'));
     const applier = collectingApplier();
-    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'P-4', checkIn: '2037-05-11', checkOut: '2037-05-13' })] })).toMatchObject({ conflicts: 1, created: 0 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'P-4', checkIn: '2037-05-11', checkOut: '2037-05-13' })] })).toMatchObject({ conflicts: 1, created: 0 });
     const [kept] = await database.select().from(reservations).where(eq(reservations.externalReference, 'P-4'));
     expect(kept?.status).toBe('pending');
     expect(kept?.statusNote).toContain(taken?.code ?? 'x');
     const alert = notices.find((notice) => notice.title.startsWith('Conflito de datas'));
     expect(alert?.message).toContain(taken?.code ?? 'x');
     expect(alert?.title).toContain(kept?.code ?? 'x');
-    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'P-4', checkIn: '2037-05-11', checkOut: '2037-05-13' })] })).toMatchObject({ conflicts: 0, created: 0 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'P-4', checkIn: '2037-05-11', checkOut: '2037-05-13' })] })).toMatchObject({ conflicts: 0, created: 0 });
   });
 
   test('a booking in a room with no unit alerts and creates nothing; blocks and pending requests are ignored', async () => {
     const applier = collectingApplier();
-    const result = await applier.apply({ tenantId, bookings: [
+    const result = await applier.apply({ tenantId, connectionId, bookings: [
       portalBooking({ externalBookingId: 'P-5', externalRoomId: '7777' }), portalBooking({ externalBookingId: 'P-6', status: 'blocked' }), portalBooking({ externalBookingId: 'P-7', status: 'pending' }),
     ] });
     expect(result).toMatchObject({ unlinkedRooms: 1, ignored: 2, created: 0 });
@@ -318,7 +321,7 @@ describe('portal bookings', () => {
   test('the guest the portal sends becomes the reservation guest, a contact, and gets the same e-mails as a site booking (with the invite)', async () => {
     const applier = collectingApplier();
     const guest = { name: ' Ana   Souza ', email: 'Ana.123@Guest.Booking.com', phone: '+44 7700 900123' };
-    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-1', checkIn: '2037-08-04', checkOut: '2037-08-07', guest })] })).toMatchObject({ created: 1 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'G-1', checkIn: '2037-08-04', checkOut: '2037-08-07', guest })] })).toMatchObject({ created: 1 });
     const [row] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-1'));
     expect(row).toMatchObject({ guestName: 'Ana Souza', guestEmail: 'ana.123@guest.booking.com', guestPhone: '447700900123' });
     const [contact] = await database.select().from(contacts).where(eq(contacts.id, row?.contactId ?? randomUUID()));
@@ -331,7 +334,7 @@ describe('portal bookings', () => {
 
   test('invalid guest data stays as the placeholder; no contact, no guest e-mail', async () => {
     const applier = collectingApplier();
-    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-2', checkIn: '2037-08-10', checkOut: '2037-08-12', guest: { name: '  ', email: 'não é e-mail', phone: '123' } })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'G-2', checkIn: '2037-08-10', checkOut: '2037-08-12', guest: { name: '  ', email: 'não é e-mail', phone: '123' } })] });
     const [row] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-2'));
     expect(row).toMatchObject({ guestName: 'Reserva Booking.com', guestPhone: '', guestEmail: null, contactId: null });
     expect(await mailKeysOf(row?.id ?? '')).toHaveLength(0);
@@ -340,11 +343,11 @@ describe('portal bookings', () => {
   test('a later update fills only the placeholders: what the team typed in the panel stays', async () => {
     const applier = collectingApplier();
     const base = { checkIn: '2037-08-20', checkOut: '2037-08-22' } as const;
-    await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base }), portalBooking({ externalBookingId: 'G-4', checkIn: '2037-08-24', checkOut: '2037-08-26' })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base }), portalBooking({ externalBookingId: 'G-4', checkIn: '2037-08-24', checkOut: '2037-08-26' })] });
     await database.update(reservations).set({ guestName: 'Nome digitado pela equipe' }).where(eq(reservations.externalReference, 'G-4'));
     const guest = { name: 'Bruno Lima', email: 'bruno@example.com', phone: '(11) 98888-7777' };
     // Same dates (the portal only added the guest) and a date change: both fill the guest.
-    const result = await applier.apply({ tenantId, bookings: [
+    const result = await applier.apply({ tenantId, connectionId, bookings: [
       portalBooking({ externalBookingId: 'G-3', ...base, guest }), portalBooking({ externalBookingId: 'G-4', checkIn: '2037-08-24', checkOut: '2037-08-27', guest }),
     ] });
     expect(result).toMatchObject({ updated: 2 });
@@ -355,7 +358,7 @@ describe('portal bookings', () => {
     const [edited] = await database.select().from(reservations).where(eq(reservations.externalReference, 'G-4'));
     expect(edited).toMatchObject({ guestName: 'Nome digitado pela equipe', guestEmail: 'bruno@example.com', checkOut: '2037-08-27' });
     // Nothing new: nothing changes the second time.
-    expect(await applier.apply({ tenantId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base, guest: { ...guest, name: 'Outro Nome' } })] })).toMatchObject({ updated: 0, ignored: 1 });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'G-3', ...base, guest: { ...guest, name: 'Outro Nome' } })] })).toMatchObject({ updated: 0, ignored: 1 });
   });
 
   test('the pull asks from the last pull minus the overlap and applies what it finds; the worker tick runs it', async () => {

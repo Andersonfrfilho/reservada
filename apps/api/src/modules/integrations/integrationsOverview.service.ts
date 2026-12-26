@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { paymentWebhookEvents } from '@adatechnology/payment-module';
-import { and, eq, isNotNull, max } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, max } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { channelConnections, channelRoomLinks, companyStripeConnections, reservations } from '@/infra/database/schema';
@@ -39,9 +39,9 @@ export class IntegrationsOverviewService {
   }
 
   async getOverview(tenantId: string): Promise<IntegrationsOverview> {
-    const [payment, channelRow] = await Promise.all([this.loadPayment(tenantId), this.loadChannelRow(tenantId)]);
-    const products = await this.loadProducts({ tenantId, row: channelRow });
-    const channels = channelRow ? this.describeChannel({ row: channelRow, linkedProductCount: products.filter((product) => product.room !== null).length }) : { isConnected: false as const };
+    const [payment, channelRows] = await Promise.all([this.loadPayment(tenantId), this.loadChannelRows(tenantId)]);
+    const products = await this.loadProducts({ tenantId, rows: channelRows });
+    const channels = channelRows.length > 0 ? this.describeChannels({ rows: channelRows, products }) : { isConnected: false as const };
     return { payment, channels, products };
   }
 
@@ -58,43 +58,44 @@ export class IntegrationsOverviewService {
     };
   }
 
-  private async loadChannelRow(tenantId: string): Promise<ChannelConnectionRow | undefined> {
-    const [row] = await this.dependencies.database.select().from(channelConnections).where(eq(channelConnections.tenantId, tenantId));
-    return row;
+  private loadChannelRows(tenantId: string): Promise<ChannelConnectionRow[]> {
+    return this.dependencies.database.select().from(channelConnections).where(eq(channelConnections.tenantId, tenantId)).orderBy(asc(channelConnections.createdAt), asc(channelConnections.id));
   }
 
-  private describeChannel(params: { readonly row: ChannelConnectionRow; readonly linkedProductCount: number }): ChannelIntegration {
-    const { row } = params;
-    return {
-      isConnected: true, provider: CHANNEL_PROVIDER.BEDS24, propertyId: row.propertyId, status: row.status as ChannelConnectionStatus, lastPushAt: row.lastPushAt?.toISOString() ?? null,
-      lastPullAt: row.lastPullAt?.toISOString() ?? null, lastError: row.lastError, lastErrorAt: row.lastErrorAt?.toISOString() ?? null, linkedProductCount: params.linkedProductCount,
-    };
+  private describeChannels(params: { readonly rows: readonly ChannelConnectionRow[]; readonly products: readonly ProductIntegration[] }): ChannelIntegration {
+    const connections = params.rows.map((row) => ({
+      id: row.id, propertyId: row.propertyId, status: row.status as ChannelConnectionStatus, lastPushAt: row.lastPushAt?.toISOString() ?? null,
+      lastPullAt: row.lastPullAt?.toISOString() ?? null, lastError: row.lastError, lastErrorAt: row.lastErrorAt?.toISOString() ?? null, linkedProductCount: params.products.filter((product) => product.room?.propertyId === row.propertyId).length,
+    }));
+    return { isConnected: true, provider: CHANNEL_PROVIDER.BEDS24, connections, linkedProductCount: params.products.filter((product) => product.room !== null).length };
   }
 
-  private async loadProducts(params: { readonly tenantId: string; readonly row: ChannelConnectionRow | undefined }): Promise<ProductIntegration[]> {
-    const { tenantId, row } = params;
+  private async loadProducts(params: { readonly tenantId: string; readonly rows: readonly ChannelConnectionRow[] }): Promise<ProductIntegration[]> {
+    const { tenantId, rows } = params;
     const [items, links, bookings] = await Promise.all([
       this.dependencies.packages.list({ tenantId, onlyActive: true, category: 'lodging' }),
-      this.dependencies.database.select({ packageId: channelRoomLinks.packageId, roomId: channelRoomLinks.externalRoomId }).from(channelRoomLinks).where(eq(channelRoomLinks.tenantId, tenantId)),
+      this.dependencies.database.select({ packageId: channelRoomLinks.packageId, connectionId: channelRoomLinks.connectionId, roomId: channelRoomLinks.externalRoomId }).from(channelRoomLinks).where(eq(channelRoomLinks.tenantId, tenantId)),
       this.loadLastBookings(tenantId),
     ]);
-    const roomOfPackage = new Map(links.map((link) => [link.packageId, link.roomId]));
-    const names = row && links.length > 0 ? await this.loadRoomNames(tenantId) : new Map<string, string>();
+    const linkOfPackage = new Map(links.map((link) => [link.packageId, link]));
+    const linkedRows = rows.filter((row) => links.some((link) => link.connectionId === row.id));
+    const namesOfConnection = new Map(await Promise.all(linkedRows.map(async (row) => [row.id, await this.loadRoomNames(row)] as const)));
     return items.map((item) => {
-      const roomId = roomOfPackage.get(item.id);
+      const link = linkOfPackage.get(item.id);
+      const row = rows.find((candidate) => candidate.id === link?.connectionId);
+      const isLinked = row !== undefined;
       return {
-        packageId: item.id, name: item.name, room: roomId ? { id: roomId, name: names.get(roomId) ?? null } : null,
-        lastPush: this.describePush({ row, isLinked: roomId !== undefined }),
+        packageId: item.id, name: item.name, room: link && row ? { id: link.roomId, name: namesOfConnection.get(row.id)?.get(link.roomId) ?? null, propertyId: row.propertyId } : null,
+        lastPush: this.describePush(row),
         priceMismatchCount: row?.lastPushSummary?.priceMismatches.filter((entry) => entry.packageId === item.id).length ?? 0,
         unpricedArrivalCount: row?.lastPushSummary?.unpricedArrivals.filter((entry) => entry.packageId === item.id).length ?? 0,
-        portals: this.describePortals({ isLinked: roomId !== undefined, lastBookings: bookings.get(item.id) }),
+        portals: this.describePortals({ isLinked, lastBookings: bookings.get(item.id) }),
       };
     });
   }
 
-  private describePush(params: { readonly row: ChannelConnectionRow | undefined; readonly isLinked: boolean }): { readonly state: PushState; readonly at: string | null } {
-    const { row } = params;
-    if (!row || !params.isLinked) return { state: PUSH_STATE.NOT_LINKED, at: null };
+  private describePush(row: ChannelConnectionRow | undefined): { readonly state: PushState; readonly at: string | null } {
+    if (!row) return { state: PUSH_STATE.NOT_LINKED, at: null };
     if (!row.lastPushAt) return { state: PUSH_STATE.NEVER, at: null };
     return { state: row.status === CHANNEL_CONNECTION_STATUS.ERROR ? PUSH_STATE.ERROR : PUSH_STATE.OK, at: row.lastPushAt.toISOString() };
   }
@@ -124,20 +125,20 @@ export class IntegrationsOverviewService {
     return result;
   }
 
-  private async loadRoomNames(tenantId: string): Promise<RoomNames> {
-    const cached = this.roomNames.get(tenantId);
+  private async loadRoomNames(row: ChannelConnectionRow): Promise<RoomNames> {
+    const cached = this.roomNames.get(row.id);
     const nowMilliseconds = this.now().getTime();
     if (cached && cached.until > nowMilliseconds) return cached.names;
     try {
       const timeout = new Promise<never>((_resolve, reject) => { setTimeout(() => reject(new Error('room names timeout')), ROOM_NAMES_TIMEOUT_MILLISECONDS); });
-      const rooms = await Promise.race([this.dependencies.connections.listRooms(tenantId), timeout]);
+      const rooms = await Promise.race([this.dependencies.connections.listRooms({ tenantId: row.tenantId, connectionId: row.id }), timeout]);
       const names = new Map(rooms.map((room) => [room.externalRoomId, room.name]));
-      this.roomNames.set(tenantId, { until: nowMilliseconds + ROOM_NAMES_CACHE_MILLISECONDS, names });
+      this.roomNames.set(row.id, { until: nowMilliseconds + ROOM_NAMES_CACHE_MILLISECONDS, names });
       return names;
     } catch {
       // Beds24 is down or slow: keep the last names we had (or none) and do not ask again for a few minutes.
       const names = cached?.names ?? new Map<string, string>();
-      this.roomNames.set(tenantId, { until: nowMilliseconds + ROOM_NAMES_FAILURE_CACHE_MILLISECONDS, names });
+      this.roomNames.set(row.id, { until: nowMilliseconds + ROOM_NAMES_FAILURE_CACHE_MILLISECONDS, names });
       return names;
     }
   }

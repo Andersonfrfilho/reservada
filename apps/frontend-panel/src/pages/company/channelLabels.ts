@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ChannelPriceMismatch, ChannelRoomCreation, ChannelTestStatus } from '@/api/channelConnectionApi';
+import type { ChannelPriceMismatch, ChannelPropertyFailure, ChannelRoomCreation, ChannelTestStatus } from '@/api/channelConnectionApi';
 import { formatCents } from '@/lib/format';
 
 export const CHANNEL_TEST_MESSAGE: Readonly<Record<ChannelTestStatus, { readonly isOk: boolean; readonly message: (roomCount: number) => string }>> = {
@@ -20,6 +20,11 @@ export function describeMismatch(mismatch: ChannelPriceMismatch, packageName: st
 
 export function describeUnpriced(arrival: string, packageName: string): string {
   return `${packageName} · entrada em ${formatDay(arrival)} fechada nos portais: o pacote está “sob consulta” nesse dia.`;
+}
+
+// What did not go through, property by property; empty when everything did.
+export function describeFailures(failures: readonly ChannelPropertyFailure[]): string {
+  return failures.map((failure) => `Propriedade ${failure.propertyId}: ${failure.message}`).join(' ');
 }
 
 function countRooms(count: number): string {

@@ -8,6 +8,12 @@ export class ChannelConnectionInvalidError extends DomainError {
   }
 }
 
+export class ChannelConnectionNotFoundError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.NOT_FOUND, message: 'Propriedade da Beds24 não encontrada', status: 404 });
+  }
+}
+
 export class ChannelConnectionNotConfiguredError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.CHANNEL_CONNECTION_NOT_CONFIGURED, message: 'Conecte a conta da Beds24 antes de usar este recurso', status: 409 });

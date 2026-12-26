@@ -11,6 +11,7 @@ import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import type { SiteThemeStyles } from '@/infra/http/siteThemeInjection';
 import { ROBOTS_TXT_PATH, serveRobotsTxt, withNoindexHeader } from '@/infra/http/searchIndexing';
 import { createStaticHandler } from '@/infra/http/staticFiles';
+import { fetchUpstream, UpstreamTimeoutError } from '@/infra/http/upstreamFetch';
 import { redirectWwwHost } from '@/infra/http/wwwRedirect';
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -115,14 +116,17 @@ async function forwardToApi(request: Request): Promise<Response> {
   headers.set('x-forwarded-proto', 'https');
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   try {
-    const upstream = await fetch(`${apiBase}${url.pathname}${url.search}`, {
-      method: request.method, headers, body: hasBody ? request.body : undefined, redirect: 'manual', decompress: false,
+    // keepalive: false = a fresh connection per call, so a socket that died after an api deploy is never reused.
+    const upstream = await fetchUpstream(`${apiBase}${url.pathname}${url.search}`, {
+      method: request.method, headers, body: hasBody ? request.body : undefined, redirect: 'manual', decompress: false, keepalive: false,
       ...(hasBody ? { duplex: 'half' } : {}),
-    } as RequestInit);
+    } as RequestInit, { method: request.method, clientSignal: request.signal });
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: upstream.headers });
   } catch (error) {
-    logger.error('api unreachable', { error: error instanceof Error ? error.message : 'unknown' });
-    return Response.json({ error: { code: 'API_UNAVAILABLE', message: 'Serviço indisponível. Tente de novo em instantes.' } }, { status: 503 });
+    if (request.signal.aborted) return new Response(null, { status: 499 });
+    const isTimeout = error instanceof UpstreamTimeoutError;
+    logger.error(isTimeout ? 'api timed out' : 'api unreachable', { error: error instanceof Error ? error.message : 'unknown', path: url.pathname });
+    return Response.json({ error: { code: 'API_UNAVAILABLE', message: 'Serviço indisponível. Tente de novo em instantes.' } }, { status: isTimeout ? 504 : 503 });
   }
 }
 

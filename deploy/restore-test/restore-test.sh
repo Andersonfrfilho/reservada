@@ -181,7 +181,7 @@ last_migration() {
   if [ "$(query "$1" "select to_regclass('drizzle.__drizzle_migrations') is not null")" != t ]; then
     return 0
   fi
-  query "$1" "select coalesce(max(name), '') from drizzle.__drizzle_migrations"
+  query "$1" "select coalesce(max(created_at)::text, '') from drizzle.__drizzle_migrations"
 }
 
 compare_with_manifest() {

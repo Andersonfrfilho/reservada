@@ -295,6 +295,34 @@ describe('portal bookings', () => {
     expect((await database.select().from(reservations).where(eq(reservations.externalReference, 'P-3')))[0]?.status).toBe('confirmed');
   });
 
+  test('a booking the portal cancelled and confirmed again holds its dates again; one the team cancelled stays cancelled', async () => {
+    const applier = collectingApplier();
+    const rowOf = async (reference: string) => (await database.select().from(reservations).where(eq(reservations.externalReference, reference)))[0];
+    const stay = { checkIn: '2037-04-12', checkOut: '2037-04-14' };
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-1', ...stay })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-1', status: 'cancelled', ...stay })] });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-1', ...stay })] })).toMatchObject({ updated: 1, created: 0 });
+    expect((await rowOf('R-1'))?.status).toBe('confirmed');
+
+    const teamStay = { checkIn: '2037-04-20', checkOut: '2037-04-22' };
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-2', ...teamStay })] });
+    const reservationId = (await rowOf('R-2'))?.id ?? '';
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/status`, token: ownerToken, body: { status: 'cancelled' } })).status).toBe(200);
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-2', ...teamStay })] })).toMatchObject({ updated: 0, ignored: 1 });
+    expect((await rowOf('R-2'))?.status).toBe('cancelled');
+  });
+
+  test('a booking confirmed again after its dates were taken is kept pending and the team is told', async () => {
+    const applier = collectingApplier();
+    const stay = { checkIn: '2037-04-25', checkOut: '2037-04-27' };
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-3', ...stay })] });
+    await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-3', status: 'cancelled', ...stay })] });
+    await insertReservation({ packageId: packageA, ...stay });
+    expect(await applier.apply({ tenantId, connectionId, bookings: [portalBooking({ externalBookingId: 'R-3', ...stay })] })).toMatchObject({ conflicts: 1 });
+    const [row] = await database.select().from(reservations).where(eq(reservations.externalReference, 'R-3'));
+    expect(row?.status).toBe('pending');
+  });
+
   test('a collision is never dropped: it is kept as a pending reservation and the team is told with both codes', async () => {
     await insertReservation({ packageId: packageA, checkIn: '2037-05-10', checkOut: '2037-05-14' });
     const [taken] = await database.select({ code: reservations.code }).from(reservations).where(eq(reservations.checkIn, '2037-05-10'));

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { BOOKING_SYNC_IGNORE_REASON } from '@adatechnology/channel-sync-module';
 import { BOOKING_CHANNEL, type ChannelBooking } from '@adatechnology/scheduling-contracts';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { channelRoomLinks, reservations } from '@/infra/database/schema';
+import { auditEvents, channelRoomLinks, reservations } from '@/infra/database/schema';
 import type { PackagesService, PackageView } from '@/modules/catalog/packages.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { CHANGE_ORIGIN, diffReservationRows } from '@/modules/reservations/reservationChanges';
@@ -74,11 +74,13 @@ export class ChannelBookingApplier {
 
   private async applyAction(params: { readonly tenantId: string; readonly action: BookingSyncAction; readonly links: ReadonlyMap<string, string>; readonly items: readonly PackageView[]; readonly existing: typeof reservations.$inferSelect | undefined }): Promise<keyof ApplyBookingsResult> {
     const { action } = params;
-    if (action.kind === 'ignore') return action.reason === BOOKING_SYNC_IGNORE_REASON.UNCHANGED ? this.fillGuest({ tenantId: params.tenantId, booking: action.booking, reservation: params.existing }) : 'ignored';
+    if (action.kind === 'ignore' && action.reason === BOOKING_SYNC_IGNORE_REASON.UNCHANGED) return this.fillGuest({ tenantId: params.tenantId, booking: action.booking, reservation: params.existing });
+    if (action.kind === 'ignore' && !(await this.isReconfirmation({ reason: action.reason, reservation: params.existing }))) return 'ignored';
     if (action.kind === 'cancel') return this.cancel({ tenantId: params.tenantId, reservation: params.existing });
     const packageId = params.links.get(action.booking.externalRoomId);
     const item = params.items.find((candidate) => candidate.id === packageId);
     if (!item) return this.alertUnlinked({ tenantId: params.tenantId, booking: action.booking });
+    if (action.kind === 'ignore') return this.reopen({ tenantId: params.tenantId, booking: action.booking, item, reservation: params.existing });
     return action.kind === 'create' ? this.create({ tenantId: params.tenantId, booking: action.booking, item }) : this.update({ tenantId: params.tenantId, booking: action.booking, item, reservation: params.existing });
   }
 
@@ -182,6 +184,54 @@ export class ChannelBookingApplier {
       await this.alertConflict({ tenantId, booking, item, portalCode: reservation.code, otherCodes });
       return 'conflicts';
     }
+  }
+
+  // Only the portal's own cancellation can be undone by the portal: what the team, the guest or the system closed stays closed.
+  private async isReconfirmation(params: { readonly reason: string; readonly reservation: typeof reservations.$inferSelect | undefined }): Promise<boolean> {
+    const { reason, reservation } = params;
+    if (reason !== BOOKING_SYNC_IGNORE_REASON.CANCELLED_LOCALLY || reservation?.status !== 'cancelled') return false;
+    const [last] = await this.dependencies.database.select({ metadata: auditEvents.metadata }).from(auditEvents).where(and(
+      eq(auditEvents.tenantId, reservation.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, reservation.id), eq(auditEvents.action, AUDIT_ACTION.RESERVATION_STATUS_CHANGED),
+    )).orderBy(desc(auditEvents.createdAt)).limit(1);
+    return last?.metadata.origin === CHANGE_ORIGIN.CHANNEL;
+  }
+
+  // The dates may have been sold while the booking was cancelled: then it comes back as pending (holds nothing) and the team is told.
+  private async reopen(params: { readonly tenantId: string; readonly booking: ChannelBooking; readonly item: PackageView; readonly reservation: typeof reservations.$inferSelect | undefined }): Promise<keyof ApplyBookingsResult> {
+    const { tenantId, booking, item, reservation } = params;
+    if (!reservation) return 'ignored';
+    try {
+      const row = await this.writeReopened({ tenantId, booking, item, reservation, status: 'confirmed', statusNote: '' });
+      if (!row) return 'ignored';
+      this.dependencies.reservationsService.publish({ tenantId, reservationId: row.id });
+      await this.dependencies.notifyStaff(buildChannelBookingNotice({ tenantId, kind: CHANNEL_BOOKING_NOTICE_KIND.NEW, dedupeId: `${row.id}:${row.updatedAt.getTime()}`, portal: portalOf(booking), period: describePeriod(booking), portalCode: row.code, packageName: item.name }));
+      return 'updated';
+    } catch (error) {
+      if (!(error instanceof ReservationDatesUnavailableError)) throw error;
+      const otherCodes = await this.findHoldingCodes({ tenantId, packageId: item.id, booking });
+      const statusNote = `Conflito de datas com ${otherCodes.join(', ') || 'outra reserva'}: o portal reconfirmou este pedido e nada foi reservado.`;
+      if (!(await this.writeReopened({ tenantId, booking, item, reservation, status: 'pending', statusNote }))) return 'ignored';
+      await this.alertConflict({ tenantId, booking, item, portalCode: reservation.code, otherCodes });
+      return 'conflicts';
+    }
+  }
+
+  // Compare-and-set on `cancelled`, with its audit trail in the same transaction.
+  private writeReopened(params: { readonly tenantId: string; readonly booking: ChannelBooking; readonly item: PackageView; readonly reservation: typeof reservations.$inferSelect; readonly status: 'confirmed' | 'pending'; readonly statusNote: string }): Promise<typeof reservations.$inferSelect | undefined> {
+    const { tenantId, booking, item, reservation, status, statusNote } = params;
+    const adults = Math.max(booking.adults + booking.children, 1);
+    return guardOverlap(() => this.dependencies.database.transaction(async (transaction) => {
+      const [row] = await transaction.update(reservations).set({
+        status, statusNote, packageId: item.id, packageName: item.name, checkIn: booking.checkIn, checkOut: booking.checkOut, guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [],
+        estimatedPriceCents: booking.totalCents ?? reservation.estimatedPriceCents, notes: describeNotes(booking), externalChannel: booking.channel, updatedAt: new Date(),
+      }).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservation.id), eq(reservations.status, 'cancelled'))).returning();
+      if (!row) return undefined;
+      await recordAudit({
+        executor: transaction, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
+        metadata: { from: 'cancelled', to: status, reason: 'Reconfirmada no portal', origin: CHANGE_ORIGIN.CHANNEL, changes: diffReservationRows({ before: reservation, after: row }) },
+      });
+      return row;
+    }));
   }
 
   // Same booking, same dates: only the guest may have arrived (the portal sent it later, or the booking predates reading it). Fills just the placeholders.

@@ -17,6 +17,8 @@ const TAG = 'Portais';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WEBHOOK_MAX_BYTES = 64 * 1024;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
+// The site in front of the API gives up at 15 s: a notice this slow is logged with where the time went.
+const SLOW_NOTICE_MS = 5_000;
 // Beds24 may send a burst when a calendar is edited: a generous ceiling per address. A wrong secret is a guess and spends a tight one.
 const webhookLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 const wrongSecretLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
@@ -48,9 +50,13 @@ export function buildChannelWebhookRoutes({ connections, applier }: Dependencies
         if (context.rawBody.length > WEBHOOK_MAX_BYTES) return { status: HTTP_PAYLOAD_TOO_LARGE, data: null };
         const notice = { headers: Object.fromEntries(context.request.headers), query: Object.fromEntries(context.url.searchParams), rawBody: context.rawBody };
         try {
+          const startedAt = performance.now();
           const { connectionId, outcome } = await readNotice({ channels, notice });
+          const readMs = Math.round(performance.now() - startedAt);
           if (outcome.outcome === 'booking') await applier.apply({ tenantId: companyId, connectionId, bookings: [outcome.booking] });
           else logger.info('channel notice ignored', { tenantId: companyId, connectionId, reason: outcome.reason });
+          const totalMs = Math.round(performance.now() - startedAt);
+          if (totalMs >= SLOW_NOTICE_MS) logger.warn('slow channel notice', { tenantId: companyId, connectionId, readMs, applyMs: totalMs - readMs });
           return { data: { received: true } };
         } catch (error) {
           throw translate({ error, ip: context.ip });

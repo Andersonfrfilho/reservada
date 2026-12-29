@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { formatBasisPoints, formatCents, RecipeEditor } from '@adatechnology/recipes-ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { CatalogTabs } from '@/pages/catalog/CatalogTabs';
 import { fetchDishCosts, type DishCost } from '@/recipes/recipesApi';
@@ -48,7 +49,8 @@ export function RecipesPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Fichas técnicas" subtitle="Quanto custa cada prato e quanto sobra do preço do cardápio. Abra um prato para montar a receita." />
+      <PageHeader title="Fichas técnicas" subtitle="Receitas, custo por porção e margem dos pratos e acompanhamentos."
+        actions={<Link to="/estoque" className="btn btn-secondary">Vincular insumos no estoque</Link>} />
       <CatalogTabs />
       <PanelRecipesProvider>
         {isLoading ? <LoadingState /> : null}

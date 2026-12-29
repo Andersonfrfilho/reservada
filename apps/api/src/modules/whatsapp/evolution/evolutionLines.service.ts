@@ -21,6 +21,7 @@ export type EvolutionLineView = {
   readonly state: EvolutionLineState | 'unknown';
   readonly numberLastDigits: string | null;
   readonly connectedAt: string | null;
+  readonly needsReconnect: boolean;
   readonly createdAt: string;
 };
 
@@ -160,6 +161,7 @@ export class EvolutionLinesService {
   private viewOf(row: LineRow, state: EvolutionLineState | 'unknown'): EvolutionLineView {
     return {
       id: row.id, label: row.label, purpose: row.purpose, state, numberLastDigits: state === 'open' ? row.numberLastDigits : null,
+      needsReconnect: row.connectedAt !== null && (state === 'close' || state === 'connecting'),
       connectedAt: state === 'open' ? row.connectedAt?.toISOString() ?? null : null, createdAt: row.createdAt.toISOString(),
     };
   }

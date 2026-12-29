@@ -8,6 +8,7 @@ export type EvolutionLine = {
   readonly state: EvolutionLineState;
   readonly numberLastDigits: string | null;
   readonly connectedAt: string | null;
+  readonly needsReconnect: boolean;
   readonly createdAt: string;
 };
 export type EvolutionLines = { readonly isConfigured: boolean; readonly lines: readonly EvolutionLine[] };

@@ -35,6 +35,8 @@ const environmentSchema = z
   // Post-sale lines on the company's own Evolution API server (T5.1); without both, the panel says the server is not set.
   EVOLUTION_BASE_URL: z.string().url().optional(),
   EVOLUTION_GLOBAL_API_KEY: z.string().min(16).optional(),
+    OPERATIONS_FINANCE_WHATSAPP: z.string().regex(/^\+[1-9]\d{9,14}$/).optional(),
+    OPERATIONS_STOCK_WHATSAPP: z.string().regex(/^\+[1-9]\d{9,14}$/).optional(),
     // WhatsApp Business Account: with it the panel offers only the templates Meta approved; without it, every template of the catalog.
     META_WABA_ID: z.string().regex(/^\d{5,20}$/).optional(),
     // The Meta app id: needed only to upload the WhatsApp profile photo (resumable upload is on the app).

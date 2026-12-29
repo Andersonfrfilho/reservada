@@ -69,6 +69,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'visit_request.created': 'Pedido de visita ao espaço de eventos',
   'visit_request.status_changed': 'Pedido de visita respondido',
   'order.status_changed': 'Mudou o status de um pedido',
+  'order.prepared': 'Confirmou o preparo de um pedido',
   'package.price_changed': 'Mudou o preço de um pacote',
   'menu_item.price_changed': 'Mudou o preço de um prato',
   'bot.settings_changed': 'Alterou o robô (textos, menu ou dúvidas)',

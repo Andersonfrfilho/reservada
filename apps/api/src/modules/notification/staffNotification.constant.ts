@@ -21,6 +21,7 @@ export const STAFF_NOTIFICATION_CATEGORY = {
   DELIVERY: 'delivery',
   CONTINGENCY: 'contingency',
   RESERVATION_JOB: 'reservation_job',
+  FINANCE: 'finance',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -39,6 +40,7 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
   delivery: PERMISSION.BOT_MANAGE,
   contingency: PERMISSION.CONVERSATIONS_MANAGE,
   reservation_job: PERMISSION.RESERVATIONS_MANAGE,
+  finance: PERMISSION.COMPANY_MANAGE,
 };
 
 export const PANEL_LINK = {

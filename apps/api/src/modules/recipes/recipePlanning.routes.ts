@@ -31,6 +31,7 @@ export async function listPlannedItems(params: { readonly database: Database; re
     .leftJoin(reservations, eq(reservations.id, advanceOrders.reservationId))
     .where(and(
       eq(advanceOrders.tenantId, params.tenantId), inArray(advanceOrders.status, [...PLANNED_ORDER_STATUSES]), between(advanceOrders.scheduledFor, params.from, params.to),
+      isNull(advanceOrders.preparedAt),
       sql`${advanceOrderItems.menuItemId} IS NOT NULL`, sourceCondition,
     ))
     .groupBy(advanceOrderItems.menuItemId);

@@ -5,6 +5,7 @@ import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import type { RecipeStockService } from '@/modules/inventory/recipeStock.service';
 import { assertEligibleToOrder } from '@/modules/reservations/orderEligibility.guard';
 import { ageOn } from '@/shared/booking/birthday';
 import { readIncludedSides, readIsSoldWithDish, sidesAllowanceOf, splitSideLines, type SideOrderLine } from '@/shared/booking/menuSides';
@@ -55,6 +56,7 @@ export type AdvanceOrderView = {
   readonly people: number;
   readonly notes: string;
   readonly status: OrderStatus;
+  readonly preparedAt: string | null;
   readonly channel: OrderChannel;
   readonly reservationId: string | null;
   readonly reservationCode: string | null;
@@ -97,7 +99,7 @@ export class AdvanceOrdersService {
   onCancelled?: (params: { readonly tenantId: string; readonly orderId: string }) => Promise<void>;
   resolveAttributionId?: (params: { readonly tenantId: string; readonly contactId: string; readonly reservationId: string | undefined }) => Promise<string | undefined>;
 
-  constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
+  constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub, private readonly recipeStock?: Pick<RecipeStockService, 'debitOrder'>) {}
 
   async announceCreated(params: { readonly tenantId: string; readonly orderId: string }): Promise<void> {
     this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: params.orderId } });
@@ -174,16 +176,53 @@ export class AdvanceOrdersService {
   }
 
   async setStatus(params: ActorParams & { readonly orderId: string; readonly status: OrderStatus }): Promise<AdvanceOrderView> {
-    const [row] = await this.database.update(advanceOrders).set({ status: params.status, updatedAt: new Date() })
-      .where(and(eq(advanceOrders.tenantId, params.tenantId), eq(advanceOrders.id, params.orderId))).returning();
-    if (!row) throw new NotFoundError('Pedido');
-    await recordAudit({
-      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
-      action: AUDIT_ACTION.ORDER_STATUS_CHANGED, targetKind: 'order', targetId: row.id, metadata: { status: params.status },
+    await this.database.transaction(async (tx) => {
+      const order = await this.lockOrder(tx, params);
+      const preparedAt = params.status === 'delivered' && order.status !== 'delivered' && order.status !== 'cancelled'
+        ? await this.recordPreparation(tx, params, order) : order.preparedAt;
+      await tx.update(advanceOrders).set({ status: params.status, preparedAt, updatedAt: new Date() })
+        .where(and(eq(advanceOrders.tenantId, params.tenantId), eq(advanceOrders.id, order.id)));
+      await recordAudit({
+        executor: tx, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+        action: AUDIT_ACTION.ORDER_STATUS_CHANGED, targetKind: 'order', targetId: order.id, metadata: { status: params.status },
+      });
     });
-    this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: row.id } });
-    if (params.status === 'cancelled') await this.onCancelled?.({ tenantId: params.tenantId, orderId: row.id });
-    const [view] = (await this.list({ tenantId: params.tenantId, orderId: row.id })).items;
+    this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: params.orderId } });
+    if (params.status === 'cancelled') await this.onCancelled?.({ tenantId: params.tenantId, orderId: params.orderId });
+    return this.orderView(params);
+  }
+
+  async confirmPreparation(params: ActorParams & { readonly orderId: string }): Promise<AdvanceOrderView> {
+    const changed = await this.database.transaction(async (tx) => {
+      const order = await this.lockOrder(tx, params);
+      if (order.preparedAt) return false;
+      if (order.status !== 'confirmed') throw new ValidationError('Só pedidos confirmados podem ter o preparo registrado.');
+      const preparedAt = await this.recordPreparation(tx, params, order);
+      await tx.update(advanceOrders).set({ preparedAt, updatedAt: preparedAt })
+        .where(and(eq(advanceOrders.tenantId, params.tenantId), eq(advanceOrders.id, order.id)));
+      return true;
+    });
+    if (changed) this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: params.orderId } });
+    return this.orderView(params);
+  }
+
+  private async lockOrder(executor: DatabaseExecutor, params: { tenantId: string; orderId: string }) {
+    const [order] = await executor.select({ id: advanceOrders.id, code: advanceOrders.code, status: advanceOrders.status, preparedAt: advanceOrders.preparedAt })
+      .from(advanceOrders).where(and(eq(advanceOrders.tenantId, params.tenantId), eq(advanceOrders.id, params.orderId))).for('update');
+    if (!order) throw new NotFoundError('Pedido');
+    return order;
+  }
+
+  private async recordPreparation(executor: DatabaseExecutor, params: ActorParams, order: { id: string; code: string; preparedAt: Date | null }): Promise<Date> {
+    if (order.preparedAt) return order.preparedAt;
+    await this.recipeStock?.debitOrder(executor, { ...params, orderId: order.id, orderCode: order.code });
+    await recordAudit({ executor, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+      action: AUDIT_ACTION.ORDER_PREPARED, targetKind: 'order', targetId: order.id });
+    return new Date();
+  }
+
+  private async orderView({ tenantId, orderId }: { tenantId: string; orderId: string }): Promise<AdvanceOrderView> {
+    const [view] = (await this.list({ tenantId, orderId })).items;
     if (!view) throw new NotFoundError('Pedido');
     return view;
   }
@@ -209,6 +248,7 @@ function toView(params: {
     people: order.people,
     notes: order.notes,
     status: order.status as OrderStatus,
+    preparedAt: order.preparedAt?.toISOString() ?? null,
     channel: order.channel as OrderChannel,
     reservationId: order.reservationId,
     reservationCode: params.reservationCode,

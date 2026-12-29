@@ -62,6 +62,7 @@ export const AUDIT_ACTION = {
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',
   ORDER_STATUS_CHANGED: 'order.status_changed',
+  ORDER_PREPARED: 'order.prepared',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',
   MESSAGE_RESENT: 'message.resent',
   LIST_EXPORTED: 'list.exported',

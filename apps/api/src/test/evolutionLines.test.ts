@@ -58,8 +58,13 @@ describe('post-sale WhatsApp line connected by QR code in the panel', () => {
     server.state = 'open';
     const listed = dataOf<{ isConfigured: boolean; lines: { state: string; numberLastDigits: string | null }[] }>((await context.request({ method: 'GET', path, token: ownerToken })).body);
     expect(listed.isConfigured).toBe(true);
-    expect(listed.lines[0]).toMatchObject({ state: 'open', numberLastDigits: '0000' });
+    expect(listed.lines[0]).toMatchObject({ state: 'open', numberLastDigits: '0000', needsReconnect: false });
     expect(dataOf<{ state: string }>((await context.request({ method: 'GET', path: `${path}/${line.id}/qr-code`, token: ownerToken })).body).state).toBe('open');
+
+    server.state = 'close';
+    const expired = dataOf<{ lines: unknown[] }>((await context.request({ method: 'GET', path, token: ownerToken })).body);
+    expect(expired.lines[0]).toMatchObject({ state: 'close', needsReconnect: true });
+    server.state = 'open';
 
     expect((await context.request({ method: 'PUT', path: `${path}/${line.id}/profile-name`, token: ownerToken, body: { name: 'Pós-venda Fictícia' } })).status).toBe(200);
     const form = new FormData();
@@ -67,7 +72,7 @@ describe('post-sale WhatsApp line connected by QR code in the panel', () => {
     expect((await context.application.router.handle(new Request(`http://localhost${path}/${line.id}/profile-photo`, { method: 'PUT', headers: { authorization: `Bearer ${ownerToken}` }, body: form }), '127.0.0.1'))?.status).toBe(200);
     expect(server.profile).toEqual([{ name: 'Pós-venda Fictícia' }, { picture: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]).toString('base64') }]);
     const disconnected = await context.request({ method: 'POST', path: `${path}/${line.id}/disconnect`, token: ownerToken });
-    expect(dataOf<{ state: string; numberLastDigits: string | null }>(disconnected.body)).toMatchObject({ state: 'close', numberLastDigits: null });
+    expect(dataOf<{ state: string; numberLastDigits: string | null }>(disconnected.body)).toMatchObject({ state: 'close', numberLastDigits: null, needsReconnect: false });
     expect((await context.request({ method: 'GET', path: `${path}/not-a-line/qr-code`, token: ownerToken })).status).toBe(404);
     expect((await context.request({ method: 'PUT', path: `${path}/${line.id}/profile-name`, token: ownerToken, body: { name: 'Outro nome' } })).status).toBe(409);
   });

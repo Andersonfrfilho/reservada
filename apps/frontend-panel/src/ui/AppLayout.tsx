@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABEL } from '@/lib/labels';
 import { NotificationCenter } from '@/notification/NotificationCenter';
+import { EvolutionReconnectNotice } from '@/pages/whatsapp/EvolutionReconnectNotice';
 
 import { AdaFooter } from './AdaFooter';
 import { AppNavigation } from './AppNavigation';
@@ -17,7 +18,7 @@ import { Tooltip } from './Tooltip';
 import { useNavCollapsed } from './useNavCollapsed';
 
 export function AppLayout(): ReactNode {
-  const { staff, signOut } = useAuth();
+  const { staff, can, signOut } = useAuth();
   const location = useLocation();
   const viewAreaRef = useRef<HTMLElement>(null);
   const { isCollapsed, toggle: toggleNav } = useNavCollapsed();
@@ -60,6 +61,7 @@ export function AppLayout(): ReactNode {
           <footer className="app-footer"><AdaFooter /></footer>
         </main>
       </div>
+      {can('bot:manage') ? <EvolutionReconnectNotice key={staff.tenant.id} /> : null}
     </div>
   );
 }

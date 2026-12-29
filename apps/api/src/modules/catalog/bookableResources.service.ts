@@ -9,6 +9,7 @@ import { ERROR_CODES } from '@/shared/errors/codes';
 
 const EXCLUSION_VIOLATION = '23P01';
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
 const KEY_MAXIMUM_LENGTH = 80;
 
 export type BookableResourceView = { readonly id: string; readonly key: string; readonly name: string; readonly packageIds: readonly string[] };
@@ -112,6 +113,7 @@ export class BookableResourcesService {
       await this.database.transaction(run);
     } catch (error) {
       if (errorCodeOf(error) === EXCLUSION_VIOLATION) throw new ResourceLinksConflictError();
+      if (errorCodeOf(error) === FOREIGN_KEY_VIOLATION) throw new ValidationError('A unidade tem registros vinculados e não pode ser removida.');
       throw error;
     }
   }

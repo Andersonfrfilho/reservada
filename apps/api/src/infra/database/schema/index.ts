@@ -39,3 +39,4 @@ export * from './expenseAttachments';
 export * from './cancellationRequests';
 export * from './guestBillingProfiles';
 export * from './guestFiscalDocuments';
+export * from './inventory';

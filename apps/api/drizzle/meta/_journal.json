@@ -568,6 +568,20 @@
       "when": 1798314604331,
       "tag": "0080_channel_several_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798505206115,
+      "tag": "0081_chalet_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798507913004,
+      "tag": "0082_order_ingredient_stock",
+      "breakpoints": true
     }
   ]
 }

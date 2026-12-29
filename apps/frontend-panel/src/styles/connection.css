@@ -43,3 +43,22 @@
 .connection-stored-keys > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .connection-stored-keys dt { min-width: 160px; font-weight: 600; }
 .connection-stored-keys dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.evolution-reconnect-notice {
+  position: fixed;
+  z-index: 24;
+  inset-block-start: 76px;
+  inset-inline-end: 16px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: 55dvh;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.evolution-reconnect-title, .evolution-reconnect-line { display: flex; align-items: center; gap: 8px; }
+.evolution-reconnect-line { flex-wrap: wrap; justify-content: space-between; }
+.evolution-reconnect-line span { overflow-wrap: anywhere; }

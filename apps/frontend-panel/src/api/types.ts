@@ -139,6 +139,7 @@ export type AdvanceOrder = {
   people: number;
   notes: string;
   status: OrderStatus;
+  preparedAt: string | null;
   channel: OrderChannel;
   reservationId: string | null;
   reservationCode: string | null;

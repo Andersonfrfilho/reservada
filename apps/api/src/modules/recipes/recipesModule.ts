@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { CatalogModule } from '@adatechnology/catalog-module';
+import type { StockLevelPort } from '@adatechnology/recipe-contracts';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import { createRecipeModule, createRecipeRoutes, type RecipeModule } from '@adatechnology/recipe-module';
 import type { UserModule } from '@adatechnology/user-module';
@@ -21,13 +22,14 @@ export function createBareRecipeModule(database: Database): RecipeModule {
 }
 
 // Recipes hang from the products of the catalog: a recipe for something that is not a product of the company is refused.
-export function createReservadaRecipeModule(params: { readonly database: Database; readonly catalog: CatalogModule }): RecipeModule {
+export function createReservadaRecipeModule(params: { readonly database: Database; readonly catalog: CatalogModule; readonly stockLevels?: StockLevelPort }): RecipeModule {
   const { database, catalog } = params;
   return createRecipeModule({
     db: database,
     config: { scopes: { read: [RECIPES_READ_SCOPE], write: [RECIPES_WRITE_SCOPE] } },
     providers: {
       logger,
+      ...(params.stockLevels ? { stockLevels: params.stockLevels } : {}),
       productReference: {
         findExisting: async ({ companyId, productIds }) => {
           const found = await Promise.all(productIds.map((id) => catalog.useCases.getProduct.execute({ companyId, id }).then(() => id, () => undefined)));

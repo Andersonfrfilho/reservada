@@ -24,6 +24,7 @@ import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
 import { buildExpenseAttachmentRoutes } from '@/modules/expenses/expenseAttachments.routes';
 import { ExpenseAttachmentsService } from '@/modules/expenses/expenseAttachments.service';
+import { createExpenseReminderJob, EXPENSE_REMINDER_JOB } from '@/modules/expenses/expenseReminderJob';
 import { buildExpensesHttp, createReservadaExpenseModule } from '@/modules/expenses/expensesModule';
 import type { ExpenseModule } from '@adatechnology/expense-module';
 import { buildFinanceResultRoutes } from '@/modules/finance/financeResult.routes';
@@ -44,6 +45,10 @@ import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { buildAddonsRoutes } from '@/modules/catalog/addons.routes';
 import { AddonsService } from '@/modules/catalog/addons.service';
 import { buildPackageRulesRoutes } from '@/modules/catalog/packageRules.routes';
+import { buildStockRoutes } from '@/modules/inventory/stock.routes';
+import { RecipeStockService } from '@/modules/inventory/recipeStock.service';
+import { StockService } from '@/modules/inventory/stock.service';
+import { createStockReminderJob, STOCK_REMINDER_JOB } from '@/modules/inventory/stockReminderJob';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.service';
@@ -414,6 +419,8 @@ export type Application = {
     readonly translationsService: TranslationsService;
     readonly exchangeRatesJob: ExchangeRatesRefreshJob | undefined;
     readonly expenses: ExpenseModule;
+    readonly scheduleExpenseReminders: () => Promise<void>;
+    readonly scheduleStockReminders: () => Promise<void>;
   };
 };
 
@@ -441,6 +448,22 @@ export function createApplication(params: CreateApplicationParams): Application 
     gateway: environment.EVOLUTION_BASE_URL && environment.EVOLUTION_GLOBAL_API_KEY
       ? createEvolutionGateway({ baseUrl: environment.EVOLUTION_BASE_URL, globalApiKey: environment.EVOLUTION_GLOBAL_API_KEY, ...(params.evolutionFetch ? { fetch: params.evolutionFetch } : {}) }) : undefined,
   });
+  const expenses = createReservadaExpenseModule({ database });
+  const stock = new StockService(database);
+  const recipeStock = new RecipeStockService(database);
+  const resolveEvolutionRecipient = async (phone: string | undefined) => {
+    if (!phone || !evolutionLines.isConfigured) return undefined;
+    const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+    return tenant ? { tenantId: tenant.id, phone: phone.slice(1), timezone: tenant.timezone } : undefined;
+  };
+  const expenseReminder = createExpenseReminderJob({
+    expenses: expenses.expenses, lines: evolutionLines, ...(params.now ? { now: params.now } : {}),
+    resolveRecipient: () => resolveEvolutionRecipient(environment.OPERATIONS_FINANCE_WHATSAPP),
+  });
+  const stockReminder = createStockReminderJob({
+    stock, lines: evolutionLines, ...(params.now ? { now: params.now } : {}),
+    resolveRecipient: () => resolveEvolutionRecipient(environment.OPERATIONS_STOCK_WHATSAPP),
+  });
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
   const deliveryQueue = createDeliveryQueue({ database });
   // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
@@ -459,7 +482,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const menuItemsService = new MenuItemsService(catalog);
   const translationsService = new TranslationsService(database);
   const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService, translations: translationsService };
-  const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
+  const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub, recipeStock);
   const mediaStore = new DatabaseTenantMediaStore(database);
   const brandService = new BrandService(tenantsService, mediaStore, params.onFaviconChanged);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
@@ -492,6 +515,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.SYNC_INVOICE]: async () => undefined,
       [RESERVATION_JOB_KIND.POST_SALE]: (execution) => (postSaleRef.current ?? failNotReady)(execution),
+      [EXPENSE_REMINDER_JOB]: expenseReminder.run,
+      [STOCK_REMINDER_JOB]: stockReminder.run,
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -578,8 +603,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
   const campaigns = new CampaignSiteService(coupons);
   campaignsRef.current = campaigns;
-  const recipes = createReservadaRecipeModule({ database, catalog });
-  const expenses = createReservadaExpenseModule({ database });
+  const recipes = createReservadaRecipeModule({ database, catalog, stockLevels: recipeStock });
   reservationsService.campaigns = campaigns;
   reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
@@ -949,6 +973,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStayRulesRoutes({ stayRules, holidayCalendars, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
+    ...buildStockRoutes(stock, recipeStock),
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildOnCallRoutes({ onCall }),
@@ -1055,7 +1080,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       segments: (await tenantsService.findById(tenantId)).siteSettings.segments,
       activePackageIds: new Set((await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id)),
     }) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, guestGoogleCalendarWorker: guestGoogleWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, googleCalendarWorker, guestGoogleCalendarWorker: guestGoogleWorker, initialize, seedBotFlows: botFlows.seed, services: { expenses, scheduleExpenseReminders: () => expenseReminder.schedule(reservationJobs.queue), scheduleStockReminders: () => stockReminder.schedule(reservationJobs.queue), paymentConnection, stripeConnection, invoiceIssuance, fiscalDocuments, packagesService, channelConnections, channelBookings, reservationCharges, orderPayments, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, stalePendingExpiry, overdueHoldSweep, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -59,7 +59,7 @@
     "@adatechnology/user-module": "0.7.0",
     "@sentry/bun": "11.21.0",
     "drizzle-orm": "0.45.4",
-    "node-forge": "1.4.4",
+    "node-forge": "1.6.0",
     "nodemailer": "^10.6.1",
     "postgres": "3.4.9",
     "resend": "^6.40.1",

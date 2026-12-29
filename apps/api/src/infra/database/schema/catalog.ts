@@ -44,6 +44,7 @@ export const advanceOrders = pgTable(
     people: integer('people').notNull().default(1),
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
+    preparedAt: timestamp('prepared_at', { withTimezone: true }),
     // `whatsapp` (the bot) or `site` (table booking / guest area); a site order may hang from a reservation.
     channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
     reservationId: uuid('reservation_id').references(() => reservations.id),

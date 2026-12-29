@@ -55,6 +55,9 @@ export function listOrders(query: ListQuery): Promise<{ data: AdvanceOrder[]; pa
 export function changeOrderStatus(id: string, status: OrderStatus): Promise<AdvanceOrder> {
   return request(`/orders/${id}/status`, { method: 'POST', body: { status } });
 }
+export function confirmOrderPreparation(id: string): Promise<AdvanceOrder> {
+  return request(`/orders/${id}/prepare`, { method: 'POST' });
+}
 
 export function listAudit(query: ListQuery): Promise<{ data: AuditEntry[]; pagination: Pagination }> {
   return requestPaged('/audit', query);

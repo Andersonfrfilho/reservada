@@ -74,5 +74,13 @@ function buildOrderRoutes({ advanceOrdersService }: CatalogRoutesDependencies): 
       bodySchema: z.object({ status: z.enum(ORDER_STATUSES) }),
       handler: async (context) => ({ data: await advanceOrdersService.setStatus({ ...actorOf(context), orderId: context.params['id'] ?? '', status: context.body.status }) }),
     }),
+    defineRoute({
+      method: 'POST', path: '/v1/orders/:id/prepare', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.ORDERS_MANAGE, tag: TAG, summary: 'Confirmar preparo e registrar consumo',
+      handler: async (context) => {
+        const orderId = z.string().uuid().safeParse(context.params['id']);
+        if (!orderId.success) throw new NotFoundError('Pedido');
+        return { data: await advanceOrdersService.confirmPreparation({ ...actorOf(context), orderId: orderId.data }) };
+      },
+    }),
   ];
 }

@@ -3,8 +3,11 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { eq, sql } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
-import { evolutionLines, postSaleMessages, postSaleOptOuts } from '@/infra/database/schema';
+import { evolutionLines, guestAccounts, postSaleMessages, postSaleOptOuts, reservations, tenants } from '@/infra/database/schema';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { localInstant } from '@/modules/postSale/postSaleSchedule';
+import { selectMealSlot } from '@/modules/postSale/mealOffer';
 
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
@@ -46,12 +49,15 @@ async function confirmedReservation(phone: string): Promise<string> {
   return id;
 }
 
-async function waitForRows(reservationId: string, minimum: number): Promise<void> {
+async function waitForPostSaleJobs(reservationId: string, minimum: number): Promise<void> {
   const deadline = Date.now() + 8_000;
+  const queue = context.application.reservationJobs.queue;
   while (Date.now() < deadline) {
-    if ((await database.select().from(postSaleMessages).where(eq(postSaleMessages.reservationId, reservationId))).length >= minimum) return;
+    const jobs = await queue.listByReference({ type: 'reservation', id: reservationId });
+    if (jobs.filter((job) => job.kind === 'post_sale').length >= minimum) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  throw new Error('post-sale jobs were not scheduled');
 }
 
 async function runPostSaleJobs(reservationId: string): Promise<void> {
@@ -89,7 +95,7 @@ describe('post-sale on the Evolution line', () => {
   test('turned on: each milestone of a confirmed stay is scheduled and sent through the line with the way out', async () => {
     expect((await context.request({ method: 'PUT', path: '/v1/post-sale/settings', token: ownerToken, body: settingsBody(true) })).status).toBe(200);
     const id = await confirmedReservation('41998760002');
-    await waitForRows(id, 5);
+    await waitForPostSaleJobs(id, 5);
     const rows = await database.select().from(postSaleMessages).where(eq(postSaleMessages.reservationId, id));
     expect(rows.map((row) => row.milestone).sort()).toEqual(['before_check_in', 'farewell', 'return_coupon', 'review', 'welcome']);
     await runPostSaleJobs(id);
@@ -109,7 +115,7 @@ describe('post-sale on the Evolution line', () => {
     const slug = (await database.execute<{ slug: string }>(sql`SELECT slug FROM tenants LIMIT 1`))[0]?.slug ?? '';
     expect((await context.request({ method: 'POST', path: `/v1/public/${slug}/post-sale/opt-out`, body: { token: decodeURIComponent(optOutUrl) } })).status).toBe(200);
     const second = await confirmedReservation('41998760002');
-    await waitForRows(second, 5);
+    await waitForPostSaleJobs(second, 5);
     await runPostSaleJobs(second);
     expect((await database.select().from(postSaleMessages).where(eq(postSaleMessages.reservationId, second))).every((row) => row.status === 'skipped')).toBe(true);
     const third = await confirmedReservation('41998760003');
@@ -120,7 +126,7 @@ describe('post-sale on the Evolution line', () => {
   test('no connected line: the milestone is marked failed and retried, and the team can send it again', async () => {
     line.state = 'close';
     const id = await confirmedReservation('41998760004');
-    await waitForRows(id, 5);
+    await waitForPostSaleJobs(id, 5);
     await runPostSaleJobs(id);
     const failed = await database.select().from(postSaleMessages).where(eq(postSaleMessages.reservationId, id));
     expect(failed.every((row) => row.status === 'failed')).toBe(true);
@@ -129,5 +135,47 @@ describe('post-sale on the Evolution line', () => {
     expect((await context.request({ method: 'POST', path: `/v1/post-sale/messages/${messageId}/resend`, token: ownerToken })).status).toBe(204);
     await runPostSaleJobs(id);
     expect((await database.select().from(postSaleMessages).where(eq(postSaleMessages.id, messageId)))[0]?.status).toBe('sent');
+  });
+
+  test('the pre-arrival reminder offers a dish for the first eligible meal only with consent', async () => {
+    const accepted = await confirmedReservation('41998760005');
+    const declined = await confirmedReservation('41998760006');
+    const [stay] = await database.select().from(reservations).where(eq(reservations.id, accepted));
+    if (!stay) throw new Error('missing test stay');
+    const tenant = await context.application.services.tenantsService.findById(stay.tenantId);
+    const now = new Date();
+    const [guest] = await database.insert(guestAccounts).values({ tenantId: tenant.id, name: 'Hóspede fictício', phone: stay.guestPhone, offersConsentAt: now }).returning();
+    if (!guest) throw new Error('missing test guest');
+    await database.update(reservations).set({ guestAccountId: guest.id, offersConsentAt: now }).where(eq(reservations.id, accepted));
+    await database.update(reservations).set({ guestAccountId: guest.id }).where(eq(reservations.id, declined));
+
+    const siteSettings = { ...tenant.siteSettings, stay: { checkIn: '14h', checkOut: '11h', breakfast: 'Café da manhã incluso' },
+      tableBooking: { ...tenant.siteSettings.tableBooking, slots: [
+        { label: 'Café da manhã', times: ['08:00'] }, { label: 'Almoço', times: ['12:00'] }, { label: 'Jantar', times: ['19:00'] },
+      ] } };
+    await database.update(tenants).set({ businessHours: [], businessExceptions: [], siteSettings }).where(eq(tenants.id, tenant.id));
+    const menu = new MenuItemsService(createReservadaCatalogModule(database));
+    const base = { description: '', priceCents: 3500, isAvailable: true, weekdays: [0, 1, 2, 3, 4, 5, 6], position: 0 };
+    const lunch = await menu.create({ tenantId: tenant.id, input: { ...base, category: 'Almoço', name: 'Prato do almoço', serveFrom: '11:00', serveUntil: '13:00' } });
+    const dinner = await menu.create({ tenantId: tenant.id, input: { ...base, category: 'Jantar', name: 'Prato do jantar', serveFrom: '18:00', serveUntil: '21:00' } });
+    const breakfast = await menu.create({ tenantId: tenant.id, input: { ...base, category: 'Café da manhã', name: 'Cesta de café', serveFrom: '07:00', serveUntil: '10:00' } });
+    const selection = { tenant: { ...tenant, siteSettings, businessHours: [], businessExceptions: [] },
+      now, checkIn: stay.checkIn, checkOut: stay.checkOut, departure: '11:00', included: '', items: [breakfast, lunch, dinner] };
+    expect(selectMealSlot({ ...selection, arrival: '07:00' })?.meal).toBe('lunch');
+    expect(selectMealSlot({ ...selection, arrival: '14:00' })?.meal).toBe('dinner');
+    expect(selectMealSlot({ ...selection, arrival: '14:00', items: [lunch] })?.date).toBe('2034-03-11');
+    expect(selectMealSlot({ ...selection, arrival: '14:00', items: [breakfast] })).toBeUndefined();
+
+    await waitForPostSaleJobs(accepted, 5);
+    await waitForPostSaleJobs(declined, 5);
+    await runPostSaleJobs(accepted);
+    await runPostSaleJobs(declined);
+    const forGuest = sent.filter((message) => message.to.endsWith('41998760005'));
+    const offers = forGuest.filter((message) => message.text.includes('pedidoHora='));
+    expect(offers).toHaveLength(1);
+    expect(offers[0]?.text).toContain('Prato do jantar');
+    expect(offers[0]?.text).toContain('pedidoData=2034-03-10&pedidoHora=19%3A00');
+    expect(offers[0]?.text).not.toContain('Prato do almoço');
+    expect(sent.filter((message) => message.to.endsWith('41998760006')).some((message) => message.text.includes('pedidoHora='))).toBe(false);
   });
 });

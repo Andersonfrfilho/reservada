@@ -18,6 +18,8 @@
 - [x] Homologar estoque, conferência de chalé, preparo do pedido, vencimentos e cálculo de reposição em produção com dados de teste isolados.
 - [x] Provisionar o Evolution na rede privada de produção e configurar os destinatários internos no cron e no worker.
 - [ ] Parear a linha Evolution de produção no painel e validar os envios de estoque e contas ao destinatário interno autorizado.
+- [x] Oferta de refeição no pré-check-in do Evolution. Cruzar a chegada com os períodos do restaurante e a disponibilidade dos pratos. Abrir o pedido da estadia com data e hora preenchidas.
+- [ ] Publicar e homologar a oferta de refeição no pré-check-in com a linha Evolution pareada e uma reserva de teste com consentimento.
 
 ## Regras da operação
 
@@ -30,6 +32,7 @@
 - A baixa e o registro do preparo são gravados juntos. Falta de saldo impede a confirmação e mantém os saldos anteriores. Após o preparo, as quantidades consumidas permanecem baixadas se o pedido for cancelado.
 - A lista de compras usa o saldo do depósito dos insumos vinculados e exclui os pedidos cujo preparo já foi confirmado.
 - O pós-venda continua com sua configuração atual. Os avisos internos usam a seleção de linha e o intervalo de envio que o Evolution já aplica.
+- O lembrete de pré-check-in pode trazer até dois pratos da primeira refeição disponível na chegada ou no dia seguinte, dentro da estadia. A oferta exige consentimento, conta de hóspede vinculada e períodos configurados no restaurante. Refeições incluídas no pacote e estadias com pedido ativo ficam fora da oferta. O hóspede confirma o pedido em Minha conta.
 
 ## Produção
 

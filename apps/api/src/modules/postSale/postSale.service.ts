@@ -6,7 +6,7 @@ import { postSaleMessages, postSaleOptOuts, reservations } from '@/infra/databas
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
-import type { TenantsService } from '@/modules/tenants/tenants.service';
+import type { Tenant, TenantsService } from '@/modules/tenants/tenants.service';
 import type { EvolutionLinesService } from '@/modules/whatsapp/evolution/evolutionLines.service';
 import { createMediaToken, readMediaToken } from '@/modules/whatsapp/mediaUrlSigner';
 import { parseSiteLocale } from '@/shared/i18n/siteLocales';
@@ -32,6 +32,7 @@ type Dependencies = {
   readonly scheduler: () => ReservationJobScheduler;
   readonly siteUrl: (path: string) => string;
   readonly signingSecret: string;
+  readonly mealOffer?: (reservation: ReservationRow, tenant: Tenant, now: Date) => Promise<string | undefined>;
   readonly now?: (() => Date) | undefined;
   // The pause between two messages of a line; tests pass 0.
   readonly sendGapMs?: number | undefined;
@@ -89,12 +90,14 @@ export class PostSaleService {
     const settings = resolvePostSaleSettings(await this.dependencies.tenantsService.getSiteSettings(params.tenantId));
     const row = await this.rowOf(params);
     if (!row) return;
-    const { timezone, name } = await this.dependencies.tenantsService.findById(params.tenantId);
+    const tenant = await this.dependencies.tenantsService.findById(params.tenantId);
+    const { timezone, name } = tenant;
     const plannedAt = milestoneRunAt({ milestone, settings: settings.milestones[milestone], checkIn: row.checkIn, checkOut: row.checkOut, timeZone: timezone });
     if (!isForced && String(plannedAt.getTime()) !== mark) return;
     const skip = await this.skipReason({ row, milestone, settings, isForced });
     if (skip) return this.mark({ row, milestone, status: POST_SALE_MESSAGE_STATUS.SKIPPED, reason: skip });
-    const text = await this.compose({ row, milestone, companyName: name, couponCode: settings.returnCouponCode, reviewUrl: (await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).reviewUrl ?? '' });
+    const mealOffer = milestone === 'before_check_in' ? await this.dependencies.mealOffer?.(row, tenant, this.now()).catch(() => undefined) : undefined;
+    const text = await this.compose({ row, milestone, companyName: name, couponCode: settings.returnCouponCode, reviewUrl: (await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).reviewUrl ?? '', mealOffer });
     const sent = await this.dependencies.lines.sendFromLine({ tenantId: params.tenantId, to: phoneDigitsOf(row.guestPhone), text, gapMs: this.dependencies.sendGapMs ?? POST_SALE_SEND_GAP_MS }).catch(() => undefined);
     if (!sent) {
       await this.mark({ row, milestone, status: POST_SALE_MESSAGE_STATUS.FAILED, reason: 'Nenhuma linha de pós-venda conectada ou a linha não enviou' });
@@ -124,7 +127,7 @@ export class PostSaleService {
     return undefined;
   }
 
-  private async compose(params: { readonly row: ReservationRow; readonly milestone: PostSaleMilestone; readonly companyName: string; readonly couponCode: string; readonly reviewUrl: string }): Promise<string> {
+  private async compose(params: { readonly row: ReservationRow; readonly milestone: PostSaleMilestone; readonly companyName: string; readonly couponCode: string; readonly reviewUrl: string; readonly mealOffer: string | undefined }): Promise<string> {
     const { row } = params;
     const locale = parseSiteLocale(row.locale);
     const formatDate = (isoDate: string | null) => (isoDate ? new Intl.DateTimeFormat(locale, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(`${isoDate}T12:00:00Z`)) : '');
@@ -137,7 +140,7 @@ export class PostSaleService {
       this.dependencies.botTexts.renderBotText({ tenantId: row.tenantId, key: `post_sale_${params.milestone}`, variables, locale }),
       this.dependencies.botTexts.renderBotText({ tenantId: row.tenantId, key: 'post_sale_opt_out', variables, locale }),
     ]);
-    return `${body}\n\n${footer}`;
+    return [body, params.mealOffer, footer].filter(Boolean).join('\n\n');
   }
 
   private optOutToken(params: { readonly tenantId: string; readonly phone: string }): string {

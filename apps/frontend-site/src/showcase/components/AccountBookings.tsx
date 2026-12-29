@@ -178,6 +178,18 @@ export function AccountBookings(): ReactNode {
   // "Acompanhar em Minha conta" links here with ?reserva=<code>: scroll to that booking once the list is drawn.
   const [searchParams] = useSearchParams();
   const focusCode = searchParams.get('reserva')?.trim().toUpperCase() || undefined;
+  const orderDay = searchParams.get('pedidoData');
+  const orderTime = searchParams.get('pedidoHora');
+  const orderLinkKey = focusCode && orderDay && orderTime && /^\d{4}-\d{2}-\d{2}$/.test(orderDay) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(orderTime)
+    ? `${focusCode}:${orderDay}:${orderTime}` : undefined;
+  const openedOrderLink = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!orderLinkKey || openedOrderLink.current === orderLinkKey || live.state.status !== 'ready') return;
+    const item = live.state.reservations.find((stay) => stay.code === focusCode && stay.kind === 'lodging' && stay.status === 'confirmed');
+    if (!item || !orderDay || orderDay < item.checkIn || orderDay > (item.checkOut ?? item.checkIn)) return;
+    openedOrderLink.current = orderLinkKey;
+    setOrdering(item);
+  }, [orderLinkKey, focusCode, orderDay, live.state]);
   const isListReady = live.state.status === 'ready';
   const hasFocusedStay = live.state.status === 'ready' && focusCode !== undefined && live.state.reservations.some((item) => item.code === focusCode);
   // A booking made a moment ago may not be in the list the page loaded earlier: ask for the list again once (the 30 s refresh would take its time).
@@ -263,7 +275,8 @@ export function AccountBookings(): ReactNode {
   };
   return (
     <div className="tab-panel">
-      {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
+      {ordering !== undefined && <StayOrderDialog stay={ordering} initialSlot={orderLinkKey && ordering.code === focusCode && orderDay && orderTime
+        ? { day: orderDay, time: orderTime } : undefined} onClose={() => { setOrdering(undefined); setReloadCount((count) => count + 1); }} />}
       {editingCompanions !== undefined && <GuestCompanionsDialog stay={editingCompanions} onClose={() => setEditingCompanions(undefined)} onSaved={() => setReloadCount((count) => count + 1)} />}
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
       <div className="stay-toolbar">

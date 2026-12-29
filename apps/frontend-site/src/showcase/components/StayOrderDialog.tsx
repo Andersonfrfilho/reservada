@@ -8,8 +8,8 @@ import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
-import { describeOpenIntervals, isClosedOn, listTimeSlots } from '../../lib/tableHours';
-import { useIsOrderPaymentOnline } from '../../context/SiteContext';
+import { describeOpenIntervals, isClosedOn, listTimePeriods } from '../../lib/tableHours';
+import { useIsOrderPaymentOnline, useSitePresentation } from '../../context/SiteContext';
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -28,7 +28,7 @@ import { Price } from './Price';
 
 const MAXIMUM_LISTED_DAYS = 31;
 
-type StayOrderDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void };
+type StayOrderDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly initialSlot?: { readonly day: string; readonly time: string } | undefined };
 
 function listStayDays(start: Date | undefined, end: Date | undefined): readonly Date[] {
   if (start === undefined || end === undefined) return [];
@@ -37,13 +37,15 @@ function listStayDays(start: Date | undefined, end: Date | undefined): readonly 
 }
 
 // Advance order of a guest with a lodging reservation: a day of the stay, a time inside the restaurant hours, dishes.
-export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogProps): ReactNode {
+export function StayOrderDialog({ stay, onClose: onCloseNow, initialSlot }: StayOrderDialogProps): ReactNode {
   const { close: onClose, isClosing } = useAnimatedClose(onCloseNow);
   const dialogRef = useRef<HTMLDivElement>(null);
   const hours = useBusinessHours();
+  const configured = useSitePresentation().tableBooking?.slots;
   const stayDays = useMemo(() => listStayDays(parseIso(stay.checkIn), parseIso(stay.checkOut ?? stay.checkIn)), [stay.checkIn, stay.checkOut]);
-  const [date, setDate] = useState<Date | undefined>(() => (stayDays.length === 1 ? stayDays[0] : undefined));
-  const [time, setTime] = useState('');
+  const offeredDay = initialSlot && stayDays.find((day) => toIso(day) === initialSlot.day && day >= today());
+  const [date, setDate] = useState<Date | undefined>(() => offeredDay ?? (stayDays.length === 1 ? stayDays[0] : undefined));
+  const [time, setTime] = useState(() => offeredDay && initialSlot ? initialSlot.time : '');
   const [people, setPeople] = useState(2);
   const [notes, setNotes] = useState('');
   const [draft, setDraft] = useState<DishDraft>({});
@@ -52,7 +54,7 @@ export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogPr
   const [result, setResult] = useState<SiteBookingResult | undefined>(undefined);
   const isoDate = date === undefined ? '' : toIso(date);
   const menu = useDishMenu({ date: isoDate, time });
-  const slots = useMemo(() => (date === undefined ? [] : listTimeSlots({ hours, date, now: new Date() })), [hours, date]);
+  const slots = useMemo(() => date === undefined ? [] : [...new Set(listTimePeriods({ hours, date, now: new Date(), configured }).flatMap((period) => period.times))].sort(), [hours, date, configured]);
   const [birthDate, setBirthDate] = useState('');
   // Paying the dishes online (Pix or card) is offered where the company charges online; paying at the restaurant stays the default.
   const isOnlineAvailable = useIsOrderPaymentOnline();
@@ -60,8 +62,9 @@ export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogPr
   const isPayingOnline = isOnlineAvailable && paymentMode === 'online';
   const minimumAge = menu.status === 'ready' ? chosenMinimumAge({ draft, menu: menu.menu }) : undefined;
   const total = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
+  const draftKey = offeredDay && initialSlot ? `stay-order:${stay.code}:${initialSlot.day}:${initialSlot.time}` : `stay-order:${stay.code}`;
   const formDraft = useFormDraft({
-    key: `stay-order:${stay.code}`,
+    key: draftKey,
     state: { isoDate, time, people, notes, dishes: draft, birthDate },
     onRestore: (stored) => {
       setDate(parseIso(stored.isoDate));
@@ -71,7 +74,6 @@ export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogPr
       setDraft(stored.dishes);
       setBirthDate(stored.birthDate);
     },
-    onDiscard: () => { setDate(stayDays.length === 1 ? stayDays[0] : undefined); setTime(''); setPeople(2); setNotes(''); setDraft({}); setBirthDate(''); },
   });
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
@@ -94,7 +96,7 @@ export function StayOrderDialog({ stay, onClose: onCloseNow }: StayOrderDialogPr
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const items = toOrderLines(draft);
-    if (isoDate === '' || time === '') return setError(t('reservation.reschedule.chooseDayAndTime'));
+    if (isoDate === '' || !slots.includes(time)) return setError(t('reservation.reschedule.chooseDayAndTime'));
     if (items.length === 0) return setError(t('reservation.stayOrder.chooseDish'));
     setIsSubmitting(true);
     setError(undefined);

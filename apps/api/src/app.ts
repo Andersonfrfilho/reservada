@@ -146,6 +146,7 @@ import { GOOGLE_ENTITY } from '@/modules/googleCalendar/googleCalendar.constant'
 import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
 import { PostSaleService } from '@/modules/postSale/postSale.service';
 import { createPostSaleHandler } from '@/modules/postSale/postSaleJob.handler';
+import { createPostSaleMealOffer } from '@/modules/postSale/mealOffer';
 import { createMetaProfileGateway } from '@/modules/whatsapp/profile/metaProfileGateway';
 import { buildWhatsAppProfileRoutes } from '@/modules/whatsapp/profile/whatsappProfile.routes';
 import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
@@ -791,9 +792,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   // The guest's phone or browser hears about the reservation and its orders too (registered in "Minha conta"); the e-mails above keep their own listener.
   const guestPush = new GuestPushService({ database, notification, isPushEnabled: pushDriver !== undefined });
+  const postSaleSiteUrl = (path: string) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString();
   const postSale = new PostSaleService({
     database, tenantsService, botTexts, lines: evolutionLines, scheduler: () => reservationJobs.scheduler, signingSecret: environment.JWT_SECRET, now: params.now, sendGapMs: params.postSaleSendGapMs,
-    siteUrl: (path) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString(),
+    siteUrl: postSaleSiteUrl,
+    mealOffer: createPostSaleMealOffer({ database, packages: packagesService, menu: menuItemsService, siteUrl: postSaleSiteUrl }),
   });
   postSaleRef.current = createPostSaleHandler({ postSale });
   const googleCalendarPort = params.googleCalendarPort ?? (environment.GOOGLE_CALENDAR_PROVIDER === 'google' && environment.GOOGLE_OAUTH_CLIENT_ID && environment.GOOGLE_OAUTH_CLIENT_SECRET

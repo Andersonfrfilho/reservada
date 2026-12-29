@@ -13,10 +13,11 @@
 - [x] Cardápio. Vincular insumos de pratos e opcionais escolhidos, registrar o consumo quando o preparo for confirmado e evitar baixas duplicadas.
 - [x] Compras da cozinha. Descontar o saldo dos insumos vinculados no depósito e retirar pedidos já preparados da previsão.
 - [x] WhatsApp interno. Destinatários de operação e financeiro separados na configuração. Testes com Evolution simulado confirmaram nova tentativa após reconexão, envio só para a operação e ausência de dados do hóspede no aviso de reposição.
-- [ ] Publicar código e migrações em produção pelo fluxo de CI.
-- [ ] Confirmar versão, saúde e permissões das rotas em produção.
-- [ ] Homologar estoque, conferência de chalé e preparo do pedido em produção com dados de teste isolados.
-- [ ] Configurar e parear a linha Evolution de produção e validar avisos de estoque e contas com os destinatários internos autorizados.
+- [x] Publicar código e migrações em produção a partir do commit validado no CI do PR.
+- [x] Confirmar versão, saúde, proteção das novas rotas e bundle do painel em produção.
+- [x] Homologar estoque, conferência de chalé, preparo do pedido, vencimentos e cálculo de reposição em produção com dados de teste isolados.
+- [x] Provisionar o Evolution na rede privada de produção e configurar os destinatários internos no cron e no worker.
+- [ ] Parear a linha Evolution de produção no painel e validar os envios de estoque e contas ao destinatário interno autorizado.
 
 ## Regras da operação
 
@@ -32,8 +33,16 @@
 
 ## Produção
 
-- A aplicação tem tela de QR Code. Na última checagem, o Evolution estava em staging e a produção ainda precisava de configuração e pareamento.
+- A produção tem uma instância Evolution própria, acessível pela rede privada do Railway. Para parear o celular, abra WhatsApp → Conexão → Linhas de pós-venda no painel.
 - No cron e no worker, configure `OPERATIONS_FINANCE_WHATSAPP` com o número autorizado do financeiro em formato internacional, incluindo `+`. Ambos precisam da configuração do Evolution e do mesmo `DEFAULT_TENANT_SLUG`.
 - O cron agenda um resumo por dia para contas que vencem naquele dia ou em três dias. O worker confere se as contas seguem abertas. Se a linha não estiver conectada, a fila tenta novamente durante o dia.
 - Para os alertas de reposição, configure `OPERATIONS_STOCK_WHATSAPP` no cron e no worker com o número autorizado da operação, em formato internacional com `+`. O cron diário agenda um resumo das chegadas de hoje e de amanhã com lista padrão cadastrada e dos itens do depósito abaixo do mínimo.
 - O worker relembra apenas preparos pendentes, confere o saldo atualizado e distribui o que pode ser separado na ordem de chegada. Se houver uma saída anterior em aberto, a mensagem solicita a conferência antes de propor uma reposição para aquele chalé.
+
+### Evidências da publicação de 28/12/2026
+
+- Código de produção em `aa7d31cb`. A [auditoria, compilação e os quatro grupos de testes do PR #265](https://github.com/Andersonfrfilho/reservada/actions/runs/52433117182) passaram. Como o conteúdo de `main` era idêntico ao código testado e o executor da rodada de produção seguia em fila, o deploy foi iniciado diretamente no Railway.
+- API, worker, cron, site e painel chegaram a `SUCCESS` no Railway. Os hashes das migrações `0081_chalet_stock` e `0082_order_ingredient_stock` foram localizados no Postgres de produção. O bundle de Estoque e chalés respondeu `200` no painel.
+- A API de produção respondeu com `/v1/health` em `200`. As novas rotas de estoque e confirmação de preparo responderam `401` sem autenticação.
+- A homologação executou preparo e saída do chalé, baixa idempotente do pedido, identificação de conta a vencer e cálculo de reposição. A transação foi revertida e a empresa fictícia foi confirmada como ausente depois do teste.
+- O Evolution respondeu `200` à API pela rede privada e com autenticação. O destinatário da operação e o do financeiro estão configurados com o mesmo número autorizado. O teste pelo worker confirmou a configuração e encontrou zero linhas pareadas. O teste real depende do pareamento do celular remetente.

@@ -19,7 +19,9 @@
 - [x] Provisionar o Evolution na rede privada de produção e configurar os destinatários internos no cron e no worker.
 - [ ] Parear a linha Evolution de produção no painel e validar os envios de estoque e contas ao destinatário interno autorizado.
 - [x] Oferta de refeição no pré-check-in do Evolution. Cruzar a chegada com os períodos do restaurante e a disponibilidade dos pratos. Abrir o pedido da estadia com data e hora preenchidas.
-- [ ] Publicar e homologar a oferta de refeição no pré-check-in com a linha Evolution pareada e uma reserva de teste com consentimento.
+- [x] Testar o link de oferta no navegador. O horário permanece selecionado depois do login e o site carrega o cardápio com data e hora da oferta.
+- [x] Publicar e verificar a oferta de refeição no site, na API e no worker de produção.
+- [ ] Homologar o envio real da oferta de refeição pelo Evolution ao número interno autorizado, usando uma reserva de teste com consentimento.
 
 ## Regras da operação
 
@@ -42,6 +44,13 @@
 - Para os alertas de reposição, configure `OPERATIONS_STOCK_WHATSAPP` no cron e no worker com o número autorizado da operação, em formato internacional com `+`. O cron diário agenda um resumo das chegadas de hoje e de amanhã com lista padrão cadastrada e dos itens do depósito abaixo do mínimo.
 - O worker relembra apenas preparos pendentes, confere o saldo atualizado e distribui o que pode ser separado na ordem de chegada. Se houver uma saída anterior em aberto, a mensagem solicita a conferência antes de propor uma reposição para aquele chalé.
 
+### Oferta de refeição no pré-check-in
+
+- Em 29/12/2026, a auditoria, a compilação e os quatro grupos de testes do [PR #266](https://github.com/Andersonfrfilho/reservada/actions/runs/52531301392) passaram. O commit `c1daee52` foi publicado diretamente no Railway na API, no worker e no site. Os três serviços chegaram a `SUCCESS`. A rodada duplicada de CI da `main` foi cancelada antes da etapa de deploy.
+- A API respondeu `200` em `/v1/health`. A verificação no worker leu o cardápio real com reservas fictícias em memória. Chegada às 10h rendeu almoço às 11h e chegada às 16h rendeu jantar às 19h. As duas ofertas tinham dois pratos e link com data e horário. Sem consentimento, nenhuma oferta foi composta.
+- O navegador testou o site publicado com sessão e reserva simuladas. O link sobreviveu ao login e abriu o pedido às 19h com o cardápio do horário, sem gravar um pedido.
+- A conexão do worker com a API privada do Evolution respondeu `200`, com zero linhas cadastradas. O pós-venda está desligado na configuração da empresa. O teste real depende do pareamento de uma linha remetente. A operação regular depende da ativação do pós-venda e do marco Pré-check-in.
+
 ### Evidências da publicação de 28/12/2026
 
 - Código de produção em `aa7d31cb`. A [auditoria, compilação e os quatro grupos de testes do PR #265](https://github.com/Andersonfrfilho/reservada/actions/runs/52433117182) passaram. Como o conteúdo de `main` era idêntico ao código testado e o executor da rodada de produção seguia em fila, o deploy foi iniciado diretamente no Railway.
@@ -49,3 +58,11 @@
 - A API de produção respondeu com `/v1/health` em `200`. As novas rotas de estoque e confirmação de preparo responderam `401` sem autenticação.
 - A homologação executou preparo e saída do chalé, baixa idempotente do pedido, identificação de conta a vencer e cálculo de reposição. A transação foi revertida e a empresa fictícia foi confirmada como ausente depois do teste.
 - O Evolution respondeu `200` à API pela rede privada e com autenticação. O destinatário da operação e o do financeiro estão configurados com o mesmo número autorizado. O teste pelo worker confirmou a configuração e encontrou zero linhas pareadas. O teste real depende do pareamento do celular remetente.
+
+## Próximos passos do financeiro
+
+Contas a pagar já registra vencimentos, recorrências, boletos e baixas. Pagamentos → Fechamento mostra o recebido por forma de pagamento, cobranças em aberto e o saldo a cobrar. Resultado cruza as entradas com as despesas.
+
+- [ ] Detalhar o saldo a receber por reserva, com sinal, saldo da hospedagem, pedidos extras, vencimento e situação.
+- [ ] Registrar pagamentos no local com data, forma e responsável, reaproveitando as cobranças já vinculadas à reserva para evitar baixas duplicadas.
+- [ ] Acrescentar ao resumo interno do Evolution os valores a vencer e vencidos, com um link para a reserva no painel.
